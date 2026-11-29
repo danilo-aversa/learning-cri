@@ -1,0 +1,43 @@
+import {hasIcon} from "./icons.js";
+export const NODE_TYPES=Object.freeze(["terminal","process","decision","role","document","information"]);
+export const EDGE_TYPES=Object.freeze(["directed","bidirectional","relation","indirect"]);
+export const PORTS=Object.freeze(["top","right","bottom","left"]);
+export const LIMITS=Object.freeze({nodes:24,edges:48,position:96,title:120,text:360,label:80});
+const idOk=x=>typeof x==="string"&&/^[a-zA-Z0-9][a-zA-Z0-9_-]{0,80}$/.test(x)&&!Object.hasOwn(Object.prototype,x)&&x!=="prototype";
+const fail=()=>{throw Error("Invalid diagram")};
+function local(x,max,required=false){
+ if(!x||typeof x.it!=="string"||typeof x.en!=="string"||x.it.length>max||x.en.length>max||required&&(!x.it.trim()||!x.en.trim()))fail();
+ return {it:x.it,en:x.en};
+}
+export function parseDiagram(b,{draft=false}={}){
+ if(!b||b.type!=="diagram"||!Array.isArray(b.nodes)||!Array.isArray(b.edges)||!b.nodes.length||b.nodes.length>LIMITS.nodes||b.edges.length>LIMITS.edges)fail();
+ const nodes=b.nodes.map(n=>{
+  if(!n||!idOk(n.id)||!NODE_TYPES.includes(n.kind)||![n.x,n.y].every(v=>Number.isInteger(v)&&v>=0&&v<=LIMITS.position)||n.icon!==undefined&&!hasIcon(n.icon))fail();
+  return {id:n.id,kind:n.kind,x:n.x,y:n.y,title:local(n.title,LIMITS.title,!draft),text:local(n.text??{it:"",en:""},LIMITS.text),...(n.icon?{icon:n.icon}:{})};
+ });
+ const ids=new Set(nodes.map(n=>n.id));if(ids.size!==nodes.length)fail();
+ const edges=b.edges.map(e=>{
+  if(!e||!idOk(e.id)||!ids.has(e.from)||!ids.has(e.to)||e.from===e.to||!PORTS.includes(e.fromPort)||!PORTS.includes(e.toPort)||!EDGE_TYPES.includes(e.kind))fail();
+  return {id:e.id,from:e.from,to:e.to,fromPort:e.fromPort,toPort:e.toPort,kind:e.kind,label:local(e.label??{it:"",en:""},LIMITS.label)};
+ });
+ if(new Set(edges.map(e=>e.id)).size!==edges.length||new Set(edges.map(e=>[e.from,e.fromPort,e.to,e.toPort].join(":"))).size!==edges.length)fail();
+ return {type:"diagram",title:local(b.title,LIMITS.title,!draft),nodes,edges};
+}
+const bi=(it,en)=>({it,en});
+const defaults={terminal:["Inizio / Fine","Start / End"],process:["Processo","Process"],decision:["Decisione?","Decision?"],role:["Responsabile","Coordinator"],document:["Documento","Document"],information:["Concetto","Concept"]};
+export function newNode(id,kind="process",x=2,y=2){return {id,kind,x,y,title:bi(...defaults[kind]),text:bi("","")}}
+export function newDiagram(){return {type:"diagram",title:bi("Schema","Diagram"),nodes:[newNode("n1")],edges:[]}}
+export function diagramSample(){
+ const n=(id,kind,x,y,it,en,ti="",te="",icon)=>({...newNode(id,kind,x,y),title:bi(it,en),text:bi(ti,te),...(icon?{icon}:{})});
+ const e=(id,from,to,fromPort,toPort,kind="directed",it="",en="")=>({id,from,to,fromPort,toPort,kind,label:bi(it,en)});
+ return {type:"diagram",title:bi("Verifica dei materiali","Materials review"),nodes:[
+ n("start","terminal",14,1,"Inizio","Start"),
+ n("check","process",14,8,"Controllo","Check","Verificare il materiale","Review the materials","clipboard-check"),
+ n("decision","decision",14,18,"Materiale completo?","Materials complete?"),
+ n("prepare","process",14,32,"Preparazione","Preparation","","","notebook-pen"),
+ n("revise","information",32,19,"Revisione","Revision","Integrare i dati mancanti","Complete missing data","lightbulb"),
+ n("document","document",1,9,"Inventario","Inventory","","","file-text"),
+ n("role","role",32,8,"Responsabile","Coordinator","","","user-round"),
+ n("end","terminal",14,42,"Fine","End")],
+ edges:[e("e1","start","check","bottom","top"),e("e2","check","decision","bottom","top"),e("e3","decision","prepare","bottom","top","directed","Sì","Yes"),e("e4","decision","revise","right","left","directed","No","No"),e("e5","revise","check","top","right","indirect"),e("e6","prepare","end","bottom","top"),e("e7","document","check","right","left","relation"),e("e8","role","revise","bottom","top","bidirectional")]};
+}
