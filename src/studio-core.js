@@ -1,6 +1,6 @@
 // Proprietary, serializable draft model. No DOM, AI, HTML or persistence dependency.
-import {parseCoursePackage} from './course-package.js?v=0.5.2';
-import {stepTypes,termTypes} from './reader.js?v=0.5.2';
+import {parseCoursePackage} from './course-package.js?v=0.5.3';
+import {stepTypes,termTypes} from './reader.js?v=0.5.3';
 export const blockTypes=['rich','key-points','comparison','example','warning','sequence','recap','image','heading','list','table'];
 export const clone=x=>JSON.parse(JSON.stringify(x));
 export const uid=(prefix='b')=>prefix+'-'+(globalThis.crypto?.randomUUID?.()||Date.now().toString(36)+'-'+Math.random().toString(36).slice(2));

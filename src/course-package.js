@@ -1,4 +1,4 @@
-import {parsePilot} from './reader.js?v=0.5.2';
+import {parsePilot} from './reader.js?v=0.5.3';
 // Strict local course interchange, schema v1. Imported URLs and executable markup are never accepted.
 const id=x=>typeof x==='string'&&/^[a-zA-Z0-9][a-zA-Z0-9_-]{0,80}$/.test(x)&&!Object.hasOwn(Object.prototype,x)&&x!=='prototype';
 const string=x=>typeof x==='string'&&x.trim().length>0&&x.length<=12000;
@@ -32,8 +32,15 @@ export function parseCoursePackage(raw){
  });unique(lessons);
  if(modules.some(m=>!lessons.some(l=>l.moduleId===m.id)))fail();
  const parseOverlay=raw=>{const overlay=parsePilot(raw,concepts,questions,lessons);for(const s of overlay.steps)for(const b of s.blocks||[])if(b.type==="image"&&!Object.hasOwn(sources,b.source))fail();return overlay};
- const readerLessons=Object.create(null);if(d.readerLessons!==undefined){if(!d.readerLessons||typeof d.readerLessons!=="object"||Array.isArray(d.readerLessons)||Object.keys(d.readerLessons).length>lessons.length)fail();for(const [key,value] of Object.entries(d.readerLessons)){if(key!==value?.lessonId||!lessons.some(l=>l.id===key))fail();readerLessons[key]=parseOverlay(value)}}
- return{schemaVersion:1,id:d.id,version:d.version,title:bi(d.title),description:bi(d.description),modules,sources,concepts,questions,lessons,...(d.readerPilot?{readerPilot:parseOverlay(d.readerPilot)}:{}),...(Object.keys(readerLessons).length?{readerLessons}:{})};
+ const readerLessons=Object.create(null),seenOverlays=new Set();
+ const register=raw=>{const overlay=parseOverlay(raw);if(seenOverlays.has(overlay.lessonId))fail();seenOverlays.add(overlay.lessonId);return overlay};
+ const legacy=d.readerPilot!==undefined?register(d.readerPilot):null;
+ if(d.readerLessons!==undefined){if(!d.readerLessons||typeof d.readerLessons!=="object"||Array.isArray(d.readerLessons)||Object.keys(d.readerLessons).length>lessons.length)fail();for(const [key,value] of Object.entries(d.readerLessons)){if(key!==value?.lessonId||!lessons.some(l=>l.id===key))fail();readerLessons[key]=register(value)}}
+ if(d.readerPilots!==undefined){for(const raw of list(d.readerPilots,lessons.length)){const overlay=register(raw);readerLessons[overlay.lessonId]=overlay}}
+ // Normalize the content branch array to the editor's map. Retain the old singular
+ // field for backwards compatibility, but never represent one lesson twice.
+
+ return{schemaVersion:1,id:d.id,version:d.version,title:bi(d.title),description:bi(d.description),modules,sources,concepts,questions,lessons,...(legacy?{readerPilot:legacy}:{}),...(Object.keys(readerLessons).length?{readerLessons}:{})};
 }
 export function questionOrder(d,mode,moduleId,shuffle){
  const pool=d.questions.filter(q=>!moduleId||q.moduleId===moduleId),limit=Math.min(pool.length,mode==='exam'?30:10);
