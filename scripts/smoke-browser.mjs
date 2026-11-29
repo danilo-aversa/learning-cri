@@ -12,9 +12,9 @@ try{
  await mkdir('qa',{recursive:true});await page.goto('http://127.0.0.1:8765/');
  const button=name=>page.getByRole('button',{name,exact:true});
  await page.getByRole('heading',{name:'Continua a studiare'}).waitFor();
- assert.equal(await page.locator('#release-version').textContent(),'v0.5.11');
- assert.equal(await page.locator('meta[name=application-version]').getAttribute('content'),'0.5.11');
- assert.ok(await page.locator('script[type=module]').getAttribute('src').then(x=>x.endsWith('?v=0.5.11')));
+ assert.equal(await page.locator('#release-version').textContent(),'v0.5.12');
+ assert.equal(await page.locator('meta[name=application-version]').getAttribute('content'),'0.5.12');
+ assert.ok(await page.locator('script[type=module]').getAttribute('src').then(x=>x.endsWith('?v=0.5.12')));
  await page.screenshot({path:'qa/home-desktop.png',fullPage:true});
  assert.ok(await page.locator('svg.lucide').count()>0,'Lucide icons rendered');
  await page.locator('.home-layout').waitFor();
@@ -87,6 +87,8 @@ try{
  assert.equal(await originalBlock.locator('.studio-block-toggle').getAttribute('aria-expanded'),'true');
  await originalBlock.locator('.studio-block-header h3').click();
  assert.equal(await originalBlock.locator('.studio-block-toggle').getAttribute('aria-expanded'),'false');
+ await page.waitForTimeout(200);assert.equal(await originalBlock.locator('.studio-block-toggle .icon').evaluate(e=>getComputedStyle(e).transform),'matrix(0, -1, 1, 0, 0, 0)');
+ await originalBlock.locator('.studio-block-header h3').click();await page.waitForTimeout(200);assert.equal(await originalBlock.locator('.studio-block-toggle .icon').evaluate(e=>getComputedStyle(e).transform),'matrix(1, 0, 0, 1, 0, 0)');await originalBlock.locator('.studio-block-header h3').click();
  const gradients=await page.locator('.studio-workspace').evaluate(e=>[getComputedStyle(e.querySelector('.studio-document-header')).backgroundImage,getComputedStyle(e.querySelector('.studio-properties-header')).backgroundImage]);assert.notEqual(gradients[0],gradients[1]);
  await page.locator('.studio-add').filter({hasText:'Add block'}).locator('summary').click();
  assert.ok(await page.locator('.studio-picker-circle').count()>0);
@@ -162,7 +164,9 @@ await page.getByLabel('Content language',{exact:true}).selectOption('it');await 
  await page.goto('http://127.0.0.1:8765/#settings');await page.getByLabel('Text size',{exact:true}).selectOption('100');
  await page.getByLabel('High contrast',{exact:true}).uncheck();await page.getByLabel('Theme',{exact:true}).selectOption('light');await page.getByLabel('Reduce motion',{exact:true}).uncheck();
  await page.goto('http://127.0.0.1:8765/#lesson/l1');
- await page.getByRole('heading',{name:'Pilot theory'}).waitFor();assert.equal(await page.locator('.reader-step-header #step-title').innerText(),'Pilot theory');assert.equal(await page.locator('.lesson-view>.page-heading h1').evaluate(e=>getComputedStyle(e).textAlign),'center');assert.equal(await page.locator('.reader-step-content #step-title').count(),0);
+ await page.getByRole('heading',{name:'Pilot theory'}).waitFor();
+ const readerWidths=await page.locator('.reader-step').evaluate(panel=>{const before=panel.getBoundingClientRect().width,body=panel.querySelector('.reader-step-content'),saved=[...body.childNodes];const tiny=document.createElement('p');tiny.textContent='Short';body.replaceChildren(tiny);const after=panel.getBoundingClientRect().width;body.replaceChildren(...saved);return {before,after}});assert.ok(Math.abs(readerWidths.before-readerWidths.after)<1,'Reader width must not depend on step content');
+ assert.equal(await page.locator('.reader-step-header #step-title').innerText(),'Pilot theory');assert.equal(await page.locator('.lesson-view>.page-heading h1').evaluate(e=>getComputedStyle(e).textAlign),'center');assert.equal(await page.locator('.reader-step-content #step-title').count(),0);
  const active=page.locator('.reader-step .active-block');assert.equal(await active.count(),5);assert.equal(await active.locator('.block-symbol svg').count(),5);
  const blockStyles=await active.evaluateAll(els=>els.map(e=>{const s=getComputedStyle(e);return {background:s.backgroundImage,blur:s.backdropFilter,ink:s.getPropertyValue('--block-ink').trim()}}));assert.ok(blockStyles.every(s=>s.background.includes('linear-gradient')&&s.blur.includes('blur')));assert.ok(new Set(blockStyles.map(s=>s.ink)).size>=4);
  const symbols=await active.locator('.block-symbol').evaluateAll(els=>els.map(e=>{const s=getComputedStyle(e);return {color:s.color,bg:s.backgroundColor,radius:parseFloat(s.borderTopLeftRadius),width:e.offsetWidth,height:e.offsetHeight}}));assert.ok(symbols.every(s=>s.color==='rgb(255, 255, 255)'&&s.radius>=s.width/2&&s.width===s.height));assert.ok(new Set(symbols.map(s=>s.bg)).size>=4);

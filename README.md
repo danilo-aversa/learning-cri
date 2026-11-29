@@ -107,3 +107,6 @@ Full-width stepper, aligned inspector, collapsed reorderable blocks, circular ic
 
 ## v0.5.11 — Studio interaction polish
 Mirrored inspector gradient, clickable block headers, compact circular block picker, frosted contextual tools and matching toolbar/inspector buttons. Destructive Studio controls use a shared two-click confirmation with a minimum 300 ms interval and four-second expiry; Escape and focus loss cancel the armed state. The Preview control and data format are unchanged. GitHub Actions remain disabled during manual prototyping.
+
+## v0.5.12 — stable Reader width and accordion chevrons
+Reader width follows available viewport space up to the existing reading cap, independent of step content. Reserved scrollbar space prevents horizontal jumps. Studio block chevrons point right when collapsed and down when expanded. Actions were not dispatched or re-enabled.

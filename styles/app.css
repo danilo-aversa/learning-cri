@@ -243,9 +243,9 @@ h3{letter-spacing:var(--tracking-normal)}
 .wb-accordion[open]>summary .icon{transform:rotate(180deg)}
 .wb-accordion[open]>summary{border-block-end:var(--stroke) solid var(--border);border-end-start-radius:0;border-end-end-radius:0}
 .accordion-content{padding:var(--accordion-padding)}
-.reader2{max-inline-size:var(--reader-wide)}
-.reader-stage{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--reader-rail-gap);min-inline-size:0;align-items:start}
-.reader-stage>.reader-step{grid-column:1/-1;min-inline-size:0}
+.reader2{inline-size:100%;max-inline-size:var(--reader-wide);min-inline-size:0;box-sizing:border-box}
+.reader-stage{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--reader-rail-gap);inline-size:100%;min-inline-size:0;align-items:start}
+.reader-stage>.reader-step{grid-column:1/-1;inline-size:100%;min-inline-size:0;box-sizing:border-box;justify-self:stretch}
 .reader-rail{display:flex;min-inline-size:0}
 .rail-prev{justify-content:flex-start}
 .rail-next{justify-content:flex-end}
@@ -682,7 +682,8 @@ h3{letter-spacing:var(--tracking-normal)}
 .studio-block-header .studio-icon-button{inline-size:var(--studio-section-tool-size);min-inline-size:var(--studio-section-tool-size);block-size:var(--studio-section-tool-size);min-block-size:var(--studio-section-tool-size);background:transparent;border-color:transparent}
 .studio-block-header .studio-icon-button:not(:disabled):hover{background:var(--tint);color:var(--accent)}
 .studio-block-header .studio-grip{flex:none;padding:var(--space-1);touch-action:none}
-.studio-block-toggle[aria-expanded=true] .icon{transform:rotate(180deg)}
+.studio-block-toggle .icon{transform:rotate(-90deg);transition:transform var(--motion) var(--motion-ease)}
+.studio-block-toggle[aria-expanded=true] .icon{transform:rotate(0deg)}
 .studio-block-body{padding:var(--studio-pad);border-block-start:var(--stroke) solid var(--border)}
 .studio-block-body[hidden]{display:none}
 .studio-block.studio-dragging{opacity:.55}
@@ -730,3 +731,6 @@ h3{letter-spacing:var(--tracking-normal)}
 .studio button[data-delete-armed=true]:hover,.studio-contextual button[data-delete-armed=true]:hover{background:var(--error-bg);color:var(--error)}
 @media(prefers-reduced-motion:reduce){.studio-picker-option:hover .studio-picker-circle,.studio-picker-option:focus-visible .studio-picker-circle{transform:none}}
 :root[data-motion=reduce] .studio-picker-option:hover .studio-picker-circle,:root[data-motion=reduce] .studio-picker-option:focus-visible .studio-picker-circle{transform:none}
+
+/* Prevent scrollbar appearance/disappearance between Reader steps from shifting the layout. */
+@media screen{html:has(.reader2){scrollbar-gutter:stable}}
