@@ -1,5 +1,5 @@
 import test from 'node:test';import assert from 'node:assert/strict';
-import {demo} from '../src/demo.js';import {createDraft,createStep,createBlock,diagnose,compileDraft,pilotFor,historyFor,linkSegment,duplicateStep,bi,parseDraft} from '../src/studio-core.js';
+import {demo} from '../src/demo.js';import {createDraft,createStep,createBlock,diagnose,compileDraft,compilePreview,pilotFor,historyFor,linkSegment,duplicateStep,bi,parseDraft} from '../src/studio-core.js';
 import {parseCoursePackage} from '../src/course-package.js';
 test('migration preserves authored content, flags missing final without inventing question',()=>{const d=createDraft(demo,demo.lessons[0]);assert.ok(d.steps.some(s=>s.question==='q1'));assert.equal(d.steps.at(-1).questions.length,0);assert.ok(diagnose(demo,d).some(x=>x.code==='questionMissing'));assert.equal(demo.lessons[0].blocks.length,3)});
 test('compile valid draft non-destructively, with canonical references and multiple lessons',()=>{const d=createDraft(demo,demo.lessons[0]);d.steps.at(-1).questions=['q2','q3','q4'];const p=compileDraft(demo,d);assert.equal(p.version,2);assert.equal(p.lessons[0].version,2);assert.equal(demo.version,1);assert.deepEqual(pilotFor(p,'l1').steps.at(-1).questions,['q2','q3','q4']);assert.ok(pilotFor(parseCoursePackage(JSON.stringify(p)),'l1'));const d2=createDraft(p,p.lessons[1]);d2.steps.at(-1).questions=['q4','q5','q6'];const p2=compileDraft(p,d2);assert.ok(pilotFor(p2,'l1'));assert.ok(pilotFor(p2,'l2'));});
@@ -17,3 +17,21 @@ test('content branch array imports into editor and edits one lesson without losi
 
 import {visualSamples} from '../src/reader-visual-demo.js';
 test('visual components survive draft backup and compilation without authoring controls',()=>{const d=createDraft(demo,demo.lessons[0]);d.steps.at(-1).questions=['q2','q3','q4'];const sample=visualSamples().find(b=>b.type==='timeline');d.steps[0].blocks.push({...sample,id:'timeline-example'});const restored=parseDraft(JSON.stringify(d),demo);assert.deepEqual(restored.steps[0].blocks.at(-1),d.steps[0].blocks.at(-1));const p=compileDraft(demo,restored);assert.deepEqual(p.readerLessons.l1.steps[0].blocks.at(-1),d.steps[0].blocks.at(-1));});
+
+import {renderComparison} from '../src/reader-comparison.js';
+test('comparison preview and export support 2–6 entries, preserving icons and order',()=>{
+ const h=(tag,attrs,...children)=>({tag,attrs,children:children.flat(Infinity).filter(x=>x!=null)});
+ for(let n=2;n<=6;n++){
+  const d=createDraft(demo,demo.lessons[0]);d.steps.at(-1).questions=['q2','q3','q4'];
+  const b=createBlock('comparison');b.items=Array.from({length:n},(_,i)=>({title:bi('Voce '+i,'Item '+i),text:bi('Spiegazione '+i,'Explanation '+i),icon:i%2?'scale':'building-2'}));d.steps[0].blocks.push(b);
+  const restored=parseDraft(JSON.stringify(d),demo);const p=compilePreview(demo,restored);assert.equal(p.missingComparisonFields,0);
+  const block=p.package.readerLessons[d.id].steps[0].blocks.at(-1);assert.deepEqual(block.items,b.items);
+  const rendered=renderComparison(block,{h,icon:n=>n,loc:x=>x.it,title:'Comparison'});const body=rendered.children.at(-1);assert.equal(body.attrs['data-layout'],n===2?'pair':'stack');assert.equal(body.children.filter(x=>x.attrs.class==='comparison-cell').length,n);assert.equal(body.children.filter(x=>x.attrs.class==='comparison-divider').length,n-1);
+  assert.deepEqual(compileDraft(demo,restored).readerLessons[d.id].steps[0].blocks.at(-1).items,b.items);
+ }
+});
+test('unfinished third item previews without modifying the draft or weakening export validation',()=>{
+ const d=createDraft(demo,demo.lessons[0]);d.steps.at(-1).questions=['q2','q3','q4'];const b=createBlock('comparison');b.items=[{title:bi('A','A'),text:bi('Uno','One')},{title:bi('B','B'),text:bi('Due','Two')},{title:bi('C',''),text:bi('',''),icon:'scale'}];d.steps[0].blocks.push(b);
+ const before=JSON.stringify(d),p=compilePreview(demo,d);assert.equal(p.missingComparisonFields,3);const third=p.package.readerLessons[d.id].steps[0].blocks.at(-1).items[2];assert.equal(third.title.en,'C');assert.equal(third.text.it,'[Spiegazione da compilare]');assert.equal(third.text.en,'[Explanation to complete]');assert.equal(third.icon,'scale');assert.equal(JSON.stringify(d),before);assert.throws(()=>compileDraft(demo,d));assert.ok(diagnose(demo,d).some(x=>x.path==='items.2.title.en'));
+ b.items[2].icon='not-a-real-icon';assert.throws(()=>compilePreview(demo,d));
+});

@@ -152,3 +152,6 @@ The Reader and Teaching Studio share the comparison renderer. Edit the bilingual
 
 ## v0.5.23 — Focus appearance
 Compact red keyboard-focus shadow is the default across the Reader and Studio. Accessibility settings expose a persistent high-visibility focus preference, retaining the original 3px outline and offset. High contrast and system forced-colors also use a strong outline. Existing drag and selection geometry is unchanged. Actions were not dispatched or re-enabled.
+
+## v0.5.24 — Preview unfinished comparisons
+Comparison blocks with up to six entries remain supported. Teacher preview projects unfinished comparison fields into a disposable snapshot using the available language or a labelled placeholder; it does not modify the original draft. Export still requires both translations. Validation links target the exact incomplete comparison field. Actions were not dispatched or re-enabled.

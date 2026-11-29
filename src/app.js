@@ -1,16 +1,16 @@
-import {renderComparison} from "./reader-comparison.js?v=0.5.23";
-import {renderSequence,mountSequences} from "./reader-sequence.js?v=0.5.23";
-import {visualTypes} from "./reader-visual-schema.js?v=0.5.23";
-import {renderVisual,renderReaderImage} from "./reader-visual.js?v=0.5.23";
-import {readerGalleryGroups,gallerySampleId} from "./reader-visual-demo.js?v=0.5.23";
-import {demo} from './demo.js?v=0.5.23';import {validate,score,moveBlock,initialState,normalizeState,shuffled,stableOrder} from './core.js?v=0.5.23';import {translate,direction} from './i18n.js?v=0.5.23';
-import {parseCoursePackage,questionOrder} from './course-package.js?v=0.5.23';
-import {createIcons} from './icons.js?v=0.5.23';
-import {stepTypes,termTypes,newSession,sessionFor,canVisit,answer,advance,finalScore} from './reader.js?v=0.5.23';
-import {createStudio} from './studio.js?v=0.5.23';
-import {pilotFor,compileDraft} from './studio-core.js?v=0.5.23';
-import {writeSnapshot} from './storage.js?v=0.5.23';
-const RELEASE = '0.5.23';
+import {renderComparison} from "./reader-comparison.js?v=0.5.24";
+import {renderSequence,mountSequences} from "./reader-sequence.js?v=0.5.24";
+import {visualTypes} from "./reader-visual-schema.js?v=0.5.24";
+import {renderVisual,renderReaderImage} from "./reader-visual.js?v=0.5.24";
+import {readerGalleryGroups,gallerySampleId} from "./reader-visual-demo.js?v=0.5.24";
+import {demo} from './demo.js?v=0.5.24';import {validate,score,moveBlock,initialState,normalizeState,shuffled,stableOrder} from './core.js?v=0.5.24';import {translate,direction} from './i18n.js?v=0.5.24';
+import {parseCoursePackage,questionOrder} from './course-package.js?v=0.5.24';
+import {createIcons} from './icons.js?v=0.5.24';
+import {stepTypes,termTypes,newSession,sessionFor,canVisit,answer,advance,finalScore} from './reader.js?v=0.5.24';
+import {createStudio} from './studio.js?v=0.5.24';
+import {pilotFor,compilePreview} from './studio-core.js?v=0.5.24';
+import {writeSnapshot} from './storage.js?v=0.5.24';
+const RELEASE = '0.5.24';
 function bootstrap({demo,validate,score,moveBlock,initialState,normalizeState,shuffled,translate,direction}){
  const root=document.getElementById("app"), publicDemo=demo, packageKey="learning-cri-local-course-v1";
  const demoKey="learning-cri-v01";
@@ -448,7 +448,7 @@ function bootstrap({demo,validate,score,moveBlock,initialState,normalizeState,sh
  const studio=createStudio({h,icon,btn,heading,stack,actions,loc,t,goto,save,render,getState:()=>state,getCourse:()=>demo,saveStatus:()=>({error:storageError,reason:saveReason}),notify:status});
  function previewStudio(id){
    if(!studioSandbox)return studio.editor(id);
-   return h("div",{class:"stack"},h("div",{class:"studio-preview-banner screen-only"},h("div",{},h("strong",{},t("studioPreview")),h("p",{class:"small"},t("studioPreviewNote"))),btn(t("studioReturn"),()=>goto("editor/"+id),false,"arrow-left")),pilotLesson(id));
+   return h("div",{class:"stack"},h("div",{class:"studio-preview-banner screen-only"},h("div",{},h("strong",{},t("studioPreview")),h("p",{class:"small"},t("studioPreviewNote")),studioSandbox.missingComparisonFields?h("p",{class:"small",role:"status"},t("studioComparisonPreviewIncomplete")):null),btn(t("studioReturn"),()=>goto("editor/"+id),false,"arrow-left")),pilotLesson(id));
  }
  function presentation(id){
    const l=lBy(id);if(!l)return course();const p=pilotFor(demo,id);const frames=p?p.steps:l.blocks;const b=frames[presentIndex]||frames[0];const q=b.type==="question"?qBy(b.ref):null;
@@ -498,7 +498,7 @@ function bootstrap({demo,validate,score,moveBlock,initialState,normalizeState,sh
    if(studioSandbox&&studioSandbox.route!==upcomingRoute){demo=studioSandbox.demo;state=studioSandbox.state;studioSandbox=null}
    if(!studioSandbox&&upcomingRoute.startsWith("studio-preview/")){
      const id=upcomingRoute.split("/")[1],draft=state.studioDrafts?.[id];
-     if(draft)try{const preview=compileDraft(demo,draft,{increment:false});const isolated={...initialState(),...prefs()};studioSandbox={route:upcomingRoute,demo,state};demo=preview;state=isolated}catch{}
+     if(draft)try{const preview=compilePreview(demo,draft);const isolated={...initialState(),...prefs()};studioSandbox={route:upcomingRoute,demo,state,missingComparisonFields:preview.missingComparisonFields};demo=preview.package;state=isolated}catch{}
    }
    preferences();
    const route=location.hash.slice(1)||"home";const [page,id]=route.split("/");const routeChanged=previousRoute!==null&&previousRoute!==route;const sameRoute=previousRoute===route;previousRoute=route;

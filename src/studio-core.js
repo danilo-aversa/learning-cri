@@ -109,7 +109,7 @@ export function diagnose(course,d){
     }
    }else if(b.type==='table'){if(!Array.isArray(b.columns)||b.columns.length<2||b.columns.length>6||!Array.isArray(b.rows)||!b.rows.length||b.rows.length>20||b.rows.some(row=>row.length!==b.columns.length))add('tableShape','table',s.id,b.id);else {b.columns.forEach((v,i)=>biCheck(v,'columns.'+i,s.id,b.id));b.rows.forEach((row,i)=>row.forEach((v,j)=>biCheck(v,'rows.'+i+'.'+j,s.id,b.id)))}}
    else if(b.type==='image'){if(!validImage(b.src))add('imageMissing','image',s.id,b.id);biCheck(b.alt,'alt',s.id,b.id);biCheck(b.caption,'caption',s.id,b.id);if(!Object.hasOwn(sources,b.source))add('sourceMissing','source',s.id,b.id)}
-   else if(b.items){if(!b.items.length||b.items.length>(b.type==='comparison'?6:12))add('limit','items',s.id,b.id);b.items.forEach((v,i)=>{if(b.type==='comparison'){biCheck(v.title,'items.'+i+'.title',s.id,b.id);biCheck(v.text,'items.'+i+'.text',s.id,b.id);if(v.icon!==undefined&&!hasIcon(v.icon))add('invalidBlock','items.'+i+'.icon',s.id,b.id)}else biCheck(v,'items.'+i,s.id,b.id)})}
+   else if(b.items){if(!b.items.length||b.items.length>(b.type==='comparison'?6:12))add('limit','items',s.id,b.id);b.items.forEach((v,i)=>{if(b.type==='comparison'){for(const key of ['title','text'])for(const lang of ['it','en']){const value=v[key]?.[lang];if(typeof value!=='string'||!value.trim()||value.length>12000)add('translation','items.'+i+'.'+key+'.'+lang,s.id,b.id)}if(v.icon!==undefined&&!hasIcon(v.icon))add('invalidBlock','items.'+i+'.icon',s.id,b.id)}else biCheck(v,'items.'+i,s.id,b.id)})}
    else biCheck(b.text,'text',s.id,b.id);
   }
  }
@@ -135,6 +135,21 @@ export function compileDraft(course,d,{increment=true}={}){
  pkg.readerLessons={...(pkg.readerPilot?{[pkg.readerPilot.lessonId]:pkg.readerPilot}:{}),...pkg.readerLessons,[d.id]:overlay};delete pkg.readerPilot;
  if(increment){if(!Number.isSafeInteger(pkg.version+1))throw Error('Version limit');pkg.version++}
  return parseCoursePackage(JSON.stringify(pkg));
+}
+// Preview is a disposable projection. Export still uses the strict bilingual validator.
+export function compilePreview(course,d){
+ const draft=clone(d);let missingComparisonFields=0;
+ for(const step of draft.steps)for(const block of step.blocks||[]){
+  if(block.type!=='comparison'||!Array.isArray(block.items))continue;
+  for(const item of block.items)for(const key of ['title','text']){
+   const value=item[key];
+   if(!value||typeof value.it!=='string'||typeof value.en!=='string')continue;
+   const it=value.it.trim(),en=value.en.trim();
+   if(!it){missingComparisonFields++;value.it=en?value.en:key==='title'?'[Titolo da compilare]':'[Spiegazione da compilare]'}
+   if(!en){missingComparisonFields++;value.en=it?value.it:key==='title'?'[Title to complete]':'[Explanation to complete]'}
+  }
+ }
+ return {package:compileDraft(course,draft,{increment:false}),missingComparisonFields};
 }
 export function historyFor(){const past=[],future=[];const trim=items=>{let bytes=items.reduce((n,x)=>n+JSON.stringify(x).length,0);while(items.length>1&&(items.length>80||bytes>8000000))bytes-=JSON.stringify(items.shift()).length};return{past,future,push(d){past.push(clone(d));trim(past);future.length=0},undo(d){if(!past.length)return null;future.push(clone(d));trim(future);return past.pop()},redo(d){if(!future.length)return null;past.push(clone(d));trim(past);return future.pop()}}}
 
