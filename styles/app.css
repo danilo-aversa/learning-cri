@@ -616,3 +616,37 @@ h3{letter-spacing:var(--tracking-normal)}
 
 .visual-plan-scroll{overflow:auto;max-inline-size:100%;min-inline-size:0}.visual-flow-index{border-inline-start:var(--stroke) solid var(--visual-edge);padding-inline-start:var(--space-4)}.visual-flow-index>li{padding:var(--space-3);border:var(--stroke) solid var(--visual-edge);border-radius:var(--br-small);background:var(--visual-subtle)}
 @media print{.visual-plan-scroll{overflow:visible}.visual-plan-grid{grid-template-columns:repeat(auto-fit,minmax(0,1fr))}.reader-gallery-page .print-only{display:grid!important}.visual-flow-index>li{background:var(--white)}.visual-node,.visual-zone{break-inside:avoid}}
+
+/* Studio chrome: shared reader stepper, compact toolbar, native top-layer menus. */
+.studio-workspace{grid-template-columns:minmax(0,1fr) minmax(0,var(--studio-properties))}
+.studio-toolbar-title{min-inline-size:min(var(--studio-column-min),100%)}
+.studio-toolbar-title .field{margin:0}
+.studio-toolbar-title #studio-lesson-title{font-size:var(--studio-title-font);font-weight:var(--weight-display);padding-block:var(--space-2);background:var(--surface)}
+#studio-save-state[data-error=false]{position:absolute;inline-size:1px;block-size:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+#studio-save-state[data-error=true]{display:block;margin-block-start:var(--space-2);overflow-wrap:anywhere}
+.studio-icon-button{inline-size:var(--studio-icon-button-size);min-inline-size:var(--studio-icon-button-size);block-size:var(--studio-icon-button-size);padding:0;gap:0;flex:none}
+.studio-toolbar-actions{flex-wrap:wrap}
+.studio .studio-language{inline-size:auto;min-inline-size:0;block-size:var(--target);border:var(--stroke) solid var(--control-border);border-radius:var(--br-standard);padding-inline:var(--space-2);background:var(--surface);color:var(--text);font-weight:var(--weight-medium)}
+.studio-stepper{min-inline-size:0;position:relative}
+.studio-step-strip{padding-block:var(--space-3)}
+.studio-step-strip .studio-step-row{padding:0;text-align:center;cursor:grab}
+.studio-step-strip .studio-step-row:active{cursor:grabbing}
+.studio-step-strip .studio-step-add{background:var(--step-completed-bg);color:var(--step-completed-ink)}
+.studio-step-strip .studio-step-add:disabled{color:var(--text-muted)}
+.studio-step-strip .studio-dragging{opacity:.55}
+.studio-step-strip .studio-drop-target{outline:var(--focus-width) dashed var(--accent);outline-offset:var(--space-1)}
+.studio-empty{text-align:center}
+.studio-dropdown{position:fixed;inset:auto;margin:0;padding:var(--studio-menu-padding);inline-size:min(var(--studio-menu-width),calc(100vw - 16px));max-block-size:calc(100dvh - 16px);overflow:auto;border:var(--stroke) solid var(--control-border);border-radius:var(--br-standard);background:var(--surface);color:var(--text);box-shadow:var(--surface-shadow)}
+.studio-menu-group{display:grid;gap:var(--space-1)}
+.studio-menu-group+.studio-menu-group{margin-block-start:var(--space-2);padding-block-start:var(--space-2);border-block-start:var(--stroke) solid var(--border)}
+.studio-menu-item{display:flex;align-items:center;gap:var(--space-3);min-block-size:var(--target);padding:var(--space-2);border:0;border-radius:var(--br-small);background:transparent;color:inherit;text-align:start;overflow-wrap:anywhere}
+.studio-menu-item:not(:disabled):is(:hover,:focus-visible){background:var(--tint);color:var(--accent)}
+.studio-menu-item:disabled{opacity:.5}
+#studio-save .lucide-loader-circle{display:none}
+#studio-save[data-saved=true] .lucide-save{display:none}
+#studio-save[data-saved=true] .lucide-loader-circle{display:block;animation:studio-save-spin var(--studio-save-spin) linear infinite}
+@keyframes studio-save-spin{to{transform:rotate(360deg)}}
+:root[data-motion=reduce] #studio-save .lucide-loader-circle{animation:none}
+@media(prefers-reduced-motion:reduce){#studio-save .lucide-loader-circle{animation:none}}
+@media(max-width:70rem){.studio-workspace{grid-template-columns:minmax(0,1fr)}.studio-properties{grid-column:auto}}
+@media print{.studio-stepper,.studio-dropdown{display:none!important}}

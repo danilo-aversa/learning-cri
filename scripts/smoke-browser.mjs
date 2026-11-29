@@ -12,9 +12,9 @@ try{
  await mkdir('qa',{recursive:true});await page.goto('http://127.0.0.1:8765/');
  const button=name=>page.getByRole('button',{name,exact:true});
  await page.getByRole('heading',{name:'Continua a studiare'}).waitFor();
- assert.equal(await page.locator('#release-version').textContent(),'v0.5.4');
- assert.equal(await page.locator('meta[name=application-version]').getAttribute('content'),'0.5.4');
- assert.ok(await page.locator('script[type=module]').getAttribute('src').then(x=>x.endsWith('?v=0.5.4')));
+ assert.equal(await page.locator('#release-version').textContent(),'v0.5.5');
+ assert.equal(await page.locator('meta[name=application-version]').getAttribute('content'),'0.5.5');
+ assert.ok(await page.locator('script[type=module]').getAttribute('src').then(x=>x.endsWith('?v=0.5.5')));
  await page.screenshot({path:'qa/home-desktop.png',fullPage:true});
  assert.ok(await page.locator('svg.lucide').count()>0,'Lucide icons rendered');
  await page.locator('.home-layout').waitFor();
@@ -60,17 +60,24 @@ try{
 
  for(const route of ['courses','course','lesson/l1','practice','library','profile','settings','editor/l1','manual','present/l1']){
    await page.goto('http://127.0.0.1:8765/#'+route);
-   await page.locator('main h1').waitFor();
+   await page.locator(route.startsWith('editor/')?'#studio-lesson-title':'main h1').waitFor();
    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth+1),route+' 320px / 200% must reflow');
  }
  await page.goto('http://127.0.0.1:8765/#home');
  await page.reload();assert.equal(await page.locator('html').getAttribute('lang'),'en');
  await page.setViewportSize({width:1280,height:800});
  await page.goto('http://127.0.0.1:8765/#editor/l1');await page.locator('.studio-workspace').waitFor();
+ assert.equal(await page.locator('.editor-view h1,.editor-view .back-link,.studio-sidebar').count(),0);
+ assert.equal(await page.locator('.studio-step-strip .step-tile').count(),4);assert.equal(await page.locator('.studio-step-add').count(),1);
+ assert.equal(await page.locator('#studio-save').innerText(),'');await button('Save').click();assert.equal(await page.locator('#studio-save').getAttribute('data-saved'),'true');
+ const initialSteps=await page.locator('[data-studio-step]').evaluateAll(es=>es.map(e=>e.dataset.studioStep));
+ await page.locator('[data-studio-step]').first().dragTo(page.locator('[data-studio-step]').nth(1));assert.deepEqual(await page.locator('[data-studio-step]').evaluateAll(es=>es.map(e=>e.dataset.studioStep)),[initialSteps[1],initialSteps[0],...initialSteps.slice(2)]);
+ await button('Undo').click();assert.deepEqual(await page.locator('[data-studio-step]').evaluateAll(es=>es.map(e=>e.dataset.studioStep)),initialSteps);
+
  await page.locator('.studio-add').filter({hasText:'Add block'}).locator('summary').click();await page.locator('.studio-picker').getByRole('button',{name:'Text',exact:true}).click();
  await button('Undo').click();await button('Redo').click();await button('Undo').click();
  await page.locator('.studio-step-row').last().click();for(const id of ['q2','q3','q4'])await page.locator('.studio-question-option input[value="'+id+'"]').check();
- await button('Validate').click();assert.ok((await page.locator('.studio-diagnostics>p').first().innerText()).startsWith('0 errors'));
+ await button('Actions').click();await button('Validate').click();assert.ok((await page.locator('.studio-diagnostics>p').first().innerText()).startsWith('0 errors'));
  const beforePreview=await page.evaluate(()=>localStorage.getItem('learning-cri-v01'));
  await page.screenshot({path:'qa/studio-editor.png',fullPage:true});
  await button('Preview').click();await page.locator('.studio-preview-banner').waitFor();await page.getByRole('heading',{name:'A system, not a single organisation',exact:true}).first().waitFor();
@@ -78,19 +85,23 @@ try{
  await button('Back to editor').click();await page.locator('.studio-workspace').waitFor();assert.equal(await page.locator('.studio-question-option input:checked').count(),3);
  await page.reload();await page.locator('.studio-step-row').last().click();assert.equal(await page.locator('.studio-question-option input:checked').count(),3);
  await page.goto('http://127.0.0.1:8765/#studio');await page.getByRole('heading',{name:'Teaching Studio',exact:true}).waitFor();assert.ok(await page.locator('.studio-draft-row').count()>0);
+ await page.locator('.studio-hub-grid button').nth(1).click();await page.locator('.studio-workspace').waitFor();assert.equal(await page.locator('.studio-step-strip .step-tile').count(),1);
+ await button('Add step').click();await page.locator('.studio-dropdown:popover-open').getByRole('button',{name:'Theory',exact:true}).click();
+ assert.equal(await page.locator('.studio-step-strip .step-tile').count(),2);await button('Actions').click();await button('Back to drafts').click();await page.locator('.studio-hub-grid').waitFor();
+
  // Exercise a new guided draft, backup/recovery, and author a new resource pair.
  await page.goto('http://127.0.0.1:8765/#settings');await page.getByLabel('Text size',{exact:true}).selectOption('100');await page.getByLabel('High contrast',{exact:true}).uncheck();await page.getByLabel('Theme',{exact:true}).selectOption('light');await page.getByLabel('Reduce motion',{exact:true}).uncheck();
  await page.goto('http://127.0.0.1:8765/#studio');await page.locator('.studio-hub-grid button').first().click();await page.locator('.studio-wizard').waitFor();
- await page.getByLabel('Lesson title (EN)',{exact:true}).fill('Authoring test');await button('IT').click();await page.getByLabel('Lesson title (IT)',{exact:true}).fill('Prova editor');await button('EN').click();
- await page.getByRole('button',{name:'Knowledge base',exact:true}).click();await button('New concept').click();await page.getByLabel('Concept title (EN)',{exact:true}).fill('Synthetic concept');await page.getByLabel('Definition (EN)',{exact:true}).fill('Synthetic definition.');await page.getByLabel('Source',{exact:true}).selectOption('system');await button('IT').click();await page.getByLabel('Concept title (IT)',{exact:true}).fill('Concetto sintetico');await page.getByLabel('Definition (IT)',{exact:true}).fill('Definizione sintetica.');await button('EN').click();
- await page.getByRole('button',{name:'Question bank',exact:true}).click();await button('New question').click();await page.getByLabel('Question (EN)',{exact:true}).fill('Synthetic question?');await page.getByLabel('Assessed concept',{exact:true}).selectOption({label:'Synthetic concept'});await page.getByLabel('Option (EN) 1',{exact:true}).fill('Option one');await page.getByLabel('Option (EN) 2',{exact:true}).fill('Option two');await page.getByLabel('Answer explanation (EN)',{exact:true}).fill('Synthetic feedback.');await button('IT').click();await page.getByLabel('Question (IT)',{exact:true}).fill('Domanda sintetica?');await page.getByLabel('Option (IT) 1',{exact:true}).fill('Opzione uno');await page.getByLabel('Option (IT) 2',{exact:true}).fill('Opzione due');await page.getByLabel('Answer explanation (IT)',{exact:true}).fill('Spiegazione sintetica.');await button('EN').click();
- await page.locator('.studio-step-row').first().click();await page.getByLabel('Step title (EN)',{exact:true}).fill('Theory');await page.getByLabel('Text (EN) 1',{exact:true}).fill('Synthetic lesson content');await button('IT').click();await page.getByLabel('Step title (IT)',{exact:true}).fill('Teoria');await page.getByLabel('Text (IT) 1',{exact:true}).fill('Contenuto sintetico');await button('EN').click();
+ await page.getByLabel('Lesson title (EN)',{exact:true}).fill('Authoring test');await page.getByLabel('Content language',{exact:true}).selectOption('it');await page.getByLabel('Lesson title (IT)',{exact:true}).fill('Prova editor');await page.getByLabel('Content language',{exact:true}).selectOption('en');
+ await button('Actions').click();await button('Knowledge base').click();await button('New concept').click();await page.getByLabel('Concept title (EN)',{exact:true}).fill('Synthetic concept');await page.getByLabel('Definition (EN)',{exact:true}).fill('Synthetic definition.');await page.getByLabel('Source',{exact:true}).selectOption('system');await page.getByLabel('Content language',{exact:true}).selectOption('it');await page.getByLabel('Concept title (IT)',{exact:true}).fill('Concetto sintetico');await page.getByLabel('Definition (IT)',{exact:true}).fill('Definizione sintetica.');await page.getByLabel('Content language',{exact:true}).selectOption('en');
+ await button('Actions').click();await button('Question bank').click();await button('New question').click();await page.getByLabel('Question (EN)',{exact:true}).fill('Synthetic question?');await page.getByLabel('Assessed concept',{exact:true}).selectOption({label:'Synthetic concept'});await page.getByLabel('Option (EN) 1',{exact:true}).fill('Option one');await page.getByLabel('Option (EN) 2',{exact:true}).fill('Option two');await page.getByLabel('Answer explanation (EN)',{exact:true}).fill('Synthetic feedback.');await page.getByLabel('Content language',{exact:true}).selectOption('it');await page.getByLabel('Question (IT)',{exact:true}).fill('Domanda sintetica?');await page.getByLabel('Option (IT) 1',{exact:true}).fill('Opzione uno');await page.getByLabel('Option (IT) 2',{exact:true}).fill('Opzione due');await page.getByLabel('Answer explanation (IT)',{exact:true}).fill('Spiegazione sintetica.');await page.getByLabel('Content language',{exact:true}).selectOption('en');
+ await page.locator('.studio-step-row').first().click();await page.getByLabel('Step title (EN)',{exact:true}).fill('Theory');await page.getByLabel('Text (EN) 1',{exact:true}).fill('Synthetic lesson content');await page.getByLabel('Content language',{exact:true}).selectOption('it');await page.getByLabel('Step title (IT)',{exact:true}).fill('Teoria');await page.getByLabel('Text (IT) 1',{exact:true}).fill('Contenuto sintetico');await page.getByLabel('Content language',{exact:true}).selectOption('en');
  await page.screenshot({path:'qa/studio-desktop.png',fullPage:true});
  const draftId=await page.evaluate(()=>location.hash.split('/')[1]);await page.reload();await page.locator('.studio-workspace').waitFor();const backed=await page.evaluate(id=>JSON.parse(localStorage.getItem('learning-cri-v01')).studioDrafts[id],draftId);assert.equal(backed.questions.length,1);assert.equal(backed.concepts.length,1);assert.equal(backed.title.it,'Prova editor');
  await page.goto('http://127.0.0.1:8765/#studio');await page.locator('input[accept*=".json"]').setInputFiles({name:'incomplete-draft.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify({...backed,id:'restored-fixture',lessonId:null}))});await page.locator('.studio-workspace').waitFor();assert.ok((await page.evaluate(()=>location.hash)).includes('restored-fixture'));
  // Fail a local save deliberately. The warning survives a language redraw and recovers on retry.
  await page.evaluate(()=>{window.originalSetItem=Storage.prototype.setItem;Storage.prototype.setItem=function(k,v){if(k==='learning-cri-v01')throw new DOMException('test quota','QuotaExceededError');return window.originalSetItem.call(this,k,v)}});
- await page.getByLabel('Lesson title (EN)',{exact:true}).fill('Unsaved change');assert.equal(await page.locator('#studio-save-state').getAttribute('data-error'),'true');await button('IT').click();assert.equal(await page.locator('#studio-save-state').getAttribute('data-error'),'true');
+ await page.getByLabel('Lesson title (EN)',{exact:true}).fill('Unsaved change');assert.equal(await page.locator('#studio-save-state').getAttribute('data-error'),'true');await page.getByLabel('Content language',{exact:true}).selectOption('it');assert.equal(await page.locator('#studio-save-state').getAttribute('data-error'),'true');
  await page.evaluate(()=>Storage.prototype.setItem=window.originalSetItem);await page.getByLabel('Lesson title (IT)',{exact:true}).fill('Ripristino');assert.equal(await page.locator('#studio-save-state').getAttribute('data-error'),'false');
  // Stale storage snapshot: do not overwrite a competing tab.
  const competing=await page.evaluate(()=>{const s=JSON.parse(localStorage.getItem('learning-cri-v01'));s.concurrentMarker='keep';const raw=JSON.stringify(s);localStorage.setItem('learning-cri-v01',raw);return raw});

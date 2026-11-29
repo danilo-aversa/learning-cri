@@ -1,14 +1,14 @@
-import {visualTypes} from "./reader-visual-schema.js?v=0.5.4";
-import {renderVisual,renderReaderImage} from "./reader-visual.js?v=0.5.4";
-import {visualSamples} from "./reader-visual-demo.js?v=0.5.4";
-import {demo} from './demo.js?v=0.5.4';import {validate,score,moveBlock,initialState,normalizeState,shuffled,stableOrder} from './core.js?v=0.5.4';import {translate,direction} from './i18n.js?v=0.5.4';
-import {parseCoursePackage,questionOrder} from './course-package.js?v=0.5.4';
-import {createIcons} from './icons.js?v=0.5.4';
-import {stepTypes,termTypes,newSession,sessionFor,canVisit,answer,advance,finalScore} from './reader.js?v=0.5.4';
-import {createStudio} from './studio.js?v=0.5.4';
-import {pilotFor,compileDraft} from './studio-core.js?v=0.5.4';
-import {writeSnapshot} from './storage.js?v=0.5.4';
-const RELEASE = '0.5.4';
+import {visualTypes} from "./reader-visual-schema.js?v=0.5.5";
+import {renderVisual,renderReaderImage} from "./reader-visual.js?v=0.5.5";
+import {visualSamples} from "./reader-visual-demo.js?v=0.5.5";
+import {demo} from './demo.js?v=0.5.5';import {validate,score,moveBlock,initialState,normalizeState,shuffled,stableOrder} from './core.js?v=0.5.5';import {translate,direction} from './i18n.js?v=0.5.5';
+import {parseCoursePackage,questionOrder} from './course-package.js?v=0.5.5';
+import {createIcons} from './icons.js?v=0.5.5';
+import {stepTypes,termTypes,newSession,sessionFor,canVisit,answer,advance,finalScore} from './reader.js?v=0.5.5';
+import {createStudio} from './studio.js?v=0.5.5';
+import {pilotFor,compileDraft} from './studio-core.js?v=0.5.5';
+import {writeSnapshot} from './storage.js?v=0.5.5';
+const RELEASE = '0.5.5';
 function bootstrap({demo,validate,score,moveBlock,initialState,normalizeState,shuffled,translate,direction}){
  const root=document.getElementById("app"), publicDemo=demo, packageKey="learning-cri-local-course-v1";
  const demoKey="learning-cri-v01";
@@ -487,7 +487,7 @@ function bootstrap({demo,validate,score,moveBlock,initialState,normalizeState,sh
    const main=h("main",{id:"main",class:"shell",tabindex:"-1"},view,h("div",{id:"status",role:"status","aria-live":"polite",class:"small muted"},storageError?t(saveReason==="conflict"?"studioConflict":"localFail"):""));
    root.dataset.page=Object.hasOwn(routes,page)?page:"home";
    root.replaceChildren(head,main,h("footer",{class:"footer screen-only"},h("div",{class:"footer-copy"},isLocal()?t("localCourse"):t("demo"),h("p",{},disclaimer())),h("span",{class:"release-version",id:"release-version","aria-label":t("version")+" "+RELEASE},"v"+RELEASE)));
-   updateIcons();if(navHold)checkNavHold(navHold.x,navHold.y);if(focus){window.scrollTo(0,0);root.querySelector("h1")?.focus({preventScroll:true})}
+   updateIcons();if(navHold)checkNavHold(navHold.x,navHold.y);if(focus){window.scrollTo(0,0);(root.querySelector("h1")||root.querySelector("#studio-lesson-title")||main).focus({preventScroll:true})}
    const newStep=root.querySelector(".reader-step"),stepChanged=sameRoute&&oldStep&&newStep&&oldStep!==newStep.dataset.readerStep;
    const motion=!state.motion&&!matchMedia("(prefers-reduced-motion: reduce)").matches;
    const duration=timeToken("--reader-transition");

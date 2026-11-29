@@ -180,3 +180,5 @@
 :root[data-contrast=high]{--visual-edge:var(--text);--visual-ink:var(--text);--visual-active:var(--surface)}
 
 :root{--visual-plan-min-column:var(--target);--visual-backdrop-opacity:.8;--visual-image-dialog-margin:var(--space-8)}
+
+:root{--studio-menu-width:16rem;--studio-menu-padding:var(--space-2);--studio-icon-button-size:var(--target);--studio-save-spin:800ms;--studio-title-font:var(--font-heading)}
