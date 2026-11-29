@@ -820,3 +820,37 @@ ol.content-list{list-style-type:decimal}
  .visual-timeline>li:not(:last-child)::after{border-color:var(--print-line)}
  .gallery-specimen .visual-timeline>li+li{margin-block-start:var(--timeline-item-gap)}
 }
+
+/* Split comparison: shared header above a full-width, unboxed comparison. */
+.active-block.block-comparison{grid-template-columns:var(--block-icon-size) minmax(0,1fr);align-items:start}
+.block-comparison>.block-symbol{grid-column:1;grid-row:1}
+.block-comparison>.comparison-header{grid-column:2;grid-row:1;gap:var(--space-1)}
+.comparison-intro{color:var(--text);line-height:var(--leading)}
+.block-comparison>.reader-comparison{grid-column:1/-1;min-inline-size:0;gap:var(--comparison-gap);align-items:stretch}
+.block-comparison>.reader-comparison[data-layout=pair]{grid-template-columns:minmax(0,1fr) var(--comparison-symbol-size) minmax(0,1fr)}
+.block-comparison>.reader-comparison[data-layout=stack]{grid-template-columns:minmax(0,1fr)}
+.block-comparison .comparison-cell{display:flex;flex-direction:column;align-items:center;text-align:center;gap:var(--space-2);background:transparent;border:0;border-radius:0;padding:var(--space-2);min-inline-size:0;overflow-wrap:anywhere}
+.comparison-cell h4{font-size:var(--comparison-heading-size);font-weight:var(--weight-bold);line-height:var(--leading-heading)}
+.comparison-concept-icon{display:grid;place-items:center;color:var(--comparison-first-ink);min-block-size:var(--comparison-glyph-size)}
+.comparison-cell:nth-of-type(4n+3) .comparison-concept-icon{color:var(--comparison-second-ink)}
+.comparison-concept-icon .icon{inline-size:var(--comparison-glyph-size);block-size:var(--comparison-glyph-size)}
+.comparison-divider{position:relative;display:grid;place-items:center;min-inline-size:0;align-self:stretch}
+.comparison-divider::before{content:"";position:absolute;inset-block:0;inset-inline-start:50%;border-inline-start:var(--stroke) solid var(--comparison-divider-line)}
+.comparison-not-equal{display:grid;place-items:center;position:relative;inline-size:var(--comparison-symbol-size);block-size:var(--comparison-symbol-size);border-radius:var(--br-pill);border:var(--stroke) solid var(--comparison-divider-line);background:var(--comparison-divider-bg);color:var(--comparison-divider-ink);font-size:var(--font-heading);font-weight:var(--weight-bold);line-height:1}
+.block-comparison>.reader-comparison[data-layout=stack] .comparison-divider{min-block-size:var(--comparison-symbol-size)}
+.block-comparison>.reader-comparison[data-layout=stack] .comparison-divider::before{inset-inline:0;inset-block-start:50%;inset-block-end:auto;border-inline-start:0;border-block-start:var(--stroke) solid var(--comparison-divider-line)}
+@media(max-width:30rem){
+ .block-comparison>.reader-comparison[data-layout=pair]{grid-template-columns:minmax(0,1fr)}
+ .block-comparison>.reader-comparison[data-layout=pair] .comparison-divider{min-block-size:var(--comparison-symbol-size)}
+ .block-comparison>.reader-comparison[data-layout=pair] .comparison-divider::before{inset-inline:0;inset-block-start:50%;inset-block-end:auto;border-inline-start:0;border-block-start:var(--stroke) solid var(--comparison-divider-line)}
+}
+:root[data-large-text=true] .block-comparison>.reader-comparison[data-layout=pair]{grid-template-columns:minmax(0,1fr)}
+:root[data-large-text=true] .block-comparison>.reader-comparison[data-layout=pair] .comparison-divider{min-block-size:var(--comparison-symbol-size)}
+:root[data-large-text=true] .block-comparison>.reader-comparison[data-layout=pair] .comparison-divider::before{inset-inline:0;inset-block-start:50%;inset-block-end:auto;border-inline-start:0;border-block-start:var(--stroke) solid var(--comparison-divider-line)}
+@media print{
+ .block-comparison>.reader-comparison[data-layout=pair],.gallery-specimen .block-comparison>.reader-comparison[data-layout=pair]{grid-template-columns:minmax(0,1fr) var(--comparison-symbol-size) minmax(0,1fr)}
+ .block-comparison .comparison-cell{background:transparent}
+ .comparison-concept-icon,.comparison-cell:nth-of-type(4n+3) .comparison-concept-icon,.comparison-not-equal{color:var(--print-ink)}
+ .comparison-not-equal{background:var(--white);border-color:var(--print-line)}
+ .block-comparison>.reader-comparison[data-layout=pair] .comparison-divider::before{inset-block:0;inset-inline-start:50%;inset-inline-end:auto;border:0;border-inline-start:var(--stroke) solid var(--print-line)}
+}

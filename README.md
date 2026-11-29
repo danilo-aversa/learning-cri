@@ -122,3 +122,7 @@ Restores list markers removed by Tailwind preflight, loads print images eagerly,
 ## v0.5.15 — Reader table, attention and timeline polish
 
 Tables use rounded frames, stronger headers, alternating row surfaces only when there are more than three data rows, and full-row hover. Attention uses a continuous double-beat animation disabled by reduced-motion preferences and in print. Timeline items accept an optional `icon` string validated against the local Lucide registry (`iconNames` / `hasIcon` in `src/icons.js`); older items use `history`. The gallery shows three different icons. A Studio icon picker is not included; imported data and draft roundtrips preserve the optional field. Comparison remains unchanged pending design selection.
+
+## v0.5.16 — Split comparison
+
+Comparison blocks use a full-width header with a localized introduction and an unboxed side-by-side pair divided by ≠. Narrow screens and large-text settings stack the concepts; larger groups also stack. Print keeps a two-column pair. Concepts accept optional registered icons; Studio draft recovery preserves them. Existing concepts use a neutral book icon until explicitly configured.

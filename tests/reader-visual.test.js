@@ -13,3 +13,11 @@ test("timeline preserves registered custom icons and supports older icon-less it
  assert.equal(parse([timeline]).steps[0].blocks[0].items[0].icon,undefined);
  for(const invalid of ["unknown-icon","__proto__","<svg>",42,null]){timeline.items[0].icon=invalid;assert.throws(()=>parse([timeline]))}
 });
+
+test("comparison preserves optional registered icons and old icon-less concepts",()=>{
+ const sample=structuredClone(visualSamples().find(b=>b.type==="comparison"));
+ assert.deepEqual(parse([sample]).steps[0].blocks[0].items.map(x=>x.icon),["target","workflow"]);
+ delete sample.items[0].icon;
+ assert.equal(parse([sample]).steps[0].blocks[0].items[0].icon,undefined);
+ sample.items[0].icon="unregistered";assert.throws(()=>parse([sample]));
+});

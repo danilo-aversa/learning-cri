@@ -1,14 +1,14 @@
-import {visualTypes} from "./reader-visual-schema.js?v=0.5.15";
-import {renderVisual,renderReaderImage} from "./reader-visual.js?v=0.5.15";
-import {readerGalleryGroups,gallerySampleId} from "./reader-visual-demo.js?v=0.5.15";
-import {demo} from './demo.js?v=0.5.15';import {validate,score,moveBlock,initialState,normalizeState,shuffled,stableOrder} from './core.js?v=0.5.15';import {translate,direction} from './i18n.js?v=0.5.15';
-import {parseCoursePackage,questionOrder} from './course-package.js?v=0.5.15';
-import {createIcons} from './icons.js?v=0.5.15';
-import {stepTypes,termTypes,newSession,sessionFor,canVisit,answer,advance,finalScore} from './reader.js?v=0.5.15';
-import {createStudio} from './studio.js?v=0.5.15';
-import {pilotFor,compileDraft} from './studio-core.js?v=0.5.15';
-import {writeSnapshot} from './storage.js?v=0.5.15';
-const RELEASE = '0.5.15';
+import {visualTypes} from "./reader-visual-schema.js?v=0.5.16";
+import {renderVisual,renderReaderImage} from "./reader-visual.js?v=0.5.16";
+import {readerGalleryGroups,gallerySampleId} from "./reader-visual-demo.js?v=0.5.16";
+import {demo} from './demo.js?v=0.5.16';import {validate,score,moveBlock,initialState,normalizeState,shuffled,stableOrder} from './core.js?v=0.5.16';import {translate,direction} from './i18n.js?v=0.5.16';
+import {parseCoursePackage,questionOrder} from './course-package.js?v=0.5.16';
+import {createIcons} from './icons.js?v=0.5.16';
+import {stepTypes,termTypes,newSession,sessionFor,canVisit,answer,advance,finalScore} from './reader.js?v=0.5.16';
+import {createStudio} from './studio.js?v=0.5.16';
+import {pilotFor,compileDraft} from './studio-core.js?v=0.5.16';
+import {writeSnapshot} from './storage.js?v=0.5.16';
+const RELEASE = '0.5.16';
 function bootstrap({demo,validate,score,moveBlock,initialState,normalizeState,shuffled,translate,direction}){
  const root=document.getElementById("app"), publicDemo=demo, packageKey="learning-cri-local-course-v1";
  const demoKey="learning-cri-v01";
@@ -305,7 +305,17 @@ function bootstrap({demo,validate,score,moveBlock,initialState,normalizeState,sh
      if(b.type==="table")return h("div",{class:"reader-table-wrap",tabindex:"0",role:"region","aria-label":t("studioTable")},h("table",{class:"reader-table","data-striped":String(b.rows.length>3)},h("thead",{},h("tr",{},b.columns.map(x=>h("th",{scope:"col"},loc(x))))),h("tbody",{},b.rows.map(row=>h("tr",{},row.map(x=>h("td",{},loc(x))))))));
      if(b.type==="image")return renderReaderImage(b,ctx);
      const title=t("block_"+b.type);
-     const items=b.type==="comparison"?h("div",{class:"reader-comparison"},b.items.map(x=>h("div",{class:"comparison-cell"},h("h3",{},loc(x.title)),h("p",{},loc(x.text))))):b.items?h(b.type==="sequence"?"ol":"ul",{class:b.type==="sequence"?"flow":"reader-list"},b.items.map(x=>h("li",{},loc(x)))):h("p",{},loc(b.text));
+     if(b.type==="comparison"){
+       const count=b.items.length;
+       const intro=t(count===2?"comparisonIntroPair":count>2?"comparisonIntroMany":"comparisonIntroSingle");
+       const concepts=b.items.flatMap((x,i)=>[i?h("div",{class:"comparison-divider","aria-hidden":"true"},h("span",{class:"comparison-not-equal"},"≠")):null,
+         h("div",{class:"comparison-cell"},h("span",{class:"comparison-concept-icon","aria-hidden":"true"},icon(x.icon||"book-open")),h("h4",{},loc(x.title)),h("p",{},loc(x.text)))]);
+       return h("section",{class:"active-block block-comparison"},
+         h("div",{class:"block-symbol","aria-hidden":"true"},icon("columns-2")),
+         h("div",{class:"block-content comparison-header"},h("h3",{class:"block-title"},title),h("p",{class:"comparison-intro"},intro)),
+         h("div",{class:"reader-comparison","data-layout":count===2?"pair":"stack"},concepts));
+     }
+     const items=b.items?h(b.type==="sequence"?"ol":"ul",{class:b.type==="sequence"?"flow":"reader-list"},b.items.map(x=>h("li",{},loc(x)))):h("p",{},loc(b.text));
      const symbol=({"comparison":"columns-2","example":"lightbulb","warning":"triangle-alert","sequence":"workflow","recap":"list-checks","key-points":"bookmark"})[b.type]||"book-open";
      return h("section",{class:"active-block block-"+b.type},h("div",{class:"block-symbol","aria-hidden":"true"},icon(symbol)),h("div",{class:"block-content"},h("h3",{class:"block-title"},title),items));
    }

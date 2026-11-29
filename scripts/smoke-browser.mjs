@@ -12,9 +12,9 @@ try{
  await mkdir('qa',{recursive:true});await page.goto('http://127.0.0.1:8765/');
  const button=name=>page.getByRole('button',{name,exact:true});
  await page.getByRole('heading',{name:'Continua a studiare'}).waitFor();
- assert.equal(await page.locator('#release-version').textContent(),'v0.5.15');
- assert.equal(await page.locator('meta[name=application-version]').getAttribute('content'),'0.5.15');
- assert.ok(await page.locator('script[type=module]').getAttribute('src').then(x=>x.endsWith('?v=0.5.15')));
+ assert.equal(await page.locator('#release-version').textContent(),'v0.5.16');
+ assert.equal(await page.locator('meta[name=application-version]').getAttribute('content'),'0.5.16');
+ assert.ok(await page.locator('script[type=module]').getAttribute('src').then(x=>x.endsWith('?v=0.5.16')));
  await page.screenshot({path:'qa/home-desktop.png',fullPage:true});
  assert.ok(await page.locator('svg.lucide').count()>0,'Lucide icons rendered');
  await page.locator('.home-layout').waitFor();
@@ -333,6 +333,12 @@ await page.getByLabel('Content language',{exact:true}).selectOption('it');await 
  await page.getByRole('button',{name:/Study aids/}).click();
  assert.ok(await page.locator('#gallery-group-learning').evaluate(el=>document.activeElement===el),'category navigation moves keyboard focus');
  assert.equal(await gallery.locator('[data-visual]').count(),9);
+ const split=gallery.locator('[data-sample="comparison"] .block-comparison');
+ assert.equal(await split.locator('.comparison-intro').textContent(),'These two concepts are different:');
+ assert.equal(await split.locator('.comparison-cell').count(),2);
+ assert.equal(await split.locator('.comparison-not-equal').textContent(),'≠');
+ assert.equal(await split.locator('.comparison-concept-icon svg').count(),2);
+ assert.ok(await split.evaluate(el=>{const symbol=el.querySelector('.block-symbol').getBoundingClientRect(),body=el.querySelector('.reader-comparison').getBoundingClientRect(),header=el.querySelector('.comparison-header').getBoundingClientRect();return Math.abs(body.left-symbol.left)<2&&body.top>=Math.max(symbol.bottom,header.bottom)}),'comparison spans both header columns');
  const styledTable=gallery.locator('[data-sample="table"] .reader-table');
  assert.equal(await styledTable.getAttribute('data-striped'),'true');
  assert.equal(await styledTable.locator('tbody tr').count(),5);

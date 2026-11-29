@@ -220,3 +220,17 @@
  --timeline-marker-bg:var(--surface);
  --timeline-marker-ink:var(--text);
 }
+
+/* Split comparison */
+:root{
+ --comparison-gap:var(--space-3);
+ --comparison-symbol-size:2.25rem;
+ --comparison-glyph-size:2.25rem;
+ --comparison-divider-ink:var(--block-comparison-ink);
+ --comparison-divider-bg:var(--surface);
+ --comparison-divider-line:color-mix(in srgb,var(--block-comparison-ink) 35%,var(--border));
+ --comparison-first-ink:var(--term-acronym-ink);
+ --comparison-second-ink:var(--term-organization-ink);
+ --comparison-heading-size:var(--font-large);
+}
+:root[data-contrast=high]{--comparison-divider-ink:var(--text);--comparison-divider-line:var(--text);--comparison-first-ink:var(--text);--comparison-second-ink:var(--text)}

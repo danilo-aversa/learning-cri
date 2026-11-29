@@ -1,4 +1,5 @@
-import {visualTypes,parseVisual} from "./reader-visual-schema.js?v=0.5.15";
+import {hasIcon} from "./icons.js?v=0.5.16";
+import {visualTypes,parseVisual} from "./reader-visual-schema.js?v=0.5.16";
 export const stepTypes={theory:"book-open",deepening:"search",example:"lightbulb",procedure:"workflow",checkpoint:"circle-help",recap:"list-checks",final:"clipboard-check"};
 export const termTypes={acronym:"hash",medical:"heart-pulse",legal:"scale",organization:"building-2",role:"user-round",concept:"lightbulb","procedure-term":"workflow"};
 export function newSession(){return {index:0,done:[],review:[],answers:{},recovery:{},finalIndex:0,finished:false}}
@@ -22,7 +23,7 @@ export function parsePilot(raw,concepts,questions,lessons){
  if(type==="list")return{...base,type,items:list(b.items,12).map(bi),ordered:b.ordered===true};
  if(type==="table"){const columns=list(b.columns,6).map(bi);if(columns.length<2)fail();const rows=list(b.rows,20).map(row=>{if(!Array.isArray(row)||row.length!==columns.length)fail();return row.map(bi)});return{...base,type,columns,rows}}
  if(["key-points","sequence","recap"].includes(type))return{...base,type,items:list(b.items,12).map(bi)};
- if(type==="comparison")return{...base,type,items:list(b.items,6).map(x=>({title:bi(x.title),text:bi(x.text)}))};
+ if(type==="comparison")return{...base,type,items:list(b.items,6).map(x=>{if(x.icon!==undefined&&!hasIcon(x.icon))fail();return{title:bi(x.title),text:bi(x.text),...(x.icon!==undefined?{icon:x.icon}:{})}})};
  if(type==="image"){if(typeof b.src!=="string"||b.src.length>350000||!/^data:image\/(?:png|jpeg|webp);base64,[A-Za-z0-9+/]+={0,2}$/.test(b.src)||!id(b.source))fail();return{...base,type,src:b.src,alt:bi(b.alt),caption:bi(b.caption),source:b.source}}
  if(["example","warning"].includes(type))return{...base,type,text:bi(b.text)};
  fail()}
