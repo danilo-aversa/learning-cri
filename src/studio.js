@@ -1,6 +1,7 @@
+import {visualTypes} from "./reader-visual-schema.js";
 // Teaching Studio UI. The serializable draft is the only authoring source of truth.
-import {createDraft,createStep,createBlock,blockTypes,clone,uid,bi,resourceIndex,move,duplicateStep,duplicateBlock,splitSegment,linkSegment,diagnose,compileDraft,historyFor,validImage,pilotFor,parseDraft,safeId} from './studio-core.js?v=0.5.2';
-import {stepTypes,termTypes} from './reader.js?v=0.5.2';
+import {createDraft,createStep,createBlock,blockTypes,clone,uid,bi,resourceIndex,move,duplicateStep,duplicateBlock,splitSegment,linkSegment,diagnose,compileDraft,historyFor,validImage,pilotFor,parseDraft,safeId} from './studio-core.js?v=0.5.3';
+import {stepTypes,termTypes} from './reader.js?v=0.5.3';
 export function createStudio(ctx){
  const {h,icon,btn,heading,stack,actions,loc,t,goto,save,render,getState,getCourse}=ctx;
  const views=new Map();
@@ -89,7 +90,7 @@ export function createStudio(ctx){
   function gotoTab(tab){ui.tab=tab;ui.diagnostic=false;redraw()}
   function goStep(s){ui.step=s.id;ui.tab='lesson';redraw()}
   const stepName=s=>str(s.title)||t('step_'+s.type);
-  const blockName=type=>type==='rich'?tr('Testo','Text'):type==='heading'?tr('Titolo','Heading'):type==='list'?tr('Elenco','List'):type==='table'?tr('Tabella','Table'):type==='image'?tr('Immagine','Image'):t('block_'+type);
+  const blockName=type=>visualTypes.has(type)?type:type==='rich'?tr('Testo','Text'):type==='heading'?tr('Titolo','Heading'):type==='list'?tr('Elenco','List'):type==='table'?tr('Tabella','Table'):type==='image'?tr('Immagine','Image'):t('block_'+type);
   function addStep(type){if(d.steps.length>=50)return ctx.notify(tr('Limite di 50 step raggiunto.','50-step limit reached.'));mutate(x=>{const s=createStep(type);if(type==='final'&&x.steps.some(y=>y.type==='final'))return;const last=x.steps.findIndex(y=>y.type==='final');x.steps.splice(last<0?x.steps.length:last,0,s);ui.step=s.id;ui.tab='lesson'})}
   function addBlock(type){if(!step?.blocks)return;if(step.blocks.length>=40)return ctx.notify(tr('Limite di 40 blocchi raggiunto.','40-block limit reached.'));mutate(()=>{const b=createBlock(type);step.blocks.push(b);ui.block=b.id;ui.tab='lesson'})}
   function removeStep(){if(step&&confirm(tr('Eliminare questo step?','Delete this step?')))mutate(()=>{d.steps.splice(index,1);ui.step=d.steps[Math.max(0,index-1)]?.id})}
@@ -105,7 +106,7 @@ export function createStudio(ctx){
     small('Duplica','Duplicate',()=>mutate(()=>step.blocks.splice(i+1,0,duplicateBlock(b)))),small('Copia','Copy',()=>{ui.clipboard={kind:'block',value:clone(b)};redraw()}),
     small('Elimina','Delete',()=>{if(confirm(tr('Eliminare il blocco?','Delete this block?')))mutate(()=>step.blocks.splice(i,1))},'trash-2'));
    let content;
-   if(b.type==='rich'||b.type==='heading'){
+   if(visualTypes.has(b.type)){content=stack(h('strong',{},str(b.title)||b.type),h('p',{class:'small muted'},tr('Componente Reader conservato. Per modificarne i dati sono necessari i controlli di authoring dedicati.','Reader component preserved. Dedicated authoring controls are required to edit its data.')))}else if(b.type==='rich'||b.type==='heading'){
     b.content[lang]??=[{text:''}];
     const segs=b.content[lang];
     content=h('div',{class:'stack compact'},segs.map((seg,j)=>{

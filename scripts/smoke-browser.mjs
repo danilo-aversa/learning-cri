@@ -12,9 +12,9 @@ try{
  await mkdir('qa',{recursive:true});await page.goto('http://127.0.0.1:8765/');
  const button=name=>page.getByRole('button',{name,exact:true});
  await page.getByRole('heading',{name:'Continua a studiare'}).waitFor();
- assert.equal(await page.locator('#release-version').textContent(),'v0.5.2');
- assert.equal(await page.locator('meta[name=application-version]').getAttribute('content'),'0.5.2');
- assert.ok(await page.locator('script[type=module]').getAttribute('src').then(x=>x.endsWith('?v=0.5.2')));
+ assert.equal(await page.locator('#release-version').textContent(),'v0.5.3');
+ assert.equal(await page.locator('meta[name=application-version]').getAttribute('content'),'0.5.3');
+ assert.ok(await page.locator('script[type=module]').getAttribute('src').then(x=>x.endsWith('?v=0.5.3')));
  await page.screenshot({path:'qa/home-desktop.png',fullPage:true});
  assert.ok(await page.locator('svg.lucide').count()>0,'Lucide icons rendered');
  await page.locator('.home-layout').waitFor();
@@ -266,7 +266,6 @@ try{
  await page.screenshot({path:'qa/reader-popover-mobile.png',fullPage:true});
  await page.keyboard.press('Escape');
 
-
  // Visual gallery uses the same validated components as imported lessons.
  await page.setViewportSize({width:1280,height:800});
  await page.goto('http://127.0.0.1:8765/#settings');
@@ -296,7 +295,7 @@ try{
  const zoom=gallery.locator('.visual-zoom').first();
  await zoom.click();await page.locator('dialog.visual-image-dialog').waitFor();
  await page.keyboard.press('Escape');
- assert.equal(await page.locator('dialog.visual-image-dialog').count(),0);
+ await page.locator('dialog.visual-image-dialog').waitFor({state:'detached'});
  assert.ok(await zoom.evaluate(el=>document.activeElement===el),'image dialog restores focus');
  const match=gallery.locator('[data-visual="matching"]');
  for(const [i,v] of ['a','b','c'].entries())await match.locator('select').nth(i).selectOption(v);
@@ -321,6 +320,7 @@ try{
  await page.setViewportSize({width:320,height:800});
  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth+1),'visual gallery reflows at 320px/200%');
  await page.screenshot({path:'qa/reader-components-mobile-contrast.png',fullPage:true});
+
  assert.deepEqual(errors,[],'no page errors');
  console.log('PASS: real browser smoke, responsive reflow, language, contrast, quiz, draft and PDF generation');
 }finally{await browser?.close();server.kill()}
