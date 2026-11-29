@@ -204,10 +204,10 @@
  --warning-beat-duration:1.6s;
  --warning-beat-scale:1.14;
  --warning-beat-secondary-scale:1.08;
- --timeline-marker-size:3rem;
- --timeline-glyph-size:var(--icon-large);
- --timeline-marker-bg:var(--tint);
- --timeline-marker-ink:var(--accent);
+ --timeline-marker-size:var(--step-selected-size);
+ --timeline-glyph-size:var(--step-selected-icon);
+ --timeline-marker-bg:var(--step-selected-bg);
+ --timeline-marker-ink:var(--step-selected-ink);
  --timeline-line:var(--control-border);
  --timeline-item-gap:var(--space-4);
 }
@@ -217,8 +217,8 @@
  --reader-table-stripe:var(--surface);
  --reader-table-hover:var(--text);
  --reader-table-hover-ink:var(--surface);
- --timeline-marker-bg:var(--surface);
- --timeline-marker-ink:var(--text);
+ --timeline-marker-bg:var(--text);
+ --timeline-marker-ink:var(--surface);
 }
 
 /* Split comparison */

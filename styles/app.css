@@ -805,7 +805,7 @@ ol.content-list{list-style-type:decimal}
 .visual-timeline>li{grid-template-columns:var(--timeline-marker-size) minmax(0,1fr);grid-template-rows:auto auto auto;column-gap:var(--space-3);row-gap:var(--space-1);align-items:start;min-inline-size:0}
 .visual-timeline>li::before{content:none}
 .visual-timeline>li:not(:last-child)::after{content:"";position:absolute;inset-inline-start:calc(var(--timeline-marker-size) / 2 - var(--stroke) / 2);inset-block-start:calc(var(--timeline-marker-size) / 2);inset-block-end:calc(-1 * var(--timeline-item-gap) - var(--timeline-marker-size) / 2);border-inline-start:var(--stroke) solid var(--timeline-line)}
-.visual-timeline-marker{grid-column:1;grid-row:1 / 3;display:grid;place-items:center;inline-size:var(--timeline-marker-size);min-block-size:var(--timeline-marker-size);align-self:stretch;border-radius:var(--br-pill);background:var(--timeline-marker-bg);color:var(--timeline-marker-ink);border:var(--stroke) solid var(--timeline-line);position:relative;z-index:1}
+.visual-timeline-marker{grid-column:1;grid-row:1 / 3;display:grid;place-items:center;inline-size:var(--timeline-marker-size);block-size:var(--timeline-marker-size);aspect-ratio:1;align-self:start;border-radius:var(--br-pill);background:var(--timeline-marker-bg);color:var(--timeline-marker-ink);border:0;box-shadow:none;filter:none;position:relative;z-index:1}
 .visual-timeline-marker .icon{inline-size:var(--timeline-glyph-size);block-size:var(--timeline-glyph-size)}
 .visual-timeline .visual-date{grid-column:2;grid-row:1}
 .visual-timeline-heading{grid-column:2;grid-row:2;font-weight:var(--weight-bold);overflow-wrap:anywhere}
@@ -816,7 +816,7 @@ ol.content-list{list-style-type:decimal}
  .reader-table th{background:var(--white);color:var(--print-ink);border-block-end-color:var(--print-ink)}
  .reader-table[data-striped=true] tbody tr:nth-child(even)>td{background:var(--white)}
  .reader-table[data-striped] tbody tr:hover>td,.reader-table[data-striped] tbody tr:focus-within>td{background:var(--white);color:var(--print-ink)}
- .visual-timeline-marker{background:var(--white);color:var(--print-ink);border-color:var(--print-line)}
+ .visual-timeline-marker{background:var(--white);color:var(--print-ink);border:var(--stroke) solid var(--print-line)}
  .visual-timeline>li:not(:last-child)::after{border-color:var(--print-line)}
  .gallery-specimen .visual-timeline>li+li{margin-block-start:var(--timeline-item-gap)}
 }

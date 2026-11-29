@@ -142,3 +142,7 @@ Sequence tips use a shallower 5:12 slope. Receiving notches use a parallel-offse
 ## v0.5.20 — More prominent sequence arrows
 
 Increases the chevron half-span from 0.9rem to 1.65rem, retaining the 5:12 slope and parallel-offset notch geometry. At a 16px root font size the tip is 11px deep and 52.8px wide, with the original 5.6px perpendicular gap along straight and diagonal edges.
+
+## v0.5.21 — Timeline marker styling
+
+Timeline icons share the selected step tile size, glyph size and palette, with a fixed circular silhouette and no border, box shadow or drop shadow on screen. High contrast and monochrome print retain separate accessible treatments.

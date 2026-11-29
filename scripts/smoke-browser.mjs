@@ -12,9 +12,9 @@ try{
  await mkdir('qa',{recursive:true});await page.goto('http://127.0.0.1:8765/');
  const button=name=>page.getByRole('button',{name,exact:true});
  await page.getByRole('heading',{name:'Continua a studiare'}).waitFor();
- assert.equal(await page.locator('#release-version').textContent(),'v0.5.20');
- assert.equal(await page.locator('meta[name=application-version]').getAttribute('content'),'0.5.20');
- assert.ok(await page.locator('script[type=module]').getAttribute('src').then(x=>x.endsWith('?v=0.5.20')));
+ assert.equal(await page.locator('#release-version').textContent(),'v0.5.21');
+ assert.equal(await page.locator('meta[name=application-version]').getAttribute('content'),'0.5.21');
+ assert.ok(await page.locator('script[type=module]').getAttribute('src').then(x=>x.endsWith('?v=0.5.21')));
  await page.screenshot({path:'qa/home-desktop.png',fullPage:true});
  assert.ok(await page.locator('svg.lucide').count()>0,'Lucide icons rendered');
  await page.locator('.home-layout').waitFor();
@@ -367,6 +367,13 @@ await page.getByLabel('Content language',{exact:true}).selectOption('it');await 
  await page.emulateMedia({reducedMotion:'no-preference'});
  const timeline=gallery.locator('[data-visual="timeline"]');
  assert.equal(await timeline.locator('.visual-timeline-marker svg').count(),3);
+ const timelineMarkers=await timeline.locator('.visual-timeline-marker').evaluateAll(markers=>markers.map(el=>{
+  const style=getComputedStyle(el),rect=el.getBoundingClientRect();
+  const ref=document.createElement('span');ref.className='step-tile completed studio-step-row current';el.parentElement.append(ref);
+  const selected=getComputedStyle(ref),bg=selected.backgroundColor,ink=selected.color;ref.remove();
+  return {square:Math.abs(rect.width-rect.height)<.5,round:parseFloat(style.borderTopLeftRadius)>=rect.width/2,bg:style.backgroundColor,ink:style.color,expectedBg:bg,expectedInk:ink,shadow:style.boxShadow,filter:style.filter,border:style.borderTopWidth};
+ }));
+ assert.ok(timelineMarkers.every(m=>m.square&&m.round&&m.bg===m.expectedBg&&m.ink===m.expectedInk&&m.shadow==='none'&&m.filter==='none'&&m.border==='0px'),'timeline markers match selected studio steps without shadows');
  assert.equal(await timeline.locator('.lucide-notebook-pen').count(),1);
  assert.equal(await timeline.locator('.lucide-workflow').count(),1);
  assert.equal(await timeline.locator('.lucide-clipboard-check').count(),1);
