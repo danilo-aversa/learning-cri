@@ -12,9 +12,9 @@ try{
  await mkdir('qa',{recursive:true});await page.goto('http://127.0.0.1:8765/');
  const button=name=>page.getByRole('button',{name,exact:true});
  await page.getByRole('heading',{name:'Continua a studiare'}).waitFor();
- assert.equal(await page.locator('#release-version').textContent(),'v0.4.4');
- assert.equal(await page.locator('meta[name=application-version]').getAttribute('content'),'0.4.4');
- assert.ok(await page.locator('script[type=module]').getAttribute('src').then(x=>x.endsWith('?v=0.4.4')));
+ assert.equal(await page.locator('#release-version').textContent(),'v0.4.5');
+ assert.equal(await page.locator('meta[name=application-version]').getAttribute('content'),'0.4.5');
+ assert.ok(await page.locator('script[type=module]').getAttribute('src').then(x=>x.endsWith('?v=0.4.5')));
  await page.screenshot({path:'qa/home-desktop.png',fullPage:true});
  assert.ok(await page.locator('svg.lucide').count()>0,'Lucide icons rendered');
  await page.locator('.home-layout').waitFor();
@@ -146,13 +146,15 @@ try{
  assert.ok(await page.locator('.reader-step').evaluate(e=>e.classList.contains('step-enter')));
  // Force a wrong answer and then answer the alternate recovery question.
  await page.getByRole('radio').nth((sample.questions[0].correct+1)%sample.questions[0].options.length).check();
- await button('Check').click();await page.locator('.answer-outcome.failure').waitFor();assert.ok(await page.locator('.feedback-footer .popover-source').count());await page.screenshot({path:'qa/reader-answer-failure.png'});
- await page.reload();await page.locator('.answer-outcome.failure').waitFor();await button('Continue').click();await page.getByText('Review this concept',{exact:true}).waitFor();
+ await button('Check').click();await page.locator('.answer-outcome.failure.is-new').waitFor();
+ assert.ok(await page.locator('.answer-outcome.failure .outcome-symbol').evaluate(e=>{const s=getComputedStyle(e),p=getComputedStyle(e,'::after');return s.backgroundColor==='rgb(185, 28, 60)'&&s.boxShadow!=='none'&&p.animationName==='reader-outcome-pulse'&&p.animationIterationCount==='2'}),'strong failure badge and finite glow pulse');
+ assert.ok(await page.locator('.feedback-footer .popover-source').count());await page.screenshot({path:'qa/reader-answer-failure.png'});
+ await page.reload();await page.locator('.answer-outcome.failure').waitFor();assert.equal(await page.locator('.answer-outcome.is-new').count(),0);await button('Continue').click();await page.getByText('Review this concept',{exact:true}).waitFor();
  await page.reload();await page.getByText('Review this concept',{exact:true}).waitFor();
- await page.getByRole('radio').nth(sample.questions[1].correct).check();await button('Check').click();await page.locator('.answer-outcome.success').waitFor();await page.screenshot({path:'qa/reader-answer-success.png'});
+ await page.getByRole('radio').nth(sample.questions[1].correct).check();await button('Check').click();await page.locator('.answer-outcome.success.is-new').waitFor();assert.ok(await page.locator('.answer-outcome.success .outcome-symbol').evaluate(e=>getComputedStyle(e).backgroundColor==='rgb(22, 118, 68)'));await page.screenshot({path:'qa/reader-answer-success.png'});
  await button('Continue').click();await page.getByRole('heading',{name:'Pilot recap'}).waitFor();
  await button('Continue').click();
- for(let i=0;i<3;i++){await page.getByRole('radio').nth(sample.questions[i+2].correct).check();await button('Check').click();assert.equal(await page.locator('.feedback').count(),0);assert.equal(await page.locator('.answer-outcome.success,.answer-outcome.failure').count(),0);await button(i===2?'Finish':'Continue').click()}
+ for(let i=0;i<3;i++){await page.getByRole('radio').nth(sample.questions[i+2].correct).check();await button('Check').click();assert.equal(await page.locator('.feedback').count(),0);assert.equal(await page.locator('.answer-outcome.success,.answer-outcome.failure').count(),0);assert.equal(await page.locator('.answer-outcome.recorded').count(),1);await button(i===2?'Finish':'Continue').click()}
  await page.getByRole('heading',{name:'Lesson result'}).waitFor();
  assert.ok(await page.getByText('3 / 3',{exact:true}).count()>0);
  await page.reload();await page.getByRole('heading',{name:'Lesson result'}).waitFor();

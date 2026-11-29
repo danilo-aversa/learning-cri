@@ -380,3 +380,23 @@ h3{letter-spacing:var(--tracking-normal)}
 .feedback-footer{border-block-start:var(--stroke) solid var(--border);font-size:var(--popover-footer-size);color:var(--text-muted)}
 .feedback-footer .icon{inline-size:var(--popover-tool-icon);block-size:var(--popover-tool-icon)}
 @media print{.feedback,.step-tile.step-arrive{animation:none}}
+
+/* Strong, finite confirmation pulse; final-test recording stays neutral. */
+.answer-outcome.success{--outcome-solid:var(--outcome-success-solid)}
+.answer-outcome.failure{--outcome-solid:var(--outcome-failure-solid)}
+.answer-outcome:is(.success,.failure){z-index:2}
+.answer-outcome:is(.success,.failure) .outcome-symbol{
+ position:relative;inline-size:var(--outcome-emphasis-size);block-size:var(--outcome-emphasis-size);
+ background:var(--outcome-solid);border-color:var(--outcome-solid);color:var(--outcome-solid-ink);
+ box-shadow:0 0 var(--outcome-glow-blur) var(--outcome-glow-spread) color-mix(in srgb,var(--outcome-solid) var(--outcome-glow-alpha),transparent);
+ animation:none;
+}
+.answer-outcome:is(.success,.failure) .outcome-symbol .icon{inline-size:var(--outcome-emphasis-icon);block-size:var(--outcome-emphasis-icon)}
+.answer-outcome.is-new:is(.success,.failure) .outcome-symbol{animation:reader-outcome-enter var(--outcome-duration) var(--motion-ease)}
+.answer-outcome.is-new:is(.success,.failure) .outcome-symbol::after{
+ content:"";position:absolute;inset:0;border-radius:inherit;border:var(--outcome-pulse-ring) solid var(--outcome-solid);
+ opacity:0;pointer-events:none;animation:reader-outcome-pulse var(--outcome-pulse-duration) var(--motion-ease) var(--outcome-duration) var(--outcome-pulse-count);
+}
+@keyframes reader-outcome-pulse{from{transform:scale(1);opacity:var(--outcome-pulse-opacity)}to{transform:scale(var(--outcome-pulse-scale));opacity:0}}
+:root[data-contrast=high] .answer-outcome:is(.success,.failure) .outcome-symbol{box-shadow:none;border-color:var(--text);outline:var(--stroke) solid var(--surface)}
+@media print{.answer-outcome.is-new .outcome-symbol,.answer-outcome.is-new .outcome-symbol::after{animation:none}}

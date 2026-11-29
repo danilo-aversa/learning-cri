@@ -1,8 +1,8 @@
-import {demo} from './demo.js?v=0.4.4';import {validate,score,moveBlock,initialState,normalizeState,shuffled} from './core.js?v=0.4.4';import {translate,direction} from './i18n.js?v=0.4.4';
-import {parseCoursePackage,questionOrder} from './course-package.js?v=0.4.4';
-import {createIcons} from './icons.js?v=0.4.4';
-import {stepTypes,termTypes,newSession,sessionFor,canVisit,answer,advance,finalScore} from './reader.js?v=0.4.4';
-const RELEASE = '0.4.4';
+import {demo} from './demo.js?v=0.4.5';import {validate,score,moveBlock,initialState,normalizeState,shuffled} from './core.js?v=0.4.5';import {translate,direction} from './i18n.js?v=0.4.5';
+import {parseCoursePackage,questionOrder} from './course-package.js?v=0.4.5';
+import {createIcons} from './icons.js?v=0.4.5';
+import {stepTypes,termTypes,newSession,sessionFor,canVisit,answer,advance,finalScore} from './reader.js?v=0.4.5';
+const RELEASE = '0.4.5';
 function bootstrap({demo,validate,score,moveBlock,initialState,normalizeState,shuffled,translate,direction}){
  const root=document.getElementById("app"), publicDemo=demo, packageKey="learning-cri-local-course-v1";
  const demoKey="learning-cri-v01";
@@ -12,7 +12,7 @@ function bootstrap({demo,validate,score,moveBlock,initialState,normalizeState,sh
  try{const packed=localStorage.getItem(packageKey);if(packed){demo=parseCoursePackage(packed);storage=privateKey(demo)}}catch{storageError=true;demo=publicDemo}
  try{state=normalizeState(JSON.parse(localStorage.getItem(storage)||"null"))}catch{state=initialState();storageError=true}
  const t=k=>translate(state.language,k), loc=v=>typeof v==="string"?v:v?.[state.language]??v?.it??"", qBy=id=>demo.questions.find(q=>q.id===id), cBy=id=>demo.concepts.find(c=>c.id===id), lBy=id=>demo.lessons.find(l=>l.id===id);
- let presentIndex=0, editorId=null, editorUndo=[],editorRedo=[];
+ let presentIndex=0, editorId=null, editorUndo=[],editorRedo=[],freshOutcome=null;
  const save=()=>{try{localStorage.setItem(storage,JSON.stringify(state));return true}catch{storageError=true;return false}};
  const copy=x=>JSON.parse(JSON.stringify(x));
  function h(tag,attrs={},...children){
@@ -96,7 +96,7 @@ function bootstrap({demo,validate,score,moveBlock,initialState,normalizeState,sh
  function choices(q,name,answer,disabled,onChange,reveal=true){
    const outcome=disabled?(reveal?(answer===q.correct?"success":"failure"):"recorded"):null;
    const rows=q.options.map((o,i)=>h("label",{class:"choice"},h("input",{type:"radio",name,value:i,checked:answer===i,disabled,onChange:()=>onChange(i)}),h("span",{},loc(o))));
-   return h("fieldset",{class:"quiz-options"+(outcome?" is-answered":"")},h("legend",{},loc(q.prompt)),h("div",{class:"answer-stage"},h("div",{class:"answer-list stack compact"},rows),outcome?h("div",{class:"answer-outcome "+outcome,role:"status"},h("div",{class:"outcome-symbol"},icon(outcome==="failure"?"x":"check")),h("span",{class:"visually-hidden"},t(outcome==="success"?"correct":outcome==="failure"?"incorrect":"answerRecorded"))):null));
+   return h("fieldset",{class:"quiz-options"+(outcome?" is-answered":"")},h("legend",{},loc(q.prompt)),h("div",{class:"answer-stage"},h("div",{class:"answer-list stack compact"},rows),outcome?h("div",{class:"answer-outcome "+outcome+(freshOutcome===name?" is-new":""),role:"status"},h("div",{class:"outcome-symbol"},icon(outcome==="failure"?"x":"check")),h("span",{class:"visually-hidden"},t(outcome==="success"?"correct":outcome==="failure"?"incorrect":"answerRecorded"))):null));
  }
  function explanation(q,answer,summary=false){
    const ok=answer===q.correct,c=cBy(q.concept);
@@ -107,7 +107,7 @@ function bootstrap({demo,validate,score,moveBlock,initialState,normalizeState,sh
  function lessonQuestion(l,b){
    const q=qBy(b.ref),key=l.id+"/"+b.id, answer=state.lessonAnswers[key], committed=answer!==undefined;
    let selected=committed?answer:null;
-   const control=btn(t("check"),()=>{if(selected===null)return;state.lessonAnswers[key]=selected;save();render(false);document.getElementById("feedback-"+b.id)?.focus()},true,null,{disabled:true});
+   const control=btn(t("check"),()=>{if(selected===null)return;state.lessonAnswers[key]=selected;freshOutcome="question-"+b.id;save();render(false);document.getElementById("feedback-"+b.id)?.focus()},true,null,{disabled:true});
    const box=h("div",{class:"panel stack compact screen-only"},choices(q,"question-"+b.id,selected,committed,i=>{selected=i;control.disabled=false}));
    if(committed){box.append(h("div",{id:"feedback-"+b.id,tabindex:"-1"},explanation(q,answer)));if(answer!==q.correct)box.append(btn(t("retry"),()=>{delete state.lessonAnswers[key];save();render(false);document.getElementById("block-"+b.id)?.querySelector("input")?.focus()}));}
    else box.append(control);
@@ -190,7 +190,7 @@ function bootstrap({demo,validate,score,moveBlock,initialState,normalizeState,sh
    let content,forward,extra=null;
    function questionView(q,answerKey,onConfirm,showFeedback){
      let selected=null;const committed=Object.hasOwn(s.answers,answerKey);
-     const submit=btn(t("check"),()=>{if(answer(s,answerKey,q,selected)){onConfirm();redraw()}},true,null,{disabled:true});
+     const submit=btn(t("check"),()=>{if(answer(s,answerKey,q,selected)){freshOutcome="pilot-"+answerKey;onConfirm();redraw()}},true,null,{disabled:true});
      return stack(choices(q,"pilot-"+answerKey,committed?s.answers[answerKey]:null,committed,i=>{selected=i;submit.disabled=false},showFeedback),committed?(showFeedback?explanation(q,s.answers[answerKey]):null):actions(submit));
    }
    if(s.finished&&step.type==="final"){
@@ -257,7 +257,7 @@ function bootstrap({demo,validate,score,moveBlock,initialState,normalizeState,sh
    const control=btn(t(committed||a.mode==="exam"?"next":"check"),()=>{
      if(selected===null)return;
      a.answers[q.id]=selected;save();
-     if(a.mode==="practice"&&!committed){render(false);document.getElementById("quizfeedback")?.focus();return}
+     if(a.mode==="practice"&&!committed){freshOutcome="quiz";render(false);document.getElementById("quizfeedback")?.focus();return}
      if(a.index<a.order.length-1){a.index++;save();render(true)}
      else{const entry={...copy(a),score:score(a.order.map(qBy),a.answers),total:a.order.length,at:new Date().toISOString()};state.history.unshift(entry);state.attempt=null;save();goto("result/"+entry.id)}
    },true,null,{disabled:selected===null});
@@ -363,7 +363,7 @@ function bootstrap({demo,validate,score,moveBlock,initialState,normalizeState,sh
    preferences();
    const route=location.hash.slice(1)||"home";const [page,id]=route.split("/");const routeChanged=previousRoute!==null&&previousRoute!==route;const sameRoute=previousRoute===route;previousRoute=route;
    const routes={home,courses,course,lesson,library,practice,quiz,result,profile,settings,manual,editor,draft:id=>editor(id,true),present:presentation,import:importCourse};
-   const view=(Object.hasOwn(routes,page)?routes[page]:home)(id);
+   const view=(Object.hasOwn(routes,page)?routes[page]:home)(id);freshOutcome=null;
    const nav=h("nav",{class:"header-actions","aria-label":t("home")},h("button",{type:"button",class:"header-button",onClick:()=>goto("profile")},icon("user-round"),t("profile")),h("button",{type:"button",class:"header-button",onClick:()=>goto("settings")},icon("settings"),t("settings")));
    const head=h("header",{class:"topbar screen-only"},h("div",{class:"top-inner flex items-center justify-between"},h("a",{href:"#home",class:"brand"},h("span",{class:"brand-mark"},icon("book-open")),t("brand")),nav));
    const main=h("main",{id:"main",class:"shell",tabindex:"-1"},view,h("div",{id:"status",role:"status","aria-live":"polite",class:"small muted"},storageError?t("localFail"):""));

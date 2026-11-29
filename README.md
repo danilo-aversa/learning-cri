@@ -37,3 +37,6 @@ Solid category title bar, compact integrated pin/close controls, translucent con
 
 ## Reader UI v0.4.4
 Header-only pinned card drag, selectable content; larger animated active step, wider connectors and icon-only stepper. Committed formative answers fade behind an outcome icon, followed by streamlined explanations and shared compact source disclosure. Incorrect checkpoints show feedback before recovery; final checks retain delayed grading. No course data changes.
+
+## Reader UI v0.4.5
+Larger solid success/failure indicators with external coloured glow and two finite pulse rings on fresh confirmation only; reduced-motion and high-contrast variants; final assessment confirmations remain neutral. No course data changes.

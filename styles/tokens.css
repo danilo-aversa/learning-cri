@@ -102,3 +102,15 @@
 :root[data-motion=reduce]{--step-selected-duration:0ms;--answer-fade-duration:0ms;--outcome-duration:0ms}
 @media(prefers-reduced-motion:reduce){:root{--step-selected-duration:0ms;--answer-fade-duration:0ms;--outcome-duration:0ms}}
 :root[data-contrast=high]{--answer-fade:.65}
+
+/* Quiz result emphasis */
+:root{
+ --outcome-emphasis-size:5.5rem;--outcome-emphasis-icon:3rem;
+ --outcome-success-solid:#167644;--outcome-failure-solid:#b91c3c;--outcome-solid-ink:var(--white);
+ --outcome-glow-blur:1.75rem;--outcome-glow-spread:.45rem;--outcome-glow-alpha:40%;
+ --outcome-pulse-duration:750ms;--outcome-pulse-count:2;--outcome-pulse-scale:1.5;
+ --outcome-pulse-ring:var(--focus-width);--outcome-pulse-opacity:.72;
+}
+:root[data-motion=reduce]{--outcome-pulse-count:0}
+@media(prefers-reduced-motion:reduce){:root{--outcome-pulse-count:0}}
+:root[data-contrast=high]{--outcome-glow-alpha:0%;--outcome-pulse-count:0;--answer-fade:1}
