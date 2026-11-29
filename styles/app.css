@@ -478,5 +478,6 @@ h3{letter-spacing:var(--tracking-normal)}
 @media print{.lesson-print-preview .lesson-document{border:0;box-shadow:none;background:transparent;padding:0}}
 
 /* Keep the reader panel stationary while the old and new contents dissolve. */
-.reader-stage>.reader-step.step-enter{translate:none;transform:none}
+.reader-step-content{gap:var(--reader-gap);min-inline-size:0}
+.reader-step-content.step-enter{translate:none;transform:none}
 @media(prefers-reduced-motion:reduce){.step-enter{animation:none}}

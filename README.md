@@ -58,3 +58,6 @@ Removed the learner More actions accordion. Course list exposes complete lesson 
 
 ## Reader UI v0.4.11
 Final assessment confirmation advances automatically with no outcome symbol, including final result on last answer; legacy partially confirmed final sessions resume at first unanswered question. Step changes use opacity-only fade-out/fade-in; no vertical translation. Reduced motion bypasses fading. Corrected smoke locator for hidden print recovery content.
+
+## Reader UI v0.4.12
+Reader fades target the inner content only, leaving the lesson panel background, border and shadow fully visible throughout outgoing and incoming transitions. Regression tests assert panel opacity and lack of panel animations.
