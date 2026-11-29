@@ -185,7 +185,7 @@ h3{letter-spacing:var(--tracking-normal)}
 .reader2{gap:var(--reader-gap)}
 .step-strip{display:flex;gap:0;overflow-x:auto;max-inline-size:100%;padding:var(--space-2);scroll-padding:var(--space-2);min-inline-size:0;align-items:center}
 .step-tile{position:relative;display:grid;place-items:center;flex:0 0 var(--step-size);min-inline-size:var(--step-size);block-size:var(--step-size);border:var(--stroke) solid var(--control-border);border-radius:var(--br-pill);background:var(--step-idle);color:var(--text);font:inherit;transition:background var(--motion),color var(--motion),border-color var(--motion)}
-.step-tile.completed{background:var(--step-completed-bg);color:var(--step-completed-ink);border-color:var(--step-completed-border)}
+.step-tile.completed{background:var(--step-completed-bg);color:var(--step-completed-ink);border-color:var(--step-completed-border);border-width:var(--step-completed-stroke)}
 .step-tile.current{background:var(--step-selected-bg);color:var(--step-selected-ink);border:var(--stroke) solid var(--step-selected-bg)}
 .step-tile.review:not(.current){background:var(--step-completed-bg);color:var(--step-completed-ink);border:var(--step-current-ring) dashed var(--term-legal-ink)}
 .step-tile:disabled{opacity:1;color:var(--text-muted);background:var(--canvas)}

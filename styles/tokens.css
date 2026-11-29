@@ -151,8 +151,9 @@
 @media(prefers-reduced-motion:reduce){:root{--reader-fade-duration:0ms}}
 
 /* Solid stepper — completed steps remain distinct from the current step. */
-:root{--step-selected-bg:var(--red);--step-selected-ink:var(--white);--step-completed-bg:var(--tint);--step-completed-ink:var(--accent);--step-completed-border:var(--accent)}
-:root[data-contrast=high]{--step-completed-bg:var(--surface);--step-completed-border:var(--text)}
+:root{--step-selected-bg:var(--red);--step-selected-ink:var(--white);--step-completed-bg:var(--white);--step-completed-ink:var(--red);--step-completed-border:var(--red);--step-completed-stroke:calc(var(--stroke) + 1px)}
+:root[data-theme=dark]{--step-completed-bg:var(--surface);--step-completed-ink:var(--accent);--step-completed-border:var(--accent)}
+:root[data-contrast=high]{--step-completed-bg:var(--surface);--step-completed-ink:var(--text);--step-completed-border:var(--text)}
 
 /* Compact result review cards */
 :root{
