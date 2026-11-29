@@ -67,3 +67,6 @@ Solid stepper: current step uses a filled red circle and white glyph, completed 
 
 ## Reader UI v0.4.14
 Compact result cards and summary shared by final lesson and quiz reviews; display stored selected answers with green check/red X, actual correct answer for errors, explanations and compact source disclosures. No invented timing data. Completed steps have visible accent borders. Mixed-answer regression and persistence checks added.
+
+## Reader UI v0.4.17
+Full-width shared reader header uses site navigation gradient. Step titles move into header, completed final has lesson result subtitle and right-aligned score; review cards omit source footers while checkpoint feedback and print references remain. Standalone result uses same header. Fades leave panel and titlebar backgrounds visible.

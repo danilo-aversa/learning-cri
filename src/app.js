@@ -1,8 +1,8 @@
-import {demo} from './demo.js?v=0.4.16';import {validate,score,moveBlock,initialState,normalizeState,shuffled} from './core.js?v=0.4.16';import {translate,direction} from './i18n.js?v=0.4.16';
-import {parseCoursePackage,questionOrder} from './course-package.js?v=0.4.16';
-import {createIcons} from './icons.js?v=0.4.16';
-import {stepTypes,termTypes,newSession,sessionFor,canVisit,answer,advance,finalScore} from './reader.js?v=0.4.16';
-const RELEASE = '0.4.16';
+import {demo} from './demo.js?v=0.4.17';import {validate,score,moveBlock,initialState,normalizeState,shuffled} from './core.js?v=0.4.17';import {translate,direction} from './i18n.js?v=0.4.17';
+import {parseCoursePackage,questionOrder} from './course-package.js?v=0.4.17';
+import {createIcons} from './icons.js?v=0.4.17';
+import {stepTypes,termTypes,newSession,sessionFor,canVisit,answer,advance,finalScore} from './reader.js?v=0.4.17';
+const RELEASE = '0.4.17';
 function bootstrap({demo,validate,score,moveBlock,initialState,normalizeState,shuffled,translate,direction}){
  const root=document.getElementById("app"), publicDemo=demo, packageKey="learning-cri-local-course-v1";
  const demoKey="learning-cri-v01";
@@ -104,8 +104,16 @@ function bootstrap({demo,validate,score,moveBlock,initialState,normalizeState,sh
      !ok?h("p",{class:"feedback-correction"},h("span",{class:"feedback-label"},t("correctOption")),h("strong",{},loc(q.options[q.correct]))):null,
      h("p",{class:"feedback-explanation"},loc(c.text)),h("div",{class:"feedback-footer"},sourceDisclosure(c.source)));
  }
+ function reviewScore(count,total){
+   return h("div",{class:"review-score"},ring(percent(count,total),t("score")),
+     h("div",{class:"review-score-details"},h("strong",{class:"review-score-count"},count+" / "+total),h("span",{class:"review-score-label"},t("score"))));
+ }
+ function readerHeader(title,subtitle=null,metrics=null,focusId=null){
+   return h("header",{class:"reader-step-header"},h("div",{class:"reader-step-header-content"},
+     h("div",{class:"reader-step-heading"},h("h2",{id:focusId,tabindex:focusId?"-1":null},title),
+       subtitle?h("h3",{class:"reader-step-subtitle"},subtitle):null),metrics));
+ }
  function resultReview(questions,answers){
-   const count=questions.filter((q,i)=>answers[i]===q.correct).length;
    const answerLine=(q,value,solution=false)=>{
      const valid=Number.isInteger(value)&&value>=0&&value<q.options.length,ok=valid&&value===q.correct;
      return h("div",{class:"review-answer "+(ok?"is-correct":"is-incorrect")+(solution?" review-solution":"")},
@@ -115,17 +123,13 @@ function bootstrap({demo,validate,score,moveBlock,initialState,normalizeState,sh
        h("span",{},valid?loc(q.options[value]):t("noAnswer"))));
    };
    return h("div",{class:"review-results"},
-     h("section",{class:"review-score"},ring(percent(count,questions.length),t("score")),
-       h("div",{class:"review-score-details"},h("strong",{class:"review-score-count"},count+" / "+questions.length),h("span",{class:"muted"},t("score"))),
-       h("div",{class:"review-score-breakdown"},h("span",{class:"review-stat is-correct"},icon("check"),String(count)),h("span",{class:"review-stat is-incorrect"},icon("x"),String(questions.length-count)))),
      h("ol",{class:"review-list"},questions.map((q,i)=>{
        const value=answers[i],ok=value===q.correct,c=cBy(q.concept);
        return h("li",{class:"review-card "+(ok?"is-correct":"is-incorrect")},
          h("span",{class:"review-index","aria-hidden":"true"},String(i+1)),
          h("div",{class:"review-body"},h("h3",{class:"review-prompt"},loc(q.prompt)),
            answerLine(q,value),ok?null:answerLine(q,q.correct,true),
-           c?h("p",{class:"review-explanation"},loc(c.text)):null,
-           c?h("div",{class:"feedback-footer"},sourceDisclosure(c.source)):null));
+           c?h("p",{class:"review-explanation"},loc(c.text)):null));
      })));
  }
  function lessonQuestion(l,b){
@@ -158,6 +162,8 @@ function bootstrap({demo,validate,score,moveBlock,initialState,normalizeState,sh
      if(fade&&old&&duration&&!state.motion&&!matchMedia("(prefers-reduced-motion: reduce)").matches){
        transitioning=true;
        const surface=old.closest(".screen-only");if(surface)surface.inert=true;
+       const panel=old.closest(".reader-step"),header=panel.querySelector(".reader-step-header-content");
+       if(header&&(step.id!==steps[s.index].id||(s.finished&&step.type==="final"&&!header.querySelector(".review-score"))))header.animate([{opacity:1},{opacity:0}],{duration,easing:"ease-in",fill:"forwards"});
        const animation=old.animate([{opacity:1},{opacity:0}],{duration,easing:"ease-in",fill:"forwards"});
        try{await animation.finished}catch{}
        if(!old.isConnected||location.hash!==route)return;
@@ -235,7 +241,7 @@ function bootstrap({demo,validate,score,moveBlock,initialState,normalizeState,sh
      return stack(choices(q,"pilot-"+answerKey,committed?s.answers[answerKey]:null,committed,i=>{selected=i;submit.disabled=false},showFeedback),committed?(showFeedback?explanation(q,s.answers[answerKey]):null):actions(submit));
    }
    if(s.finished&&step.type==="final"){
-     content=stack(h("h2",{class:"review-title"},t("finalResult")),resultReview(step.questions.map(qBy),step.questions.map((_,i)=>s.answers[step.id+"/"+i])));
+     content=resultReview(step.questions.map(qBy),step.questions.map((_,i)=>s.answers[step.id+"/"+i]));
      forward=navButton(t("courses"),()=>goto("course"),"next");extra=actions(btn(t("newLessonAttempt"),()=>{if(confirm(t("newLessonAttempt"))){state.readerArchive??={};(state.readerArchive[key]??=[]).push(copy(s));state.readerSessions[key]=newSession();redraw()}},false));
    }else if(step.type==="checkpoint"){
      const q=qBy(step.question),committed=Object.hasOwn(s.answers,step.id);
@@ -261,7 +267,9 @@ function bootstrap({demo,validate,score,moveBlock,initialState,normalizeState,sh
      forward=null;
    }else{content=step.blocks.map(b=>activeBlock(b,inline));forward=navButton(t("next"),next,"next")}
    const paper=h("div",{class:"print-only stack"},lessonPaper(l));
-   return h("article",{class:"reading stack lesson-view reader2"},heading(loc(l.title),"course"),h("div",{class:"screen-only stack compact"},strip,h("div",{class:"reader-stage"},h("section",{class:"lesson-document reader-step","data-reader-step":step.id},h("div",{class:"reader-step-content stack"},h("h2",{id:"step-title",tabindex:"-1"},loc(step.title)),content,extra)),h("div",{class:"reader-rail rail-prev"},back),h("div",{class:"reader-rail rail-next"},forward))),paper);
+   const completedFinal=s.finished&&step.type==="final";
+   const stepHeader=readerHeader(loc(step.title),completedFinal?t("finalResult"):null,completedFinal?reviewScore(finalScore(s,step,qBy),step.questions.length):null,"step-title");
+   return h("article",{class:"reading stack lesson-view reader2"},heading(loc(l.title),"course"),h("div",{class:"screen-only stack compact"},strip,h("div",{class:"reader-stage"},h("section",{class:"lesson-document reader-step","data-reader-step":step.id},stepHeader,h("div",{class:"reader-step-content stack"},content,extra)),h("div",{class:"reader-rail rail-prev"},back),h("div",{class:"reader-rail rail-next"},forward))),paper);
  }
    function activeBlock(b,renderInline){
      if(b.type==="rich")return renderInline(b);
@@ -338,7 +346,7 @@ function bootstrap({demo,validate,score,moveBlock,initialState,normalizeState,sh
  function result(id){
    const a=state.history.find(x=>x.id===id);if(!a)return profile();
    const questions=a.order.map(qBy).filter(Boolean);
-   return h("section",{class:"reading stack"},heading(t("result"),"profile"),resultReview(questions,questions.map(q=>a.answers[q.id])),actions(btn(t("newAttempt"),()=>startQuiz(a.mode),true),btn(t("courses"),()=>goto("courses"))));
+   return h("section",{class:"reading stack"},heading(t("result"),"profile"),h("section",{class:"lesson-document result-document"},readerHeader(t(a.mode==="exam"?"exam":"exercise"),null,reviewScore(questions.filter(q=>a.answers[q.id]===q.correct).length,questions.length)),h("div",{class:"reader-step-content stack"},resultReview(questions,questions.map(q=>a.answers[q.id])))),actions(btn(t("newAttempt"),()=>startQuiz(a.mode),true),btn(t("courses"),()=>goto("courses"))));
  }
  function profile(){
    const history=state.history.map(a=>h("div",{class:"list-row"},t(a.mode==="exam"?"exam":"exercise")+" · "+a.score+"/"+a.total,btn(t("open"),()=>goto("result/"+a.id))));
@@ -426,6 +434,7 @@ function bootstrap({demo,validate,score,moveBlock,initialState,normalizeState,sh
  let previousRoute=null;
  function render(focus=false,fadeReader=false){
    const oldStep=root.querySelector(".reader-step")?.dataset.readerStep;
+   const oldHeaderText=root.querySelector(".reader-step-header-content")?.textContent;
    const oldTrack=root.querySelector(".step-strip");
    const oldScroll=oldTrack?.scrollLeft||0;
    const stepGeometry=el=>{const s=getComputedStyle(el),i=getComputedStyle(el.querySelector(".icon"));return {tile:{backgroundColor:s.backgroundColor,color:s.color,borderColor:s.borderColor,inlineSize:s.inlineSize,minInlineSize:s.minInlineSize,blockSize:s.blockSize},icon:{inlineSize:i.inlineSize,blockSize:i.blockSize}}};
@@ -445,7 +454,7 @@ function bootstrap({demo,validate,score,moveBlock,initialState,normalizeState,sh
    const newStep=root.querySelector(".reader-step"),stepChanged=sameRoute&&oldStep&&newStep&&oldStep!==newStep.dataset.readerStep;
    const motion=!state.motion&&!matchMedia("(prefers-reduced-motion: reduce)").matches;
    const duration=timeToken("--reader-transition");
-   if(motion&&duration&&routeChanged)main.classList.add("page-enter");else if(motion&&newStep&&(stepChanged||fadeReader))newStep.querySelector(".reader-step-content")?.classList.add("step-enter");
+   if(motion&&duration&&routeChanged)main.classList.add("page-enter");else if(motion&&newStep&&(stepChanged||fadeReader)){newStep.querySelector(".reader-step-content")?.classList.add("step-enter");const header=newStep.querySelector(".reader-step-header-content");if(header&&oldHeaderText!==header.textContent)header.classList.add("step-enter")}
    if(motion&&duration&&stepChanged){
      const stepDuration=timeToken("--step-selected-duration");
      root.querySelectorAll(".step-tile").forEach((el,i)=>{
