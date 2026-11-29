@@ -34,6 +34,7 @@ try{
  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth+1),'320px / 200% zoom must reflow');
  await page.screenshot({path:'qa/home-mobile-200.png',fullPage:true});
  await page.reload();assert.equal(await page.locator('html').getAttribute('lang'),'en');
+ await page.setViewportSize({width:1280,height:800});
  await page.goto('http://127.0.0.1:8765/#editor/l1');
  await page.getByText('Add block',{exact:true}).click();await button('Text').click();await button('Undo').click();await button('Redo').click();
  await button('Preview').click();await page.getByRole('heading',{name:'A system, not a single organisation'}).waitFor();
