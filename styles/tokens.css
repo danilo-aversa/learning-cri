@@ -91,3 +91,14 @@
 }
 :root[data-motion=reduce]{--reader-transition:0ms;--step-hover-scale:1}
 @media(prefers-reduced-motion:reduce){:root{--reader-transition:0ms;--step-hover-scale:1}}
+
+/* Reader feedback and selected-step motion */
+:root{
+ --step-selected-size:3.5rem;--step-selected-icon:1.55rem;--step-connector-gap:var(--space-6);
+ --step-selected-duration:280ms;--answer-fade:.16;--answer-fade-duration:240ms;
+ --outcome-size:4.5rem;--outcome-icon-size:2.5rem;--outcome-duration:300ms;--outcome-bg:var(--surface);
+ --feedback-gap:var(--space-3);--feedback-padding:var(--space-4);
+}
+:root[data-motion=reduce]{--step-selected-duration:0ms;--answer-fade-duration:0ms;--outcome-duration:0ms}
+@media(prefers-reduced-motion:reduce){:root{--step-selected-duration:0ms;--answer-fade-duration:0ms;--outcome-duration:0ms}}
+:root[data-contrast=high]{--answer-fade:.65}

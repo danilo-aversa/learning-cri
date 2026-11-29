@@ -4,7 +4,7 @@ export function newSession(){return {index:0,done:[],review:[],answers:{},recove
 export function sessionFor(raw,steps){if(!raw||!Number.isInteger(raw.index)||raw.index<0||raw.index>=steps.length||!Array.isArray(raw.done)||!raw.answers||!raw.recovery||!Array.isArray(raw.review))return newSession();return raw}
 export function canVisit(s,i){return Number.isInteger(i)&&i>=0&&(i===s.index||s.done.includes(i)||i===s.done.length)}
 export function answer(s,key,q,value){if(Object.hasOwn(s.answers,key)||!Number.isInteger(value)||value<0||value>=q.options.length)return false;s.answers[key]=value;return true}
-export function advance(s,steps){const step=steps[s.index];if(step.type==="checkpoint"){if(!Object.hasOwn(s.answers,step.id))return false;if(s.recovery[step.id]==="pending")return false}if(step.type==="final"&&step.questions.some((q,i)=>!Object.hasOwn(s.answers,step.id+"/"+i)))return false;if(!s.done.includes(s.index))s.done.push(s.index);if(s.index===steps.length-1){s.finished=true;return true}s.index++;return true}
+export function advance(s,steps){const step=steps[s.index];if(step.type==="checkpoint"){if(!Object.hasOwn(s.answers,step.id))return false;if(["pending","active"].includes(s.recovery[step.id]))return false}if(step.type==="final"&&step.questions.some((q,i)=>!Object.hasOwn(s.answers,step.id+"/"+i)))return false;if(!s.done.includes(s.index))s.done.push(s.index);if(s.index===steps.length-1){s.finished=true;return true}s.index++;return true}
 export function finalScore(s,step,questionBy){return step.questions.reduce((n,id,i)=>n+(s.answers[step.id+"/"+i]===questionBy(id).correct?1:0),0)}
 // The v2 pilot is an optional overlay. The original v1 lesson is kept for compatibility.
 export function parsePilot(raw,concepts,questions,lessons){

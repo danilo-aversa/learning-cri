@@ -12,9 +12,9 @@ try{
  await mkdir('qa',{recursive:true});await page.goto('http://127.0.0.1:8765/');
  const button=name=>page.getByRole('button',{name,exact:true});
  await page.getByRole('heading',{name:'Continua a studiare'}).waitFor();
- assert.equal(await page.locator('#release-version').textContent(),'v0.4.3');
- assert.equal(await page.locator('meta[name=application-version]').getAttribute('content'),'0.4.3');
- assert.ok(await page.locator('script[type=module]').getAttribute('src').then(x=>x.endsWith('?v=0.4.3')));
+ assert.equal(await page.locator('#release-version').textContent(),'v0.4.4');
+ assert.equal(await page.locator('meta[name=application-version]').getAttribute('content'),'0.4.4');
+ assert.ok(await page.locator('script[type=module]').getAttribute('src').then(x=>x.endsWith('?v=0.4.4')));
  await page.screenshot({path:'qa/home-desktop.png',fullPage:true});
  assert.ok(await page.locator('svg.lucide').count()>0,'Lucide icons rendered');
  await page.locator('.home-layout').waitFor();
@@ -27,8 +27,8 @@ try{
  await page.goto('http://127.0.0.1:8765/#home');
  await button('Corsi').click();await button('Apri').click();await button('Apri').first().click();
  await page.getByRole('radio').first().check();await button('Verifica').click();
- await page.getByText('Risposta da rivedere',{exact:true}).waitFor();await button('Riprova').click();
- await page.getByRole('radio').last().check();await button('Verifica').click();await page.getByText('Risposta corretta',{exact:true}).waitFor();
+ await page.locator('.answer-outcome.failure').waitFor();await button('Riprova').click();
+ await page.getByRole('radio').last().check();await button('Verifica').click();await page.locator('.answer-outcome.success').waitFor();
  await button('Completa lezione').click();await page.getByRole('heading',{name:'Le attività di protezione civile'}).waitFor();
  await page.goto('http://127.0.0.1:8765/#practice');await button('Inizia').last().click();
  for(let i=0;i<6;i++){await page.getByRole('radio').first().check();await button('Continua').click()}
@@ -94,7 +94,7 @@ try{
  await page.goto('http://127.0.0.1:8765/#lesson/l1');
  await page.getByRole('heading',{name:'Pilot theory'}).waitFor();
  assert.ok(await page.locator('.step-track').evaluate(el=>{const a=el.getBoundingClientRect(),b=el.parentElement.getBoundingClientRect();return Math.abs(a.x+a.width/2-b.x-b.width/2)<2}),'stepper centred');
- assert.equal(await page.locator('.step-link').count(),3);
+ assert.equal(await page.locator('.step-link').count(),3);assert.equal(await page.locator('.step-meta').count(),0);assert.ok(await page.locator('.step-tile.current').evaluate(e=>e.offsetWidth>document.querySelector('.step-tile:not(.current)').offsetWidth));
  assert.equal(await page.locator('.term-pill').evaluate(e=>getComputedStyle(e).borderTopWidth),'0px');
  assert.equal(await page.locator('.term-pill').evaluate(e=>getComputedStyle(e).backgroundColor),'rgba(0, 0, 0, 0)');
  assert.ok(await page.locator('.wb-accordion').evaluate(e=>Math.abs(e.getBoundingClientRect().width-document.querySelector('.reader-step').getBoundingClientRect().width)<2));
@@ -125,6 +125,9 @@ try{
  const pinPos=await page.locator('#concept-popover').boundingBox();
  await page.evaluate(()=>window.scrollBy(0,400));const pinScrolled=await page.locator('#concept-popover').boundingBox();assert.ok(Math.abs(pinScrolled.y-pinPos.y)<2,'pin stays fixed during scroll');
  const rail=await nav.boundingBox();assert.ok(Math.abs(rail.y+rail.height/2-400)<4,'sticky navigation remains centred');
+ const textBox=await page.locator('.popover-content>p').first().boundingBox();const beforeTextDrag=await page.locator('#concept-popover').boundingBox();
+ await page.mouse.move(textBox.x+4,textBox.y+textBox.height/2);await page.mouse.down();await page.mouse.move(textBox.x+Math.min(textBox.width-4,90),textBox.y+textBox.height/2,{steps:5});await page.mouse.up();
+ const afterTextDrag=await page.locator('#concept-popover').boundingBox();assert.ok(Math.abs(beforeTextDrag.x-afterTextDrag.x)<2&&Math.abs(beforeTextDrag.y-afterTextDrag.y)<2,'body drag must not move card');assert.ok(await page.locator('.popover-body').evaluate(e=>getComputedStyle(e).userSelect==='text'));
  const handle=await page.locator('.popover-head').boundingBox();await page.mouse.move(handle.x+4,handle.y+handle.height/2);await page.mouse.down();await page.mouse.move(handle.x+64,handle.y+handle.height/2,{steps:5});await page.mouse.up();const dragged=await page.locator('#concept-popover').boundingBox();assert.ok(Math.abs(dragged.x-pinScrolled.x)>15,'mouse drag moves pinned card');
  await page.evaluate(()=>window.scrollTo(0,0));
  await page.locator('.popover-head').focus();await page.keyboard.press('ArrowLeft');
@@ -143,12 +146,13 @@ try{
  assert.ok(await page.locator('.reader-step').evaluate(e=>e.classList.contains('step-enter')));
  // Force a wrong answer and then answer the alternate recovery question.
  await page.getByRole('radio').nth((sample.questions[0].correct+1)%sample.questions[0].options.length).check();
- await button('Check').click();await page.getByText('Review this concept',{exact:true}).waitFor();
+ await button('Check').click();await page.locator('.answer-outcome.failure').waitFor();assert.ok(await page.locator('.feedback-footer .popover-source').count());await page.screenshot({path:'qa/reader-answer-failure.png'});
+ await page.reload();await page.locator('.answer-outcome.failure').waitFor();await button('Continue').click();await page.getByText('Review this concept',{exact:true}).waitFor();
  await page.reload();await page.getByText('Review this concept',{exact:true}).waitFor();
- await page.getByRole('radio').nth(sample.questions[1].correct).check();await button('Check').click();
+ await page.getByRole('radio').nth(sample.questions[1].correct).check();await button('Check').click();await page.locator('.answer-outcome.success').waitFor();await page.screenshot({path:'qa/reader-answer-success.png'});
  await button('Continue').click();await page.getByRole('heading',{name:'Pilot recap'}).waitFor();
  await button('Continue').click();
- for(let i=0;i<3;i++){await page.getByRole('radio').nth(sample.questions[i+2].correct).check();await button('Check').click();assert.equal(await page.locator('.feedback').count(),0);await button(i===2?'Finish':'Continue').click()}
+ for(let i=0;i<3;i++){await page.getByRole('radio').nth(sample.questions[i+2].correct).check();await button('Check').click();assert.equal(await page.locator('.feedback').count(),0);assert.equal(await page.locator('.answer-outcome.success,.answer-outcome.failure').count(),0);await button(i===2?'Finish':'Continue').click()}
  await page.getByRole('heading',{name:'Lesson result'}).waitFor();
  assert.ok(await page.getByText('3 / 3',{exact:true}).count()>0);
  await page.reload();await page.getByRole('heading',{name:'Lesson result'}).waitFor();

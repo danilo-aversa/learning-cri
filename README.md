@@ -34,3 +34,6 @@ Centred connected stepper with independent connectors, transition animations res
 
 ## Reader UI v0.4.3
 Solid category title bar, compact integrated pin/close controls, translucent content, source disclosure and discreet encyclopaedia link in the footer. No course data changes.
+
+## Reader UI v0.4.4
+Header-only pinned card drag, selectable content; larger animated active step, wider connectors and icon-only stepper. Committed formative answers fade behind an outcome icon, followed by streamlined explanations and shared compact source disclosure. Incorrect checkpoints show feedback before recovery; final checks retain delayed grading. No course data changes.
