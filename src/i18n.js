@@ -1,0 +1,325 @@
+export const labels={
+  "brand": [
+    "Formazione",
+    "Learning"
+  ],
+  "demo": [
+    "Demo non ufficiale",
+    "Unofficial demo"
+  ],
+  "disclaimer": [
+    "Contenuti di esempio da fonti pubbliche, non validati per uso operativo o certificazione.",
+    "Public-source sample content, not validated for operational use or certification."
+  ],
+  "skip": [
+    "Salta al contenuto",
+    "Skip to content"
+  ],
+  "settings": [
+    "Impostazioni",
+    "Settings"
+  ],
+  "home": [
+    "Home",
+    "Home"
+  ],
+  "courses": [
+    "Corsi",
+    "Courses"
+  ],
+  "practice": [
+    "Esercitazioni",
+    "Practice"
+  ],
+  "library": [
+    "Enciclopedia",
+    "Encyclopedia"
+  ],
+  "profile": [
+    "Area personale",
+    "My area"
+  ],
+  "continue": [
+    "Continua",
+    "Continue"
+  ],
+  "start": [
+    "Inizia",
+    "Start"
+  ],
+  "resume": [
+    "Continua a studiare",
+    "Continue learning"
+  ],
+  "course": [
+    "Introduzione alla Protezione Civile",
+    "Introduction to civil protection"
+  ],
+  "module": [
+    "Percorso dimostrativo",
+    "Demo learning path"
+  ],
+  "lesson": [
+    "Lezione",
+    "Lesson"
+  ],
+  "done": [
+    "completate",
+    "completed"
+  ],
+  "search": [
+    "Cerca un concetto",
+    "Find a concept"
+  ],
+  "empty": [
+    "Nessun risultato",
+    "No results"
+  ],
+  "back": [
+    "Indietro",
+    "Back"
+  ],
+  "next": [
+    "Continua",
+    "Continue"
+  ],
+  "print": [
+    "Stampa / PDF",
+    "Print / PDF"
+  ],
+  "manual": [
+    "Manuale PDF",
+    "PDF handbook"
+  ],
+  "sources": [
+    "Fonti pubbliche",
+    "Public sources"
+  ],
+  "question": [
+    "Domanda",
+    "Question"
+  ],
+  "check": [
+    "Verifica",
+    "Check"
+  ],
+  "correct": [
+    "Risposta corretta",
+    "Correct answer"
+  ],
+  "incorrect": [
+    "Risposta da rivedere",
+    "Review this answer"
+  ],
+  "retry": [
+    "Riprova",
+    "Try again"
+  ],
+  "review": [
+    "Ripasso",
+    "Review"
+  ],
+  "finish": [
+    "Concludi",
+    "Finish"
+  ],
+  "result": [
+    "Risultato",
+    "Result"
+  ],
+  "exam": [
+    "Simulazione",
+    "Mock exam"
+  ],
+  "exercise": [
+    "Esercitazione",
+    "Practice quiz"
+  ],
+  "examDesc": [
+    "Correzioni al termine.",
+    "Feedback at the end."
+  ],
+  "practiceDesc": [
+    "Correzione dopo ogni risposta.",
+    "Feedback after each answer."
+  ],
+  "newAttempt": [
+    "Nuovo tentativo",
+    "New attempt"
+  ],
+  "history": [
+    "Risultati",
+    "Results"
+  ],
+  "noHistory": [
+    "Nessuna esercitazione completata.",
+    "No completed quizzes."
+  ],
+  "notes": [
+    "Appunti",
+    "Notes"
+  ],
+  "note": [
+    "Appunto personale",
+    "Personal note"
+  ],
+  "save": [
+    "Salva",
+    "Save"
+  ],
+  "saved": [
+    "Salvato",
+    "Saved"
+  ],
+  "language": [
+    "Lingua",
+    "Language"
+  ],
+  "fontSize": [
+    "Dimensione del testo",
+    "Text size"
+  ],
+  "theme": [
+    "Tema",
+    "Theme"
+  ],
+  "light": [
+    "Chiaro",
+    "Light"
+  ],
+  "dark": [
+    "Scuro",
+    "Dark"
+  ],
+  "system": [
+    "Automatico",
+    "System"
+  ],
+  "contrast": [
+    "Contrasto elevato",
+    "High contrast"
+  ],
+  "motion": [
+    "Riduci animazioni",
+    "Reduce motion"
+  ],
+  "reset": [
+    "Cancella dati locali",
+    "Clear local data"
+  ],
+  "resetConfirm": [
+    "Cancellare risultati, progressi, appunti e bozze locali?",
+    "Clear local results, progress, notes and drafts?"
+  ],
+  "settingsLocal": [
+    "Dati salvati soltanto in questo browser.",
+    "Data stored only in this browser."
+  ],
+  "edit": [
+    "Modifica",
+    "Edit"
+  ],
+  "preview": [
+    "Anteprima",
+    "Preview"
+  ],
+  "present": [
+    "Proietta",
+    "Present"
+  ],
+  "exit": [
+    "Esci",
+    "Exit"
+  ],
+  "draft": [
+    "Bozza locale",
+    "Local draft"
+  ],
+  "addBlock": [
+    "Aggiungi blocco",
+    "Add block"
+  ],
+  "text": [
+    "Testo",
+    "Text"
+  ],
+  "heading": [
+    "Titolo",
+    "Heading"
+  ],
+  "diagram": [
+    "Sequenza",
+    "Sequence"
+  ],
+  "remove": [
+    "Elimina",
+    "Delete"
+  ],
+  "up": [
+    "Sposta su",
+    "Move up"
+  ],
+  "down": [
+    "Sposta giù",
+    "Move down"
+  ],
+  "undo": [
+    "Annulla",
+    "Undo"
+  ],
+  "redo": [
+    "Ripristina",
+    "Redo"
+  ],
+  "title": [
+    "Titolo della lezione",
+    "Lesson title"
+  ],
+  "progress": [
+    "Avanzamento",
+    "Progress"
+  ],
+  "answer": [
+    "Risposta",
+    "Answer"
+  ],
+  "printTitle": [
+    "Manuale dimostrativo",
+    "Demo handbook"
+  ],
+  "draftNote": [
+    "La bozza locale non modifica il corso pubblicato.",
+    "The local draft does not change the published course."
+  ],
+  "open": [
+    "Apri",
+    "Open"
+  ],
+  "finishLesson": [
+    "Completa lezione",
+    "Complete lesson"
+  ],
+  "more": [
+    "Altre azioni",
+    "More actions"
+  ],
+  "source": [
+    "Fonte",
+    "Source"
+  ],
+  "solutions": [
+    "Soluzioni",
+    "Answers"
+  ],
+  "score": [
+    "Risposte corrette",
+    "Correct answers"
+  ],
+  "localFail": [
+    "Salvataggio locale non disponibile.",
+    "Local storage unavailable."
+  ]
+};
+export const locales={it:{label:'Italiano',dir:'ltr'},en:{label:'English',dir:'ltr'},ar:{label:'العربية',dir:'rtl',available:false}};
+export const direction=l=>locales[l]?.dir||'ltr';
+export const translate=(l,k)=>labels[k]?.[l==='en'?1:0]??k;

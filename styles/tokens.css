@@ -1,0 +1,35 @@
+/* All visual design values live here. Components refer to semantic tokens. */
+:root {
+ --white:#fff; --black:#17212b; --red:#b91c1c; --red-deep:#881515; --red-light:#dc2626;
+ --rose:#fff1f2; --paper:#f8f6f6; --muted:#475569; --line:#d5caca; --blue:#1d4ed8;
+ --green:#166534; --green-soft:#ecfdf3; --danger:#991b1b; --danger-soft:#fff1f2;
+ --night:#111827; --night-panel:#1f2937; --night-text:#f9fafb; --night-muted:#cbd5e1;
+ --night-line:#64748b; --night-accent:#fca5a5; --night-soft:#39242a; --night-focus:#93c5fd;
+ --night-success:#86efac; --night-success-bg:#143524; --night-error-bg:#391b23;
+ --glass-light:rgba(255,255,255,.92); --glass-dark:rgba(31,41,55,.94);
+ --surface:var(--white); --canvas:var(--paper); --text:var(--black); --text-muted:var(--muted);
+ --border:var(--line); --accent:var(--red); --accent-hover:var(--red-deep); --on-accent:var(--white);
+ --tint:var(--rose); --glass:var(--glass-light); --focus-ring:var(--blue);
+ --header-start:var(--red-deep); --header-end:var(--red); --header-text:var(--white);
+ --success:var(--green); --success-bg:var(--green-soft); --error:var(--danger); --error-bg:var(--danger-soft);
+ --br-small:.375rem; --br-standard:.75rem; --br-large:1.125rem; --br-pill:999rem;
+ --space-0:0; --space-1:.25rem; --space-2:.5rem; --space-3:.75rem; --space-4:1rem;
+ --space-5:1.25rem; --space-6:1.5rem; --space-8:2rem; --space-10:2.5rem; --space-12:3rem;
+ --font-family:system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;
+ --font-small:.9rem; --font-body:1rem; --font-large:1.125rem; --font-heading:1.55rem; --font-title:2rem;
+ --weight-normal:400; --weight-medium:600; --weight-bold:700; --leading:1.65; --leading-heading:1.25;
+ --scale:100%; --target:2.75rem; --icon-size:1.25rem; --icon-large:1.75rem;
+ --stroke:1px; --focus-width:3px; --focus-offset:3px; --progress-height:.5rem;
+ --max-width:70rem; --reading-width:48rem; --glass-blur:12px; --diagram-min:9rem; --input-height:6rem;
+ --shadow:0 .5rem 1.8rem rgba(58,15,15,.07); --motion:160ms; --motion-ease:ease-out;
+ --print-font:12pt; --print-margin:18mm; --print-ink:#111; --print-line:#aaa; --disabled-opacity:.6;
+}
+:root[data-theme=dark] {
+ --canvas:var(--night); --surface:var(--night-panel); --text:var(--night-text); --text-muted:var(--night-muted);
+ --border:var(--night-line); --accent:var(--night-accent); --accent-hover:var(--white); --on-accent:var(--night);
+ --tint:var(--night-soft); --glass:var(--glass-dark); --focus-ring:var(--night-focus);
+ --success:var(--night-success); --success-bg:var(--night-success-bg); --error:var(--night-accent); --error-bg:var(--night-error-bg);
+}
+:root[data-contrast=high]{--canvas:var(--surface);--text-muted:var(--text);--border:var(--text);--glass:var(--surface);--shadow:none;--glass-blur:0px}
+:root[data-motion=reduce]{--motion:0ms}
+@media(prefers-reduced-motion:reduce){:root{--motion:0ms}}

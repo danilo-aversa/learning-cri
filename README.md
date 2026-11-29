@@ -1,1 +1,12 @@
-# learning-cri
+# Learning CRI — MVP 0.1
+
+Unofficial prototype. No certification or institutional approval. No personal data collection, internal slides or AI.
+
+## Preview
+GitHub Pages: Settings → Pages → Deploy from a branch → main / (root). Root preview uses Tailwind Play CDN (development only) and Lucide UMD with local CSS fallback. Local: `python -m http.server 8080`. Production candidate: `npm install`, `npm run check`, `npm test`, `npm run build`; serve dist/ via HTTP. Dependency install/build not yet verified (npm network unavailable). Generate and commit a lockfile before release.
+
+## Scope
+Italian/English UI and sample content; Arabic RTL metadata ready, Arabic translation not implemented. Adjustable text size, contrast, theme, reduced motion; keyboard-native controls. Demo storage local only; no real authentication. Public-source sample civil protection content, unreviewed. WCAG compliance not claimed. A4 uses browser print. Editor is a limited draft editor, not full rich text. First prototype uses native JS modules; TypeScript core and full tests remain planned.
+
+## Architecture
+`styles/tokens.css` centralizes design tokens. `styles/app.css` provides semantic components and print styles. Tailwind utilities in UI. `src/i18n.js` locale registry; `src/demo.js` canonical bilingual data; `src/core.js` deterministic operations; `src/app.js` browser UI. `tests/` unit tests.

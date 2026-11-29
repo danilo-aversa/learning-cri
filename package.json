@@ -1,0 +1,17 @@
+{
+  "name": "learning-cri",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test",
+    "check": "node --check src/app.js && node --check src/core.js && node --check src/demo.js && node --check src/i18n.js",
+    "dev": "python -m http.server 8080",
+    "build": "node scripts/build.mjs"
+  },
+  "devDependencies": {
+    "@tailwindcss/cli": "4.1.11",
+    "tailwindcss": "4.1.11",
+    "lucide": "0.468.0"
+  }
+}
