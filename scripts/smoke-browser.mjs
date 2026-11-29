@@ -12,9 +12,9 @@ try{
  await mkdir('qa',{recursive:true});await page.goto('http://127.0.0.1:8765/');
  const button=name=>page.getByRole('button',{name,exact:true});
  await page.getByRole('heading',{name:'Continua a studiare'}).waitFor();
- assert.equal(await page.locator('#release-version').textContent(),'v0.4.9');
- assert.equal(await page.locator('meta[name=application-version]').getAttribute('content'),'0.4.9');
- assert.ok(await page.locator('script[type=module]').getAttribute('src').then(x=>x.endsWith('?v=0.4.9')));
+ assert.equal(await page.locator('#release-version').textContent(),'v0.4.10');
+ assert.equal(await page.locator('meta[name=application-version]').getAttribute('content'),'0.4.10');
+ assert.ok(await page.locator('script[type=module]').getAttribute('src').then(x=>x.endsWith('?v=0.4.10')));
  await page.screenshot({path:'qa/home-desktop.png',fullPage:true});
  assert.ok(await page.locator('svg.lucide').count()>0,'Lucide icons rendered');
  await page.locator('.home-layout').waitFor();
@@ -97,6 +97,12 @@ try{
  const blockStyles=await active.evaluateAll(els=>els.map(e=>{const s=getComputedStyle(e);return {background:s.backgroundImage,blur:s.backdropFilter,ink:s.getPropertyValue('--block-ink').trim()}}));assert.ok(blockStyles.every(s=>s.background.includes('linear-gradient')&&s.blur.includes('blur')));assert.ok(new Set(blockStyles.map(s=>s.ink)).size>=4);
  const symbols=await active.locator('.block-symbol').evaluateAll(els=>els.map(e=>{const s=getComputedStyle(e);return {color:s.color,bg:s.backgroundColor,radius:parseFloat(s.borderTopLeftRadius),width:e.offsetWidth,height:e.offsetHeight}}));assert.ok(symbols.every(s=>s.color==='rgb(255, 255, 255)'&&s.radius>=s.width/2&&s.width===s.height));assert.ok(new Set(symbols.map(s=>s.bg)).size>=4);
  await page.screenshot({path:'qa/reader-atelier.png',fullPage:true});
+ const progressBeforePrint=await page.evaluate(()=>localStorage.getItem('learning-cri-course-state/local-test/1'));
+ await page.goto('http://127.0.0.1:8765/#course');await button('Print lesson').first().click();await page.locator('.lesson-print-preview').waitFor();
+ assert.equal(await page.locator('[data-print-step]').count(),4);assert.ok(await page.getByText('Review this concept',{exact:true}).isVisible());assert.equal(await page.locator('.step-strip').count(),0);assert.equal(await page.locator('.term-pill').count(),0);
+ await page.pdf({path:'qa/lesson-complete-a4.pdf',format:'A4',preferCSSPageSize:true});
+ assert.equal(await page.evaluate(()=>localStorage.getItem('learning-cri-course-state/local-test/1')),progressBeforePrint);
+ await page.goto('http://127.0.0.1:8765/#lesson/l1');await page.getByRole('heading',{name:'Pilot theory'}).waitFor();
  assert.ok(await page.locator('.step-track').evaluate(el=>{const a=el.getBoundingClientRect(),b=el.parentElement.getBoundingClientRect();return Math.abs(a.x+a.width/2-b.x-b.width/2)<2}),'stepper centred');
  assert.equal(await page.locator('.step-link').count(),3);assert.equal(await page.locator('.step-meta').count(),0);assert.ok(await page.locator('.step-tile.current').evaluate(e=>e.offsetWidth>document.querySelector('.step-tile:not(.current)').offsetWidth));
  assert.equal(await page.locator('.term-pill').evaluate(e=>getComputedStyle(e).borderTopWidth),'0px');
@@ -108,7 +114,7 @@ try{
    html.dataset.termBackground=oldBg;html.dataset.termBorder=oldBorder;return results;
  });assert.ok(baseline.every(x=>x.delta<=1),'term text baseline: '+JSON.stringify(baseline));
  assert.equal(await page.locator('.term-pill').evaluate(e=>getComputedStyle(e).backgroundColor),'rgba(0, 0, 0, 0)');
- assert.ok(await page.locator('.wb-accordion').evaluate(e=>Math.abs(e.getBoundingClientRect().width-document.querySelector('.reader-step').getBoundingClientRect().width)<2));
+ assert.equal(await page.locator('.wb-accordion').count(),0);
  // Extend this synthetic reader page to exercise real scroll tracking.
  await page.locator('.reader-step').evaluate(e=>{for(let i=0;i<18;i++){const p=document.createElement('p');p.textContent='Synthetic reading paragraph for scroll and sticky navigation testing.';e.append(p)}});
  const nav=page.locator('.nav-next');
@@ -149,11 +155,10 @@ try{
  assert.equal(await page.locator('#concept-popover').evaluate(e=>getComputedStyle(e).position),'absolute');
  const afterUnpin=await page.locator('#concept-popover').boundingBox();assert.ok(Math.abs(beforeUnpin.x-afterUnpin.x)<2&&Math.abs(beforeUnpin.y-afterUnpin.y)<2,'unpin preserves position');
  await page.mouse.move(2,2);await page.getByRole('dialog').waitFor({state:'detached'});
- await page.locator('.wb-accordion summary').click();assert.equal(await page.locator('.wb-accordion').getAttribute('open'),'');
- await page.locator('.wb-accordion summary').click();
+ 
  await page.screenshot({path:'qa/reader-theory.png',fullPage:true});
  const motionFrames=await page.locator('.nav-next').evaluate(async e=>{
- const positions=()=>[...document.querySelectorAll('.step-tile')].map(n=>{const r=n.getBoundingClientRect();return [r.x+r.width/2,r.y+r.height/2]});
+ const positions=()=>{const t=document.querySelector('.step-track').getBoundingClientRect();return [...document.querySelectorAll('.step-tile')].map(n=>{const r=n.getBoundingClientRect();return [r.x+r.width/2-t.x,r.y+r.height/2-t.y]})};
  const width=()=>document.querySelector('.step-track').getBoundingClientRect().width;
  const before=positions(),beforeWidth=width();
  e.click();

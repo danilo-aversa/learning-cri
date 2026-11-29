@@ -52,3 +52,6 @@ Separate selection-ring animation; primary step and glyph interpolate between th
 
 ## Reader UI v0.4.9
 Fixed-width centred step slots reserve the selected diameter; neighbouring steps and track width remain stationary throughout size and selection-ring animation. Connector extensions bridge the reserved space. No course data changes.
+
+## Reader UI v0.4.10
+Removed the learner More actions accordion. Course list exposes complete lesson print preview, all steps including recovery and references, no progress changes. Legacy author tools remain separate. Reader native printing uses the same full lesson renderer. Fixed prior stepper measurement to use track-relative coordinates instead of viewport coordinates across page scroll reset.

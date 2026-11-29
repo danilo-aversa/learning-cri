@@ -470,3 +470,7 @@ h3{letter-spacing:var(--tracking-normal)}
 .step-link{position:relative;overflow:visible}
 .step-link::before,.step-link-fill{position:absolute;inset-block:0;inset-inline-start:calc(-1 * var(--step-slot-inset));inline-size:calc(100% + 2 * var(--step-slot-inset))}
 .step-link::before{content:"";background:var(--progress-track)}
+
+.lesson-row-actions{display:flex;flex-wrap:wrap;justify-content:flex-end;align-items:center;gap:var(--space-2);max-inline-size:100%}
+@media(max-width:48rem){.lesson-row-actions{justify-content:flex-start}}
+@media print{.lesson-print-preview .lesson-document{border:0;box-shadow:none;background:transparent;padding:0}}
