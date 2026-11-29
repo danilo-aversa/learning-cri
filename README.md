@@ -110,3 +110,7 @@ Mirrored inspector gradient, clickable block headers, compact circular block pic
 
 ## v0.5.12 — stable Reader width and accordion chevrons
 Reader width follows available viewport space up to the existing reading cap, independent of step content. Reserved scrollbar space prevents horizontal jumps. Studio block chevrons point right when collapsed and down when expanded. Actions were not dispatched or re-enabled.
+
+## v0.5.13 — Complete Reader block gallery
+
+The Reader gallery now contains 21 validated specimens covering all 20 Reader v2 block types, including both ordered and unordered lists. Five bilingual categories separate content, study aids, diagrams, media/data and interactive exercises. Screen and print use the same category model and production block renderers. Category navigation moves keyboard focus; previews do not write learning progress. The gallery coverage test compares the specimen types with the Studio block registry and visual schema registry.

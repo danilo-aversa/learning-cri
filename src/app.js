@@ -1,14 +1,14 @@
-import {visualTypes} from "./reader-visual-schema.js?v=0.5.12";
-import {renderVisual,renderReaderImage} from "./reader-visual.js?v=0.5.12";
-import {visualSamples} from "./reader-visual-demo.js?v=0.5.12";
-import {demo} from './demo.js?v=0.5.12';import {validate,score,moveBlock,initialState,normalizeState,shuffled,stableOrder} from './core.js?v=0.5.12';import {translate,direction} from './i18n.js?v=0.5.12';
-import {parseCoursePackage,questionOrder} from './course-package.js?v=0.5.12';
-import {createIcons} from './icons.js?v=0.5.12';
-import {stepTypes,termTypes,newSession,sessionFor,canVisit,answer,advance,finalScore} from './reader.js?v=0.5.12';
-import {createStudio} from './studio.js?v=0.5.12';
-import {pilotFor,compileDraft} from './studio-core.js?v=0.5.12';
-import {writeSnapshot} from './storage.js?v=0.5.12';
-const RELEASE = '0.5.12';
+import {visualTypes} from "./reader-visual-schema.js?v=0.5.13";
+import {renderVisual,renderReaderImage} from "./reader-visual.js?v=0.5.13";
+import {readerGalleryGroups,gallerySampleId} from "./reader-visual-demo.js?v=0.5.13";
+import {demo} from './demo.js?v=0.5.13';import {validate,score,moveBlock,initialState,normalizeState,shuffled,stableOrder} from './core.js?v=0.5.13';import {translate,direction} from './i18n.js?v=0.5.13';
+import {parseCoursePackage,questionOrder} from './course-package.js?v=0.5.13';
+import {createIcons} from './icons.js?v=0.5.13';
+import {stepTypes,termTypes,newSession,sessionFor,canVisit,answer,advance,finalScore} from './reader.js?v=0.5.13';
+import {createStudio} from './studio.js?v=0.5.13';
+import {pilotFor,compileDraft} from './studio-core.js?v=0.5.13';
+import {writeSnapshot} from './storage.js?v=0.5.13';
+const RELEASE = '0.5.13';
 function bootstrap({demo,validate,score,moveBlock,initialState,normalizeState,shuffled,translate,direction}){
  const root=document.getElementById("app"), publicDemo=demo, packageKey="learning-cri-local-course-v1";
  const demoKey="learning-cri-v01";
@@ -455,11 +455,27 @@ function bootstrap({demo,validate,score,moveBlock,initialState,normalizeState,sh
    return h("article",{class:"presentation reading stack"},heading(loc(l.title),"lesson/"+id),h("section",{class:"panel projection-stage stack"},body),h("p",{class:"muted"},(presentIndex+1)+" / "+frames.length),actions(back,next,full,exit));
  }
  function readerGallery(){
-   const en=state.language==="en",label=(it,eng)=>en?eng:it;
-   const examples=visualSamples();
-   const renderSample=(b,printing=false)=>{const rendered=activeBlock(b,x=>h("p",{class:"reader-paragraph"},x.content[state.language].map(s=>s.text)),printing);return b.type==="table"||b.type==="image"?h("section",{class:"reader-visual"},h("h3",{class:"visual-title"},loc(b.title)),rendered):rendered};
-   const blocks=examples.map((b,i)=>h("section",{class:"visual-gallery-section stack",id:"visual-sample-"+i},renderSample(b)));
-   return h("article",{class:"reading stack reader-gallery-page"},heading(label("Galleria componenti Reader","Reader component gallery"),"home"),h("p",{class:"muted"},label("Anteprima interattiva. Dati inventati, non operativi. Nessuna modifica al corso o ai progressi.","Interactive preview. Fictional, non-operational data. Course and progress are unchanged.")),h("div",{class:"screen-only"},actions(btn(label("Impostazioni visuali","Display settings"),()=>goto("settings"),false,"settings"),btn(label("Stampa esempi","Print examples"),()=>window.print(),false,"printer")),h("nav",{class:"visual-index","aria-label":label("Indice componenti","Component index")},examples.map((b,i)=>h("button",{type:"button",class:"btn visual-button",onClick:()=>document.getElementById("visual-sample-"+i)?.scrollIntoView({block:"start"})},loc(b.title||b.caption||{it:"Tabella",en:"Table"}))))),h("div",{class:"lesson-document stack screen-only"},blocks),h("div",{class:"lesson-document stack print-only"},examples.map(b=>renderSample(b,true))));
+   const en=state.language==="en",label=(it,eng)=>en?eng:it,groups=readerGalleryGroups();
+   const total=groups.reduce((n,g)=>n+g.samples.length,0);
+   const count=n=>n+" "+label(n===1?"componente":"componenti",n===1?"component":"components");
+   const renderSample=(b,printing=false)=>activeBlock(b,x=>h("p",{class:"reader-paragraph"},x.content[state.language].map(s=>s.text!==undefined?richSegment(s,printing):s.label)),printing);
+   const focusGroup=id=>{const target=document.getElementById("gallery-group-"+id);if(!target)return;target.focus({preventScroll:true});target.scrollIntoView({block:"start"})};
+   const index=h("nav",{class:"gallery-index screen-only","aria-label":label("Indice delle categorie","Category index")},
+     h("h2",{},label("Categorie","Categories")),
+     h("div",{class:"gallery-index-grid"},groups.map(g=>h("button",{type:"button",class:"btn gallery-index-button",onClick:()=>focusGroup(g.id)},
+       h("span",{class:"gallery-index-name"},loc(g.title)),h("span",{class:"small muted"},count(g.samples.length)),icon("arrow-down")))));
+   const renderGroup=(g,printing=false)=>h("section",{class:"gallery-group", "data-gallery-group":g.id},
+     h("header",{class:"gallery-group-header"},h("h2",{id:printing?null:"gallery-group-"+g.id,tabindex:printing?null:"-1"},loc(g.title)),
+       h("p",{class:"muted"},loc(g.description)),h("span",{class:"small muted"},count(g.samples.length))),
+     h("div",{class:"gallery-specimens"},g.samples.map(b=>h("section",{class:"visual-gallery-section gallery-specimen",id:printing?null:"visual-sample-"+gallerySampleId(b),"data-sample":gallerySampleId(b)},
+       h("header",{class:"gallery-specimen-header"},h("h3",{},loc(b.title)),h("code",{class:"small muted"},gallerySampleId(b))),
+       h("div",{class:"gallery-specimen-preview"},renderSample(b,printing))))));
+   return h("article",{class:"reading stack reader-gallery-page"},heading(label("Galleria componenti Reader","Reader component gallery"),"home"),
+     h("p",{class:"muted"},label("Anteprima interattiva. Dati inventati, non operativi. Nessuna modifica al corso o ai progressi.","Interactive preview. Fictional, non-operational data. Course and progress are unchanged.")),
+     h("div",{class:"gallery-overview screen-only"},h("strong",{},count(total)+" · "+groups.length+" "+label("categorie","categories")),
+       actions(btn(label("Impostazioni visuali","Display settings"),()=>goto("settings"),false,"settings"),btn(label("Stampa esempi","Print examples"),()=>window.print(),false,"printer")),index),
+     h("div",{class:"lesson-document gallery-catalog stack screen-only"},groups.map(g=>renderGroup(g))),
+     h("div",{class:"lesson-document gallery-catalog stack print-only"},groups.map(g=>renderGroup(g,true))));
  }
  let previousRoute=null;
  function render(focus=false,fadeReader=false){
