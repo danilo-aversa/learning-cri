@@ -12,9 +12,9 @@ try{
  await mkdir('qa',{recursive:true});await page.goto('http://127.0.0.1:8765/');
  const button=name=>page.getByRole('button',{name,exact:true});
  await page.getByRole('heading',{name:'Continua a studiare'}).waitFor();
- assert.equal(await page.locator('#release-version').textContent(),'v0.5.0');
- assert.equal(await page.locator('meta[name=application-version]').getAttribute('content'),'0.5.0');
- assert.ok(await page.locator('script[type=module]').getAttribute('src').then(x=>x.endsWith('?v=0.5.0')));
+ assert.equal(await page.locator('#release-version').textContent(),'v0.5.1');
+ assert.equal(await page.locator('meta[name=application-version]').getAttribute('content'),'0.5.1');
+ assert.ok(await page.locator('script[type=module]').getAttribute('src').then(x=>x.endsWith('?v=0.5.1')));
  await page.screenshot({path:'qa/home-desktop.png',fullPage:true});
  assert.ok(await page.locator('svg.lucide').count()>0,'Lucide icons rendered');
  await page.locator('.home-layout').waitFor();
@@ -78,6 +78,17 @@ try{
  await button('Back to editor').click();await page.locator('.studio-workspace').waitFor();assert.equal(await page.locator('.studio-question-option input:checked').count(),3);
  await page.reload();await page.locator('.studio-step-row').last().click();assert.equal(await page.locator('.studio-question-option input:checked').count(),3);
  await page.goto('http://127.0.0.1:8765/#studio');await page.getByRole('heading',{name:'Teaching Studio',exact:true}).waitFor();assert.ok(await page.locator('.studio-draft-row').count()>0);
+ // Exercise a new guided draft, backup/recovery, and author a new resource pair.
+ await page.goto('http://127.0.0.1:8765/#settings');await page.getByLabel('Text size',{exact:true}).selectOption('100');await page.getByLabel('High contrast',{exact:true}).uncheck();await page.getByLabel('Theme',{exact:true}).selectOption('light');await page.getByLabel('Reduce motion',{exact:true}).uncheck();
+ await page.goto('http://127.0.0.1:8765/#studio');await page.locator('.studio-hub-grid button').first().click();await page.locator('.studio-wizard').waitFor();
+ await page.getByLabel('Lesson title (EN)',{exact:true}).fill('Authoring test');await button('IT').click();await page.getByLabel('Lesson title (IT)',{exact:true}).fill('Prova editor');await button('EN').click();
+ await page.getByRole('button',{name:'Knowledge base',exact:true}).click();await button('New concept').click();await page.getByLabel('Concept title (EN)',{exact:true}).fill('Synthetic concept');await page.getByLabel('Definition (EN)',{exact:true}).fill('Synthetic definition.');await page.getByLabel('Source',{exact:true}).selectOption('system');await button('IT').click();await page.getByLabel('Concept title (IT)',{exact:true}).fill('Concetto sintetico');await page.getByLabel('Definition (IT)',{exact:true}).fill('Definizione sintetica.');await button('EN').click();
+ await page.getByRole('button',{name:'Question bank',exact:true}).click();await button('New question').click();await page.getByLabel('Question (EN)',{exact:true}).fill('Synthetic question?');await page.getByLabel('Assessed concept',{exact:true}).selectOption({label:'Synthetic concept'});await page.getByLabel('Option (EN) 1',{exact:true}).fill('Option one');await page.getByLabel('Option (EN) 2',{exact:true}).fill('Option two');await page.getByLabel('Answer explanation (EN)',{exact:true}).fill('Synthetic feedback.');await button('IT').click();await page.getByLabel('Question (IT)',{exact:true}).fill('Domanda sintetica?');await page.getByLabel('Option (IT) 1',{exact:true}).fill('Opzione uno');await page.getByLabel('Option (IT) 2',{exact:true}).fill('Opzione due');await page.getByLabel('Answer explanation (IT)',{exact:true}).fill('Spiegazione sintetica.');await button('EN').click();
+ await page.locator('.studio-step-row').first().click();await page.getByLabel('Step title (EN)',{exact:true}).fill('Theory');await page.getByLabel('Text (EN) 1',{exact:true}).fill('Synthetic lesson content');await button('IT').click();await page.getByLabel('Step title (IT)',{exact:true}).fill('Teoria');await page.getByLabel('Text (IT) 1',{exact:true}).fill('Contenuto sintetico');await button('EN').click();
+ await page.screenshot({path:'qa/studio-desktop.png',fullPage:true});
+ const draftId=await page.evaluate(()=>location.hash.split('/')[1]);await page.reload();await page.locator('.studio-workspace').waitFor();const backed=await page.evaluate(id=>JSON.parse(localStorage.getItem('learning-cri-v01')).studioDrafts[id],draftId);assert.equal(backed.questions.length,1);assert.equal(backed.concepts.length,1);assert.equal(backed.title.it,'Prova editor');
+ await page.goto('http://127.0.0.1:8765/#studio');await page.locator('input[accept*=".json"]').setInputFiles({name:'incomplete-draft.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify({...backed,id:'restored-fixture',lessonId:null}))});await page.locator('.studio-workspace').waitFor();assert.ok((await page.evaluate(()=>location.hash)).includes('restored-fixture'));
+
  await page.setViewportSize({width:1280,height:800});
  await page.goto('http://127.0.0.1:8765/#manual');await page.getByRole('heading',{name:'Demo handbook'}).waitFor();
  await page.pdf({path:'qa/manual-a4.pdf',format:'A4',preferCSSPageSize:true});

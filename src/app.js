@@ -1,10 +1,10 @@
-import {demo} from './demo.js?v=0.5.0';import {validate,score,moveBlock,initialState,normalizeState,shuffled,stableOrder} from './core.js?v=0.5.0';import {translate,direction} from './i18n.js?v=0.5.0';
-import {parseCoursePackage,questionOrder} from './course-package.js?v=0.5.0';
-import {createIcons} from './icons.js?v=0.5.0';
-import {stepTypes,termTypes,newSession,sessionFor,canVisit,answer,advance,finalScore} from './reader.js?v=0.5.0';
-import {createStudio} from './studio.js?v=0.5.0';
-import {pilotFor,compileDraft} from './studio-core.js?v=0.5.0';
-const RELEASE = '0.5.0';
+import {demo} from './demo.js?v=0.5.1';import {validate,score,moveBlock,initialState,normalizeState,shuffled,stableOrder} from './core.js?v=0.5.1';import {translate,direction} from './i18n.js?v=0.5.1';
+import {parseCoursePackage,questionOrder} from './course-package.js?v=0.5.1';
+import {createIcons} from './icons.js?v=0.5.1';
+import {stepTypes,termTypes,newSession,sessionFor,canVisit,answer,advance,finalScore} from './reader.js?v=0.5.1';
+import {createStudio} from './studio.js?v=0.5.1';
+import {pilotFor,compileDraft} from './studio-core.js?v=0.5.1';
+const RELEASE = '0.5.1';
 function bootstrap({demo,validate,score,moveBlock,initialState,normalizeState,shuffled,translate,direction}){
  const root=document.getElementById("app"), publicDemo=demo, packageKey="learning-cri-local-course-v1";
  const demoKey="learning-cri-v01";
@@ -90,7 +90,7 @@ function bootstrap({demo,validate,score,moveBlock,initialState,normalizeState,sh
  }
  function courses(){const done=completedCount(),total=demo.lessons.length;return stack(heading(t("courses"),"home"),h("section",{class:"panel catalog-card stack"},sectionHead(courseTitle(),"book-open"),h("p",{class:"muted"},isLocal()?demo.modules.length+" "+t("modules")+" · "+total+" "+t("lessonsMany"):t("module")),h("div",{class:"course-summary"},ring(percent(done,total),t("progress")),stack(h("p",{},done+" / "+total+" "+t("lessonsMany")+" "+t("done")),progress())),actions(btn(t("open"),()=>goto("course"),true,"arrow-right"))),actions(btn(t("importCourse"),()=>goto("import"),false,"upload"))); }
  function course(){
-   const row=(l,i)=>{const done=state.completed.includes(l.id);return h("li",{class:"list-row lesson-row"},h("div",{class:"lesson-label"},h("span",{class:"lesson-index"+(done?" is-complete":""),"aria-label":done?t("lessonComplete"):null},done?icon("check"):String(i+1).padStart(2,"0")),h("span",{class:"lesson-name"},loc(l.title),done?h("small",{class:"muted"},t("lessonComplete")):null)),h("div",{class:"lesson-row-actions"},btn(t("studioEdit"),()=>goto("editor/"+l.id),false,"pencil"),btn(t("printLesson"),()=>goto("print-lesson/"+l.id),false,"printer"),btn(t("open"),()=>goto("lesson/"+l.id),false,"arrow-right")))};
+   const row=(l,i)=>{const done=state.completed.includes(l.id);return h("li",{class:"list-row lesson-row"},h("div",{class:"lesson-label"},h("span",{class:"lesson-index"+(done?" is-complete":""),"aria-label":done?t("lessonComplete"):null},done?icon("check"):String(i+1).padStart(2,"0")),h("span",{class:"lesson-name"},loc(l.title),done?h("small",{class:"muted"},t("lessonComplete")):null)),h("div",{class:"lesson-row-actions"},btn(t("printLesson"),()=>goto("print-lesson/"+l.id),false,"printer"),btn(t("open"),()=>goto("lesson/"+l.id),false,"arrow-right")))};
    const groups=isLocal()?demo.modules.map(m=>{const ls=demo.lessons.filter(l=>l.moduleId===m.id);const done=ls.filter(l=>state.completed.includes(l.id)).length;return h("section",{class:"panel stack"},sectionHead(loc(m.title),"book-open"),h("p",{class:"small muted"},done+" / "+ls.length+" "+t("lessonsMany")+" "+t("done")),h("ol",{class:"list"},ls.map((l,i)=>row(l,i))))}):[panel(h("ol",{class:"list"},demo.lessons.map(row)))];
    return stack(heading(courseTitle(),"courses"),h("section",{class:"panel course-summary"},ring(percent(completedCount(),demo.lessons.length),t("progress")),stack(h("strong",{},completedCount()+" / "+demo.lessons.length+" "+t("lessonsMany")+" "+t("done")),progress())),groups,actions(btn(t("studio"),()=>goto("studio"),false,"pencil"),btn(t("manual"),()=>goto("manual"),false,"printer"),btn(t("exam"),()=>startQuiz("exam"),true,"clipboard-check")));
  }
@@ -293,6 +293,9 @@ function bootstrap({demo,validate,score,moveBlock,initialState,normalizeState,sh
    function richSegment(seg,printing=false){let value=seg.text;if(seg.bold)value=h("strong",{},value);if(seg.italic)value=h("em",{},value);if(seg.href)value=printing?h("span",{},value," ("+seg.href+")"):h("a",{href:seg.href,target:"_blank",rel:"noopener noreferrer"},value);return value}
  function activeBlock(b,renderInline){
      if(b.type==="rich")return renderInline(b);
+     if(b.type==="heading"){const el=renderInline(b);return h("h3",{class:"reader-content-heading"},...el.childNodes)}
+     if(b.type==="list")return h(b.ordered?"ol":"ul",{class:"content-list reader-content-list"},b.items.map(x=>h("li",{},loc(x))));
+     if(b.type==="table")return h("div",{class:"reader-table-wrap",tabindex:"0",role:"region","aria-label":t("studioTable")},h("table",{class:"reader-table"},h("thead",{},h("tr",{},b.columns.map(x=>h("th",{scope:"col"},loc(x))))),h("tbody",{},b.rows.map(row=>h("tr",{},row.map(x=>h("td",{},loc(x))))))));
      if(b.type==="image")return h("figure",{class:"reader-image stack compact"},h("img",{src:b.src,alt:loc(b.alt)}),h("figcaption",{class:"small"},loc(b.caption)),sourceDisclosure(b.source));
      const title=t("block_"+b.type);
      const items=b.type==="comparison"?h("div",{class:"reader-comparison"},b.items.map(x=>h("div",{class:"comparison-cell"},h("h3",{},loc(x.title)),h("p",{},loc(x.text))))):b.items?h(b.type==="sequence"?"ol":"ul",{class:b.type==="sequence"?"flow":"reader-list"},b.items.map(x=>h("li",{},loc(x)))):h("p",{},loc(b.text));
@@ -303,12 +306,12 @@ function bootstrap({demo,validate,score,moveBlock,initialState,normalizeState,sh
  function lessonPaper(l){
    const pilot=pilotFor(demo,l.id);
    if(!pilot)return l.blocks.map(b=>renderBlock(b,true));
-   const referenced=new Set();
+   const referenced=new Set(),imageSources=new Set();for(const s of pilot.steps)for(const b of s.blocks||[])if(b.type==="image")imageSources.add(b.source);
    const printedInline=b=>h("p",{class:"reader-paragraph"},b.content[state.language].map(seg=>{if(seg.text!==undefined)return richSegment(seg,true);referenced.add(seg.ref);return seg.label}));
    const printedQuestion=ref=>{const q=qBy(ref);if(q)referenced.add(q.concept);return renderBlock({type:"question",ref},true)};
    const sections=pilot.steps.map(x=>h("section",{class:"print-section stack","data-print-step":x.id},h("h2",{},loc(x.title)),x.blocks?x.blocks.map(b=>activeBlock(b,printedInline)):(x.questions||[x.question]).map(printedQuestion),x.recovery?h("div",{class:"stack compact"},h("h3",{},t("recovery")),h("p",{},loc(x.recovery.text)),printedQuestion(x.recovery.question)):null));
    const concepts=[...referenced].map(cBy).filter(Boolean);
-   if(concepts.length)sections.push(h("section",{class:"print-section stack"},h("h2",{},t("sources")), [...new Set(concepts.map(c=>c.source))].map(id=>source(id,true))));
+   if(concepts.length||imageSources.size)sections.push(h("section",{class:"print-section stack"},h("h2",{},t("sources")), [...new Set([...concepts.map(c=>c.source),...imageSources])].map(id=>source(id,true))));
    return sections;
  }
  function printLesson(id){

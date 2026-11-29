@@ -1,4 +1,5 @@
 export const labels={
+"studioTable":["Tabella didattica","Teaching table"],
 "studio":["Teaching Studio","Teaching Studio"],
 "studioEdit":["Modifica lezione","Edit lesson"],
 "studioReturn":["Torna all’editor","Back to editor"],

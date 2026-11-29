@@ -1,7 +1,7 @@
 // Proprietary, serializable draft model. No DOM, AI, HTML or persistence dependency.
-import {parseCoursePackage} from './course-package.js?v=0.5.0';
-import {stepTypes,termTypes} from './reader.js?v=0.5.0';
-export const blockTypes=['rich','key-points','comparison','example','warning','sequence','recap','image'];
+import {parseCoursePackage} from './course-package.js?v=0.5.1';
+import {stepTypes,termTypes} from './reader.js?v=0.5.1';
+export const blockTypes=['rich','key-points','comparison','example','warning','sequence','recap','image','heading','list','table'];
 export const clone=x=>JSON.parse(JSON.stringify(x));
 export const uid=(prefix='b')=>prefix+'-'+(globalThis.crypto?.randomUUID?.()||Date.now().toString(36)+'-'+Math.random().toString(36).slice(2));
 export const bi=(it='',en='')=>({it,en});
@@ -9,7 +9,9 @@ export const validImage=x=>typeof x==='string'&&x.length<=350000&&/^data:image\/
 export const pilotFor=(course,id)=>course.readerLessons?.[id]||(course.readerPilot?.lessonId===id?course.readerPilot:null);
 export function createBlock(type='rich'){
  const base={id:uid(),type};
- if(type==='rich')return {...base,content:{it:[{text:''}],en:[{text:''}]}};
+ if(type==='rich'||type==='heading')return {...base,content:{it:[{text:''}],en:[{text:''}]}};
+ if(type==='table')return {...base,columns:[bi(),bi()],rows:[[bi(),bi()]]};
+ if(type==='list')return {...base,ordered:false,items:[bi()]};
  if(type==='comparison')return {...base,items:[{title:bi(),text:bi()},{title:bi(),text:bi()}]};
  if(['key-points','sequence','recap'].includes(type))return {...base,items:[bi()]};
  if(type==='image')return {...base,src:'',alt:bi(),caption:bi(),source:''};
@@ -22,9 +24,9 @@ export function createStep(type='theory'){
  return {...b,blocks:[createBlock(type==='recap'?'recap':type==='procedure'?'sequence':type==='example'?'example':'rich')]};
 }
 export function createDraft(course,lesson=null,mode='guided',preset='theory'){
- const draft={schemaVersion:2,id:lesson?.id||uid('lesson'),lessonId:lesson?.id||null,baseVersion:lesson?.version||0,courseVersion:course.version,title:clone(lesson?.title||bi()),moduleId:lesson?.moduleId||course.modules?.[0]?.id||'demo-module',audience:bi(),prerequisites:bi(),objectives:bi(),steps:[],terms:{},concepts:[],questions:[],sources:{},wizard:mode==='guided'?0:null,updatedAt:Date.now()};
+ const draft={schemaVersion:2,id:lesson?.id||uid('lesson'),lessonId:lesson?.id||null,courseId:course.id,baseVersion:lesson?.version||0,courseVersion:course.version,title:clone(lesson?.title||bi()),moduleId:lesson?.moduleId||course.modules?.[0]?.id||'demo-module',audience:bi(),prerequisites:bi(),objectives:bi(),steps:[],terms:{},concepts:[],questions:[],sources:{},wizard:mode==='guided'?0:null,updatedAt:Date.now()};
  const pilot=lesson&&pilotFor(course,lesson.id);
- if(pilot){draft.steps=clone(pilot.steps).map(s=>({...s,...(s.blocks?{blocks:s.blocks.map(b=>({...b,id:b.id||uid()}))}:{})}));draft.terms=clone(pilot.terms);draft.wizard=null;return draft}
+ if(pilot){draft.steps=clone(pilot.steps).map(s=>({...s,...(s.blocks?{blocks:s.blocks.map(b=>({...b,id:b.id||uid()}))}:{})}));draft.terms=clone(pilot.terms);for(const k of ['objectives','audience','prerequisites'])if(pilot[k])draft[k]=clone(pilot[k]);draft.wizard=null;return draft}
  if(lesson){
   let group=null;
   const start=()=>{group=createStep('theory');group.title=clone(lesson.title);group.blocks=[];draft.steps.push(group);return group};
@@ -90,12 +92,13 @@ export function diagnose(course,d){
   if(s.blocks?.length>40)add('limit','blocks',s.id);
   for(const b of s.blocks||[]){
    if(!blockTypes.includes(b.type))add('invalidBlock','type',s.id,b.id);
-   if(b.type==='rich'){
+   if(b.type==='rich'||b.type==='heading'){
     for(const lang of ['it','en']){
      const segs=b.content?.[lang];if(!Array.isArray(segs)||!segs.length||segs.length>100||!segs.some(x=>x.text?.trim()||x.label?.trim()))add('translation','content.'+lang,s.id,b.id);
      for(const x of segs||[]){if(x.ref&&(!cs.has(x.ref)||!d.terms[x.ref]||!x.label?.trim()))add('termMissing','content.'+lang,s.id,b.id);if(typeof x.text==='string'&&x.text.length>12000)add('limit','content.'+lang,s.id,b.id);if(x.href&&!/^https:\/\/[^\s]+$/i.test(x.href))add('link','content.'+lang,s.id,b.id)}
     }
-   }else if(b.type==='image'){if(!validImage(b.src))add('imageMissing','image',s.id,b.id);biCheck(b.alt,'alt',s.id,b.id);biCheck(b.caption,'caption',s.id,b.id);if(!Object.hasOwn(sources,b.source))add('sourceMissing','source',s.id,b.id)}
+   }else if(b.type==='table'){if(!Array.isArray(b.columns)||b.columns.length<2||b.columns.length>6||!Array.isArray(b.rows)||!b.rows.length||b.rows.length>20||b.rows.some(row=>row.length!==b.columns.length))add('tableShape','table',s.id,b.id);else {b.columns.forEach((v,i)=>biCheck(v,'columns.'+i,s.id,b.id));b.rows.forEach((row,i)=>row.forEach((v,j)=>biCheck(v,'rows.'+i+'.'+j,s.id,b.id)))}}
+   else if(b.type==='image'){if(!validImage(b.src))add('imageMissing','image',s.id,b.id);biCheck(b.alt,'alt',s.id,b.id);biCheck(b.caption,'caption',s.id,b.id);if(!Object.hasOwn(sources,b.source))add('sourceMissing','source',s.id,b.id)}
    else if(b.items){if(!b.items.length||b.items.length>(b.type==='comparison'?6:12))add('limit','items',s.id,b.id);b.items.forEach((v,i)=>{if(b.type==='comparison'){biCheck(v.title,'items.'+i+'.title',s.id,b.id);biCheck(v.text,'items.'+i+'.text',s.id,b.id)}else biCheck(v,'items.'+i,s.id,b.id)})}
    else biCheck(b.text,'text',s.id,b.id);
   }
@@ -108,7 +111,7 @@ export function diagnose(course,d){
 }
 export function compileDraft(course,d,{increment=true}={}){
  const errors=diagnose(course,d).filter(x=>x.severity==='error');if(errors.length)throw Error('Invalid draft: '+errors[0].code);
- if(d.courseVersion!==course.version)throw Error('Draft base version changed');
+ if(d.courseVersion!==course.version||d.courseId&&d.courseId!==course.id)throw Error('Draft base version changed');
  const pkg=clone(course),r=resourceIndex(course,d);
  const fallbackModule={id:'demo-module',title:bi('Modulo dimostrativo','Demo module')};
  pkg.modules=pkg.modules||[fallbackModule];pkg.title=pkg.title||bi('Protezione civile — Demo','Civil protection — Demo');pkg.description=pkg.description||clone(pkg.title);
@@ -119,8 +122,41 @@ export function compileDraft(course,d,{increment=true}={}){
  const lesson={id:d.id,version,moduleId:d.moduleId,title:clone(d.title),blocks:l?.blocks||[{id:uid(),type:'heading',text:clone(d.title)}]};
  if(l)pkg.lessons[pkg.lessons.indexOf(l)]=lesson;else pkg.lessons.push(lesson);
  const overlay={schemaVersion:2,lessonId:d.id,terms:clone(d.terms),steps:clone(d.steps),objectives:clone(d.objectives),audience:clone(d.audience),prerequisites:clone(d.prerequisites)};
- pkg.readerLessons={...pkg.readerLessons,...(pkg.readerPilot?{[pkg.readerPilot.lessonId]:pkg.readerPilot}:{}),[d.id]:overlay};delete pkg.readerPilot;
+ pkg.readerLessons={...(pkg.readerPilot?{[pkg.readerPilot.lessonId]:pkg.readerPilot}:{}),...pkg.readerLessons,[d.id]:overlay};delete pkg.readerPilot;
  if(increment)pkg.version++;
  return parseCoursePackage(JSON.stringify(pkg));
 }
 export function historyFor(){const past=[],future=[];return{past,future,push(d){past.push(clone(d));if(past.length>80)past.shift();future.length=0},undo(d){if(!past.length)return null;future.push(clone(d));return past.pop()},redo(d){if(!future.length)return null;past.push(clone(d));return future.pop()}}}
+
+/** Bounded draft recovery. Blank fields and unresolved references are intentional. */
+export function parseDraft(text,course){
+ const fail=()=>{throw Error('Invalid draft backup')};
+ if(typeof text!=='string'||text.length>2000000)fail();
+ const d=JSON.parse(text);
+ const id=x=>typeof x==='string'&&/^[a-zA-Z0-9][a-zA-Z0-9_-]{0,80}$/.test(x);
+ const ref=x=>{if(x!==''&&!id(x))fail();return x};
+ const str=(x,max=12000)=>{if(typeof x!=='string'||x.length>max)fail();return x};
+ const local=x=>{if(!x||typeof x!=='object')fail();return {it:str(x.it),en:str(x.en)}};
+ const list=(x,n,fn)=>{if(!Array.isArray(x)||x.length>n)fail();return x.map(fn)};
+ const dict=(x,n,fn)=>{if(!x||typeof x!=='object'||Array.isArray(x)||Object.keys(x).length>n)fail();return Object.fromEntries(Object.entries(x).map(([k,v])=>{if(!id(k))fail();return[k,fn(v,k)]}))};
+ if(!d||d.schemaVersion!==2||!id(d.id)||d.courseVersion!==course.version||d.courseId&&d.courseId!==course.id||!Number.isSafeInteger(d.baseVersion)||d.baseVersion<0||!id(d.moduleId))fail();
+ if(d.lessonId!==null&&!id(d.lessonId))fail();
+ const seen=new Set(),unique=x=>{if(!id(x)||seen.has(x))fail();seen.add(x);return x};
+ const segment=x=>{if(!x||typeof x!=='object')fail();if(typeof x.text==='string'){const out={text:str(x.text)};if(x.bold===true)out.bold=true;if(x.italic===true)out.italic=true;if(typeof x.href==='string')out.href=str(x.href,2048);return out}return{ref:ref(x.ref),label:str(x.label,120)}};
+ const block=x=>{
+  if(!x||!blockTypes.includes(x.type))fail();
+  const b={id:unique(x.id),type:x.type};
+  if(x.type==='rich'||x.type==='heading')return{...b,content:{it:list(x.content?.it,100,segment),en:list(x.content?.en,100,segment)}};
+  if(x.type==='table')return{...b,columns:list(x.columns,6,local),rows:list(x.rows,20,row=>list(row,6,local))};
+  if(x.type==='image')return{...b,src:x.src===''?'':validImage(x.src)?x.src:fail(),alt:local(x.alt),caption:local(x.caption),source:ref(x.source)};
+  if(x.type==='comparison')return{...b,items:list(x.items,6,v=>({title:local(v.title),text:local(v.text)}))};
+  if(['key-points','sequence','recap','list'].includes(x.type))return{...b,items:list(x.items,12,local),...(x.type==='list'?{ordered:x.ordered===true}:{})};
+  return{...b,text:local(x.text)};
+ };
+ const steps=list(d.steps,50,s=>{if(!s||!Object.hasOwn(stepTypes,s.type))fail();const b={id:unique(s.id),type:s.type,title:local(s.title)};if(s.type==='checkpoint')return{...b,question:ref(s.question),...(s.recovery?{recovery:{text:local(s.recovery.text),question:ref(s.recovery.question)}}:{})};if(s.type==='final')return{...b,questions:list(s.questions,10,ref)};return{...b,blocks:list(s.blocks,40,block)}});
+ const terms=dict(d.terms,1000,m=>{if(!m||!Object.hasOwn(termTypes,m.category))fail();return{category:m.category,...(m.expanded?{expanded:local(m.expanded)}:{}),fields:list(m.fields,8,f=>({label:local(f.label),value:local(f.value)}))}});
+ const concepts=list(d.concepts,1000,c=>({id:unique(c.id),title:local(c.title),text:local(c.text),source:ref(c.source)}));
+ const questions=list(d.questions,2000,q=>{if(!Number.isInteger(q.correct)||q.correct<0||q.correct>7)fail();return{id:unique(q.id),prompt:local(q.prompt),options:list(q.options,8,local),correct:q.correct,concept:ref(q.concept),explanation:local(q.explanation),moduleId:ref(q.moduleId)}});
+ const sources=dict(d.sources,1000,s=>({title:local(s.title),file:str(s.file),pages:str(s.pages)}));
+ return{schemaVersion:2,id:d.id,lessonId:d.lessonId,courseId:course.id,courseVersion:course.version,baseVersion:d.baseVersion,moduleId:d.moduleId,title:local(d.title),audience:local(d.audience),prerequisites:local(d.prerequisites),objectives:local(d.objectives),steps,terms,concepts,questions,sources,wizard:Number.isInteger(d.wizard)&&d.wizard>=0&&d.wizard<=5?d.wizard:null,updatedAt:Date.now()};
+}
