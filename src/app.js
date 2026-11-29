@@ -1,0 +1,198 @@
+import {demo} from './demo.js';import {validate,score,moveBlock,initialState,normalizeState,shuffled} from './core.js';import {translate,direction} from './i18n.js';
+function bootstrap({demo,validate,score,moveBlock,initialState,normalizeState,shuffled,translate,direction}){
+ const root=document.getElementById("app"), storage="learning-cri-v01";
+ let state, storageError=false;
+ try{state=normalizeState(JSON.parse(localStorage.getItem(storage)||"null"))}catch{state=initialState();storageError=true}
+ const t=k=>translate(state.language,k), loc=v=>typeof v==="string"?v:v?.[state.language]??v?.it??"", qBy=id=>demo.questions.find(q=>q.id===id), cBy=id=>demo.concepts.find(c=>c.id===id), lBy=id=>demo.lessons.find(l=>l.id===id);
+ let presentIndex=0, editorId=null, editorUndo=[],editorRedo=[];
+ const save=()=>{try{localStorage.setItem(storage,JSON.stringify(state));return true}catch{storageError=true;return false}};
+ const copy=x=>JSON.parse(JSON.stringify(x));
+ function h(tag,attrs={},...children){
+   const el=document.createElement(tag);
+   for(const [k,v] of Object.entries(attrs)){
+     if(v===null||v===undefined||v===false)continue;
+     if(k.startsWith("on")&&typeof v==="function")el.addEventListener(k.slice(2).toLowerCase(),v);
+     else if(k==="class")el.className=v;
+     else if(k==="checked"||k==="disabled"||k==="selected")el[k]=Boolean(v);
+     else if(k==="value")el.value=v;
+     else el.setAttribute(k,String(v));
+   }
+   for(const c of children.flat(Infinity)){if(c!==null&&c!==undefined&&c!==false)el.append(c instanceof Node?c:document.createTextNode(String(c)))}
+   return el;
+ }
+ const icon=n=>h("i",{"data-lucide":n,"aria-hidden":"true",class:"icon"});
+ const btn=(label,fn,primary=false,ico=null,attrs={})=>h("button",{type:"button",class:"btn inline-flex items-center "+(primary?"primary":""),onClick:fn,...attrs},ico?icon(ico):null,label);
+ const link=(label,route,ico)=>h("a",{href:"#"+route,class:"btn"},ico?icon(ico):null,label);
+ const stack=(...c)=>h("div",{class:"stack flex flex-col gap-[var(--space-5)]"},c);
+ const panel=(...c)=>h("section",{class:"panel stack"},c);
+ const actions=(...c)=>h("div",{class:"actions screen-only flex flex-wrap items-center"},c);
+ const heading=(name,back)=>stack(back?h("div",{class:"screen-only"},link(t("back"),back,"arrow-left")):null,h("h1",{tabindex:"-1"},name));
+ const goto=route=>{if(location.hash==="#"+route)render(true);else location.hash=route};
+ const updateIcons=()=>{try{globalThis.lucide?.createIcons()}catch{}};
+ function preferences(){
+   const html=document.documentElement;
+   html.lang=state.language;html.dir=direction(state.language);
+   html.style.setProperty("--scale",state.scale+"%");
+   html.dataset.theme=state.theme==="system"?(matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light"):state.theme;
+   html.dataset.contrast=state.contrast?"high":"normal";html.dataset.motion=state.motion?"reduce":"normal";
+   document.getElementById("skip").textContent=t("skip");document.title=t("brand")+" — Demo";
+ }
+ const completedCount=()=>state.completed.filter(id=>lBy(id)).length;
+ const progress=()=>h("progress",{class:"progress",max:demo.lessons.length,value:completedCount(),"aria-label":t("progress")});
+ const status=msg=>{const el=document.getElementById("status");if(el)el.textContent=msg};
+ function source(id,printing=false){
+   const s=demo.sources[id];if(!s)return null;
+   return h("p",{class:"small muted "+(printing?"print-source":"")},t("source")+": ",h("a",{href:s.url,target:"_blank",rel:"noopener noreferrer"},loc(s.title)),printing?" — "+s.url:null);
+ }
+ function home(){
+   const l=lBy(state.last)||demo.lessons.find(x=>!state.completed.includes(x.id))||demo.lessons[0];
+   const resume=panel(h("h2",{},t("resume")),h("p",{class:"muted"},t("course")),h("h3",{},loc(l.title)),progress(),h("p",{class:"small muted"},completedCount()+" / "+demo.lessons.length+" "+t("done")),actions(btn(t(state.last?"continue":"start"),()=>goto("lesson/"+l.id),true,"play")));
+   const cards=[["courses","book-open"],["practice","clipboard-check"],["library","library-big"]].map(([key,i])=>h("button",{type:"button",class:"panel card-link",onClick:()=>goto(key)},icon(i),h("h2",{},t(key)),icon("arrow-right")));
+   return stack(h("h1",{tabindex:"-1"},t("brand")),resume,h("div",{class:"card-grid grid gap-[var(--space-4)]"},cards));
+ }
+ function courses(){return stack(heading(t("courses"),"home"),panel(h("h2",{},t("course")),h("p",{class:"muted"},t("module")),progress(),actions(btn(t("open"),()=>goto("course"),true))))}
+ function course(){
+   const rows=demo.lessons.map((l,i)=>h("li",{class:"list-row"},h("span",{},(i+1)+". "+loc(l.title)+(state.completed.includes(l.id)?" ✓":"")),btn(t("open"),()=>goto("lesson/"+l.id),false,"book-open")));
+   return stack(heading(t("course"),"courses"),progress(),h("p",{class:"muted"},completedCount()+" / "+demo.lessons.length+" "+t("done")),panel(h("ol",{class:"list"},rows)),actions(btn(t("manual"),()=>goto("manual"),false,"printer"),btn(t("exam"),()=>startQuiz("exam"),true,"clipboard-check")));
+ }
+ function renderBlock(b,printing=false){
+   if(b.type==="heading")return h("h2",{},loc(b.text));
+   if(b.type==="text")return h("p",{},loc(b.text));
+   if(b.type==="concept"){const c=cBy(b.ref);return c?stack(h("h3",{},loc(c.title)),h("p",{},loc(c.text)),source(c.source,printing)):null}
+   if(b.type==="sequence")return h("ol",{class:"flow"},(b.refs||[]).map((id,i)=>h("li",{},(i+1)+". "+loc(cBy(id)?.title))));
+   if(b.type==="question"){const q=qBy(b.ref);if(q&&printing)return stack(h("h3",{},loc(q.prompt)),h("ol",{class:"content-list list-decimal"},q.options.map(o=>h("li",{},"□ "+loc(o)))));}
+   return null;
+ }
+ function choices(q,name,answer,disabled,onChange){
+   const rows=q.options.map((o,i)=>h("label",{class:"choice"},h("input",{type:"radio",name,value:i,checked:answer===i,disabled,onChange:()=>onChange(i)}),h("span",{},loc(o))));
+   return h("fieldset",{},h("legend",{},loc(q.prompt)),h("div",{class:"stack compact"},rows));
+ }
+ function explanation(q,answer){
+   const ok=answer===q.correct,c=cBy(q.concept);
+   return h("div",{class:"feedback"+(ok?"":" error"),role:"status"},h("strong",{},t(ok?"correct":"incorrect")),h("p",{},t("answer")+": "+loc(q.options[q.correct])),h("p",{},loc(c.text)),source(c.source));
+ }
+ function lessonQuestion(l,b){
+   const q=qBy(b.ref),key=l.id+"/"+b.id, answer=state.lessonAnswers[key], committed=answer!==undefined;
+   let selected=committed?answer:null;
+   const control=btn(t("check"),()=>{if(selected===null)return;state.lessonAnswers[key]=selected;save();render(false);document.getElementById("feedback-"+b.id)?.focus()},true,null,{disabled:true});
+   const box=h("div",{class:"panel stack compact screen-only"},choices(q,"question-"+b.id,selected,committed,i=>{selected=i;control.disabled=false}));
+   if(committed){box.append(h("div",{id:"feedback-"+b.id,tabindex:"-1"},explanation(q,answer)));if(answer!==q.correct)box.append(btn(t("retry"),()=>{delete state.lessonAnswers[key];save();render(false);document.getElementById("block-"+b.id)?.querySelector("input")?.focus()}));}
+   else box.append(control);
+   return stack(box,h("div",{class:"print-only"},renderBlock(b,true)));
+ }
+ function lesson(id){
+   const l=lBy(id);if(!l)return course();
+   state.last=id;save();
+   const n=demo.lessons.findIndex(x=>x.id===id),next=demo.lessons[n+1];
+   const note=h("textarea",{rows:3});note.value=state.notes[id]||"";
+   const blocks=l.blocks.map(b=>h("section",{id:"block-"+b.id,class:"stack compact"},b.type==="question"?lessonQuestion(l,b):renderBlock(b)));
+   const complete=btn(t("finishLesson"),()=>{if(!state.completed.includes(id))state.completed.push(id);save();goto(next?"lesson/"+next.id:"course")},true,"check");
+   const notes=h("details",{class:"screen-only"},h("summary",{},t("note")),h("label",{class:"field"},t("note"),note),btn(t("save"),()=>{state.notes[id]=note.value;status(save()?t("saved"):t("localFail"))}));
+   const more=h("details",{class:"screen-only"},h("summary",{},t("more")),actions(btn(t("print"),()=>window.print(),false,"printer"),btn(t("edit"),()=>goto("editor/"+id),false,"pencil"),btn(t("present"),()=>{presentIndex=0;goto("present/"+id)},false,"presentation")));
+   return h("article",{class:"reading stack"},heading(loc(l.title),"course"),h("p",{class:"muted small"},t("lesson")+" "+(n+1)+" / "+demo.lessons.length),blocks,actions(complete),notes,more);
+ }
+ function library(){
+   const list=h("div",{class:"stack"}), search=h("input",{type:"search",placeholder:t("search")});
+   function filter(){const term=search.value.toLocaleLowerCase(state.language);const matches=demo.concepts.filter(c=>(loc(c.title)+" "+loc(c.text)).toLocaleLowerCase(state.language).includes(term));list.replaceChildren(...matches.map(c=>panel(h("h2",{},loc(c.title)),h("p",{},loc(c.text)),source(c.source))));if(!matches.length)list.append(h("p",{role:"status"},t("empty")))}
+   search.addEventListener("input",filter);filter();
+   return stack(heading(t("library"),"home"),h("label",{class:"field"},t("search"),search),list);
+ }
+ function startQuiz(mode){
+   state.attempt={id:Date.now().toString(36),mode,version:demo.version,order:shuffled(demo.questions.map(q=>q.id)),index:0,answers:{}};
+   save();goto("quiz");
+ }
+ function practice(){
+   const resume=state.attempt?panel(h("h2",{},t("resume")),actions(btn(t("continue"),()=>goto("quiz"),true))):null;
+   return stack(heading(t("practice"),"home"),resume,panel(h("h2",{},t("exercise")),h("p",{class:"muted"},t("practiceDesc")),actions(btn(t("start"),()=>startQuiz("practice"),true))),panel(h("h2",{},t("exam")),h("p",{class:"muted"},t("examDesc")),actions(btn(t("start"),()=>startQuiz("exam"),true))));
+ }
+ function quiz(){
+   const a=state.attempt;if(!a||!qBy(a.order[a.index]))return practice();
+   const q=qBy(a.order[a.index]);let selected=a.answers[q.id]??null;
+   const committed=a.answers[q.id]!==undefined&&a.mode==="practice";
+   const control=btn(t(committed||a.mode==="exam"?"next":"check"),()=>{
+     if(selected===null)return;
+     a.answers[q.id]=selected;save();
+     if(a.mode==="practice"&&!committed){render(false);document.getElementById("quizfeedback")?.focus();return}
+     if(a.index<a.order.length-1){a.index++;save();render(true)}
+     else{const entry={...copy(a),score:score(demo.questions,a.answers),total:a.order.length,at:new Date().toISOString()};state.history.unshift(entry);state.attempt=null;save();goto("result/"+entry.id)}
+   },true,null,{disabled:selected===null});
+   const qpanel=panel(choices(q,"quiz",selected,committed,i=>{selected=i;control.disabled=false}),committed?h("div",{id:"quizfeedback",tabindex:"-1"},explanation(q,selected)):null,actions(control));
+   return h("section",{class:"reading stack"},heading(t(a.mode==="exam"?"exam":"exercise"),"practice"),h("p",{class:"muted"},t("question")+" "+(a.index+1)+" / "+a.order.length),h("progress",{class:"progress",max:a.order.length,value:a.index+1,"aria-label":t("progress")}),qpanel);
+ }
+ function result(id){
+   const a=state.history.find(x=>x.id===id);if(!a)return profile();
+   const results=a.order.map(id=>{const q=qBy(id);return panel(h("h3",{},loc(q.prompt)),explanation(q,a.answers[id]))});
+   return h("section",{class:"reading stack"},heading(t("result"),"profile"),panel(h("h2",{},a.score+" / "+a.total),h("p",{},t("score")),h("progress",{class:"progress",max:a.total,value:a.score,"aria-label":t("score")})),h("h2",{},t("review")),results,actions(btn(t("newAttempt"),()=>startQuiz(a.mode),true),btn(t("courses"),()=>goto("courses"))));
+ }
+ function profile(){
+   const history=state.history.map(a=>h("div",{class:"list-row"},t(a.mode==="exam"?"exam":"exercise")+" · "+a.score+"/"+a.total,btn(t("open"),()=>goto("result/"+a.id))));
+   const notes=Object.entries(state.notes).filter(([id,n])=>n.trim()&&lBy(id)).map(([id,n])=>stack(h("h3",{},loc(lBy(id).title)),h("p",{},n),actions(btn(t("open"),()=>goto("lesson/"+id)))));
+   return stack(heading(t("profile"),"home"),panel(h("h2",{},t("history")),history.length?history:h("p",{},t("noHistory"))),panel(h("h2",{},t("notes")),notes.length?notes:h("p",{},t("empty"))));
+ }
+ function settings(){
+   const field=(label,input)=>h("label",{class:"field"},label,input);
+   function select(vals,val,onChange){const el=h("select",{onChange:e=>onChange(e.target.value)},vals.map(([v,label])=>h("option",{value:v},label)));el.value=val;return el}
+   function change(key,val,redraw=false){state[key]=val;preferences();save();if(redraw)render(true);else status(t("saved"))}
+   const lang=field(t("language"),select([["it","Italiano"],["en","English"]],state.language,v=>change("language",v,true)));
+   const size=field(t("fontSize"),select([100,115,130,150,175,200].map(n=>[n,n+"%"]),state.scale,v=>change("scale",Number(v))));
+   const theme=field(t("theme"),select([["light",t("light")],["dark",t("dark")],["system",t("system")]],state.theme,v=>change("theme",v)));
+   const contrast=h("label",{class:"choice"},h("input",{type:"checkbox",checked:state.contrast,onChange:e=>change("contrast",e.target.checked)}),t("contrast"));
+   const motion=h("label",{class:"choice"},h("input",{type:"checkbox",checked:state.motion,onChange:e=>change("motion",e.target.checked)}),t("motion"));
+   const reset=btn(t("reset"),()=>{if(confirm(t("resetConfirm"))){const prefs={language:state.language,scale:state.scale,theme:state.theme,contrast:state.contrast,motion:state.motion};state={...initialState(),...prefs};save();render(true)}});
+   return stack(heading(t("settings"),"home"),panel(lang,size,theme,contrast,motion,h("p",{class:"small muted"},t("settingsLocal")),actions(reset)));
+ }
+ function manual(){
+   const sections=demo.lessons.map(l=>h("section",{class:"print-section stack"},h("h2",{},loc(l.title)),l.blocks.map(b=>renderBlock(b,true))));
+   const solutions=demo.questions.map(q=>h("p",{},loc(q.prompt)+" — "+loc(q.options[q.correct])));
+   return h("article",{class:"reading stack"},heading(t("printTitle"),"course"),h("p",{},t("course")),h("p",{class:"small muted"},t("disclaimer")),actions(btn(t("print"),()=>window.print(),true,"printer")),sections,h("section",{class:"stack"},h("h2",{},t("solutions")),solutions,h("h2",{},t("sources")),Object.keys(demo.sources).map(id=>source(id,true))));
+ }
+ function editor(id,preview=false){
+   const l=lBy(id);if(!l)return course();
+   if(editorId!==id){editorId=id;editorUndo=[];editorRedo=[]}
+   const draft=state.drafts[id]||(state.drafts[id]=copy(l));
+   function mutate(fn){editorUndo.push(copy(draft));editorRedo=[];fn(draft);save();render(false)}
+   function setText(obj,key,value){obj[key]={...(obj[key]||{}),[state.language]:value};save();status(t("saved"))}
+   function field(label,value,update){
+     const el=h("textarea",{rows:3,onFocus:()=>{editorUndo.push(copy(draft));editorRedo=[]},onInput:e=>update(e.target.value)});el.value=value;
+     return h("label",{class:"field"},label,el);
+   }
+   if(preview)return h("article",{class:"reading stack"},heading(loc(draft.title),"editor/"+id),h("p",{class:"muted"},t("draft")),draft.blocks.map(b=>renderBlock(b,true)),actions(btn(t("print"),()=>window.print(),false,"printer")));
+   const undo=btn(t("undo"),()=>{if(editorUndo.length){editorRedo.push(copy(draft));state.drafts[id]=editorUndo.pop();save();render(false)}},false,"undo");
+   const redo=btn(t("redo"),()=>{if(editorRedo.length){editorUndo.push(copy(draft));state.drafts[id]=editorRedo.pop();save();render(false)}},false,"redo");
+   const blocks=draft.blocks.map((b,i)=>{
+     const body=b.type==="text"||b.type==="heading"?field(t(b.type),loc(b.text),v=>setText(b,"text",v)):renderBlock(b,true);
+     const controls=actions(btn(t("up"),()=>mutate(d=>d.blocks=moveBlock(d.blocks,i,-1)),false,"arrow-up",{disabled:i===0}),btn(t("down"),()=>mutate(d=>d.blocks=moveBlock(d.blocks,i,1)),false,"arrow-down",{disabled:i===draft.blocks.length-1}),btn(t("remove"),()=>mutate(d=>d.blocks.splice(i,1)),false,"trash-2"));
+     return panel(body,h("details",{},h("summary",{},t("more")),controls));
+   });
+   const add=type=>mutate(d=>d.blocks.push({id:globalThis.crypto?.randomUUID?.()||Date.now().toString(),type,...(type==="sequence"?{refs:["forecast","prevent","response","recovery"]}:{text:{it:"",en:""}})}));
+   const menu=h("details",{},h("summary",{},t("addBlock")),actions(btn(t("text"),()=>add("text")),btn(t("heading"),()=>add("heading")),btn(t("diagram"),()=>add("sequence"))));
+   return h("article",{class:"reading stack"},heading(t("edit"),"lesson/"+id),h("p",{class:"small muted"},t("draftNote")),field(t("title"),loc(draft.title),v=>setText(draft,"title",v)),actions(undo,redo,btn(t("preview"),()=>goto("draft/"+id),true,"eye")),blocks,menu);
+ }
+ function presentation(id){
+   const l=lBy(id);if(!l)return course();const b=l.blocks[presentIndex]||l.blocks[0];const q=b.type==="question"?qBy(b.ref):null;
+   const body=q?stack(h("h2",{},loc(q.prompt)),h("ol",{class:"content-list"},q.options.map(o=>h("li",{},loc(o)))),h("details",{},h("summary",{},t("answer")),h("p",{},loc(q.options[q.correct])))):renderBlock(b);
+   const back=btn(t("back"),()=>{presentIndex=Math.max(0,presentIndex-1);render(true)},false,"arrow-left",{disabled:presentIndex===0});
+   const next=btn(t("next"),()=>{presentIndex=Math.min(l.blocks.length-1,presentIndex+1);render(true)},true,"arrow-right",{disabled:presentIndex===l.blocks.length-1});
+   const full=btn(t("present"),()=>{document.documentElement.requestFullscreen?.().catch(()=>{})},false,"maximize");
+   const exit=btn(t("exit"),()=>{if(document.fullscreenElement)document.exitFullscreen?.();goto("lesson/"+id)});
+   return h("article",{class:"presentation reading stack"},heading(loc(l.title),"lesson/"+id),panel(body),h("p",{class:"muted"},(presentIndex+1)+" / "+l.blocks.length),actions(back,next,full,exit));
+ }
+ function render(focus=false){
+   preferences();
+   const [page,id]=(location.hash.slice(1)||"home").split("/");
+   const routes={home,courses,course,lesson,library,practice,quiz,result,profile,settings,manual,editor,draft:id=>editor(id,true),present:presentation};
+   const view=(routes[page]||home)(id);
+   const nav=h("nav",{class:"header-actions","aria-label":t("home")},h("button",{type:"button",class:"header-button",onClick:()=>goto("profile")},icon("user-round"),t("profile")),h("button",{type:"button",class:"header-button",onClick:()=>goto("settings")},icon("settings"),t("settings")));
+   const head=h("header",{class:"topbar screen-only"},h("div",{class:"top-inner flex items-center justify-between"},h("a",{href:"#home",class:"brand"},icon("book-open"),t("brand")),nav));
+   const main=h("main",{id:"main",class:"shell",tabindex:"-1"},view,h("div",{id:"status",role:"status","aria-live":"polite",class:"small muted"},storageError?t("localFail"):""));
+   root.replaceChildren(head,main,h("footer",{class:"footer screen-only"},t("demo"),h("p",{},t("disclaimer"))));
+   updateIcons();if(focus){window.scrollTo(0,0);root.querySelector("h1")?.focus({preventScroll:true})}
+ }
+ const errors=validate(demo);if(errors.length){root.textContent="Invalid demo content: "+errors.join(", ");return}
+ window.addEventListener("hashchange",()=>{if(location.hash.startsWith("#present/"))presentIndex=0;render(true)});
+ window.addEventListener("load",updateIcons);
+ matchMedia("(prefers-color-scheme: dark)").addEventListener?.("change",()=>preferences());
+ document.getElementById("skip").addEventListener("click",e=>{e.preventDefault();document.getElementById("main")?.focus()});
+ render();
+}
+bootstrap({demo,validate,score,moveBlock,initialState,normalizeState,shuffled,translate,direction});
