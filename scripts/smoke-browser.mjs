@@ -317,6 +317,7 @@ await page.getByLabel('Content language',{exact:true}).selectOption('it');await 
  await page.getByLabel('Text size',{exact:true}).selectOption('100');
  await page.getByLabel('High contrast',{exact:true}).uncheck();
  await page.getByLabel('Theme',{exact:true}).selectOption('light');
+ await page.getByLabel('Reduce motion',{exact:true}).uncheck();
  await page.goto('http://127.0.0.1:8765/#reader-gallery');
  await page.getByRole('heading',{name:'Reader component gallery',exact:true}).waitFor();
  const gallery=page.locator('.reader-gallery-page .lesson-document.screen-only');
@@ -337,9 +338,13 @@ await page.getByLabel('Content language',{exact:true}).selectOption('it');await 
  assert.equal(await styledTable.locator('tbody tr').count(),5);
  const stripes=await styledTable.locator('tbody tr').evaluateAll(rows=>rows.map(row=>getComputedStyle(row.cells[0]).backgroundColor));
  assert.notEqual(stripes[0],stripes[1]);
- await styledTable.locator('tbody tr').first().hover();
- assert.ok(await styledTable.locator('tbody tr').first().evaluate(row=>[...row.cells].every(cell=>getComputedStyle(cell).backgroundColor===getComputedStyle(row.cells[0]).backgroundColor)));
- assert.ok(await styledTable.locator('tbody tr').first().evaluate(row=>getComputedStyle(row.cells[0]).backgroundColor)!==stripes[0]);
+ for(const i of [0,1]){
+  const row=styledTable.locator('tbody tr').nth(i);
+  await row.hover();
+  const colors=await row.evaluate(row=>[...row.cells].map(cell=>getComputedStyle(cell).backgroundColor));
+  assert.equal(new Set(colors).size,1,'hover highlights every cell of the row');
+  assert.notEqual(colors[0],stripes[i],'hover overrides both regular and striped rows');
+ }
  const warning=gallery.locator('[data-sample="warning"] .block-symbol');
  assert.equal(await warning.evaluate(el=>getComputedStyle(el).animationIterationCount),'infinite');
  await page.emulateMedia({reducedMotion:'reduce'});

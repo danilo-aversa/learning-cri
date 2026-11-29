@@ -787,8 +787,8 @@ ol.content-list{list-style-type:decimal}
 .reader-table th{background:var(--reader-table-header);color:var(--reader-table-header-ink);font-weight:var(--weight-bold);border-block-end:var(--reader-table-header-stroke) solid var(--reader-table-header-edge)}
 .reader-table tbody tr:last-child>td{border-block-end:0}
 .reader-table[data-striped=true] tbody tr:nth-child(even)>td{background:var(--reader-table-stripe)}
-@media(hover:hover){.reader-table tbody tr:hover>td{background:var(--reader-table-hover);color:var(--reader-table-hover-ink)}}
-.reader-table tbody tr:focus-within>td{background:var(--reader-table-hover);color:var(--reader-table-hover-ink)}
+@media(hover:hover){.reader-table[data-striped] tbody tr:hover>td{background:var(--reader-table-hover);color:var(--reader-table-hover-ink)}}
+.reader-table[data-striped] tbody tr:focus-within>td{background:var(--reader-table-hover);color:var(--reader-table-hover-ink)}
 
 /* Attention icon: continuous double beat; honor both reduced-motion controls. */
 @keyframes reader-warning-beat{
@@ -815,7 +815,7 @@ ol.content-list{list-style-type:decimal}
  .reader-table th,.reader-table td{border-block-end-color:var(--print-line)}
  .reader-table th{background:var(--white);color:var(--print-ink);border-block-end-color:var(--print-ink)}
  .reader-table[data-striped=true] tbody tr:nth-child(even)>td{background:var(--white)}
- .reader-table tbody tr:hover>td,.reader-table tbody tr:focus-within>td{background:var(--white);color:var(--print-ink)}
+ .reader-table[data-striped] tbody tr:hover>td,.reader-table[data-striped] tbody tr:focus-within>td{background:var(--white);color:var(--print-ink)}
  .visual-timeline-marker{background:var(--white);color:var(--print-ink);border-color:var(--print-line)}
  .visual-timeline>li:not(:last-child)::after{border-color:var(--print-line)}
  .gallery-specimen .visual-timeline>li+li{margin-block-start:var(--timeline-item-gap)}
