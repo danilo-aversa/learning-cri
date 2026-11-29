@@ -160,7 +160,7 @@
  --review-gap:var(--space-3);--review-card-padding:var(--space-4);
  --review-inner-gap:var(--space-2);--review-index-size:2rem;
  --review-index-radius:var(--br-small);
- --review-ring-size:5.5rem;--review-score-count-size:var(--font-heading);
+ --review-ring-size:6rem;--review-score-count-size:var(--font-heading);
  --review-card-bg:var(--glass);--review-card-radius:var(--br-standard);
  --review-answer-icon:1.125rem;--review-answer-leading:1.5;
 }

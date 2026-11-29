@@ -12,9 +12,9 @@ try{
  await mkdir('qa',{recursive:true});await page.goto('http://127.0.0.1:8765/');
  const button=name=>page.getByRole('button',{name,exact:true});
  await page.getByRole('heading',{name:'Continua a studiare'}).waitFor();
- assert.equal(await page.locator('#release-version').textContent(),'v0.4.19');
- assert.equal(await page.locator('meta[name=application-version]').getAttribute('content'),'0.4.19');
- assert.ok(await page.locator('script[type=module]').getAttribute('src').then(x=>x.endsWith('?v=0.4.19')));
+ assert.equal(await page.locator('#release-version').textContent(),'v0.4.20');
+ assert.equal(await page.locator('meta[name=application-version]').getAttribute('content'),'0.4.20');
+ assert.ok(await page.locator('script[type=module]').getAttribute('src').then(x=>x.endsWith('?v=0.4.20')));
  await page.screenshot({path:'qa/home-desktop.png',fullPage:true});
  assert.ok(await page.locator('svg.lucide').count()>0,'Lucide icons rendered');
  await page.locator('.home-layout').waitFor();
@@ -81,8 +81,8 @@ try{
  await page.goto('http://127.0.0.1:8765/#import');page.once('dialog',d=>d.accept());await button('Remove local course').click();await page.getByRole('heading',{name:'Introduction to civil protection'}).waitFor();
  assert.equal(await page.evaluate(()=>localStorage.getItem('learning-cri-local-course-v1')),null);
  // Exercise the Reader 2.0 using synthetic/public fixture only.
- sample.readerPilot={schemaVersion:2,lessonId:'l1',terms:{system:{category:'concept',fields:[]}},steps:[
- {id:'theory',type:'theory',title:{it:'Teoria',en:'Pilot theory'},blocks:[{type:'rich',content:{it:[{text:'Il '},{ref:'system',label:'sistema'}],en:[{text:'The '},{ref:'system',label:'system'}]}},{type:'key-points',items:[{it:'Punto chiave',en:'Key point'}]},{type:'example',text:{it:'Esempio sintetico',en:'Synthetic example'}},{type:'comparison',items:[{title:{it:'Uno',en:'One'},text:{it:'Testo',en:'Text'}},{title:{it:'Due',en:'Two'},text:{it:'Testo',en:'Text'}}]},{type:'warning',text:{it:'Avviso',en:'Warning example'}},{type:'sequence',items:[{it:'Uno',en:'One'},{it:'Due',en:'Two'}]}]},
+ sample.readerPilot={schemaVersion:2,lessonId:'l1',terms:{system:{category:'concept',fields:[]},[sample.concepts[1].id]:{category:'concept',fields:[]}},steps:[
+ {id:'theory',type:'theory',title:{it:'Teoria',en:'Pilot theory'},blocks:[{type:'rich',content:{it:[{text:'Il '},{ref:'system',label:'sistema'}],en:[{text:'The '},{ref:'system',label:'system'}]}},{type:'rich',content:{it:[{text:'Altro: '},{ref:sample.concepts[1].id,label:'secondo termine'}],en:[{text:'Another: '},{ref:sample.concepts[1].id,label:'second term'}]}},{type:'key-points',items:[{it:'Punto chiave',en:'Key point'}]},{type:'example',text:{it:'Esempio sintetico',en:'Synthetic example'}},{type:'comparison',items:[{title:{it:'Uno',en:'One'},text:{it:'Testo',en:'Text'}},{title:{it:'Due',en:'Two'},text:{it:'Testo',en:'Text'}}]},{type:'warning',text:{it:'Avviso',en:'Warning example'}},{type:'sequence',items:[{it:'Uno',en:'One'},{it:'Due',en:'Two'}]}]},
  {id:'checkpoint',type:'checkpoint',title:{it:'Verifica',en:'Pilot checkpoint'},question:'q1',recovery:{text:{it:'Rivedi il concetto',en:'Review this concept'},question:'q2'}},
  {id:'recap',type:'recap',title:{it:'Riepilogo',en:'Pilot recap'},blocks:[{type:'recap',items:[{it:'Riepilogo',en:'Recap'}]}]},
  {id:'final',type:'final',title:{it:'Test finale',en:'Final check'},questions:['q3','q4','q5']}]};
@@ -99,21 +99,21 @@ try{
  await page.screenshot({path:'qa/reader-atelier.png',fullPage:true});
  const progressBeforePrint=await page.evaluate(()=>localStorage.getItem('learning-cri-course-state/local-test/1'));
  await page.goto('http://127.0.0.1:8765/#course');await button('Print lesson').first().click();await page.locator('.lesson-print-preview').waitFor();
- assert.equal(await page.locator('[data-print-step]').count(),4);assert.ok(await page.getByText('Review this concept',{exact:true}).isVisible());assert.equal(await page.locator('.step-strip').count(),0);assert.equal(await page.locator('.term-pill').count(),0);
+ assert.equal(await page.locator('[data-print-step]').count(),4);assert.ok(await page.getByText('Review this concept',{exact:true}).isVisible());assert.equal(await page.locator('.step-strip').count(),0);assert.equal(await page.locator('.term-pill').first().count(),0);
  await page.pdf({path:'qa/lesson-complete-a4.pdf',format:'A4',preferCSSPageSize:true});
  assert.equal(await page.evaluate(()=>localStorage.getItem('learning-cri-course-state/local-test/1')),progressBeforePrint);
  await page.goto('http://127.0.0.1:8765/#lesson/l1');await page.getByRole('heading',{name:'Pilot theory'}).waitFor();
  assert.ok(await page.locator('.step-track').evaluate(el=>{const a=el.getBoundingClientRect(),b=el.parentElement.getBoundingClientRect();return Math.abs(a.x+a.width/2-b.x-b.width/2)<2}),'stepper centred');
  assert.equal(await page.locator('.step-link').count(),3);assert.equal(await page.locator('.step-meta').count(),0);assert.ok(await page.locator('.step-tile.current').evaluate(e=>e.offsetWidth>document.querySelector('.step-tile:not(.current)').offsetWidth));
- assert.equal(await page.locator('.term-pill').evaluate(e=>getComputedStyle(e).borderTopWidth),'0px');
- const baseline=await page.locator('.reader-paragraph .term-pill').evaluate(el=>{
+ assert.equal(await page.locator('.term-pill').first().evaluate(e=>getComputedStyle(e).borderTopWidth),'0px');
+ const baseline=await page.locator('.reader-paragraph .term-pill').first().evaluate(el=>{
    const html=document.documentElement,oldBg=html.dataset.termBackground,oldBorder=html.dataset.termBorder;
    const before=el.previousSibling,term=[...el.childNodes].find(n=>n.nodeType===Node.TEXT_NODE);
    const rect=n=>{const r=document.createRange();r.selectNodeContents(n);return r.getBoundingClientRect()};
    const results=[];for(const bg of ['false','true'])for(const border of ['false','true']){html.dataset.termBackground=bg;html.dataset.termBorder=border;const a=rect(before),b=rect(term);results.push({bg,border,delta:Math.abs(a.bottom-b.bottom)})}
    html.dataset.termBackground=oldBg;html.dataset.termBorder=oldBorder;return results;
  });assert.ok(baseline.every(x=>x.delta<=1),'term text baseline: '+JSON.stringify(baseline));
- assert.equal(await page.locator('.term-pill').evaluate(e=>getComputedStyle(e).backgroundColor),'rgba(0, 0, 0, 0)');
+ assert.equal(await page.locator('.term-pill').first().evaluate(e=>getComputedStyle(e).backgroundColor),'rgba(0, 0, 0, 0)');
  assert.equal(await page.locator('.wb-accordion').count(),0);
  // Extend this synthetic reader page to exercise real scroll tracking.
  await page.locator('.reader-step').evaluate(e=>{for(let i=0;i<18;i++){const p=document.createElement('p');p.textContent='Synthetic reading paragraph for scroll and sticky navigation testing.';e.append(p)}});
@@ -122,39 +122,46 @@ try{
  await nav.hover();await page.waitForTimeout(200);assert.ok(await nav.locator('.reader-nav-label').evaluate(e=>Number(getComputedStyle(e).opacity)>.9));
  await page.evaluate(()=>window.scrollTo(0,0));
  assert.equal(await page.locator('.step-tile').count(),4);assert.equal(await page.locator('.step-tile').first().innerText(),'');assert.equal(await page.getByRole('radio').count(),0);
- await page.locator('.term-pill').click();await page.getByRole('dialog').waitFor();
- assert.equal(await page.locator('#concept-popover').evaluate(e=>getComputedStyle(e).position),'absolute');
- assert.ok(await page.locator('#concept-popover').evaluate(e=>getComputedStyle(e).backgroundColor.includes('0.78')&&getComputedStyle(e).backdropFilter.includes('blur')));
- assert.equal(await page.locator('#concept-popover>.term-category').count(),0);
+ await page.locator('.term-pill').first().click();await page.getByRole('dialog').waitFor();
+ assert.equal(await page.locator('.concept-popover').evaluate(e=>getComputedStyle(e).position),'absolute');
+ assert.ok(await page.locator('.concept-popover').evaluate(e=>getComputedStyle(e).backgroundColor.includes('0.78')&&getComputedStyle(e).backdropFilter.includes('blur')));
+ assert.equal(await page.locator('.concept-popover>.term-category').count(),0);
  assert.equal(await page.locator('.popover-title').innerText(),'Concept');
  assert.ok(await page.locator('.popover-head').evaluate(e=>{const a=e.getBoundingClientRect(),b=e.parentElement.getBoundingClientRect();return Math.abs(a.width-b.width)<=2&&Math.abs(a.top-b.top)<=1&&getComputedStyle(e).backgroundColor!=='rgba(0, 0, 0, 0)'}),'solid flush title bar');
  assert.equal(await page.locator('.popover-footer .popover-library').evaluate(e=>e.tagName),'A');
  await page.locator('.popover-source summary').click();assert.equal(await page.locator('.popover-source').getAttribute('open'),'');
  await page.locator('.popover-source summary').click();
  await page.screenshot({path:'qa/concept-card-solid.png'});
- const beforeScroll=await page.locator('#concept-popover').boundingBox(), oldY=await page.evaluate(()=>scrollY);
+ const beforeScroll=await page.locator('.concept-popover').boundingBox(), oldY=await page.evaluate(()=>scrollY);
  await page.evaluate(()=>window.scrollBy(0,80));const delta=await page.evaluate(y=>scrollY-y,oldY);
- assert.ok(delta>0,'document can scroll');const afterScroll=await page.locator('#concept-popover').boundingBox();
+ assert.ok(delta>0,'document can scroll');const afterScroll=await page.locator('.concept-popover').boundingBox();
  assert.ok(Math.abs((beforeScroll.y-afterScroll.y)-delta)<2,'unpin follows document scroll');
  await page.evaluate(()=>window.scrollTo(0,0));
  await page.getByRole('button',{name:'Pin card',exact:true}).click();
- assert.equal(await page.locator('#concept-popover').evaluate(e=>getComputedStyle(e).position),'fixed');
- const pinPos=await page.locator('#concept-popover').boundingBox();
- await page.evaluate(()=>window.scrollBy(0,400));const pinScrolled=await page.locator('#concept-popover').boundingBox();assert.ok(Math.abs(pinScrolled.y-pinPos.y)<2,'pin stays fixed during scroll');
+ assert.equal(await page.locator('.concept-popover').evaluate(e=>getComputedStyle(e).position),'fixed');
+ const pinPos=await page.locator('.concept-popover').boundingBox();
+ await page.evaluate(()=>window.scrollBy(0,400));const pinScrolled=await page.locator('.concept-popover').boundingBox();assert.ok(Math.abs(pinScrolled.y-pinPos.y)<2,'pin stays fixed during scroll');
  const rail=await nav.boundingBox();assert.ok(Math.abs(rail.y+rail.height/2-400)<4,'sticky navigation remains centred');
- const textBox=await page.locator('.popover-content>p').first().boundingBox();const beforeTextDrag=await page.locator('#concept-popover').boundingBox();
+ const textBox=await page.locator('.popover-content>p').first().boundingBox();const beforeTextDrag=await page.locator('.concept-popover').boundingBox();
  await page.mouse.move(textBox.x+4,textBox.y+textBox.height/2);await page.mouse.down();await page.mouse.move(textBox.x+Math.min(textBox.width-4,90),textBox.y+textBox.height/2,{steps:5});await page.mouse.up();
- const afterTextDrag=await page.locator('#concept-popover').boundingBox();assert.ok(Math.abs(beforeTextDrag.x-afterTextDrag.x)<2&&Math.abs(beforeTextDrag.y-afterTextDrag.y)<2,'body drag must not move card');assert.ok(await page.locator('.popover-body').evaluate(e=>getComputedStyle(e).userSelect==='text'));
- const handle=await page.locator('.popover-head').boundingBox();await page.mouse.move(handle.x+4,handle.y+handle.height/2);await page.mouse.down();await page.mouse.move(handle.x+64,handle.y+handle.height/2,{steps:5});await page.mouse.up();const dragged=await page.locator('#concept-popover').boundingBox();assert.ok(Math.abs(dragged.x-pinScrolled.x)>15,'mouse drag moves pinned card');
+ const afterTextDrag=await page.locator('.concept-popover').boundingBox();assert.ok(Math.abs(beforeTextDrag.x-afterTextDrag.x)<2&&Math.abs(beforeTextDrag.y-afterTextDrag.y)<2,'body drag must not move card');assert.ok(await page.locator('.popover-body').evaluate(e=>getComputedStyle(e).userSelect==='text'));
+ const handle=await page.locator('.popover-head').boundingBox();await page.mouse.move(handle.x+4,handle.y+handle.height/2);await page.mouse.down();await page.mouse.move(handle.x+64,handle.y+handle.height/2,{steps:5});await page.mouse.up();const dragged=await page.locator('.concept-popover').boundingBox();assert.ok(Math.abs(dragged.x-pinScrolled.x)>15,'mouse drag moves pinned card');
  await page.evaluate(()=>window.scrollTo(0,0));
  await page.locator('.popover-head').focus();await page.keyboard.press('ArrowLeft');
- const movedPos=await page.locator('#concept-popover').boundingBox();
+ const movedPos=await page.locator('.concept-popover').boundingBox();
  assert.ok(movedPos.x<dragged.x,'keyboard moves pinned card');
- const beforeUnpin=await page.locator('#concept-popover').boundingBox();
+ const beforeUnpin=await page.locator('.concept-popover').boundingBox();
  await page.getByRole('button',{name:'Unpin card',exact:true}).click();
- assert.equal(await page.locator('#concept-popover').evaluate(e=>getComputedStyle(e).position),'absolute');
- const afterUnpin=await page.locator('#concept-popover').boundingBox();assert.ok(Math.abs(beforeUnpin.x-afterUnpin.x)<2&&Math.abs(beforeUnpin.y-afterUnpin.y)<2,'unpin preserves position');
+ assert.equal(await page.locator('.concept-popover').evaluate(e=>getComputedStyle(e).position),'absolute');
+ const afterUnpin=await page.locator('.concept-popover').boundingBox();assert.ok(Math.abs(beforeUnpin.x-afterUnpin.x)<2&&Math.abs(beforeUnpin.y-afterUnpin.y)<2,'unpin preserves position');
  await page.mouse.move(2,2);await page.getByRole('dialog').waitFor({state:'detached'});
+ await page.locator('.term-pill').first().click();await page.locator('.concept-popover').waitFor();await page.locator('.concept-popover .popover-pin').click();
+ const firstCard=page.locator('.concept-popover[data-concept="system"]');
+ await firstCard.locator('.popover-head').focus();for(let i=0;i<12;i++)await page.keyboard.press('Shift+ArrowRight');
+ await page.locator('.term-pill').nth(1).click();await page.locator('.concept-popover[data-pinned=false]').waitFor();assert.equal(await page.locator('.concept-popover').count(),2);
+ await page.locator('.concept-popover[data-pinned=false] .popover-pin').click();assert.equal(await page.locator('.concept-popover[data-pinned=true]').count(),2);
+ await page.keyboard.press('Escape');assert.equal(await page.locator('.concept-popover[data-pinned=true]').count(),1);await firstCard.locator('.popover-close').click();assert.equal(await page.locator('.concept-popover').count(),0);
+
  
  await page.screenshot({path:'qa/reader-theory.png',fullPage:true});
  const motionFrames=await page.locator('.nav-next').evaluate(async e=>{
@@ -219,13 +226,13 @@ try{
  await page.getByLabel('Show term backgrounds',{exact:true}).check();await page.getByLabel('Show term borders',{exact:true}).check();await page.reload();
  assert.ok(await page.getByLabel('Show term backgrounds',{exact:true}).isChecked());assert.ok(await page.getByLabel('Show term borders',{exact:true}).isChecked());
  await page.goto('http://127.0.0.1:8765/#lesson/l1');await page.locator('.step-tile').first().click();
- assert.notEqual(await page.locator('.term-pill').evaluate(e=>getComputedStyle(e).backgroundColor),'rgba(0, 0, 0, 0)');assert.notEqual(await page.locator('.term-pill').evaluate(e=>getComputedStyle(e).borderTopWidth),'0px');
+ assert.notEqual(await page.locator('.term-pill').first().evaluate(e=>getComputedStyle(e).backgroundColor),'rgba(0, 0, 0, 0)');assert.notEqual(await page.locator('.term-pill').first().evaluate(e=>getComputedStyle(e).borderTopWidth),'0px');
  await page.goto('http://127.0.0.1:8765/#settings');await page.getByLabel('Show term backgrounds',{exact:true}).uncheck();await page.getByLabel('Show term borders',{exact:true}).uncheck();await page.getByLabel('Reduce motion',{exact:true}).check();await page.getByLabel('Text size',{exact:true}).selectOption('200');await page.getByLabel('High contrast',{exact:true}).check();await page.getByLabel('Theme',{exact:true}).selectOption('dark');
  await page.goto('http://127.0.0.1:8765/#lesson/l1');await page.locator('.step-tile').first().click();
  await page.setViewportSize({width:320,height:800});
  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth+1),'reader reflows at 320px/200%');
- await page.locator('.term-pill').click();await page.getByRole('dialog').waitFor();
- assert.ok(await page.evaluate(()=>{const r=document.getElementById('concept-popover').getBoundingClientRect();return r.left>=0&&r.right<=innerWidth+1&&r.top>=0&&r.bottom<=innerHeight+1}));
+ await page.locator('.term-pill').first().click();await page.getByRole('dialog').waitFor();
+ assert.ok(await page.evaluate(()=>{const r=document.querySelector('.concept-popover').getBoundingClientRect();return r.left>=0&&r.right<=innerWidth+1&&r.top>=0&&r.bottom<=innerHeight+1}));
  await page.screenshot({path:'qa/reader-popover-mobile.png',fullPage:true});
  await page.keyboard.press('Escape');
 

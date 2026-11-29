@@ -73,3 +73,6 @@ Full-width shared reader header uses site navigation gradient. Step titles move 
 
 ## Reader UI v0.4.19
 Borderless stepper in every state, black 3px drop-shadow, fixed-centre hover expansion to selected dimensions and 1.75rem selected/hover glyph. Keyboard focus outline retained. Result-ring percentage typography adjusted following previous clearance regression.
+
+## Reader UI v0.4.20
+Multiple independently pinned concept cards, one transient card, stacking on interaction and Escape closes topmost only. Pinned cards survive same-lesson step redraws, clear on route change. Navigation hover expansion held through click/redraw while pointer remains inside. Ring enlarged after previous clearance test failure.
