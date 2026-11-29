@@ -130,3 +130,7 @@ Comparison blocks use a full-width header with a localized introduction and an u
 ## v0.5.17 — Compact comparison header
 
 Removes the redundant introductory sentence; the title is vertically centered beside the icon and the comparison retains its full-width layout.
+
+## v0.5.18 — Standalone serpentine sequence
+
+Sequences render as ordered, slightly separated chevron puzzle pieces without an enclosing callout. The measured container width determines the number of columns; row turns alternate and connect downward. The first inlet and last outlet are closed; single-column layouts use vertical connections. DOM order is unchanged, and RTL geometry mirrors horizontal connections. Print uses the same component. The gallery demonstrates seven steps.

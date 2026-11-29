@@ -234,3 +234,19 @@
  --comparison-heading-size:var(--font-large);
 }
 :root[data-contrast=high]{--comparison-divider-ink:var(--text);--comparison-divider-line:var(--text);--comparison-first-ink:var(--text);--comparison-second-ink:var(--text)}
+
+/* Detached serpentine sequence; minimum cell width is expressed in rem units. */
+:root{
+ --sequence-min-cell:9.5;
+ --sequence-tip:.8rem;
+ --sequence-tip-half:var(--sequence-tip);
+ --sequence-piece-gap:.35rem;
+ --sequence-piece-gap-half:calc(var(--sequence-piece-gap) / 2);
+ --sequence-piece-padding:var(--space-3);
+ --sequence-piece-min-height:5.25rem;
+ --sequence-ink:var(--term-role-ink);
+ --sequence-fill:var(--term-role-bg);
+ --sequence-fill-alt:color-mix(in srgb,var(--term-role-ink) 13%,var(--term-role-bg));
+ --sequence-number-ink:var(--sequence-ink);
+}
+:root[data-contrast=high]{--sequence-ink:var(--surface);--sequence-fill:var(--text);--sequence-fill-alt:var(--text);--sequence-number-ink:var(--surface)}

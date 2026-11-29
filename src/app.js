@@ -1,14 +1,15 @@
-import {visualTypes} from "./reader-visual-schema.js?v=0.5.17";
-import {renderVisual,renderReaderImage} from "./reader-visual.js?v=0.5.17";
-import {readerGalleryGroups,gallerySampleId} from "./reader-visual-demo.js?v=0.5.17";
-import {demo} from './demo.js?v=0.5.17';import {validate,score,moveBlock,initialState,normalizeState,shuffled,stableOrder} from './core.js?v=0.5.17';import {translate,direction} from './i18n.js?v=0.5.17';
-import {parseCoursePackage,questionOrder} from './course-package.js?v=0.5.17';
-import {createIcons} from './icons.js?v=0.5.17';
-import {stepTypes,termTypes,newSession,sessionFor,canVisit,answer,advance,finalScore} from './reader.js?v=0.5.17';
-import {createStudio} from './studio.js?v=0.5.17';
-import {pilotFor,compileDraft} from './studio-core.js?v=0.5.17';
-import {writeSnapshot} from './storage.js?v=0.5.17';
-const RELEASE = '0.5.17';
+import {renderSequence,mountSequences} from "./reader-sequence.js?v=0.5.18";
+import {visualTypes} from "./reader-visual-schema.js?v=0.5.18";
+import {renderVisual,renderReaderImage} from "./reader-visual.js?v=0.5.18";
+import {readerGalleryGroups,gallerySampleId} from "./reader-visual-demo.js?v=0.5.18";
+import {demo} from './demo.js?v=0.5.18';import {validate,score,moveBlock,initialState,normalizeState,shuffled,stableOrder} from './core.js?v=0.5.18';import {translate,direction} from './i18n.js?v=0.5.18';
+import {parseCoursePackage,questionOrder} from './course-package.js?v=0.5.18';
+import {createIcons} from './icons.js?v=0.5.18';
+import {stepTypes,termTypes,newSession,sessionFor,canVisit,answer,advance,finalScore} from './reader.js?v=0.5.18';
+import {createStudio} from './studio.js?v=0.5.18';
+import {pilotFor,compileDraft} from './studio-core.js?v=0.5.18';
+import {writeSnapshot} from './storage.js?v=0.5.18';
+const RELEASE = '0.5.18';
 function bootstrap({demo,validate,score,moveBlock,initialState,normalizeState,shuffled,translate,direction}){
  const root=document.getElementById("app"), publicDemo=demo, packageKey="learning-cri-local-course-v1";
  const demoKey="learning-cri-v01";
@@ -103,7 +104,7 @@ function bootstrap({demo,validate,score,moveBlock,initialState,normalizeState,sh
    if(b.type==="heading")return h("h2",{},loc(b.text));
    if(b.type==="text")return h("p",{},loc(b.text));
    if(b.type==="concept"){const c=cBy(b.ref);return c?stack(h("h3",{},loc(c.title)),h("p",{},loc(c.text)),source(c.source,printing)):null}
-   if(b.type==="sequence")return h("ol",{class:"flow"},(b.refs||[]).map((id,i)=>h("li",{},(i+1)+". "+loc(cBy(id)?.title))));
+   if(b.type==="sequence")return renderSequence((b.refs||[]).map(id=>loc(cBy(id)?.title)),{h,label:t("block_sequence")});
    if(b.type==="question"){const q=qBy(b.ref);if(q&&printing)return stack(h("h3",{},loc(q.prompt)),h("ol",{class:"content-list list-decimal"},q.options.map(o=>h("li",{},"□ "+loc(o)))));}
    return null;
  }
@@ -305,6 +306,7 @@ function bootstrap({demo,validate,score,moveBlock,initialState,normalizeState,sh
      if(b.type==="table")return h("div",{class:"reader-table-wrap",tabindex:"0",role:"region","aria-label":t("studioTable")},h("table",{class:"reader-table","data-striped":String(b.rows.length>3)},h("thead",{},h("tr",{},b.columns.map(x=>h("th",{scope:"col"},loc(x))))),h("tbody",{},b.rows.map(row=>h("tr",{},row.map(x=>h("td",{},loc(x))))))));
      if(b.type==="image")return renderReaderImage(b,ctx);
      const title=t("block_"+b.type);
+     if(b.type==="sequence")return renderSequence(b.items.map(loc),{h,label:title});
      if(b.type==="comparison"){
        const count=b.items.length;
        const concepts=b.items.flatMap((x,i)=>[i?h("div",{class:"comparison-divider","aria-hidden":"true"},h("span",{class:"comparison-not-equal"},"≠")):null,
@@ -314,7 +316,7 @@ function bootstrap({demo,validate,score,moveBlock,initialState,normalizeState,sh
          h("div",{class:"block-content comparison-header"},h("h3",{class:"block-title"},title)),
          h("div",{class:"reader-comparison","data-layout":count===2?"pair":"stack"},concepts));
      }
-     const items=b.items?h(b.type==="sequence"?"ol":"ul",{class:b.type==="sequence"?"flow":"reader-list"},b.items.map(x=>h("li",{},loc(x)))):h("p",{},loc(b.text));
+     const items=b.items?h("ul",{class:"reader-list"},b.items.map(x=>h("li",{},loc(x)))):h("p",{},loc(b.text));
      const symbol=({"comparison":"columns-2","example":"lightbulb","warning":"triangle-alert","sequence":"workflow","recap":"list-checks","key-points":"bookmark"})[b.type]||"book-open";
      return h("section",{class:"active-block block-"+b.type},h("div",{class:"block-symbol","aria-hidden":"true"},icon(symbol)),h("div",{class:"block-content"},h("h3",{class:"block-title"},title),items));
    }
@@ -473,7 +475,7 @@ function bootstrap({demo,validate,score,moveBlock,initialState,normalizeState,sh
      h("h2",{},label("Categorie","Categories")),
      h("div",{class:"gallery-index-grid"},groups.map(g=>h("button",{type:"button",class:"btn gallery-index-button",onClick:()=>focusGroup(g.id)},
        h("span",{class:"gallery-index-name"},loc(g.title)),h("span",{class:"small muted"},count(g.samples.length)),icon("arrow-down")))));
-   const selfTitled=b=>visualTypes.has(b.type)||["key-points","comparison","example","warning","recap","sequence"].includes(b.type);
+   const selfTitled=b=>visualTypes.has(b.type)||["key-points","comparison","example","warning","recap"].includes(b.type);
    const renderGroup=(g,printing=false)=>h("section",{class:"gallery-group", "data-gallery-group":g.id},
      h("header",{class:"gallery-group-header"},h("h2",{id:printing?null:"gallery-group-"+g.id,tabindex:printing?null:"-1"},loc(g.title)),
        h("p",{class:"muted"},loc(g.description)),h("span",{class:"small muted"},count(g.samples.length))),
@@ -487,7 +489,7 @@ function bootstrap({demo,validate,score,moveBlock,initialState,normalizeState,sh
      h("div",{class:"lesson-document gallery-catalog stack screen-only"},groups.map(g=>renderGroup(g))),
      h("div",{class:"lesson-document gallery-catalog stack print-only"},groups.map(g=>renderGroup(g,true))));
  }
- let previousRoute=null;
+ let previousRoute=null,unmountSequences=()=>{};
  function render(focus=false,fadeReader=false){
    const oldStep=root.querySelector(".reader-step")?.dataset.readerStep;
    const oldHeaderText=root.querySelector(".reader-step-header-content")?.textContent;
@@ -512,7 +514,9 @@ function bootstrap({demo,validate,score,moveBlock,initialState,normalizeState,sh
    const head=h("header",{class:"topbar screen-only"},h("div",{class:"top-inner flex items-center justify-between"},h("a",{href:"#home",class:"brand"},h("span",{class:"brand-mark"},icon("book-open")),t("brand")),nav));
    const main=h("main",{id:"main",class:"shell",tabindex:"-1"},view,h("div",{id:"status",role:"status","aria-live":"polite",class:"small muted"},storageError?t(saveReason==="conflict"?"studioConflict":"localFail"):""));
    root.dataset.page=Object.hasOwn(routes,page)?page:"home";
+   unmountSequences();
    root.replaceChildren(head,main,h("footer",{class:"footer screen-only"},h("div",{class:"footer-copy"},isLocal()?t("localCourse"):t("demo"),h("p",{},disclaimer())),h("span",{class:"release-version",id:"release-version","aria-label":t("version")+" "+RELEASE},"v"+RELEASE)));
+   unmountSequences=mountSequences(root);
    updateIcons();if(navHold)checkNavHold(navHold.x,navHold.y);if(focus){window.scrollTo(0,0);(root.querySelector("h1")||root.querySelector("#studio-lesson-title")||main).focus({preventScroll:true})}
    const newStep=root.querySelector(".reader-step"),stepChanged=sameRoute&&oldStep&&newStep&&oldStep!==newStep.dataset.readerStep;
    const motion=!state.motion&&!matchMedia("(prefers-reduced-motion: reduce)").matches;

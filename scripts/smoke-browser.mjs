@@ -12,9 +12,9 @@ try{
  await mkdir('qa',{recursive:true});await page.goto('http://127.0.0.1:8765/');
  const button=name=>page.getByRole('button',{name,exact:true});
  await page.getByRole('heading',{name:'Continua a studiare'}).waitFor();
- assert.equal(await page.locator('#release-version').textContent(),'v0.5.17');
- assert.equal(await page.locator('meta[name=application-version]').getAttribute('content'),'0.5.17');
- assert.ok(await page.locator('script[type=module]').getAttribute('src').then(x=>x.endsWith('?v=0.5.17')));
+ assert.equal(await page.locator('#release-version').textContent(),'v0.5.18');
+ assert.equal(await page.locator('meta[name=application-version]').getAttribute('content'),'0.5.18');
+ assert.ok(await page.locator('script[type=module]').getAttribute('src').then(x=>x.endsWith('?v=0.5.18')));
  await page.screenshot({path:'qa/home-desktop.png',fullPage:true});
  assert.ok(await page.locator('svg.lucide').count()>0,'Lucide icons rendered');
  await page.locator('.home-layout').waitFor();
@@ -167,7 +167,7 @@ await page.getByLabel('Content language',{exact:true}).selectOption('it');await 
  await page.getByRole('heading',{name:'Pilot theory'}).waitFor();
  const readerWidths=await page.locator('.reader-step').evaluate(panel=>{const before=panel.getBoundingClientRect().width,body=panel.querySelector('.reader-step-content'),saved=[...body.childNodes];const tiny=document.createElement('p');tiny.textContent='Short';body.replaceChildren(tiny);const after=panel.getBoundingClientRect().width;body.replaceChildren(...saved);return {before,after}});assert.ok(Math.abs(readerWidths.before-readerWidths.after)<1,'Reader width must not depend on step content');
  assert.equal(await page.locator('.reader-step-header #step-title').innerText(),'Pilot theory');assert.equal(await page.locator('.lesson-view>.page-heading h1').evaluate(e=>getComputedStyle(e).textAlign),'center');assert.equal(await page.locator('.reader-step-content #step-title').count(),0);
- const active=page.locator('.reader-step .active-block');assert.equal(await active.count(),5);assert.equal(await active.locator('.block-symbol svg').count(),5);
+ const active=page.locator('.reader-step .active-block');assert.equal(await active.count(),4);assert.equal(await active.locator('.block-symbol svg').count(),4);assert.equal(await page.locator('.reader-step .reader-sequence .sequence-piece').count(),2);
  const blockStyles=await active.evaluateAll(els=>els.map(e=>{const s=getComputedStyle(e);return {background:s.backgroundImage,blur:s.backdropFilter,ink:s.getPropertyValue('--block-ink').trim()}}));assert.ok(blockStyles.every(s=>s.background.includes('linear-gradient')&&s.blur.includes('blur')));assert.ok(new Set(blockStyles.map(s=>s.ink)).size>=4);
  const symbols=await active.locator('.block-symbol').evaluateAll(els=>els.map(e=>{const s=getComputedStyle(e);return {color:s.color,bg:s.backgroundColor,radius:parseFloat(s.borderTopLeftRadius),width:e.offsetWidth,height:e.offsetHeight}}));assert.ok(symbols.every(s=>s.color==='rgb(255, 255, 255)'&&s.radius>=s.width/2&&s.width===s.height));assert.ok(new Set(symbols.map(s=>s.bg)).size>=4);
  await page.screenshot({path:'qa/reader-atelier.png',fullPage:true});
@@ -339,6 +339,15 @@ await page.getByLabel('Content language',{exact:true}).selectOption('it');await 
  assert.equal(await split.locator('.comparison-not-equal').textContent(),'≠');
  assert.equal(await split.locator('.comparison-concept-icon svg').count(),2);
  assert.ok(await split.evaluate(el=>{const symbol=el.querySelector('.block-symbol').getBoundingClientRect(),body=el.querySelector('.reader-comparison').getBoundingClientRect(),header=el.querySelector('.comparison-header').getBoundingClientRect();return Math.abs(body.left-symbol.left)<2&&body.top>=Math.max(symbol.bottom,header.bottom)}),'comparison spans both header columns');
+ const seq=gallery.locator('[data-sample="sequence"] .reader-sequence');
+ assert.equal(await seq.locator('.sequence-piece').count(),7);
+ assert.equal(await seq.locator('.sequence-piece').first().getAttribute('data-inlet'),'none');
+ assert.equal(await seq.locator('.sequence-piece').last().getAttribute('data-outlet'),'none');
+ assert.equal(await gallery.locator('[data-sample="sequence"] .active-block').count(),0);
+ await seq.evaluate(el=>el.style.inlineSize='min(100%,32rem)');
+ await page.waitForFunction(()=>{const el=document.querySelector('.gallery-catalog.screen-only .reader-sequence');return Number(el.dataset.columns)>1&&Number(el.dataset.columns)<7});
+ assert.ok(await seq.locator('[data-outlet="bottom"]').count()>0);
+ await seq.evaluate(el=>el.style.removeProperty('inline-size'));
  const styledTable=gallery.locator('[data-sample="table"] .reader-table');
  assert.equal(await styledTable.getAttribute('data-striped'),'true');
  assert.equal(await styledTable.locator('tbody tr').count(),5);
@@ -409,6 +418,8 @@ await page.getByLabel('Content language',{exact:true}).selectOption('it');await 
  await page.getByLabel('Theme',{exact:true}).selectOption('dark');
  await page.goto('http://127.0.0.1:8765/#reader-gallery');
  await page.setViewportSize({width:320,height:800});
+ await page.waitForFunction(()=>document.querySelector('.gallery-catalog.screen-only .reader-sequence')?.dataset.columns==='1');
+ assert.equal(await gallery.locator('.reader-sequence [data-outlet="bottom"]').count(),6);
  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth+1),'visual gallery reflows at 320px/200%');
  await page.screenshot({path:'qa/reader-components-mobile-contrast.png',fullPage:true});
 
