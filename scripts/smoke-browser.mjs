@@ -69,6 +69,9 @@ try{
  await page.goto('http://127.0.0.1:8765/#editor/l1');await page.locator('.studio-workspace').waitFor();
  assert.equal(await page.locator('.editor-view h1,.editor-view .back-link,.studio-sidebar').count(),0);
  await page.setViewportSize({width:1920,height:1000});
+ // The 200% accessibility setting intentionally stacks the inspector.
+ assert.ok(await page.locator('.studio-properties-atelier').evaluate(e=>e.getBoundingClientRect().top>=document.querySelector('.studio-main').getBoundingClientRect().bottom-1),'Inspector stacks at large text');
+ await page.goto('http://127.0.0.1:8765/#settings');await page.getByLabel('Text size',{exact:true}).selectOption('100');await page.goto('http://127.0.0.1:8765/#editor/l1');await page.locator('.studio-properties-atelier').waitFor();
  const atelier=await page.locator('.studio-properties-atelier').evaluate(e=>{const r=e.getBoundingClientRect(),shell=e.closest('.shell').getBoundingClientRect(),main=document.querySelector('.studio-main').getBoundingClientRect();return{width:r.width,shell:shell.width,side:r.x>=main.right,gradient:getComputedStyle(e.querySelector('.studio-properties-header')).backgroundImage}});
  assert.ok(atelier.shell<=1281&&atelier.width>=330&&atelier.width<=350&&atelier.side,JSON.stringify(atelier));assert.ok(atelier.gradient.includes('linear-gradient'));assert.equal(await page.locator('.studio-property-group').count(),2);assert.equal(await page.locator('.studio-property-commands button').count(),5);
  assert.equal(await page.locator('.studio-property-identity-text .small').innerText(),'Step 1 · Theory');await page.setViewportSize({width:1280,height:800});
