@@ -16,3 +16,6 @@ The MVP QA workflow compiles Tailwind, vendors Lucide and runs core and Chromium
 
 ## UI revision — Glass × Atelier
 The home uses an asymmetric resume card and three contextual resources with live local progress/results and direct concept search. Other routes use shared surfaces, typography, navigation, rings and tokens; print strips decorative UI. No sample statistics are hardcoded. RTL layout metadata remains prepared, not a released Arabic translation.
+
+## Release identification
+The footer displays the actual loaded app version. Update package.json, RELEASE in src/app.js, index.html application-version and local asset query strings (including app module imports) together for each published UI release. Smoke tests check the version metadata and loaded footer. This avoids mixing old cached CSS/JS with the latest HTML. Current release: 0.2.1 (Glass × Atelier).

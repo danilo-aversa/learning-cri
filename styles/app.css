@@ -172,3 +172,9 @@ h3{letter-spacing:var(--tracking-normal)}
  .home-layout,.resource-stack,.home-view{gap:var(--space-3)}
  .search-input{font-size:var(--font-small)}
 }
+
+/* Release indicator: stays in normal document flow, never overlays reading or print. */
+.footer{display:flex;align-items:flex-end;justify-content:space-between;gap:var(--space-4);flex-wrap:wrap}
+.footer-copy{flex:1;min-inline-size:min(var(--diagram-min),100%)}
+.release-version{margin-inline-start:auto;white-space:nowrap;font-variant-numeric:tabular-nums;font-weight:var(--weight-medium);color:var(--text-muted)}
+@media print{.release-version{display:none!important}}

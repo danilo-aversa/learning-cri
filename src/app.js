@@ -1,4 +1,5 @@
-import {demo} from './demo.js';import {validate,score,moveBlock,initialState,normalizeState,shuffled} from './core.js';import {translate,direction} from './i18n.js';
+import {demo} from './demo.js?v=0.2.1';import {validate,score,moveBlock,initialState,normalizeState,shuffled} from './core.js?v=0.2.1';import {translate,direction} from './i18n.js?v=0.2.1';
+const RELEASE = '0.2.1';
 function bootstrap({demo,validate,score,moveBlock,initialState,normalizeState,shuffled,translate,direction}){
  const root=document.getElementById("app"), storage="learning-cri-v01";
  let state, storageError=false;
@@ -201,7 +202,7 @@ function bootstrap({demo,validate,score,moveBlock,initialState,normalizeState,sh
    const head=h("header",{class:"topbar screen-only"},h("div",{class:"top-inner flex items-center justify-between"},h("a",{href:"#home",class:"brand"},h("span",{class:"brand-mark"},icon("book-open")),t("brand")),nav));
    const main=h("main",{id:"main",class:"shell",tabindex:"-1"},view,h("div",{id:"status",role:"status","aria-live":"polite",class:"small muted"},storageError?t("localFail"):""));
    root.dataset.page=Object.hasOwn(routes,page)?page:"home";
-   root.replaceChildren(head,main,h("footer",{class:"footer screen-only"},t("demo"),h("p",{},t("disclaimer"))));
+   root.replaceChildren(head,main,h("footer",{class:"footer screen-only"},h("div",{class:"footer-copy"},t("demo"),h("p",{},t("disclaimer"))),h("span",{class:"release-version",id:"release-version","aria-label":t("version")+" "+RELEASE},"v"+RELEASE)));
    updateIcons();if(focus){window.scrollTo(0,0);root.querySelector("h1")?.focus({preventScroll:true})}
  }
  const errors=validate(demo);if(errors.length){root.textContent="Invalid demo content: "+errors.join(", ");return}

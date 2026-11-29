@@ -1,4 +1,5 @@
 export const labels={
+  "version":["Versione","Version"],
 "availableCourse":["1 corso disponibile","1 course available"],
 "questionsMany":["domande","questions"],
 "lessonsMany":["lezioni","lessons"],
