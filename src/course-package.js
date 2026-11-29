@@ -1,4 +1,4 @@
-import {parsePilot} from './reader.js?v=0.4.21';
+import {parsePilot} from './reader.js?v=0.5.0';
 // Strict local course interchange, schema v1. Imported URLs and executable markup are never accepted.
 const id=x=>typeof x==='string'&&/^[a-zA-Z0-9][a-zA-Z0-9_-]{0,80}$/.test(x);
 const string=x=>typeof x==='string'&&x.trim().length>0&&x.length<=12000;
@@ -16,7 +16,7 @@ export function parseCoursePackage(raw){
  for(const [key,value] of Object.entries(d.sources)){if(!id(key)||!value||!string(value.file)||!string(value.pages))fail();sources[key]={title:bi(value.title),file:value.file,pages:value.pages}}
  if(!Object.keys(sources).length||Object.keys(sources).length>1000)fail();
  const concepts=list(d.concepts,1000).map(c=>{if(!Object.hasOwn(sources,c.source))fail();return{id:c.id,title:bi(c.title),text:bi(c.text),source:c.source}}),cids=unique(concepts);
- const questions=list(d.questions,2000).map(q=>{const options=list(q.options,8).map(bi);if(options.length<2||!Number.isInteger(q.correct)||q.correct<0||q.correct>=options.length||!cids.has(q.concept)||!mids.has(q.moduleId))fail();return{id:q.id,prompt:bi(q.prompt),options,correct:q.correct,concept:q.concept,moduleId:q.moduleId}}),qids=unique(questions);
+ const questions=list(d.questions,2000).map(q=>{const options=list(q.options,8).map(bi);if(options.length<2||!Number.isInteger(q.correct)||q.correct<0||q.correct>=options.length||!cids.has(q.concept)||!mids.has(q.moduleId))fail();return{id:q.id,prompt:bi(q.prompt),options,correct:q.correct,concept:q.concept,moduleId:q.moduleId,...(q.explanation?{explanation:bi(q.explanation)}:{})}}),qids=unique(questions);
  const blockIds=new Set();
  const lessons=list(d.lessons,500).map(l=>{
   if(!mids.has(l.moduleId)||!Number.isSafeInteger(l.version)||l.version<1)fail();
@@ -31,7 +31,9 @@ export function parseCoursePackage(raw){
   return{id:l.id,version:l.version,moduleId:l.moduleId,title:bi(l.title),blocks};
  });unique(lessons);
  if(modules.some(m=>!lessons.some(l=>l.moduleId===m.id)))fail();
- return{schemaVersion:1,id:d.id,version:d.version,title:bi(d.title),description:bi(d.description),modules,sources,concepts,questions,lessons,...(d.readerPilot?{readerPilot:parsePilot(d.readerPilot,concepts,questions,lessons)}:{})};
+ const parseOverlay=raw=>{const overlay=parsePilot(raw,concepts,questions,lessons);for(const s of overlay.steps)for(const b of s.blocks||[])if(b.type==="image"&&!Object.hasOwn(sources,b.source))fail();return overlay};
+ const readerLessons=Object.create(null);if(d.readerLessons!==undefined){if(!d.readerLessons||typeof d.readerLessons!=="object"||Array.isArray(d.readerLessons)||Object.keys(d.readerLessons).length>lessons.length)fail();for(const [key,value] of Object.entries(d.readerLessons)){if(key!==value?.lessonId||!lessons.some(l=>l.id===key))fail();readerLessons[key]=parseOverlay(value)}}
+ return{schemaVersion:1,id:d.id,version:d.version,title:bi(d.title),description:bi(d.description),modules,sources,concepts,questions,lessons,...(d.readerPilot?{readerPilot:parseOverlay(d.readerPilot)}:{}),...(Object.keys(readerLessons).length?{readerLessons}:{})};
 }
 export function questionOrder(d,mode,moduleId,shuffle){
  const pool=d.questions.filter(q=>!moduleId||q.moduleId===moduleId),limit=Math.min(pool.length,mode==='exam'?30:10);

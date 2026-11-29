@@ -79,3 +79,7 @@ Multiple independently pinned concept cards, one transient card, stacking on int
 
 ## Reader UI v0.4.21
 Centred lesson title. Persisted random permutations for final question sequence and answer options, standalone quiz options, and adjacent legacy question groups. Canonical answer indices and historical final positions retained. Checkpoints stay attached to their teaching content.
+
+## Teaching Studio — v0.5.0 (local authoring candidate)
+The course page opens Teaching Studio and per-lesson editing. Local isolated drafts migrate legacy lesson blocks without modifying originals, preserve existing step-based lessons, add multiple lesson overlays, author bilingual text/marks/terms, structured blocks and local small images, manage concept/question/source drafts, checkpoints/recovery/finals, guided flow, presets, undo/redo, validation with navigation, isolated interactive Reader preview, JSON draft/course export. Export creates a new course and lesson revision; import is explicit. No institutional publishing, cloud synchronization or AI. Existing published/loaded course remains unchanged.
+The current browser prototype uses native ES modules; full strict TypeScript conversion, shared canonical v2 package replacing the compatibility envelope, backend review authorization and Gate P human testing remain open. No INTERNAL course assets in repository or CI.

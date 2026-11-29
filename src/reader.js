@@ -17,15 +17,16 @@ export function parsePilot(raw,concepts,questions,lessons){
  const unique=x=>{if(!id(x)||ids.has(x))fail();ids.add(x);return x};
  const question=x=>{if(!qs.has(x)||used.has(x))fail();used.add(x);return x};
  const terms={};for(const [k,v] of Object.entries(raw.terms||{})){if(!cs.has(k)||!Object.hasOwn(termTypes,v.category))fail();terms[k]={category:v.category,...(v.expanded?{expanded:bi(v.expanded)}:{}),fields:(v.fields||[]).map(f=>({label:bi(f.label),value:bi(f.value)}))};if(terms[k].fields.length>8)fail()}
- function block(b){const type=b.type;if(type==="rich"){const content={};for(const lang of ["it","en"])content[lang]=list(b.content?.[lang],100).map(s=>{if(typeof s.text==="string"&&s.text.length<=12000)return{text:s.text};if(!Object.hasOwn(terms,s.ref)||typeof s.label!=="string"||!s.label.trim()||s.label.length>120)fail();return{ref:s.ref,label:s.label}});return{type,content}}
- if(["key-points","sequence","recap"].includes(type))return{type,items:list(b.items,12).map(bi)};
- if(type==="comparison")return{type,items:list(b.items,6).map(x=>({title:bi(x.title),text:bi(x.text)}))};
- if(["example","warning"].includes(type))return{type,text:bi(b.text)};
+ function block(b){const type=b.type,base=typeof b.id==="string"&&id(b.id)?{id:b.id}:{};if(type==="rich"){const content={};for(const lang of ["it","en"])content[lang]=list(b.content?.[lang],100).map(s=>{if(typeof s.text==="string"&&s.text.length<=12000)return{text:s.text,...(s.bold===true?{bold:true}:{}),...(s.italic===true?{italic:true}:{}),...(typeof s.href==="string"&&s.href.length<=2048&&/^https:\/\/[^\s]+$/i.test(s.href)?{href:s.href}:{})};if(!Object.hasOwn(terms,s.ref)||typeof s.label!=="string"||!s.label.trim()||s.label.length>120)fail();return{ref:s.ref,label:s.label}});return{...base,type,content}}
+ if(["key-points","sequence","recap"].includes(type))return{...base,type,items:list(b.items,12).map(bi)};
+ if(type==="comparison")return{...base,type,items:list(b.items,6).map(x=>({title:bi(x.title),text:bi(x.text)}))};
+ if(type==="image"){if(typeof b.src!=="string"||b.src.length>350000||!/^data:image\/(?:png|jpeg|webp);base64,[A-Za-z0-9+/]+={0,2}$/.test(b.src)||!id(b.source))fail();return{...base,type,src:b.src,alt:bi(b.alt),caption:bi(b.caption),source:b.source}}
+ if(["example","warning"].includes(type))return{...base,type,text:bi(b.text)};
  fail()}
  const steps=list(raw.steps,50).map(s=>{if(!Object.hasOwn(stepTypes,s.type))fail();const base={id:unique(s.id),type:s.type,title:bi(s.title)};
  if(s.type==="checkpoint"){const out={...base,question:question(s.question)};if(s.recovery){out.recovery={text:bi(s.recovery.text),question:question(s.recovery.question)}}return out}
  if(s.type==="final")return{...base,questions:list(s.questions,10).map(question)};
  return{...base,blocks:list(s.blocks,40).map(block)}});
  if(steps[0].type==="checkpoint"||steps[0].type==="final"||steps.filter(s=>s.type==="final").length!==1||steps.at(-1).type!=="final")fail();
- return{schemaVersion:2,lessonId:raw.lessonId,terms,steps};
+ return{schemaVersion:2,lessonId:raw.lessonId,terms,steps,...Object.fromEntries(["objectives","audience","prerequisites"].filter(k=>raw[k]&&raw[k].it?.trim()&&raw[k].en?.trim()).map(k=>[k,bi(raw[k])]))};
 }

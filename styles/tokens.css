@@ -171,3 +171,6 @@
 :root{--step-drop-shadow:drop-shadow(0 0 3px #000);--step-review-ink:var(--term-legal-ink)}
 
 :root{--review-ring-font:1.5rem}
+
+/* Teaching Studio: all component geometry and design semantics are shared tokens. */
+:root{--studio-max:98rem;--studio-sidebar:15rem;--studio-properties:16rem;--studio-column-min:20rem;--studio-gap:var(--space-4);--studio-pad:var(--space-4);--studio-card-radius:var(--br-standard);--studio-bank-height:18rem;--studio-image-height:22rem;--studio-tool-size:var(--font-small);--studio-row-gap:var(--space-2);--studio-panel-bg:var(--surface);--studio-selected-bg:var(--tint);--studio-selected-ink:var(--accent)}

@@ -1,4 +1,9 @@
 export const labels={
+"studio":["Teaching Studio","Teaching Studio"],
+"studioEdit":["Modifica lezione","Edit lesson"],
+"studioReturn":["Torna all’editor","Back to editor"],
+"studioPreview":["Anteprima docente","Teacher preview"],
+"studioPreviewNote":["Sessione di prova: i progressi dello studente non vengono modificati.","Sandbox session: student progress is not changed."],
 "noAnswer":["Nessuna risposta","No answer"],
 "confirmAnswer":["Conferma risposta","Confirm answer"],
 "printLesson":["Stampa lezione","Print lesson"],"authorTools":["Strumenti autore","Author tools"],
