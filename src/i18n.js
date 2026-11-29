@@ -1,4 +1,5 @@
 export const labels={
+"strongFocus":["Indicatore di focus ad alta visibilità","High-visibility focus indicator"],
 "studioConflict":["Modifiche rilevate in un’altra scheda. Esporta la bozza prima di ricaricare.","Changes detected in another tab. Export the draft before reloading."],
 "studioTable":["Tabella didattica","Teaching table"],
 "studio":["Teaching Studio","Teaching Studio"],

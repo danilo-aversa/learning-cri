@@ -1,16 +1,16 @@
-import {renderComparison} from "./reader-comparison.js?v=0.5.22";
-import {renderSequence,mountSequences} from "./reader-sequence.js?v=0.5.22";
-import {visualTypes} from "./reader-visual-schema.js?v=0.5.22";
-import {renderVisual,renderReaderImage} from "./reader-visual.js?v=0.5.22";
-import {readerGalleryGroups,gallerySampleId} from "./reader-visual-demo.js?v=0.5.22";
-import {demo} from './demo.js?v=0.5.22';import {validate,score,moveBlock,initialState,normalizeState,shuffled,stableOrder} from './core.js?v=0.5.22';import {translate,direction} from './i18n.js?v=0.5.22';
-import {parseCoursePackage,questionOrder} from './course-package.js?v=0.5.22';
-import {createIcons} from './icons.js?v=0.5.22';
-import {stepTypes,termTypes,newSession,sessionFor,canVisit,answer,advance,finalScore} from './reader.js?v=0.5.22';
-import {createStudio} from './studio.js?v=0.5.22';
-import {pilotFor,compileDraft} from './studio-core.js?v=0.5.22';
-import {writeSnapshot} from './storage.js?v=0.5.22';
-const RELEASE = '0.5.22';
+import {renderComparison} from "./reader-comparison.js?v=0.5.23";
+import {renderSequence,mountSequences} from "./reader-sequence.js?v=0.5.23";
+import {visualTypes} from "./reader-visual-schema.js?v=0.5.23";
+import {renderVisual,renderReaderImage} from "./reader-visual.js?v=0.5.23";
+import {readerGalleryGroups,gallerySampleId} from "./reader-visual-demo.js?v=0.5.23";
+import {demo} from './demo.js?v=0.5.23';import {validate,score,moveBlock,initialState,normalizeState,shuffled,stableOrder} from './core.js?v=0.5.23';import {translate,direction} from './i18n.js?v=0.5.23';
+import {parseCoursePackage,questionOrder} from './course-package.js?v=0.5.23';
+import {createIcons} from './icons.js?v=0.5.23';
+import {stepTypes,termTypes,newSession,sessionFor,canVisit,answer,advance,finalScore} from './reader.js?v=0.5.23';
+import {createStudio} from './studio.js?v=0.5.23';
+import {pilotFor,compileDraft} from './studio-core.js?v=0.5.23';
+import {writeSnapshot} from './storage.js?v=0.5.23';
+const RELEASE = '0.5.23';
 function bootstrap({demo,validate,score,moveBlock,initialState,normalizeState,shuffled,translate,direction}){
  const root=document.getElementById("app"), publicDemo=demo, packageKey="learning-cri-local-course-v1";
  const demoKey="learning-cri-v01";
@@ -68,13 +68,13 @@ function bootstrap({demo,validate,score,moveBlock,initialState,normalizeState,sh
    html.lang=state.language;html.dir=direction(state.language);
    html.style.setProperty("--scale",state.scale+"%");html.dataset.largeText=state.scale>130?"true":"false";html.dataset.termBackground=String(state.termBackground===true);html.dataset.termBorder=String(state.termBorder===true);
    html.dataset.theme=state.theme==="system"?(matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light"):state.theme;
-   html.dataset.contrast=state.contrast?"high":"normal";html.dataset.motion=state.motion?"reduce":"normal";
+   html.dataset.focus=state.strongFocus===true?"strong":"subtle";html.dataset.contrast=state.contrast?"high":"normal";html.dataset.motion=state.motion?"reduce":"normal";
    document.getElementById("skip").textContent=t("skip");document.title=t("brand")+" — Demo";
  }
  const courseTitle=()=>demo.title?loc(demo.title):t("course");
  const moduleTitle=l=>loc(demo.modules?.find(m=>m.id===l.moduleId)?.title)||t("module");
  const disclaimer=()=>isLocal()?loc(demo.description):t("disclaimer");
- const prefs=()=>({language:state.language,scale:state.scale,theme:state.theme,contrast:state.contrast,motion:state.motion,termBackground:state.termBackground===true,termBorder:state.termBorder===true});
+ const prefs=()=>({language:state.language,scale:state.scale,theme:state.theme,contrast:state.contrast,motion:state.motion,strongFocus:state.strongFocus===true,termBackground:state.termBackground===true,termBorder:state.termBorder===true});
  const timeToken=name=>parseFloat(getComputedStyle(document.documentElement).getPropertyValue(name))||0;
  const completedCount=()=>state.completed.filter(id=>lBy(id)).length;
  const progress=()=>h("progress",{class:"progress",max:demo.lessons.length,value:completedCount(),"aria-label":t("progress")});
@@ -407,10 +407,11 @@ function bootstrap({demo,validate,score,moveBlock,initialState,normalizeState,sh
    const theme=field(t("theme"),select([["light",t("light")],["dark",t("dark")],["system",t("system")]],state.theme,v=>change("theme",v)));
    const contrast=h("label",{class:"choice"},h("input",{type:"checkbox",checked:state.contrast,onChange:e=>change("contrast",e.target.checked)}),t("contrast"));
    const motion=h("label",{class:"choice"},h("input",{type:"checkbox",checked:state.motion,onChange:e=>change("motion",e.target.checked)}),t("motion"));
+   const strongFocus=h("label",{class:"choice"},h("input",{type:"checkbox",checked:state.strongFocus===true,onChange:e=>change("strongFocus",e.target.checked)}),t("strongFocus"));
    const termBackground=h("label",{class:"choice"},h("input",{type:"checkbox",checked:state.termBackground===true,onChange:e=>change("termBackground",e.target.checked)}),t("termBackground"));
    const termBorder=h("label",{class:"choice"},h("input",{type:"checkbox",checked:state.termBorder===true,onChange:e=>change("termBorder",e.target.checked)}),t("termBorder"));
    const reset=btn(t("reset"),()=>{if(confirm(t("resetConfirm"))){const currentPrefs=prefs();state={...initialState(),...currentPrefs};save();render(true)}});
-   return h("section",{class:"reading stack"},heading(t("settings"),"home"),panel(sectionHead(t("appearance"),"sliders-horizontal"),lang,theme),panel(sectionHead(t("readerTerms"),"book-open"),termBackground,termBorder),panel(sectionHead(t("accessibility"),"accessibility"),size,contrast,motion),panel(h("p",{class:"small muted"},t("settingsLocal")),actions(btn(t("importCourse"),()=>goto("import"),false,"upload"),reset)));
+   return h("section",{class:"reading stack"},heading(t("settings"),"home"),panel(sectionHead(t("appearance"),"sliders-horizontal"),lang,theme),panel(sectionHead(t("readerTerms"),"book-open"),termBackground,termBorder),panel(sectionHead(t("accessibility"),"accessibility"),size,contrast,strongFocus,motion),panel(h("p",{class:"small muted"},t("settingsLocal")),actions(btn(t("importCourse"),()=>goto("import"),false,"upload"),reset)));
  }
  function importCourse(){
    let file=null;const notice=h("p",{role:"status",class:"small muted"});

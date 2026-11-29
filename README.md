@@ -149,3 +149,6 @@ Timeline icons share the selected step tile size, glyph size and palette, with a
 
 ## v0.5.22 — Inline comparison authoring
 The Reader and Teaching Studio share the comparison renderer. Edit the bilingual title and explanation in place, pick an icon from the existing Lucide catalogue, reorder using left/right buttons or a drag handle, and remove items using the shared protected deletion action. Hover/focus reveals controls; touch exposes them directly. The existing schema is unchanged, with a maximum of six items. The icon picker is a native popover. Actions were not dispatched or re-enabled.
+
+## v0.5.23 — Focus appearance
+Compact red keyboard-focus shadow is the default across the Reader and Studio. Accessibility settings expose a persistent high-visibility focus preference, retaining the original 3px outline and offset. High contrast and system forced-colors also use a strong outline. Existing drag and selection geometry is unchanged. Actions were not dispatched or re-enabled.

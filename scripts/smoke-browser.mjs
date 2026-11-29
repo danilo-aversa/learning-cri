@@ -12,9 +12,9 @@ try{
  await mkdir('qa',{recursive:true});await page.goto('http://127.0.0.1:8765/');
  const button=name=>page.getByRole('button',{name,exact:true});
  await page.getByRole('heading',{name:'Continua a studiare'}).waitFor();
- assert.equal(await page.locator('#release-version').textContent(),'v0.5.22');
- assert.equal(await page.locator('meta[name=application-version]').getAttribute('content'),'0.5.22');
- assert.ok(await page.locator('script[type=module]').getAttribute('src').then(x=>x.endsWith('?v=0.5.22')));
+ assert.equal(await page.locator('#release-version').textContent(),'v0.5.23');
+ assert.equal(await page.locator('meta[name=application-version]').getAttribute('content'),'0.5.23');
+ assert.ok(await page.locator('script[type=module]').getAttribute('src').then(x=>x.endsWith('?v=0.5.23')));
  await page.screenshot({path:'qa/home-desktop.png',fullPage:true});
  assert.ok(await page.locator('svg.lucide').count()>0,'Lucide icons rendered');
  await page.locator('.home-layout').waitFor();
@@ -37,6 +37,10 @@ try{
  await page.goto('http://127.0.0.1:8765/#settings');
  await page.getByLabel('Lingua',{exact:true}).selectOption('en');
  await page.getByLabel('Text size',{exact:true}).selectOption('200');
+ const strongFocus=page.getByLabel('High-visibility focus indicator',{exact:true});assert.equal(await strongFocus.isChecked(),false);
+ await strongFocus.focus();assert.equal(await page.locator('html').getAttribute('data-focus'),'subtle');assert.notEqual(await strongFocus.evaluate(e=>getComputedStyle(e).boxShadow),'none');
+ await strongFocus.check();assert.equal(await page.locator('html').getAttribute('data-focus'),'strong');await strongFocus.focus();assert.equal(await strongFocus.evaluate(e=>getComputedStyle(e).outlineWidth),'3px');
+ await page.reload();assert.equal(await strongFocus.isChecked(),true);await strongFocus.uncheck();
  await page.getByLabel('High contrast',{exact:true}).check();
  await page.getByLabel('Reduce motion',{exact:true}).check();
  await page.getByLabel('Theme',{exact:true}).selectOption('dark');

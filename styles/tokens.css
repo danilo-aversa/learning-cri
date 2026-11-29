@@ -261,3 +261,6 @@
 /* Inline comparison authoring, shared Reader palette. */
 :root{--studio-comparison-field-pad:var(--space-1);--studio-comparison-tool-size:var(--studio-section-tool-size);--studio-comparison-picker-width:18rem;--studio-comparison-picker-height:16rem;--studio-comparison-picker-gap:var(--space-1);--studio-comparison-tool-bg:var(--studio-context-glass);--studio-comparison-min-text:calc(var(--font-body) * 2.8);--studio-comparison-hover-bg:color-mix(in srgb,var(--surface) 45%,transparent);--studio-comparison-add-opacity:.7}
 :root[data-contrast=high]{--studio-comparison-hover-bg:var(--surface);--studio-comparison-tool-bg:var(--surface)}
+
+/* Keyboard focus: a compact, crisp red edge with a restrained halo. */
+:root{--focus-subtle-width:2px;--focus-subtle-blur:5px;--focus-subtle-spread:1px;--focus-subtle-edge:var(--accent);--focus-subtle-halo:color-mix(in srgb,var(--accent) 23%,transparent);--focus-on-accent:var(--on-accent)}
