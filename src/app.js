@@ -1,14 +1,14 @@
-import {visualTypes} from "./reader-visual-schema.js";
-import {renderVisual,renderReaderImage} from "./reader-visual.js";
-import {visualSamples} from "./reader-visual-demo.js";
-import {demo} from './demo.js?v=0.5.3';import {validate,score,moveBlock,initialState,normalizeState,shuffled,stableOrder} from './core.js?v=0.5.3';import {translate,direction} from './i18n.js?v=0.5.3';
-import {parseCoursePackage,questionOrder} from './course-package.js?v=0.5.3';
-import {createIcons} from './icons.js?v=0.5.3';
-import {stepTypes,termTypes,newSession,sessionFor,canVisit,answer,advance,finalScore} from './reader.js?v=0.5.3';
-import {createStudio} from './studio.js?v=0.5.3';
-import {pilotFor,compileDraft} from './studio-core.js?v=0.5.3';
-import {writeSnapshot} from './storage.js?v=0.5.3';
-const RELEASE = '0.5.3';
+import {visualTypes} from "./reader-visual-schema.js?v=0.5.4";
+import {renderVisual,renderReaderImage} from "./reader-visual.js?v=0.5.4";
+import {visualSamples} from "./reader-visual-demo.js?v=0.5.4";
+import {demo} from './demo.js?v=0.5.4';import {validate,score,moveBlock,initialState,normalizeState,shuffled,stableOrder} from './core.js?v=0.5.4';import {translate,direction} from './i18n.js?v=0.5.4';
+import {parseCoursePackage,questionOrder} from './course-package.js?v=0.5.4';
+import {createIcons} from './icons.js?v=0.5.4';
+import {stepTypes,termTypes,newSession,sessionFor,canVisit,answer,advance,finalScore} from './reader.js?v=0.5.4';
+import {createStudio} from './studio.js?v=0.5.4';
+import {pilotFor,compileDraft} from './studio-core.js?v=0.5.4';
+import {writeSnapshot} from './storage.js?v=0.5.4';
+const RELEASE = '0.5.4';
 function bootstrap({demo,validate,score,moveBlock,initialState,normalizeState,shuffled,translate,direction}){
  const root=document.getElementById("app"), publicDemo=demo, packageKey="learning-cri-local-course-v1";
  const demoKey="learning-cri-v01";
