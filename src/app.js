@@ -1,15 +1,16 @@
-import {renderSequence,mountSequences} from "./reader-sequence.js?v=0.5.21";
-import {visualTypes} from "./reader-visual-schema.js?v=0.5.21";
-import {renderVisual,renderReaderImage} from "./reader-visual.js?v=0.5.21";
-import {readerGalleryGroups,gallerySampleId} from "./reader-visual-demo.js?v=0.5.21";
-import {demo} from './demo.js?v=0.5.21';import {validate,score,moveBlock,initialState,normalizeState,shuffled,stableOrder} from './core.js?v=0.5.21';import {translate,direction} from './i18n.js?v=0.5.21';
-import {parseCoursePackage,questionOrder} from './course-package.js?v=0.5.21';
-import {createIcons} from './icons.js?v=0.5.21';
-import {stepTypes,termTypes,newSession,sessionFor,canVisit,answer,advance,finalScore} from './reader.js?v=0.5.21';
-import {createStudio} from './studio.js?v=0.5.21';
-import {pilotFor,compileDraft} from './studio-core.js?v=0.5.21';
-import {writeSnapshot} from './storage.js?v=0.5.21';
-const RELEASE = '0.5.21';
+import {renderComparison} from "./reader-comparison.js?v=0.5.22";
+import {renderSequence,mountSequences} from "./reader-sequence.js?v=0.5.22";
+import {visualTypes} from "./reader-visual-schema.js?v=0.5.22";
+import {renderVisual,renderReaderImage} from "./reader-visual.js?v=0.5.22";
+import {readerGalleryGroups,gallerySampleId} from "./reader-visual-demo.js?v=0.5.22";
+import {demo} from './demo.js?v=0.5.22';import {validate,score,moveBlock,initialState,normalizeState,shuffled,stableOrder} from './core.js?v=0.5.22';import {translate,direction} from './i18n.js?v=0.5.22';
+import {parseCoursePackage,questionOrder} from './course-package.js?v=0.5.22';
+import {createIcons} from './icons.js?v=0.5.22';
+import {stepTypes,termTypes,newSession,sessionFor,canVisit,answer,advance,finalScore} from './reader.js?v=0.5.22';
+import {createStudio} from './studio.js?v=0.5.22';
+import {pilotFor,compileDraft} from './studio-core.js?v=0.5.22';
+import {writeSnapshot} from './storage.js?v=0.5.22';
+const RELEASE = '0.5.22';
 function bootstrap({demo,validate,score,moveBlock,initialState,normalizeState,shuffled,translate,direction}){
  const root=document.getElementById("app"), publicDemo=demo, packageKey="learning-cri-local-course-v1";
  const demoKey="learning-cri-v01";
@@ -307,15 +308,7 @@ function bootstrap({demo,validate,score,moveBlock,initialState,normalizeState,sh
      if(b.type==="image")return renderReaderImage(b,ctx);
      const title=t("block_"+b.type);
      if(b.type==="sequence")return renderSequence(b.items.map(loc),{h,label:title});
-     if(b.type==="comparison"){
-       const count=b.items.length;
-       const concepts=b.items.flatMap((x,i)=>[i?h("div",{class:"comparison-divider","aria-hidden":"true"},h("span",{class:"comparison-not-equal"},"≠")):null,
-         h("div",{class:"comparison-cell"},h("span",{class:"comparison-concept-icon","aria-hidden":"true"},icon(x.icon||"book-open")),h("h4",{},loc(x.title)),h("p",{},loc(x.text)))]);
-       return h("section",{class:"active-block block-comparison"},
-         h("div",{class:"block-symbol","aria-hidden":"true"},icon("columns-2")),
-         h("div",{class:"block-content comparison-header"},h("h3",{class:"block-title"},title)),
-         h("div",{class:"reader-comparison","data-layout":count===2?"pair":"stack"},concepts));
-     }
+     if(b.type==="comparison")return renderComparison(b,{h,icon,loc,title});
      const items=b.items?h("ul",{class:"reader-list"},b.items.map(x=>h("li",{},loc(x)))):h("p",{},loc(b.text));
      const symbol=({"comparison":"columns-2","example":"lightbulb","warning":"triangle-alert","sequence":"workflow","recap":"list-checks","key-points":"bookmark"})[b.type]||"book-open";
      return h("section",{class:"active-block block-"+b.type},h("div",{class:"block-symbol","aria-hidden":"true"},icon(symbol)),h("div",{class:"block-content"},h("h3",{class:"block-title"},title),items));

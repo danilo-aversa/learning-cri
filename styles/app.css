@@ -873,3 +873,37 @@ ol.content-list{list-style-type:decimal}
  .reader-sequence{break-inside:avoid;--sequence-fill:var(--paper);--sequence-fill-alt:var(--line);--sequence-ink:var(--print-ink);--sequence-number-ink:var(--print-ink)}
  .sequence-piece::before{print-color-adjust:exact;-webkit-print-color-adjust:exact}
 }
+
+/* Studio edits the actual comparison specimen, not a second form layout. */
+.studio-comparison-editor{display:grid;min-inline-size:0;gap:var(--space-2);container-type:inline-size}
+.studio-comparison-preview{inline-size:100%;box-sizing:border-box}
+.studio-comparison-preview .comparison-cell{position:relative;min-inline-size:0;border-radius:var(--br-standard);transition:background var(--motion) var(--motion-ease)}
+.studio-comparison-preview .comparison-cell:hover,.studio-comparison-preview .comparison-cell:focus-within{background:var(--studio-comparison-hover-bg)}
+.studio-comparison-field{display:block;box-sizing:border-box;inline-size:100%;min-inline-size:0;min-block-size:var(--target);max-inline-size:100%;padding:var(--studio-comparison-field-pad);margin:0;border:var(--stroke) solid transparent;border-radius:var(--br-small);background:transparent;color:inherit;font:inherit;text-align:center;resize:vertical;overflow-wrap:anywhere;white-space:pre-wrap;field-sizing:content;line-height:var(--leading)}
+.studio-comparison-field:hover{border-color:var(--border)}
+.studio-comparison-field:focus{border-color:var(--control-border);outline:var(--stroke) solid var(--focus-ring);outline-offset:0;background:var(--surface)}
+.studio-comparison-field::placeholder{color:var(--text-muted)}
+.studio-comparison-title{font-size:var(--comparison-heading-size);font-weight:var(--weight-bold);line-height:var(--leading-heading)}
+.studio-comparison-text{min-block-size:var(--studio-comparison-min-text)}
+.studio-comparison-icon{background:transparent;border:var(--stroke) solid transparent;border-radius:var(--br-standard);padding:var(--space-1);min-inline-size:var(--target);min-block-size:var(--target);cursor:pointer}
+.studio-comparison-icon:hover,.studio-comparison-icon[aria-expanded=true]{background:var(--surface);border-color:var(--control-border)}
+.studio-comparison-tools{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:var(--space-1);margin-block-start:auto;padding-block-start:var(--space-1);opacity:0;pointer-events:none;transition:opacity var(--motion) var(--motion-ease)}
+.studio-comparison-cell:hover .studio-comparison-tools,.studio-comparison-cell:focus-within .studio-comparison-tools,.studio-comparison-cell.studio-dragging .studio-comparison-tools{opacity:1;pointer-events:auto}
+.studio-comparison-tools .studio-icon-button,.studio-comparison-grip{inline-size:var(--studio-comparison-tool-size);min-inline-size:var(--studio-comparison-tool-size);block-size:var(--studio-comparison-tool-size);min-block-size:var(--studio-comparison-tool-size);display:grid;place-items:center;padding:0;background:var(--studio-comparison-tool-bg);border-radius:var(--br-pill);border:var(--stroke) solid transparent}
+.studio-comparison-tools .studio-icon-button:not(:disabled):hover{background:var(--tint);color:var(--accent)}
+.studio-comparison-cell.studio-drop-target{outline:var(--focus-width) dashed var(--accent);outline-offset:calc(-1 * var(--focus-width))}
+.studio-comparison-footer{display:flex;justify-content:center}
+.studio-comparison-add{background:var(--accent);color:var(--on-accent);border-color:transparent;opacity:var(--studio-comparison-add-opacity)}
+.studio-comparison-add:hover:not(:disabled),.studio-comparison-add:focus-visible{background:var(--accent-hover);color:var(--on-accent);opacity:1}
+.studio-comparison-icon-picker{inline-size:min(var(--studio-comparison-picker-width),calc(100vw - var(--space-8)));box-sizing:border-box}
+.studio-comparison-picker-head{display:flex;align-items:center;justify-content:space-between;gap:var(--space-2)}
+.studio-comparison-icon-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(var(--studio-context-tool-size),1fr));gap:var(--studio-comparison-picker-gap);max-block-size:var(--studio-comparison-picker-height);overflow:auto;padding:var(--space-1)}
+.studio-comparison-icon-grid .studio-icon-button{justify-self:center}
+.studio-comparison-icon-grid .studio-icon-button[aria-pressed=true]{background:var(--tint);color:var(--accent);border-color:var(--accent)}
+@container (max-width:30rem){
+ .studio-comparison-preview>.reader-comparison[data-layout=pair]{grid-template-columns:minmax(0,1fr)}
+ .studio-comparison-preview>.reader-comparison[data-layout=pair] .comparison-divider{min-block-size:var(--comparison-symbol-size)}
+ .studio-comparison-preview>.reader-comparison[data-layout=pair] .comparison-divider::before{inset-inline:0;inset-block-start:50%;inset-block-end:auto;border-inline-start:0;border-block-start:var(--stroke) solid var(--comparison-divider-line)}
+}
+@media(hover:none),(pointer:coarse){.studio-comparison-tools{opacity:1;pointer-events:auto}.studio-comparison-tools .studio-icon-button,.studio-comparison-grip{min-inline-size:var(--target);min-block-size:var(--target)}}
+:root[data-contrast=high] .studio-comparison-field,:root[data-contrast=high] .studio-comparison-icon,:root[data-contrast=high] .studio-comparison-tools .studio-icon-button{border-color:var(--control-border)}

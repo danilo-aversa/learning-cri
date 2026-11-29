@@ -1,9 +1,11 @@
+import {renderComparison} from "./reader-comparison.js?v=0.5.22";
+import {iconNames} from "./icons.js?v=0.5.22";
 import {guardDelete} from "./studio-delete.js?v=0.5.11";
 import {richEditor,editSelection} from './studio-rich.js?v=0.5.11';
-import {visualTypes} from "./reader-visual-schema.js?v=0.5.16";
+import {visualTypes} from "./reader-visual-schema.js?v=0.5.22";
 // Teaching Studio UI. The serializable draft is the only authoring source of truth.
-import {createDraft,createStep,createBlock,blockTypes,clone,uid,bi,resourceIndex,move,duplicateStep,duplicateBlock,diagnose,compileDraft,historyFor,validImage,pilotFor,parseDraft,safeId} from './studio-core.js?v=0.5.16';
-import {stepTypes,termTypes} from './reader.js?v=0.5.16';
+import {createDraft,createStep,createBlock,blockTypes,clone,uid,bi,resourceIndex,move,duplicateStep,duplicateBlock,diagnose,compileDraft,historyFor,validImage,pilotFor,parseDraft,safeId} from './studio-core.js?v=0.5.22';
+import {stepTypes,termTypes} from './reader.js?v=0.5.22';
 export function createStudio(ctx){
  const {h,icon,btn,heading,stack,actions,loc,t,goto,save,render,getState,getCourse}=ctx;
  const views=new Map();let menuSerial=0;
@@ -126,6 +128,49 @@ export function createStudio(ctx){
     onDragEnd:()=>{ui.drag=null;document.querySelectorAll('.studio-dragging,.studio-drop-target').forEach(e=>e.classList.remove('studio-dragging','studio-drop-target'))}},icon(stepTypes[item.type]));
    return [h('div',{class:'step-slot'},tile),i<d.steps.length-1?linkStep():null];
   }),h('div',{class:'step-slot studio-add-slot'+(d.steps.length?' has-steps':'')},plus))),stepMenu);
+  function comparisonEditor(b){
+   const focusCell=(index,selector)=>{const block=document.getElementById('studio-block-body-'+b.id);block?.querySelector('[data-comparison-index="'+index+'"] '+selector)?.focus({preventScroll:true})};
+   const reorderItem=(from,to,focus=null)=>{if(from<0||to<0||from===to||from>=b.items.length||to>=b.items.length)return;mutate(()=>{const [item]=b.items.splice(from,1);b.items.splice(to,0,item)});if(focus)focusCell(to,focus)};
+   function inlineField(item,key,index){
+    const isTitle=key==='title',name=(isTitle?tr('Titolo','Title'):tr('Spiegazione','Explanation'))+' '+(index+1);
+    let captured=false;
+    const input=h('textarea',{class:'studio-comparison-field '+(isTitle?'studio-comparison-title':'studio-comparison-text'),rows:isTitle?1:2,maxlength:12000,'aria-label':name,placeholder:isTitle?tr('Titolo del concetto','Concept title'):tr('Scrivi la spiegazione…','Write the explanation…'),onFocus:()=>{captured=false},onInput:e=>{if(getCourse()!==c||drafts()[id]!==d)return;if(!captured){hist.push(d);captured=true;setStatus()}item[key][lang]=e.target.value;persist(d)}});
+    input.value=str(item[key]);return input;
+   }
+   function picker(item,k){
+    const label=tr('Scegli icona','Choose icon')+' '+(k+1),current=item.icon||'book-open';
+    const trigger=h('button',{type:'button',class:'comparison-concept-icon studio-comparison-icon','aria-label':label,title:label,'aria-expanded':'false'},icon(current));
+    const menu=h('div',{id:'studio-comparison-icons-'+(++menuSerial),class:'studio-contextual studio-comparison-icon-picker',popover:'auto','aria-label':label,role:'dialog'});
+    const search=h('input',{type:'search','aria-label':tr('Cerca icona','Search icons'),placeholder:tr('Cerca icona (nome Lucide)','Search icon (Lucide name)')});
+    const empty=h('p',{class:'small muted',hidden:true},tr('Nessuna icona trovata.','No icons found.'));
+    const choices=h('div',{class:'studio-comparison-icon-grid'},[...iconNames].sort().map(name=>h('button',{type:'button',class:'btn studio-icon-button','data-icon-name':name,'aria-label':name,title:name,'aria-pressed':String(name===current),onClick:()=>{menu.hidePopover();if(name!==current)mutate(()=>{item.icon=name});focusCell(k,'.studio-comparison-icon')}},icon(name))));
+    search.addEventListener('input',()=>{const q=search.value.trim().toLowerCase();let visible=0;for(const choice of choices.children){choice.hidden=!choice.dataset.iconName.includes(q);if(!choice.hidden)visible++}empty.hidden=visible!==0});
+    const close=iconButton('Chiudi','Close','x',()=>{menu.hidePopover();trigger.focus({preventScroll:true})});
+    menu.append(h('div',{class:'studio-comparison-picker-head'},h('strong',{},tr('Scegli icona','Choose icon')),close),search,choices,empty);
+    trigger.setAttribute('popovertarget',menu.id);trigger.setAttribute('aria-controls',menu.id);
+    menu.addEventListener('beforetoggle',e=>{if(e.newState==='open'){const r=trigger.getBoundingClientRect();menu.style.left=r.left+'px';menu.style.top=r.bottom+'px'}});
+    menu.addEventListener('toggle',()=>{const open=menu.matches(':popover-open');trigger.setAttribute('aria-expanded',String(open));if(!open)return;const r=trigger.getBoundingClientRect(),m=menu.getBoundingClientRect(),gap=8;menu.style.left=Math.max(gap,Math.min(r.left,innerWidth-m.width-gap))+'px';const below=r.bottom+gap,above=r.top-m.height-gap;menu.style.top=Math.max(gap,Math.min(below+m.height<=innerHeight-gap?below:above,innerHeight-m.height-gap))+'px';search.focus({preventScroll:true})});
+    menu.addEventListener('keydown',e=>{if(e.key==='Escape'){e.preventDefault();e.stopPropagation();menu.hidePopover();trigger.focus({preventScroll:true})}});
+    return [trigger,menu];
+   }
+   const editCell=(item,k)=>{
+    const clearDrag=()=>{ui.drag=null;document.querySelectorAll('.studio-comparison-cell.studio-dragging,.studio-comparison-cell.studio-drop-target').forEach(el=>el.classList.remove('studio-dragging','studio-drop-target'))};
+    const grip=h('span',{class:'studio-grip studio-comparison-grip',draggable:true,title:tr('Trascina per riordinare','Drag to reorder'),'aria-hidden':'true',onDragStart:e=>{e.stopPropagation();ui.drag={kind:'comparison-item',block:b.id,index:k};e.dataTransfer.effectAllowed='move';e.dataTransfer.setData('text/plain',b.id+':'+k);e.currentTarget.closest('.studio-comparison-cell')?.classList.add('studio-dragging')},onDragEnd:e=>{e.stopPropagation();clearDrag()}},icon('grip-vertical'));
+    const controls=h('div',{class:'studio-comparison-tools',role:'group','aria-label':tr('Comandi voce','Item controls')+' '+(k+1)},grip,
+     iconButton('Sposta a sinistra','Move left','arrow-left',()=>reorderItem(k,k-1,'.studio-comparison-icon'),{disabled:k===0}),
+     iconButton('Sposta a destra','Move right','arrow-right',()=>reorderItem(k,k+1,'.studio-comparison-icon'),{disabled:k===b.items.length-1}),
+     iconButton('Elimina voce','Delete item','trash-2',()=>{mutate(()=>b.items.splice(k,1));focusCell(Math.min(k,b.items.length-1),'.studio-comparison-icon')},{disabled:b.items.length<=1}));
+    const matches=()=>ui.drag?.kind==='comparison-item'&&ui.drag.block===b.id;
+    return h('div',{class:'comparison-cell studio-comparison-cell','data-comparison-index':k,
+      onDragOver:e=>{if(!matches())return;e.preventDefault();e.stopPropagation();e.dataTransfer.dropEffect='move';if(ui.drag.index!==k)e.currentTarget.classList.add('studio-drop-target')},
+      onDragLeave:e=>{if(!e.currentTarget.contains(e.relatedTarget))e.currentTarget.classList.remove('studio-drop-target')},
+      onDrop:e=>{if(!matches())return;e.preventDefault();e.stopPropagation();const from=ui.drag.index;clearDrag();reorderItem(from,k)}},
+     picker(item,k),inlineField(item,'title',k),inlineField(item,'text',k),controls);
+   };
+   const preview=renderComparison(b,{h,icon,loc:str,title:blockName(b.type),editCell});
+   const add=iconButton('Aggiungi voce','Add item','plus',()=>{mutate(()=>b.items.push({title:bi(),text:bi()}));focusCell(b.items.length-1,'.studio-comparison-title')},{disabled:b.items.length>=6,class:'btn studio-icon-button studio-comparison-add'});
+   return h('div',{class:'studio-comparison-editor'},preview,h('div',{class:'studio-comparison-footer'},add));
+  }
   function blockEditor(b,i){
    const tool=h('div',{class:'studio-block-tools'},iconButton('Su','Up','arrow-up',()=>mutate(()=>move(step.blocks,i,-1)),{disabled:i===0}),iconButton('Giù','Down','arrow-down',()=>mutate(()=>move(step.blocks,i,1)),{disabled:i===step.blocks.length-1}),
     iconButton('Duplica','Duplicate','copy-plus',()=>mutate(()=>step.blocks.splice(i+1,0,duplicateBlock(b))),{disabled:step.blocks.length>=40}),iconButton('Copia','Copy','copy',()=>{ui.clipboard={kind:'block',value:clone(b)};redraw()}),
@@ -145,10 +190,12 @@ export function createStudio(ctx){
    }else if(b.type==='image'){
     const file=h('input',{type:'file',accept:'image/png,image/jpeg,image/webp','aria-label':tr('File immagine','Image file'),onChange:e=>{const f=e.target.files?.[0];if(!f||f.size>250000){ctx.notify(tr('Immagine troppo grande (massimo 250 KB).','Image too large (maximum 250 KB).'));return}const reader=new FileReader();const originalInput=e.currentTarget;reader.onload=()=>{if(!originalInput.isConnected||getCourse()!==c||drafts()[id]!==d)return;if(validImage(reader.result))mutate(()=>b.src=reader.result);else ctx.notify(tr('Formato immagine non valido.','Invalid image format.'))};reader.onerror=()=>ctx.notify(tr('Impossibile leggere l’immagine.','Unable to read image.'));reader.readAsDataURL(f)}});
     content=stack(b.src?h('img',{src:b.src,alt:str(b.alt),class:'studio-image'}):null,file,textBox(tr('Testo alternativo','Alternative text'),b,'alt'),titleField(tr('Didascalia','Caption'),b,'caption'),select(tr('Fonte','Source'),sourceOpts(),b.source,v=>mutate(()=>b.source=v)));
+   }else if(b.type==='comparison'){
+    content=comparisonEditor(b);
    }else if(b.items){
-    content=stack(b.type==='list'?h('label',{class:'studio-check'},h('input',{type:'checkbox',checked:b.ordered,onChange:e=>mutate(()=>b.ordered=e.target.checked)}),tr('Elenco numerato','Numbered list')):null,b.items.map((item,k)=>h('div',{class:'studio-item stack compact'},b.type==='comparison'?stack(titleField(tr('Titolo','Title'),item,'title'),textBox(tr('Spiegazione','Explanation'),item,'text')):field(withLang(tr('Voce','Item'))+' '+(k+1),str(item),v=>{item[lang]=v;persist(d)},{multi:true,rows:2}),
+    content=stack(b.type==='list'?h('label',{class:'studio-check'},h('input',{type:'checkbox',checked:b.ordered,onChange:e=>mutate(()=>b.ordered=e.target.checked)}),tr('Elenco numerato','Numbered list')):null,b.items.map((item,k)=>h('div',{class:'studio-item stack compact'},field(withLang(tr('Voce','Item'))+' '+(k+1),str(item),v=>{item[lang]=v;persist(d)},{multi:true,rows:2}),
        actions(small('Su','Up',()=>mutate(()=>move(b.items,k,-1)),'arrow-up',{disabled:k===0}),small('Giù','Down',()=>mutate(()=>move(b.items,k,1)),'arrow-down',{disabled:k===b.items.length-1}),small('Elimina','Delete',()=>mutate(()=>b.items.splice(k,1)),'trash-2')))),
-     button('Aggiungi voce','Add item',()=>mutate(()=>b.items.push(b.type==='comparison'?{title:bi(),text:bi()}:bi()))));
+     button('Aggiungi voce','Add item',()=>mutate(()=>b.items.push(bi()))));
    }else content=textBox(tr('Contenuto','Content'),b,'text');
    const expanded=ui.expandedBlocks.has(b.id),body=h('div',{id:'studio-block-body-'+b.id,class:'studio-block-body',hidden:!expanded},content);
    const toggle=iconButton('Espandi sezione','Expand section','chevron-down',()=>{const open=body.hidden;body.hidden=!open;toggle.setAttribute('aria-expanded',String(open));toggle.setAttribute('aria-label',open?tr('Comprimi sezione','Collapse section'):tr('Espandi sezione','Expand section'));toggle.title=toggle.getAttribute('aria-label');if(open)ui.expandedBlocks.add(b.id);else ui.expandedBlocks.delete(b.id)},{class:'btn studio-icon-button studio-block-toggle','aria-expanded':String(expanded),'aria-controls':body.id});

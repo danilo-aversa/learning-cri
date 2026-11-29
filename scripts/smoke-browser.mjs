@@ -12,9 +12,9 @@ try{
  await mkdir('qa',{recursive:true});await page.goto('http://127.0.0.1:8765/');
  const button=name=>page.getByRole('button',{name,exact:true});
  await page.getByRole('heading',{name:'Continua a studiare'}).waitFor();
- assert.equal(await page.locator('#release-version').textContent(),'v0.5.21');
- assert.equal(await page.locator('meta[name=application-version]').getAttribute('content'),'0.5.21');
- assert.ok(await page.locator('script[type=module]').getAttribute('src').then(x=>x.endsWith('?v=0.5.21')));
+ assert.equal(await page.locator('#release-version').textContent(),'v0.5.22');
+ assert.equal(await page.locator('meta[name=application-version]').getAttribute('content'),'0.5.22');
+ assert.ok(await page.locator('script[type=module]').getAttribute('src').then(x=>x.endsWith('?v=0.5.22')));
  await page.screenshot({path:'qa/home-desktop.png',fullPage:true});
  assert.ok(await page.locator('svg.lucide').count()>0,'Lucide icons rendered');
  await page.locator('.home-layout').waitFor();
@@ -113,7 +113,40 @@ try{
  await page.goto('http://127.0.0.1:8765/#studio');await page.getByRole('heading',{name:'Teaching Studio',exact:true}).waitFor();assert.ok(await page.locator('.studio-draft-row').count()>0);
  await page.locator('.studio-hub-grid button').nth(1).click();await page.locator('.studio-workspace').waitFor();assert.equal(await page.locator('.studio-step-strip .step-tile').count(),1);assert.equal(await page.locator('.studio-step-strip .step-link').count(),0);
  await button('Add step').click();await page.locator('.studio-dropdown:popover-open').waitFor();await page.keyboard.press('Escape');await page.locator('.studio-dropdown:popover-open').waitFor({state:'hidden'});await button('Add step').click();await page.locator('.studio-dropdown:popover-open').getByRole('button',{name:'Theory',exact:true}).click();
- assert.equal(await page.locator('.studio-step-strip .step-tile').count(),2);assert.equal(await page.locator('.studio-step-strip .step-link').count(),0);await button('Actions').click();await button('Back to drafts').click();await page.locator('.studio-hub-grid').waitFor();
+ assert.equal(await page.locator('.studio-step-strip .step-tile').count(),2);assert.equal(await page.locator('.studio-step-strip .step-link').count(),0);
+
+ await page.locator('.studio-add').filter({hasText:'Add block'}).locator('summary').click();
+ await page.locator('.studio-picker').getByRole('button',{name:'Do not confuse',exact:true}).click();
+ const comparison=page.locator('.studio-comparison-editor');
+ assert.equal(await comparison.locator('.comparison-cell').count(),2);
+ assert.equal(await comparison.locator('.comparison-not-equal').textContent(),'≠');
+ await comparison.getByLabel('Title 1',{exact:true}).fill('First');
+ await comparison.getByLabel('Explanation 1',{exact:true}).fill('First definition');
+ await comparison.getByLabel('Title 2',{exact:true}).fill('Second');
+ await comparison.getByLabel('Explanation 2',{exact:true}).fill('Second definition');
+ await comparison.getByRole('button',{name:'Choose icon 1',exact:true}).click();
+ const iconPicker=page.locator('.studio-comparison-icon-picker:popover-open');
+ await iconPicker.waitFor();
+ await iconPicker.getByLabel('Search icons',{exact:true}).fill('scale');
+ await iconPicker.getByRole('button',{name:'scale',exact:true}).click();
+ assert.equal(await comparison.locator('[data-comparison-index="0"] .studio-comparison-icon .lucide-scale').count(),1);
+ await comparison.locator('[data-comparison-index="0"]').hover();
+ await comparison.locator('[data-comparison-index="0"]').getByRole('button',{name:'Move right',exact:true}).click();
+ assert.equal(await comparison.getByLabel('Title 2',{exact:true}).inputValue(),'First');
+ assert.equal(await comparison.locator('[data-comparison-index="1"] .studio-comparison-icon .lucide-scale').count(),1);
+ await comparison.locator('[data-comparison-index="1"]').hover();
+ await comparison.locator('[data-comparison-index="1"] .studio-comparison-grip').dragTo(comparison.locator('[data-comparison-index="0"]'));
+ assert.equal(await comparison.getByLabel('Title 1',{exact:true}).inputValue(),'First');
+ await comparison.getByRole('button',{name:'Add item',exact:true}).click();
+ assert.equal(await comparison.locator('.comparison-cell').count(),3);
+ const lastComparison=comparison.locator('[data-comparison-index="2"]');
+ await lastComparison.hover();
+ const deleteItem=lastComparison.locator('.studio-comparison-tools button').last();
+ await deleteItem.click();assert.equal(await comparison.locator('.comparison-cell').count(),3);
+ assert.equal(await deleteItem.getAttribute('data-delete-armed'),'true');
+ await page.waitForTimeout(310);await deleteItem.click();assert.equal(await comparison.locator('.comparison-cell').count(),2);
+ await page.screenshot({path:'qa/studio-comparison-inline.png',fullPage:true});
+await button('Actions').click();await button('Back to drafts').click();await page.locator('.studio-hub-grid').waitFor();
 
  // Exercise a new guided draft, backup/recovery, and author a new resource pair.
  await page.goto('http://127.0.0.1:8765/#settings');await page.getByLabel('Text size',{exact:true}).selectOption('100');await page.getByLabel('High contrast',{exact:true}).uncheck();await page.getByLabel('Theme',{exact:true}).selectOption('light');await page.getByLabel('Reduce motion',{exact:true}).uncheck();

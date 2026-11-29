@@ -146,3 +146,6 @@ Increases the chevron half-span from 0.9rem to 1.65rem, retaining the 5:12 slope
 ## v0.5.21 — Timeline marker styling
 
 Timeline icons share the selected step tile size, glyph size and palette, with a fixed circular silhouette and no border, box shadow or drop shadow on screen. High contrast and monochrome print retain separate accessible treatments.
+
+## v0.5.22 — Inline comparison authoring
+The Reader and Teaching Studio share the comparison renderer. Edit the bilingual title and explanation in place, pick an icon from the existing Lucide catalogue, reorder using left/right buttons or a drag handle, and remove items using the shared protected deletion action. Hover/focus reveals controls; touch exposes them directly. The existing schema is unchanged, with a maximum of six items. The icon picker is a native popover. Actions were not dispatched or re-enabled.

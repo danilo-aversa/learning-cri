@@ -257,3 +257,7 @@
  --sequence-number-ink:var(--sequence-ink);
 }
 :root[data-contrast=high]{--sequence-ink:var(--surface);--sequence-fill:var(--text);--sequence-fill-alt:var(--text);--sequence-number-ink:var(--surface)}
+
+/* Inline comparison authoring, shared Reader palette. */
+:root{--studio-comparison-field-pad:var(--space-1);--studio-comparison-tool-size:var(--studio-section-tool-size);--studio-comparison-picker-width:18rem;--studio-comparison-picker-height:16rem;--studio-comparison-picker-gap:var(--space-1);--studio-comparison-tool-bg:var(--studio-context-glass);--studio-comparison-min-text:calc(var(--font-body) * 2.8);--studio-comparison-hover-bg:color-mix(in srgb,var(--surface) 45%,transparent);--studio-comparison-add-opacity:.7}
+:root[data-contrast=high]{--studio-comparison-hover-bg:var(--surface);--studio-comparison-tool-bg:var(--surface)}
