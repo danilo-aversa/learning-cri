@@ -1,4 +1,5 @@
 export const labels={
+"confirmAnswer":["Conferma risposta","Confirm answer"],
 "printLesson":["Stampa lezione","Print lesson"],"authorTools":["Strumenti autore","Author tools"],
 "outcomeCorrect":["Corretto!","Correct!"],"outcomeIncorrect":["Sbagliato!","Incorrect!"],
 "answerRecorded":["Risposta registrata","Answer recorded"],"correctOption":["Risposta corretta","Correct answer"],

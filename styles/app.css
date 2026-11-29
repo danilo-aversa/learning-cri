@@ -284,7 +284,9 @@ h3{letter-spacing:var(--tracking-normal)}
 .step-tile:is(:hover,:focus-visible):not(:disabled) .icon{transform:scale(var(--step-hover-scale))}
 
 
-.page-enter,.step-enter{animation:reader-page-enter var(--reader-transition) var(--motion-ease)}
+.page-enter{animation:reader-page-enter var(--reader-transition) var(--motion-ease)}
+.step-enter{animation:reader-fade-in var(--reader-fade-duration) var(--motion-ease)}
+@keyframes reader-fade-in{from{opacity:0}to{opacity:1}}
 @keyframes reader-page-enter{from{opacity:.55;translate:0 var(--reader-enter-offset)}to{opacity:1;translate:0 0}}
 
 .wb-accordion{inline-size:100%;align-self:center;transition:border-color var(--motion),background var(--motion)}
@@ -474,3 +476,7 @@ h3{letter-spacing:var(--tracking-normal)}
 .lesson-row-actions{display:flex;flex-wrap:wrap;justify-content:flex-end;align-items:center;gap:var(--space-2);max-inline-size:100%}
 @media(max-width:48rem){.lesson-row-actions{justify-content:flex-start}}
 @media print{.lesson-print-preview .lesson-document{border:0;box-shadow:none;background:transparent;padding:0}}
+
+/* Keep the reader panel stationary while the old and new contents dissolve. */
+.reader-stage>.reader-step.step-enter{translate:none;transform:none}
+@media(prefers-reduced-motion:reduce){.step-enter{animation:none}}

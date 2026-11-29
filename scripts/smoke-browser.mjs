@@ -12,9 +12,9 @@ try{
  await mkdir('qa',{recursive:true});await page.goto('http://127.0.0.1:8765/');
  const button=name=>page.getByRole('button',{name,exact:true});
  await page.getByRole('heading',{name:'Continua a studiare'}).waitFor();
- assert.equal(await page.locator('#release-version').textContent(),'v0.4.10');
- assert.equal(await page.locator('meta[name=application-version]').getAttribute('content'),'0.4.10');
- assert.ok(await page.locator('script[type=module]').getAttribute('src').then(x=>x.endsWith('?v=0.4.10')));
+ assert.equal(await page.locator('#release-version').textContent(),'v0.4.11');
+ assert.equal(await page.locator('meta[name=application-version]').getAttribute('content'),'0.4.11');
+ assert.ok(await page.locator('script[type=module]').getAttribute('src').then(x=>x.endsWith('?v=0.4.11')));
  await page.screenshot({path:'qa/home-desktop.png',fullPage:true});
  assert.ok(await page.locator('svg.lucide').count()>0,'Lucide icons rendered');
  await page.locator('.home-layout').waitFor();
@@ -161,13 +161,19 @@ try{
  const positions=()=>{const t=document.querySelector('.step-track').getBoundingClientRect();return [...document.querySelectorAll('.step-tile')].map(n=>{const r=n.getBoundingClientRect();return [r.x+r.width/2-t.x,r.y+r.height/2-t.y]})};
  const width=()=>document.querySelector('.step-track').getBoundingClientRect().width;
  const before=positions(),beforeWidth=width();
- e.click();
+ const outgoing=document.querySelector('.reader-step');e.click();
+ const fadeOut=outgoing.getAnimations().find(a=>a.effect.getKeyframes().some(f=>f.opacity==='0'||f.opacity===0));
+ if(!fadeOut)throw Error('missing outgoing opacity animation');const fadeFrames=fadeOut.effect.getKeyframes();
+ await fadeOut.finished;while(outgoing.isConnected)await new Promise(r=>setTimeout(r,5));
+ const fadeIn=document.querySelector('.reader-step').getAnimations().find(a=>a.animationName==='reader-fade-in');if(!fadeIn)throw Error('missing incoming opacity animation');
+ const incomingFrames=fadeIn.effect.getKeyframes();
  const snapshot=selector=>{const tile=document.querySelector(selector),glyph=tile.querySelector('.icon');return {ring:getComputedStyle(tile,'::before').animationName,button:getComputedStyle(tile).animationName,tiles:tile.getAnimations().filter(a=>a.effect.target===tile&&!a.effect.pseudoElement&&a.effect.getKeyframes().some(f=>f.minInlineSize)).map(a=>a.effect.getKeyframes()),glyph:glyph.getAnimations().filter(a=>a.effect.getKeyframes().some(f=>f.inlineSize)).map(a=>a.effect.getKeyframes())}};
  const enter=snapshot('.step-tile.current'),leave=snapshot('.step-tile.step-depart'),frames=[];
  for(const delay of [0,70,70,160]){await new Promise(r=>setTimeout(r,delay));frames.push({centres:positions(),width:width()})}
- return {enter,leave,before,beforeWidth,frames};
+ return {enter,leave,before,beforeWidth,frames,fadeFrames,incomingFrames};
  });
  assert.ok(motionFrames.frames.every(f=>Math.abs(f.width-motionFrames.beforeWidth)<.5&&f.centres.every((p,i)=>p.every((v,k)=>Math.abs(v-motionFrames.before[i][k])<.75))),'fixed step centres and track width throughout transition: '+JSON.stringify(motionFrames.frames));
+ assert.ok([motionFrames.fadeFrames,motionFrames.incomingFrames].every(fs=>fs.every(f=>!('transform' in f)&&!('translate' in f))),'reader transition opacity only');
  assert.equal(motionFrames.enter.ring,'reader-ring-grow');assert.equal(motionFrames.leave.ring,'reader-ring-shrink');
  assert.equal(motionFrames.enter.button,'none');assert.equal(motionFrames.leave.button,'none');
  for(const [key,from,to,iconFrom,iconTo] of [['enter',44,56,20,24.8],['leave',56,44,24.8,20]]){
@@ -184,12 +190,17 @@ try{
  await button('Check').click();await page.locator('.answer-outcome.failure.is-new').waitFor();
  assert.ok(await page.locator('.answer-outcome.failure .outcome-symbol').evaluate(e=>{const s=getComputedStyle(e),p=getComputedStyle(e,'::after');return s.backgroundColor==='rgb(185, 28, 60)'&&s.boxShadow!=='none'&&p.animationName==='reader-outcome-pulse'&&p.animationIterationCount==='2'}),'strong failure badge and finite glow pulse');
  assert.equal(await page.locator('.answer-outcome.failure .outcome-label').innerText(),'Incorrect!');assert.ok(await page.locator('.feedback').evaluate(e=>{const s=getComputedStyle(e);return s.borderTopWidth==='0px'&&s.backgroundColor==='rgba(0, 0, 0, 0)'&&s.paddingTop==='0px'}),'flat explanation');assert.ok(await page.locator('.feedback-footer .popover-source').count());await page.screenshot({path:'qa/reader-answer-failure.png'});
- await page.reload();await page.locator('.answer-outcome.failure').waitFor();assert.equal(await page.locator('.answer-outcome.is-new').count(),0);await button('Continue').click();await page.getByText('Review this concept',{exact:true}).waitFor();
- await page.reload();await page.getByText('Review this concept',{exact:true}).waitFor();
+ await page.reload();await page.locator('.answer-outcome.failure').waitFor();assert.equal(await page.locator('.answer-outcome.is-new').count(),0);await button('Continue').click();await page.locator('.reader-step').getByText('Review this concept',{exact:true}).waitFor();
+ await page.reload();await page.locator('.reader-step').getByText('Review this concept',{exact:true}).waitFor();
  await page.getByRole('radio').nth(sample.questions[1].correct).check();await button('Check').click();await page.locator('.answer-outcome.success.is-new').waitFor();assert.equal(await page.locator('.answer-outcome.success .outcome-label').innerText(),'Correct!');assert.ok(await page.locator('.answer-outcome.success .outcome-symbol').evaluate(e=>getComputedStyle(e).backgroundColor==='rgb(22, 118, 68)'));await page.screenshot({path:'qa/reader-answer-success.png'});
  await button('Continue').click();await page.getByRole('heading',{name:'Pilot recap'}).waitFor();
  await button('Continue').click();
- for(let i=0;i<3;i++){await page.getByRole('radio').nth(sample.questions[i+2].correct).check();await button('Check').click();assert.equal(await page.locator('.feedback').count(),0);assert.equal(await page.locator('.answer-outcome.success,.answer-outcome.failure').count(),0);assert.equal(await page.locator('.answer-outcome.recorded').count(),1);assert.equal(await page.locator('.outcome-label').count(),0);await button(i===2?'Finish':'Continue').click()}
+ for(let i=0;i<3;i++){
+   await page.locator('[data-final-question="'+i+'"]').waitFor();assert.equal(await page.locator('.nav-next').count(),0);
+   await page.getByRole('radio').nth(sample.questions[i+2].correct).check();await button('Confirm answer').click();
+   assert.equal(await page.locator('.answer-outcome').count(),0);
+   if(i<2){await page.locator('[data-final-question="'+(i+1)+'"]').waitFor();assert.equal(await page.locator('.feedback').count(),0);assert.equal(await page.locator('.answer-outcome').count(),0)}
+ }
  await page.getByRole('heading',{name:'Lesson result'}).waitFor();
  assert.ok(await page.getByText('3 / 3',{exact:true}).count()>0);
  await page.reload();await page.getByRole('heading',{name:'Lesson result'}).waitFor();

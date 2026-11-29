@@ -55,3 +55,6 @@ Fixed-width centred step slots reserve the selected diameter; neighbouring steps
 
 ## Reader UI v0.4.10
 Removed the learner More actions accordion. Course list exposes complete lesson print preview, all steps including recovery and references, no progress changes. Legacy author tools remain separate. Reader native printing uses the same full lesson renderer. Fixed prior stepper measurement to use track-relative coordinates instead of viewport coordinates across page scroll reset.
+
+## Reader UI v0.4.11
+Final assessment confirmation advances automatically with no outcome symbol, including final result on last answer; legacy partially confirmed final sessions resume at first unanswered question. Step changes use opacity-only fade-out/fade-in; no vertical translation. Reduced motion bypasses fading. Corrected smoke locator for hidden print recovery content.

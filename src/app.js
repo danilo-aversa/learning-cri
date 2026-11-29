@@ -1,8 +1,8 @@
-import {demo} from './demo.js?v=0.4.10';import {validate,score,moveBlock,initialState,normalizeState,shuffled} from './core.js?v=0.4.10';import {translate,direction} from './i18n.js?v=0.4.10';
-import {parseCoursePackage,questionOrder} from './course-package.js?v=0.4.10';
-import {createIcons} from './icons.js?v=0.4.10';
-import {stepTypes,termTypes,newSession,sessionFor,canVisit,answer,advance,finalScore} from './reader.js?v=0.4.10';
-const RELEASE = '0.4.10';
+import {demo} from './demo.js?v=0.4.11';import {validate,score,moveBlock,initialState,normalizeState,shuffled} from './core.js?v=0.4.11';import {translate,direction} from './i18n.js?v=0.4.11';
+import {parseCoursePackage,questionOrder} from './course-package.js?v=0.4.11';
+import {createIcons} from './icons.js?v=0.4.11';
+import {stepTypes,termTypes,newSession,sessionFor,canVisit,answer,advance,finalScore} from './reader.js?v=0.4.11';
+const RELEASE = '0.4.11';
 function bootstrap({demo,validate,score,moveBlock,initialState,normalizeState,shuffled,translate,direction}){
  const root=document.getElementById("app"), publicDemo=demo, packageKey="learning-cri-local-course-v1";
  const demoKey="learning-cri-v01";
@@ -94,7 +94,7 @@ function bootstrap({demo,validate,score,moveBlock,initialState,normalizeState,sh
    const ref=demo.sources[id];return ref?h("details",{class:"popover-source"},h("summary",{title:loc(ref.title)},icon("file-text"),h("span",{},t("source")+(ref.pages?" · "+ref.pages:""))),h("div",{class:"popover-source-detail"},source(id),ref.file&&!loc(ref.title).includes(ref.file)?h("p",{},ref.file):null)):null;
  }
  function choices(q,name,answer,disabled,onChange,reveal=true){
-   const outcome=disabled?(reveal?(answer===q.correct?"success":"failure"):"recorded"):null;
+   const outcome=disabled&&reveal?(answer===q.correct?"success":"failure"):null;
    const rows=q.options.map((o,i)=>h("label",{class:"choice"},h("input",{type:"radio",name,value:i,checked:answer===i,disabled,onChange:()=>onChange(i)}),h("span",{},loc(o))));
    return h("fieldset",{class:"quiz-options"+(outcome?" is-answered":"")},h("legend",{},loc(q.prompt)),h("div",{class:"answer-stage"},h("div",{class:"answer-list stack compact"},rows),outcome?h("div",{class:"answer-outcome "+outcome+(freshOutcome===name?" is-new":""),role:"status"},h("div",{class:"outcome-display"},h("div",{class:"outcome-symbol"},icon(outcome==="failure"?"x":"check")),h("span",{class:outcome==="recorded"?"visually-hidden":"outcome-label"},t(outcome==="success"?"outcomeCorrect":outcome==="failure"?"outcomeIncorrect":"answerRecorded")))):null));
  }
@@ -117,11 +117,34 @@ function bootstrap({demo,validate,score,moveBlock,initialState,normalizeState,sh
    const l=lBy(id),p=demo.readerPilot,steps=p.steps;
    state.last=id;state.readerSessions??={};const key=id+"/"+l.version+"/reader2";
    const s=sessionFor(state.readerSessions[key],steps);state.readerSessions[key]=s;save();
-   const step=steps[s.index], redraw=()=>{save();render(true);document.getElementById("step-title")?.focus({preventScroll:true})};
+   const step=steps[s.index];
+   // Resume older sessions that stored a confirmed final answer before manual navigation.
+   if(step.type==="final"&&!s.finished){
+     const first=step.questions.findIndex((_,i)=>!Object.hasOwn(s.answers,step.id+"/"+i));
+     if(first<0){if(advance(s,steps)&&!state.completed.includes(id))state.completed.push(id)}
+     else s.finalIndex=first;
+     save();
+   }
+   let transitioning=false;
+   const redraw=async(fade=false)=>{
+     if(transitioning)return;
+     save();
+     const old=root.querySelector(".reader-step"),route=location.hash;
+     const duration=timeToken("--reader-fade-duration");
+     if(fade&&old&&duration&&!state.motion&&!matchMedia("(prefers-reduced-motion: reduce)").matches){
+       transitioning=true;
+       const surface=old.closest(".screen-only");if(surface)surface.inert=true;
+       const animation=old.animate([{opacity:1},{opacity:0}],{duration,easing:"ease-in",fill:"forwards"});
+       try{await animation.finished}catch{}
+       if(!old.isConnected||location.hash!==route)return;
+       render(false,true);
+     }else render(!fade,fade);
+     document.getElementById("step-title")?.focus({preventScroll:true});
+   };
    const typeLabel=type=>t("step_"+type);
    const strip=h("nav",{class:"step-strip screen-only","aria-label":t("lessonSteps")},h("div",{class:"step-track"},steps.flatMap((x,i)=>{
      const done=s.done.includes(i),current=i===s.index,review=s.review.includes(i);
-     return [h("div",{class:"step-slot"},h("button",{type:"button","data-step":i,class:"step-tile"+(current?" current":"")+(done?" completed":"")+(review?" review":""),"aria-current":current?"step":null,"aria-label":(i+1)+" "+typeLabel(x.type)+" — "+(current?t("currentStep"):review?t("needsReview"):done?t("lessonComplete"):t("futureStep")),title:loc(x.title),disabled:!canVisit(s,i),onClick:()=>{s.index=i;redraw()}},icon(stepTypes[x.type]))),i<steps.length-1?h("span",{class:"step-link"+(done?" completed":""),"aria-hidden":"true","data-link":i},h("span",{class:"step-link-fill"})):null];
+     return [h("div",{class:"step-slot"},h("button",{type:"button","data-step":i,class:"step-tile"+(current?" current":"")+(done?" completed":"")+(review?" review":""),"aria-current":current?"step":null,"aria-label":(i+1)+" "+typeLabel(x.type)+" — "+(current?t("currentStep"):review?t("needsReview"):done?t("lessonComplete"):t("futureStep")),title:loc(x.title),disabled:!canVisit(s,i),onClick:()=>{if(!transitioning&&s.index!==i){s.index=i;redraw(true)}}},icon(stepTypes[x.type]))),i<steps.length-1?h("span",{class:"step-link"+(done?" completed":""),"aria-hidden":"true","data-link":i},h("span",{class:"step-link-fill"})):null];
    })));
    function inline(block,print=false){
      return h("p",{class:"reader-paragraph"},block.content[state.language].map(seg=>seg.text!==undefined?seg.text:print?seg.label:term(seg)));
@@ -178,9 +201,9 @@ function bootstrap({demo,validate,score,moveBlock,initialState,normalizeState,sh
      listen(trigger,"pointerleave",schedule);listen(card,"pointerenter",()=>clearTimeout(timer));listen(card,"pointerleave",schedule);listen(card,"focusout",e=>{if(released&&!card.contains(e.relatedTarget)&&!card.matches(":hover"))schedule()});
      if(focus)closeButton.focus({preventScroll:true});
    }
-   const next=()=>{if(advance(s,steps)){if(s.finished&&!state.completed.includes(id))state.completed.push(id);redraw()}};
+   const next=()=>{if(!transitioning&&advance(s,steps)){if(s.finished&&!state.completed.includes(id))state.completed.push(id);redraw(true)}};
    const navButton=(label,fn,side,disabled=false)=>h("button",{type:"button",class:"reader-nav-button nav-"+side,"aria-label":label,title:label,disabled,onClick:fn},icon(side==="prev"?"chevron-left":"chevron-right"),h("span",{class:"reader-nav-label","aria-hidden":"true"},label));
-   const back=navButton(t("back"),()=>{if(s.index>0){s.index--;redraw()}},"prev",s.index===0);
+   const back=navButton(t("back"),()=>{if(!transitioning&&s.index>0){s.index--;redraw(true)}},"prev",s.index===0);
    let content,forward,extra=null;
    function questionView(q,answerKey,onConfirm,showFeedback){
      let selected=null;const committed=Object.hasOwn(s.answers,answerKey);
@@ -203,8 +226,15 @@ function bootstrap({demo,validate,score,moveBlock,initialState,normalizeState,sh
      forward=navButton(t("next"),()=>{if(recovery==="pending"){s.recovery[step.id]="active";redraw()}else next()},"next",!committed||recovery==="active");
    }else if(step.type==="final"){
      const i=Math.min(s.finalIndex,step.questions.length-1),q=qBy(step.questions[i]),answerKey=step.id+"/"+i;
-     content=stack(h("p",{class:"muted"},t("question")+" "+(i+1)+" / "+step.questions.length),questionView(q,answerKey,()=>{},false));
-     forward=navButton(t(i===step.questions.length-1?"finish":"next"),()=>{if(i===step.questions.length-1)next();else{s.finalIndex++;redraw()}},"next",!Object.hasOwn(s.answers,answerKey));
+     let selected=null;
+     const submit=btn(t("confirmAnswer"),()=>{
+       if(transitioning||!answer(s,answerKey,q,selected))return;
+       if(i===step.questions.length-1){if(advance(s,steps)&&!state.completed.includes(id))state.completed.push(id)}
+       else s.finalIndex=i+1;
+       redraw(true);
+     },true,null,{disabled:true});
+     content=stack(h("p",{class:"muted final-question-position","data-final-question":i},t("question")+" "+(i+1)+" / "+step.questions.length),choices(q,"pilot-"+answerKey,selected,false,v=>{selected=v;submit.disabled=false},false),actions(submit));
+     forward=null;
    }else{content=step.blocks.map(b=>activeBlock(b,inline));forward=navButton(t("next"),next,"next")}
    const paper=h("div",{class:"print-only stack"},lessonPaper(l));
    return h("article",{class:"reading stack lesson-view reader2"},heading(loc(l.title),"course"),h("div",{class:"screen-only stack compact"},strip,h("div",{class:"reader-stage"},h("section",{class:"lesson-document stack reader-step","data-reader-step":step.id},h("h2",{id:"step-title",tabindex:"-1"},loc(step.title)),content,extra),h("div",{class:"reader-rail rail-prev"},back),h("div",{class:"reader-rail rail-next"},forward))),paper);
@@ -370,7 +400,7 @@ function bootstrap({demo,validate,score,moveBlock,initialState,normalizeState,sh
    return h("article",{class:"presentation reading stack"},heading(loc(l.title),"lesson/"+id),h("section",{class:"panel projection-stage stack"},body),h("p",{class:"muted"},(presentIndex+1)+" / "+l.blocks.length),actions(back,next,full,exit));
  }
  let previousRoute=null;
- function render(focus=false){
+ function render(focus=false,fadeReader=false){
    const oldStep=root.querySelector(".reader-step")?.dataset.readerStep;
    const oldTrack=root.querySelector(".step-strip");
    const oldScroll=oldTrack?.scrollLeft||0;
@@ -391,7 +421,7 @@ function bootstrap({demo,validate,score,moveBlock,initialState,normalizeState,sh
    const newStep=root.querySelector(".reader-step"),stepChanged=sameRoute&&oldStep&&newStep&&oldStep!==newStep.dataset.readerStep;
    const motion=!state.motion&&!matchMedia("(prefers-reduced-motion: reduce)").matches;
    const duration=timeToken("--reader-transition");
-   if(motion&&duration&&routeChanged)main.classList.add("page-enter");else if(motion&&duration&&stepChanged)newStep.classList.add("step-enter");
+   if(motion&&duration&&routeChanged)main.classList.add("page-enter");else if(motion&&newStep&&(stepChanged||fadeReader))newStep.classList.add("step-enter");
    if(motion&&duration&&stepChanged){
      const stepDuration=timeToken("--step-selected-duration");
      root.querySelectorAll(".step-tile").forEach((el,i)=>{

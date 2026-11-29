@@ -146,3 +146,7 @@
 :root{--step-ring-offset:var(--space-1);--step-ring-stroke:var(--stroke)}
 
 :root{--step-slot-inset:calc((var(--step-selected-size) - var(--step-size))/2)}
+
+:root{--reader-fade-duration:180ms}
+:root[data-motion=reduce]{--reader-fade-duration:0ms}
+@media(prefers-reduced-motion:reduce){:root{--reader-fade-duration:0ms}}
