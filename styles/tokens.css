@@ -173,7 +173,7 @@
 :root{--review-ring-font:1.5rem}
 
 /* Teaching Studio: all component geometry and design semantics are shared tokens. */
-:root{--studio-max:98rem;--studio-sidebar:15rem;--studio-properties:16rem;--studio-column-min:20rem;--studio-gap:var(--space-4);--studio-pad:var(--space-4);--studio-card-radius:var(--br-standard);--studio-bank-height:18rem;--studio-image-height:22rem;--studio-tool-size:var(--font-small);--studio-row-gap:var(--space-2);--studio-panel-bg:var(--surface);--studio-selected-bg:var(--tint);--studio-selected-ink:var(--accent)}
+:root{--studio-max:1280px;--studio-sidebar:15rem;--studio-properties:21.25rem;--studio-column-min:20rem;--studio-gap:var(--space-4);--studio-pad:var(--space-4);--studio-card-radius:var(--br-standard);--studio-bank-height:18rem;--studio-image-height:22rem;--studio-tool-size:var(--font-small);--studio-row-gap:var(--space-2);--studio-panel-bg:var(--surface);--studio-selected-bg:var(--tint);--studio-selected-ink:var(--accent)}
 
 /* Reader visual components — shared semantic values. */
 :root{--visual-gap:var(--space-3);--visual-pad:var(--space-4);--visual-radius:var(--br-standard);--visual-edge:var(--border);--visual-surface:var(--surface);--visual-subtle:var(--canvas);--visual-active:var(--tint);--visual-ink:var(--accent);--visual-plan-cell:3rem;--visual-bar-height:.65rem;--visual-tree-indent:var(--space-5);--visual-image-max:75vh;--visual-dialog-width:64rem;--visual-marker:var(--space-3);--visual-column-min:13rem;--visual-zoom-scale:1.75;--visual-scroll-margin:var(--space-8)}
@@ -182,3 +182,5 @@
 :root{--visual-plan-min-column:var(--target);--visual-backdrop-opacity:.8;--visual-image-dialog-margin:var(--space-8)}
 
 :root{--studio-menu-width:16rem;--studio-menu-padding:var(--space-2);--studio-icon-button-size:var(--target);--studio-save-spin:800ms;--studio-title-font:var(--font-heading)}
+
+:root{--studio-atelier-symbol:2.5rem;--studio-atelier-padding:var(--space-4);--studio-atelier-control-bg:var(--canvas);--studio-atelier-icon-gap:var(--space-2);--studio-atelier-control-radius:var(--br-standard)}

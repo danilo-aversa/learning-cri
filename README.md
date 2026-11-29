@@ -98,3 +98,6 @@ Open `#reader-gallery` from the home page. All examples are original fictional d
 
 ## v0.5.5 — Studio chrome
 Editable lesson title, compact icon controls and save feedback, native language selector, grouped actions dropdown, Reader-style horizontal stepper with an add menu and drag reordering, left/right property controls. Existing final remains last when inserting a new teaching step; explicit reorder can still be validated. No changes to persisted draft format.
+
+## v0.5.7 — Atelier inspector
+Editor capped at 1280px, inspector 340px at standard text size; shared Reader gradient, selected step identity, type icon, grouped icon-only commands and responsive stacking. Existing draft format and actions unchanged.

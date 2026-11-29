@@ -12,9 +12,9 @@ try{
  await mkdir('qa',{recursive:true});await page.goto('http://127.0.0.1:8765/');
  const button=name=>page.getByRole('button',{name,exact:true});
  await page.getByRole('heading',{name:'Continua a studiare'}).waitFor();
- assert.equal(await page.locator('#release-version').textContent(),'v0.5.6');
- assert.equal(await page.locator('meta[name=application-version]').getAttribute('content'),'0.5.6');
- assert.ok(await page.locator('script[type=module]').getAttribute('src').then(x=>x.endsWith('?v=0.5.6')));
+ assert.equal(await page.locator('#release-version').textContent(),'v0.5.7');
+ assert.equal(await page.locator('meta[name=application-version]').getAttribute('content'),'0.5.7');
+ assert.ok(await page.locator('script[type=module]').getAttribute('src').then(x=>x.endsWith('?v=0.5.7')));
  await page.screenshot({path:'qa/home-desktop.png',fullPage:true});
  assert.ok(await page.locator('svg.lucide').count()>0,'Lucide icons rendered');
  await page.locator('.home-layout').waitFor();
@@ -68,6 +68,11 @@ try{
  await page.setViewportSize({width:1280,height:800});
  await page.goto('http://127.0.0.1:8765/#editor/l1');await page.locator('.studio-workspace').waitFor();
  assert.equal(await page.locator('.editor-view h1,.editor-view .back-link,.studio-sidebar').count(),0);
+ await page.setViewportSize({width:1920,height:1000});
+ const atelier=await page.locator('.studio-properties-atelier').evaluate(e=>{const r=e.getBoundingClientRect(),shell=e.closest('.shell').getBoundingClientRect(),main=document.querySelector('.studio-main').getBoundingClientRect();return{width:r.width,shell:shell.width,side:r.x>=main.right,gradient:getComputedStyle(e.querySelector('.studio-properties-header')).backgroundImage}});
+ assert.ok(atelier.shell<=1281&&atelier.width>=330&&atelier.width<=350&&atelier.side,JSON.stringify(atelier));assert.ok(atelier.gradient.includes('linear-gradient'));assert.equal(await page.locator('.studio-property-group').count(),2);assert.equal(await page.locator('.studio-property-commands button').count(),5);
+ assert.equal(await page.locator('.studio-property-identity-text .small').innerText(),'Step 1 · Theory');await page.setViewportSize({width:1280,height:800});
+
  assert.equal(await page.locator('.studio-step-strip .step-tile').count(),4);assert.equal(await page.locator('.studio-step-add').count(),1);assert.ok(await page.locator('.studio-step-row').first().evaluate(e=>{const s=getComputedStyle(e),i=e.querySelector('.icon').getBoundingClientRect(),r=e.getBoundingClientRect();return s.display==='grid'&&parseFloat(s.borderTopLeftRadius)>=r.width/2&&Math.abs(i.x+i.width/2-r.x-r.width/2)<1}));
  assert.equal(await page.locator('#studio-save').innerText(),'');await button('Save').click();assert.equal(await page.locator('#studio-save').getAttribute('data-saved'),'true');
  const initialSteps=await page.locator('[data-studio-step]').evaluateAll(es=>es.map(e=>e.dataset.studioStep));
