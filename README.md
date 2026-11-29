@@ -28,3 +28,6 @@ Optional validated readerPilot overlay (schemaVersion 2) on a v1 local package; 
 
 ## Reader UI v0.4.1
 Document-anchored concept popovers with pin, drag and keyboard repositioning, frosted category surfaces, icon-only connected stepper, reusable native accordion and sticky margin navigation on wide desktop; narrow or enlarged-text layouts use labelled controls below content to prevent obstruction. No OPEM data changes.
+
+## Reader UI v0.4.2
+Centred connected stepper with independent connectors, transition animations respecting reduced motion, matching-width hover accordion, more translucent concept cards with floating non-interactive category labels and circular controls, unpin retains position until pointer exit, faster hover timings, configurable inline term background/border (both off by default). No course data changes.

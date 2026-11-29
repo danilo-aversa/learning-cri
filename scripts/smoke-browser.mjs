@@ -12,9 +12,9 @@ try{
  await mkdir('qa',{recursive:true});await page.goto('http://127.0.0.1:8765/');
  const button=name=>page.getByRole('button',{name,exact:true});
  await page.getByRole('heading',{name:'Continua a studiare'}).waitFor();
- assert.equal(await page.locator('#release-version').textContent(),'v0.4.1');
- assert.equal(await page.locator('meta[name=application-version]').getAttribute('content'),'0.4.1');
- assert.ok(await page.locator('script[type=module]').getAttribute('src').then(x=>x.endsWith('?v=0.4.1')));
+ assert.equal(await page.locator('#release-version').textContent(),'v0.4.2');
+ assert.equal(await page.locator('meta[name=application-version]').getAttribute('content'),'0.4.2');
+ assert.ok(await page.locator('script[type=module]').getAttribute('src').then(x=>x.endsWith('?v=0.4.2')));
  await page.screenshot({path:'qa/home-desktop.png',fullPage:true});
  assert.ok(await page.locator('svg.lucide').count()>0,'Lucide icons rendered');
  await page.locator('.home-layout').waitFor();
@@ -93,6 +93,11 @@ try{
  await page.getByLabel('High contrast',{exact:true}).uncheck();await page.getByLabel('Theme',{exact:true}).selectOption('light');await page.getByLabel('Reduce motion',{exact:true}).uncheck();
  await page.goto('http://127.0.0.1:8765/#lesson/l1');
  await page.getByRole('heading',{name:'Pilot theory'}).waitFor();
+ assert.ok(await page.locator('.step-track').evaluate(el=>{const a=el.getBoundingClientRect(),b=el.parentElement.getBoundingClientRect();return Math.abs(a.x+a.width/2-b.x-b.width/2)<2}),'stepper centred');
+ assert.equal(await page.locator('.step-link').count(),3);
+ assert.equal(await page.locator('.term-pill').evaluate(e=>getComputedStyle(e).borderTopWidth),'0px');
+ assert.equal(await page.locator('.term-pill').evaluate(e=>getComputedStyle(e).backgroundColor),'rgba(0, 0, 0, 0)');
+ assert.ok(await page.locator('.wb-accordion').evaluate(e=>Math.abs(e.getBoundingClientRect().width-document.querySelector('.reader-step').getBoundingClientRect().width)<2));
  // Extend this synthetic reader page to exercise real scroll tracking.
  await page.locator('.reader-step').evaluate(e=>{for(let i=0;i<18;i++){const p=document.createElement('p');p.textContent='Synthetic reading paragraph for scroll and sticky navigation testing.';e.append(p)}});
  const nav=page.locator('.nav-next');
@@ -102,6 +107,8 @@ try{
  assert.equal(await page.locator('.step-tile').count(),4);assert.equal(await page.locator('.step-tile').first().innerText(),'');assert.equal(await page.getByRole('radio').count(),0);
  await page.locator('.term-pill').click();await page.getByRole('dialog').waitFor();
  assert.equal(await page.locator('#concept-popover').evaluate(e=>getComputedStyle(e).position),'absolute');
+ assert.ok(await page.locator('#concept-popover').evaluate(e=>getComputedStyle(e).backgroundColor.includes('0.78')&&getComputedStyle(e).backdropFilter.includes('blur')));
+ assert.equal(await page.locator('#concept-popover>.term-category').evaluate(e=>getComputedStyle(e).pointerEvents),'none');
  const beforeScroll=await page.locator('#concept-popover').boundingBox(), oldY=await page.evaluate(()=>scrollY);
  await page.evaluate(()=>window.scrollBy(0,80));const delta=await page.evaluate(y=>scrollY-y,oldY);
  assert.ok(delta>0,'document can scroll');const afterScroll=await page.locator('#concept-popover').boundingBox();
@@ -117,13 +124,17 @@ try{
  await page.locator('.popover-head').focus();await page.keyboard.press('ArrowLeft');
  const movedPos=await page.locator('#concept-popover').boundingBox();
  assert.ok(movedPos.x<dragged.x,'keyboard moves pinned card');
+ const beforeUnpin=await page.locator('#concept-popover').boundingBox();
  await page.getByRole('button',{name:'Unpin card',exact:true}).click();
  assert.equal(await page.locator('#concept-popover').evaluate(e=>getComputedStyle(e).position),'absolute');
- await page.getByRole('button',{name:'Close',exact:true}).click();assert.equal(await page.getByRole('dialog').count(),0);
+ const afterUnpin=await page.locator('#concept-popover').boundingBox();assert.ok(Math.abs(beforeUnpin.x-afterUnpin.x)<2&&Math.abs(beforeUnpin.y-afterUnpin.y)<2,'unpin preserves position');
+ await page.mouse.move(2,2);await page.getByRole('dialog').waitFor({state:'detached'});
  await page.locator('.wb-accordion summary').click();assert.equal(await page.locator('.wb-accordion').getAttribute('open'),'');
  await page.locator('.wb-accordion summary').click();
  await page.screenshot({path:'qa/reader-theory.png',fullPage:true});
  await button('Continue').click();await page.getByRole('heading',{name:'Pilot checkpoint'}).waitFor();
+ assert.ok(await page.locator('.step-link').first().evaluate(e=>e.classList.contains('completed')));
+ assert.ok(await page.locator('.reader-step').evaluate(e=>e.classList.contains('step-enter')));
  // Force a wrong answer and then answer the alternate recovery question.
  await page.getByRole('radio').nth((sample.questions[0].correct+1)%sample.questions[0].options.length).check();
  await button('Check').click();await page.getByText('Review this concept',{exact:true}).waitFor();
@@ -135,7 +146,12 @@ try{
  await page.getByRole('heading',{name:'Lesson result'}).waitFor();
  assert.ok(await page.getByText('3 / 3',{exact:true}).count()>0);
  await page.reload();await page.getByRole('heading',{name:'Lesson result'}).waitFor();
- await page.goto('http://127.0.0.1:8765/#settings');await page.getByLabel('Text size',{exact:true}).selectOption('200');await page.getByLabel('High contrast',{exact:true}).check();await page.getByLabel('Theme',{exact:true}).selectOption('dark');
+ await page.goto('http://127.0.0.1:8765/#settings');
+ await page.getByLabel('Show term backgrounds',{exact:true}).check();await page.getByLabel('Show term borders',{exact:true}).check();await page.reload();
+ assert.ok(await page.getByLabel('Show term backgrounds',{exact:true}).isChecked());assert.ok(await page.getByLabel('Show term borders',{exact:true}).isChecked());
+ await page.goto('http://127.0.0.1:8765/#lesson/l1');await page.locator('.step-tile').first().click();
+ assert.notEqual(await page.locator('.term-pill').evaluate(e=>getComputedStyle(e).backgroundColor),'rgba(0, 0, 0, 0)');assert.notEqual(await page.locator('.term-pill').evaluate(e=>getComputedStyle(e).borderTopWidth),'0px');
+ await page.goto('http://127.0.0.1:8765/#settings');await page.getByLabel('Show term backgrounds',{exact:true}).uncheck();await page.getByLabel('Show term borders',{exact:true}).uncheck();await page.getByLabel('Reduce motion',{exact:true}).check();await page.getByLabel('Text size',{exact:true}).selectOption('200');await page.getByLabel('High contrast',{exact:true}).check();await page.getByLabel('Theme',{exact:true}).selectOption('dark');
  await page.goto('http://127.0.0.1:8765/#lesson/l1');await page.locator('.step-tile').first().click();
  await page.setViewportSize({width:320,height:800});
  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth+1),'reader reflows at 320px/200%');

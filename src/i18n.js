@@ -1,4 +1,5 @@
 export const labels={
+"readerTerms":["Termini interattivi","Interactive terms"],"termBackground":["Mostra sfondo dei termini","Show term backgrounds"],"termBorder":["Mostra bordo dei termini","Show term borders"],
 "pinTerm":["Fissa scheda","Pin card"],"unpinTerm":["Sgancia scheda","Unpin card"],"moveTerm":["Sposta scheda con le frecce","Move card with arrow keys"],
 "lessonSteps":["Passaggi della lezione","Lesson steps"],
 "stepPosition":["Passaggio","Step"],
