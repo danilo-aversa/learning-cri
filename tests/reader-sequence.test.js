@@ -11,7 +11,7 @@ test("notches and tips use distinct geometry tokens in every direction",()=>{
 });
 test("5:12 profile has a constant perpendicular gap on the diagonal",()=>{
  const rise=5,run=12,hypotenuse=13;
- for(const half of [10,14.4,28.8])for(const gap of [2,5.6,11.2]){
+ for(const half of [10,14.4,26.4,28.8])for(const gap of [2,5.6,11.2]){
   const slope=rise/run,depth=half*slope,extra=gap*(hypotenuse-run)/run;
   const notchDepth=depth+extra,notchHalf=half+extra*run/rise;
   assert.ok(Math.abs(notchDepth/notchHalf-slope)<1e-10);

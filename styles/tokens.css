@@ -238,7 +238,7 @@
 /* Detached serpentine sequence; minimum cell width is expressed in rem units. */
 :root{
  --sequence-min-cell:9.5;
- --sequence-tip-half:.9rem;
+ --sequence-tip-half:1.65rem;
  /* 5–12–13 right triangle: a shallow 5:12 slope, with an exact parallel offset for the receiving notch. */
  --sequence-tip-rise:5;
  --sequence-tip-run:12;

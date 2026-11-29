@@ -138,3 +138,7 @@ Sequences render as ordered, slightly separated chevron puzzle pieces without an
 ## v0.5.19 — Equal-gap sequence geometry
 
 Sequence tips use a shallower 5:12 slope. Receiving notches use a parallel-offset profile, widening and deepening slightly so the perpendicular gap along diagonal edges matches the flat-edge spacing. All four connection directions share the same semantic geometry tokens; the serpentine layout and gap setting are unchanged.
+
+## v0.5.20 — More prominent sequence arrows
+
+Increases the chevron half-span from 0.9rem to 1.65rem, retaining the 5:12 slope and parallel-offset notch geometry. At a 16px root font size the tip is 11px deep and 52.8px wide, with the original 5.6px perpendicular gap along straight and diagonal edges.
