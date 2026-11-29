@@ -1,8 +1,8 @@
-import {demo} from './demo.js?v=0.4.8';import {validate,score,moveBlock,initialState,normalizeState,shuffled} from './core.js?v=0.4.8';import {translate,direction} from './i18n.js?v=0.4.8';
-import {parseCoursePackage,questionOrder} from './course-package.js?v=0.4.8';
-import {createIcons} from './icons.js?v=0.4.8';
-import {stepTypes,termTypes,newSession,sessionFor,canVisit,answer,advance,finalScore} from './reader.js?v=0.4.8';
-const RELEASE = '0.4.8';
+import {demo} from './demo.js?v=0.4.9';import {validate,score,moveBlock,initialState,normalizeState,shuffled} from './core.js?v=0.4.9';import {translate,direction} from './i18n.js?v=0.4.9';
+import {parseCoursePackage,questionOrder} from './course-package.js?v=0.4.9';
+import {createIcons} from './icons.js?v=0.4.9';
+import {stepTypes,termTypes,newSession,sessionFor,canVisit,answer,advance,finalScore} from './reader.js?v=0.4.9';
+const RELEASE = '0.4.9';
 function bootstrap({demo,validate,score,moveBlock,initialState,normalizeState,shuffled,translate,direction}){
  const root=document.getElementById("app"), publicDemo=demo, packageKey="learning-cri-local-course-v1";
  const demoKey="learning-cri-v01";
@@ -121,7 +121,7 @@ function bootstrap({demo,validate,score,moveBlock,initialState,normalizeState,sh
    const typeLabel=type=>t("step_"+type);
    const strip=h("nav",{class:"step-strip screen-only","aria-label":t("lessonSteps")},h("div",{class:"step-track"},steps.flatMap((x,i)=>{
      const done=s.done.includes(i),current=i===s.index,review=s.review.includes(i);
-     return [h("button",{type:"button","data-step":i,class:"step-tile"+(current?" current":"")+(done?" completed":"")+(review?" review":""),"aria-current":current?"step":null,"aria-label":(i+1)+" "+typeLabel(x.type)+" — "+(current?t("currentStep"):review?t("needsReview"):done?t("lessonComplete"):t("futureStep")),title:loc(x.title),disabled:!canVisit(s,i),onClick:()=>{s.index=i;redraw()}},icon(stepTypes[x.type])),i<steps.length-1?h("span",{class:"step-link"+(done?" completed":""),"aria-hidden":"true","data-link":i},h("span",{class:"step-link-fill"})):null];
+     return [h("div",{class:"step-slot"},h("button",{type:"button","data-step":i,class:"step-tile"+(current?" current":"")+(done?" completed":"")+(review?" review":""),"aria-current":current?"step":null,"aria-label":(i+1)+" "+typeLabel(x.type)+" — "+(current?t("currentStep"):review?t("needsReview"):done?t("lessonComplete"):t("futureStep")),title:loc(x.title),disabled:!canVisit(s,i),onClick:()=>{s.index=i;redraw()}},icon(stepTypes[x.type]))),i<steps.length-1?h("span",{class:"step-link"+(done?" completed":""),"aria-hidden":"true","data-link":i},h("span",{class:"step-link-fill"})):null];
    })));
    function inline(block,print=false){
      return h("p",{class:"reader-paragraph"},block.content[state.language].map(seg=>seg.text!==undefined?seg.text:print?seg.label:term(seg)));
@@ -358,7 +358,7 @@ function bootstrap({demo,validate,score,moveBlock,initialState,normalizeState,sh
    const oldStep=root.querySelector(".reader-step")?.dataset.readerStep;
    const oldTrack=root.querySelector(".step-strip");
    const oldScroll=oldTrack?.scrollLeft||0;
-   const stepGeometry=el=>{const s=getComputedStyle(el),i=getComputedStyle(el.querySelector(".icon"));return {tile:{backgroundColor:s.backgroundColor,color:s.color,borderColor:s.borderColor,flexBasis:s.flexBasis,minInlineSize:s.minInlineSize,blockSize:s.blockSize},icon:{inlineSize:i.inlineSize,blockSize:i.blockSize}}};
+   const stepGeometry=el=>{const s=getComputedStyle(el),i=getComputedStyle(el.querySelector(".icon"));return {tile:{backgroundColor:s.backgroundColor,color:s.color,borderColor:s.borderColor,inlineSize:s.inlineSize,minInlineSize:s.minInlineSize,blockSize:s.blockSize},icon:{inlineSize:i.inlineSize,blockSize:i.blockSize}}};
    const oldTiles=[...root.querySelectorAll(".step-tile")].map(e=>({current:e.classList.contains("current"),completed:e.classList.contains("completed"),review:e.classList.contains("review"),geometry:stepGeometry(e)}));
    const oldLinks=[...root.querySelectorAll(".step-link")].map(e=>e.classList.contains("completed"));
    document.getElementById('concept-popover')?.querySelector('.popover-close')?.click();
@@ -390,7 +390,7 @@ function bootstrap({demo,validate,score,moveBlock,initialState,normalizeState,sh
      });
      root.querySelectorAll(".step-link").forEach((el,i)=>{const done=el.classList.contains("completed");if(oldLinks[i]!==done)el.firstElementChild.animate([{transform:"scaleX("+(oldLinks[i]?1:0)+")"},{transform:"scaleX("+(done?1:0)+")"}],{duration,easing:"ease-out"})});
    }
-   const current=root.querySelector(".step-tile.current");if(current){const track=current.closest(".step-strip");if(sameRoute)track.scrollLeft=oldScroll;const r=current.getBoundingClientRect(),tr=track.getBoundingClientRect();if(r.left<tr.left||r.right>tr.right)track.scrollBy({left:r.left+r.width/2-tr.left-tr.width/2,behavior:motion&&stepChanged?"smooth":"instant"})}
+   const current=root.querySelector(".step-tile.current");if(current){const track=current.closest(".step-strip");if(sameRoute)track.scrollLeft=oldScroll;const r=current.parentElement.getBoundingClientRect(),tr=track.getBoundingClientRect();if(r.left<tr.left||r.right>tr.right)track.scrollBy({left:r.left+r.width/2-tr.left-tr.width/2,behavior:motion&&stepChanged?"smooth":"instant"})}
  }
  const errors=validate(demo);if(errors.length){root.textContent="Invalid demo content: "+errors.join(", ");return}
  window.addEventListener("hashchange",()=>{if(location.hash.startsWith("#present/"))presentIndex=0;render(true)});

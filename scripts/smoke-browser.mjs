@@ -12,9 +12,9 @@ try{
  await mkdir('qa',{recursive:true});await page.goto('http://127.0.0.1:8765/');
  const button=name=>page.getByRole('button',{name,exact:true});
  await page.getByRole('heading',{name:'Continua a studiare'}).waitFor();
- assert.equal(await page.locator('#release-version').textContent(),'v0.4.8');
- assert.equal(await page.locator('meta[name=application-version]').getAttribute('content'),'0.4.8');
- assert.ok(await page.locator('script[type=module]').getAttribute('src').then(x=>x.endsWith('?v=0.4.8')));
+ assert.equal(await page.locator('#release-version').textContent(),'v0.4.9');
+ assert.equal(await page.locator('meta[name=application-version]').getAttribute('content'),'0.4.9');
+ assert.ok(await page.locator('script[type=module]').getAttribute('src').then(x=>x.endsWith('?v=0.4.9')));
  await page.screenshot({path:'qa/home-desktop.png',fullPage:true});
  assert.ok(await page.locator('svg.lucide').count()>0,'Lucide icons rendered');
  await page.locator('.home-layout').waitFor();
@@ -152,11 +152,17 @@ try{
  await page.locator('.wb-accordion summary').click();assert.equal(await page.locator('.wb-accordion').getAttribute('open'),'');
  await page.locator('.wb-accordion summary').click();
  await page.screenshot({path:'qa/reader-theory.png',fullPage:true});
- const motionFrames=await page.locator('.nav-next').evaluate(e=>{
+ const motionFrames=await page.locator('.nav-next').evaluate(async e=>{
+ const positions=()=>[...document.querySelectorAll('.step-tile')].map(n=>{const r=n.getBoundingClientRect();return [r.x+r.width/2,r.y+r.height/2]});
+ const width=()=>document.querySelector('.step-track').getBoundingClientRect().width;
+ const before=positions(),beforeWidth=width();
  e.click();
  const snapshot=selector=>{const tile=document.querySelector(selector),glyph=tile.querySelector('.icon');return {ring:getComputedStyle(tile,'::before').animationName,button:getComputedStyle(tile).animationName,tiles:tile.getAnimations().filter(a=>a.effect.target===tile&&!a.effect.pseudoElement&&a.effect.getKeyframes().some(f=>f.minInlineSize)).map(a=>a.effect.getKeyframes()),glyph:glyph.getAnimations().filter(a=>a.effect.getKeyframes().some(f=>f.inlineSize)).map(a=>a.effect.getKeyframes())}};
- return {enter:snapshot('.step-tile.current'),leave:snapshot('.step-tile.step-depart')};
+ const enter=snapshot('.step-tile.current'),leave=snapshot('.step-tile.step-depart'),frames=[];
+ for(const delay of [0,70,70,160]){await new Promise(r=>setTimeout(r,delay));frames.push({centres:positions(),width:width()})}
+ return {enter,leave,before,beforeWidth,frames};
  });
+ assert.ok(motionFrames.frames.every(f=>Math.abs(f.width-motionFrames.beforeWidth)<.5&&f.centres.every((p,i)=>p.every((v,k)=>Math.abs(v-motionFrames.before[i][k])<.75))),'fixed step centres and track width throughout transition: '+JSON.stringify(motionFrames.frames));
  assert.equal(motionFrames.enter.ring,'reader-ring-grow');assert.equal(motionFrames.leave.ring,'reader-ring-shrink');
  assert.equal(motionFrames.enter.button,'none');assert.equal(motionFrames.leave.button,'none');
  for(const [key,from,to,iconFrom,iconTo] of [['enter',44,56,20,24.8],['leave',56,44,24.8,20]]){

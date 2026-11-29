@@ -458,3 +458,15 @@ h3{letter-spacing:var(--tracking-normal)}
 @keyframes reader-ring-shrink{from{transform:scale(1);opacity:1}to{transform:scale(0);opacity:0}}
 .step-tile:focus-visible{outline-offset:calc(var(--step-ring-offset) + var(--focus-offset))}
 @media print{.step-tile::before{animation:none}}
+
+/* A permanent slot reserves the maximum step diameter. Size animations are
+   confined to the centred button; neither adjacent centres nor track width move. */
+.step-slot{
+ display:grid;place-items:center;position:relative;flex:0 0 var(--step-selected-size);
+ inline-size:var(--step-selected-size);block-size:var(--step-selected-size);
+}
+.step-slot>.step-tile{flex:none;inline-size:var(--step-size);min-inline-size:var(--step-size);block-size:var(--step-size)}
+.step-slot>.step-tile.current{inline-size:var(--step-selected-size);min-inline-size:var(--step-selected-size);block-size:var(--step-selected-size)}
+.step-link{position:relative;overflow:visible}
+.step-link::before,.step-link-fill{position:absolute;inset-block:0;inset-inline-start:calc(-1 * var(--step-slot-inset));inline-size:calc(100% + 2 * var(--step-slot-inset))}
+.step-link::before{content:"";background:var(--progress-track)}

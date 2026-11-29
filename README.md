@@ -49,3 +49,6 @@ Atelier icons are white on solid semantic circles, including theme-safe dark and
 
 ## Reader UI v0.4.8
 Separate selection-ring animation; primary step and glyph interpolate between their normal and selected dimensions in both directions. No zero-scale glyph or primary step. Reduced motion retained. No course data changes.
+
+## Reader UI v0.4.9
+Fixed-width centred step slots reserve the selected diameter; neighbouring steps and track width remain stationary throughout size and selection-ring animation. Connector extensions bridge the reserved space. No course data changes.
