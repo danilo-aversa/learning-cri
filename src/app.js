@@ -124,17 +124,18 @@ function bootstrap({demo,validate,score,moveBlock,initialState,normalizeState,sh
      let timer;trigger.addEventListener("pointerenter",e=>{if(e.pointerType==="mouse")timer=setTimeout(()=>openTerm(c,meta,trigger,false),350)});trigger.addEventListener("pointerleave",()=>clearTimeout(timer));return trigger;
    }
    function openTerm(c,meta,trigger,focus=true){
-     const existing=document.getElementById("concept-popover");if(existing){if(existing.dataset.concept===c.id){if(focus)existing.querySelector("button")?.focus();return}existing.remove()}
-     const close=()=>{card.remove();document.removeEventListener("keydown",esc);document.removeEventListener("pointerdown",outside);if(focus)trigger.focus()};
+     const existing=document.getElementById("concept-popover");if(existing){if(existing.dataset.concept===c.id){if(focus){existing.dataset.focused="true";existing.querySelector("button")?.focus()}return}existing.querySelector("button")?.click()}
+     const close=()=>{card.remove();document.removeEventListener("keydown",esc);document.removeEventListener("pointerdown",outside);if(focus||card.dataset.focused==="true")trigger.focus()};
      const esc=e=>{if(e.key==="Escape"){e.preventDefault();close()}};
      const outside=e=>{if(!card.contains(e.target)&&!trigger.contains(e.target))close()};
      const card=h("section",{id:"concept-popover",class:"concept-popover panel stack compact",role:"dialog","aria-label":loc(c.title),"data-concept":c.id},
        h("div",{class:"popover-head"},h("span",{class:"term-category term-"+meta.category},icon(termTypes[meta.category]),t("term_"+meta.category)),btn(t("closeTerm"),close,false,"x",{class:"popover-close"})),
        h("h3",{},meta.expanded?loc(meta.expanded):loc(c.title)),h("p",{},loc(c.text)),
        meta.fields.map(f=>h("div",{class:"concept-field"},h("strong",{},loc(f.label)),h("p",{},loc(f.value)))),source(c.source),btn(t("library"),()=>{close();goto(queryRoute(loc(c.title)))},false,"arrow-right"));
-     document.body.append(card);updateIcons();createIcons(card);
+     document.body.append(card);createIcons(card);
+     if(matchMedia("(min-width: 769px)").matches){const r=trigger.getBoundingClientRect(),box=card.getBoundingClientRect(),gap=8;card.style.inset="auto";card.style.left=Math.max(gap,Math.min(r.left,innerWidth-box.width-gap))+"px";card.style.top=Math.max(gap,Math.min(r.bottom+gap,innerHeight-box.height-gap))+"px"}
      document.addEventListener("keydown",esc);document.addEventListener("pointerdown",outside);
-     let timer;const schedule=()=>{if(!focus)timer=setTimeout(()=>{if(!card.matches(":hover")&&!trigger.matches(":hover")&&!card.contains(document.activeElement))close()},250)};
+     let timer;const schedule=()=>{if(!focus)timer=setTimeout(()=>{if(!card.matches(":hover")&&!trigger.matches(":hover")&&!card.contains(document.activeElement))close()},400)};
      trigger.addEventListener("pointerleave",schedule,{once:true});card.addEventListener("pointerenter",()=>clearTimeout(timer));card.addEventListener("pointerleave",schedule);
      if(focus)card.querySelector("button")?.focus();
    }
@@ -154,7 +155,7 @@ function bootstrap({demo,validate,score,moveBlock,initialState,normalizeState,sh
    }
    if(s.finished&&step.type==="final"){
      content=stack(h("h2",{},t("finalResult")),h("div",{class:"result-summary"},ring(percent(finalScore(s,step,qBy),step.questions.length),t("score")),h("strong",{},finalScore(s,step,qBy)+" / "+step.questions.length)),step.questions.map((q,i)=>stack(h("h3",{},loc(qBy(q).prompt)),explanation(qBy(q),s.answers[step.id+"/"+i]))));
-     controls=actions(back,btn(t("courses"),()=>goto("course"),true),btn(t("newLessonAttempt"),()=>{if(confirm(t("newLessonAttempt"))){state.readerSessions[key]=newSession();redraw()}},false));
+     controls=actions(back,btn(t("courses"),()=>goto("course"),true),btn(t("newLessonAttempt"),()=>{if(confirm(t("newLessonAttempt"))){state.readerArchive??={};(state.readerArchive[key]??=[]).push(copy(s));state.readerSessions[key]=newSession();redraw()}},false));
    }else if(step.type==="checkpoint"){
      const q=qBy(step.question),committed=Object.hasOwn(s.answers,step.id);
      const recovery=s.recovery[step.id];
@@ -320,7 +321,7 @@ function bootstrap({demo,validate,score,moveBlock,initialState,normalizeState,sh
    const main=h("main",{id:"main",class:"shell",tabindex:"-1"},view,h("div",{id:"status",role:"status","aria-live":"polite",class:"small muted"},storageError?t("localFail"):""));
    root.dataset.page=Object.hasOwn(routes,page)?page:"home";
    root.replaceChildren(head,main,h("footer",{class:"footer screen-only"},h("div",{class:"footer-copy"},isLocal()?t("localCourse"):t("demo"),h("p",{},disclaimer())),h("span",{class:"release-version",id:"release-version","aria-label":t("version")+" "+RELEASE},"v"+RELEASE)));
-   updateIcons();if(focus){window.scrollTo(0,0);root.querySelector("h1")?.focus({preventScroll:true})}
+   updateIcons();if(focus){window.scrollTo(0,0);root.querySelector("h1")?.focus({preventScroll:true})}const current=root.querySelector(".step-tile.current");if(current){const track=current.parentElement;const left=current.getBoundingClientRect().left-track.getBoundingClientRect().left;if(left<0||left+current.offsetWidth>track.clientWidth)current.scrollIntoView({block:"nearest",inline:"nearest"})}
  }
  const errors=validate(demo);if(errors.length){root.textContent="Invalid demo content: "+errors.join(", ");return}
  window.addEventListener("hashchange",()=>{if(location.hash.startsWith("#present/"))presentIndex=0;render(true)});

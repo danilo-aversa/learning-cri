@@ -80,6 +80,41 @@ try{
  await page.goto('http://127.0.0.1:8765/#course');await page.getByRole('heading',{name:'Test module',exact:true}).waitFor();
  await page.goto('http://127.0.0.1:8765/#import');page.once('dialog',d=>d.accept());await button('Remove local course').click();await page.getByRole('heading',{name:'Introduction to civil protection'}).waitFor();
  assert.equal(await page.evaluate(()=>localStorage.getItem('learning-cri-local-course-v1')),null);
+ // Exercise the Reader 2.0 using synthetic/public fixture only.
+ sample.readerPilot={schemaVersion:2,lessonId:'l1',terms:{system:{category:'concept',fields:[]}},steps:[
+ {id:'theory',type:'theory',title:{it:'Teoria',en:'Pilot theory'},blocks:[{type:'rich',content:{it:[{text:'Il '},{ref:'system',label:'sistema'}],en:[{text:'The '},{ref:'system',label:'system'}]}},{type:'key-points',items:[{it:'Punto chiave',en:'Key point'}]}]},
+ {id:'checkpoint',type:'checkpoint',title:{it:'Verifica',en:'Pilot checkpoint'},question:'q1',recovery:{text:{it:'Rivedi il concetto',en:'Review this concept'},question:'q2'}},
+ {id:'recap',type:'recap',title:{it:'Riepilogo',en:'Pilot recap'},blocks:[{type:'recap',items:[{it:'Riepilogo',en:'Recap'}]}]},
+ {id:'final',type:'final',title:{it:'Test finale',en:'Final check'},questions:['q3','q4','q5']}]};
+ await page.goto('http://127.0.0.1:8765/#import');
+ await page.getByLabel('Course file (.json)',{exact:true}).setInputFiles({name:'pilot-fixture.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(sample))});
+ await button('Load course').click();await page.getByRole('heading',{name:'Local test course'}).waitFor();
+ await page.goto('http://127.0.0.1:8765/#lesson/l1');
+ await page.getByRole('heading',{name:'Pilot theory'}).waitFor();
+ assert.equal(await page.locator('.step-tile').count(),4);assert.equal(await page.getByRole('radio').count(),0);
+ await page.locator('.term-pill').click();await page.getByRole('dialog').waitFor();
+ await page.keyboard.press('Escape');assert.equal(await page.getByRole('dialog').count(),0);
+ await page.screenshot({path:'qa/reader-theory.png',fullPage:true});
+ await button('Continue').click();await page.getByRole('heading',{name:'Pilot checkpoint'}).waitFor();
+ // Force a wrong answer and then answer the alternate recovery question.
+ await page.getByRole('radio').nth((sample.questions[0].correct+1)%sample.questions[0].options.length).check();
+ await button('Check').click();await page.getByText('Review this concept',{exact:true}).waitFor();
+ await page.reload();await page.getByText('Review this concept',{exact:true}).waitFor();
+ await page.getByRole('radio').nth(sample.questions[1].correct).check();await button('Check').click();
+ await button('Continue').click();await page.getByRole('heading',{name:'Pilot recap'}).waitFor();
+ await button('Continue').click();
+ for(let i=0;i<3;i++){await page.getByRole('radio').nth(sample.questions[i+2].correct).check();await button('Check').click();assert.equal(await page.locator('.feedback').count(),0);await button(i===2?'Finish':'Continue').click()}
+ await page.getByRole('heading',{name:'Lesson result'}).waitFor();
+ assert.ok(await page.getByText('3 / 3',{exact:true}).count()>0);
+ await page.reload();await page.getByRole('heading',{name:'Lesson result'}).waitFor();
+ await page.goto('http://127.0.0.1:8765/#lesson/l1');await page.locator('.step-tile').first().click();
+ await page.setViewportSize({width:320,height:800});
+ assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth+1),'reader reflows at 320px/200%');
+ await page.locator('.term-pill').click();await page.getByRole('dialog').waitFor();
+ assert.ok(await page.evaluate(()=>{const r=document.getElementById('concept-popover').getBoundingClientRect();return r.left>=0&&r.right<=innerWidth+1&&r.top>=0&&r.bottom<=innerHeight+1}));
+ await page.screenshot({path:'qa/reader-popover-mobile.png',fullPage:true});
+ await page.keyboard.press('Escape');
+
  assert.deepEqual(errors,[],'no page errors');
  console.log('PASS: real browser smoke, responsive reflow, language, contrast, quiz, draft and PDF generation');
 }finally{await browser?.close();server.kill()}
