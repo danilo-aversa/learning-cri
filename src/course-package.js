@@ -1,4 +1,4 @@
-import {parsePilot} from './reader.js?v=0.5.3';
+import {parsePilot} from './reader.js?v=0.5.4';
 // Strict local course interchange, schema v1. Imported URLs and executable markup are never accepted.
 const id=x=>typeof x==='string'&&/^[a-zA-Z0-9][a-zA-Z0-9_-]{0,80}$/.test(x)&&!Object.hasOwn(Object.prototype,x)&&x!=='prototype';
 const string=x=>typeof x==='string'&&x.trim().length>0&&x.length<=12000;
@@ -31,7 +31,7 @@ export function parseCoursePackage(raw){
   return{id:l.id,version:l.version,moduleId:l.moduleId,title:bi(l.title),blocks};
  });unique(lessons);
  if(modules.some(m=>!lessons.some(l=>l.moduleId===m.id)))fail();
- const parseOverlay=raw=>{const overlay=parsePilot(raw,concepts,questions,lessons);for(const s of overlay.steps)for(const b of s.blocks||[])if(b.type==="image"&&!Object.hasOwn(sources,b.source))fail();return overlay};
+ const parseOverlay=raw=>{const overlay=parsePilot(raw,concepts,questions,lessons);for(const s of overlay.steps)for(const b of s.blocks||[]){if(b.type==="image"&&!Object.hasOwn(sources,b.source))fail();if(b.type==="gallery"&&b.items.some(x=>!Object.hasOwn(sources,x.source)))fail();}return overlay};
  const readerLessons=Object.create(null),seenOverlays=new Set();
  const register=raw=>{const overlay=parseOverlay(raw);if(seenOverlays.has(overlay.lessonId))fail();seenOverlays.add(overlay.lessonId);return overlay};
  const legacy=d.readerPilot!==undefined?register(d.readerPilot):null;

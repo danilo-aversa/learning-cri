@@ -1,6 +1,8 @@
+import {visualTypes,parseVisual} from "./reader-visual-schema.js?v=0.5.4";
 // Proprietary, serializable draft model. No DOM, AI, HTML or persistence dependency.
-import {parseCoursePackage} from './course-package.js?v=0.5.3';
-import {stepTypes,termTypes} from './reader.js?v=0.5.3';
+import {parseCoursePackage} from './course-package.js?v=0.5.4';
+import {stepTypes,termTypes} from './reader.js?v=0.5.4';
+const visualBlock=(b)=>parseVisual(b,{bi:x=>{if(!x||typeof x.it!=="string"||typeof x.en!=="string"||!x.it.trim()||!x.en.trim()||x.it.length>12000||x.en.length>12000)throw Error("Invalid visual translation");return {it:x.it,en:x.en}},list:(x,n)=>{if(!Array.isArray(x)||!x.length||x.length>n)throw Error("Invalid visual list");return x},id:safeId,fail:()=>{throw Error("Invalid visual block")}});
 export const blockTypes=['rich','key-points','comparison','example','warning','sequence','recap','image','heading','list','table'];
 export const clone=x=>JSON.parse(JSON.stringify(x));
 export const uid=(prefix='b')=>prefix+'-'+(globalThis.crypto?.randomUUID?.()||Date.now().toString(36)+'-'+Math.random().toString(36).slice(2));
@@ -98,8 +100,8 @@ export function diagnose(course,d){
   if(!s.blocks?.length)add('noBlocks','blocks',s.id);
   if(s.blocks?.length>40)add('limit','blocks',s.id);
   for(const b of s.blocks||[]){
-   if(!safeId(b.id)||ids.has(b.id)||!blockTypes.includes(b.type))add('invalidBlock','type',s.id,b.id);ids.add(b.id);
-   if(b.type==='rich'||b.type==='heading'){
+   if(!safeId(b.id)||ids.has(b.id)||(!blockTypes.includes(b.type)&&!visualTypes.has(b.type)))add('invalidBlock','type',s.id,b.id);ids.add(b.id);
+   if(visualTypes.has(b.type)){try{visualBlock(b);if(b.type==="gallery"&&b.items.some(x=>!Object.hasOwn(sources,x.source)))add('sourceMissing','source',s.id,b.id)}catch{add('invalidBlock','type',s.id,b.id)}}else if(b.type==='rich'||b.type==='heading'){
     for(const lang of ['it','en']){
      const segs=b.content?.[lang];if(!Array.isArray(segs)||!segs.length||segs.length>100||!segs.some(x=>x.text?.trim()||x.label?.trim()))add('translation','content.'+lang,s.id,b.id);
      for(const x of segs||[]){if(typeof x.text!=='string'&&(!safeId(x.ref)||!cs.has(x.ref)||!Object.hasOwn(d.terms,x.ref)||!x.label?.trim()||x.label.length>120))add('termMissing','content.'+lang,s.id,b.id);if(typeof x.text==='string'&&x.text.length>12000)add('limit','content.'+lang,s.id,b.id);if(x.href&&(x.href.length>2048||!/^https:\/\/[^\s]+$/i.test(x.href)))add('link','content.'+lang,s.id,b.id)}
@@ -152,8 +154,9 @@ export function parseDraft(text,course){
  const seen=new Set(),unique=x=>{if(!id(x)||seen.has(x))fail();seen.add(x);return x};
  const segment=x=>{if(!x||typeof x!=='object')fail();if(typeof x.text==='string'){const out={text:str(x.text)};if(x.bold===true)out.bold=true;if(x.italic===true)out.italic=true;if(typeof x.href==='string')out.href=str(x.href,2048);return out}return{ref:ref(x.ref),label:str(x.label,120)}};
  const block=x=>{
-  if(!x||!blockTypes.includes(x.type))fail();
+  if(!x||(!blockTypes.includes(x.type)&&!visualTypes.has(x.type)))fail();
   const b={id:unique(x.id),type:x.type};
+  if(visualTypes.has(x.type))return{...b,...visualBlock(x)};
   if(x.type==='rich'||x.type==='heading')return{...b,content:{it:list(x.content?.it,100,segment),en:list(x.content?.en,100,segment)}};
   if(x.type==='table')return{...b,columns:list(x.columns,6,local),rows:list(x.rows,20,row=>list(row,6,local))};
   if(x.type==='image')return{...b,src:x.src===''?'':validImage(x.src)?x.src:fail(),alt:local(x.alt),caption:local(x.caption),source:ref(x.source)};

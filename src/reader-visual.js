@@ -1,0 +1,54 @@
+import {createIcons} from "./icons.js";
+import {calculateFormula} from "./reader-visual-schema.js";
+export function renderVisual(b,{h,loc,icon,language,sourceDisclosure,printing=false}){
+ const tr=(it,en)=>language==="en"?en:it, number=n=>new Intl.NumberFormat(language==="en"?"en":"it",{maximumFractionDigits:4}).format(n);
+ const button=(label,fn,ico,attrs={})=>h("button",{type:"button",class:"btn visual-button",onClick:fn,...attrs},ico?icon(ico):null,label);
+ const section=(content,cls="")=>h("section",{class:"reader-visual "+cls,"data-visual":b.type},h("h3",{class:"visual-title"},loc(b.title)),content);
+ const details=x=>h("div",{class:"visual-detail"},h("strong",{},loc(x.title)),h("p",{},loc(x.text)));
+ const status=()=>h("p",{class:"visual-status",role:"status","aria-live":"polite"});
+ if(b.type==="timeline")return section(h("ol",{class:"visual-timeline"},b.items.map(x=>h("li",{},h("span",{class:"visual-date"},loc(x.date)),details(x)))));
+ if(b.type==="hierarchy"){function node(x){return h("li",{},h("div",{class:"visual-node"},details(x)),x.children.length?h("ul",{},x.children.map(node)):null)}return section(h("ul",{class:"visual-tree"},node(b.root)))}
+ if(b.type==="flowchart"){
+  const all=h("ol",{class:"visual-flow-index"},b.nodes.map(n=>h("li",{},details(n),n.next.length?h("ul",{class:"content-list"},n.next.map(e=>h("li",{},loc(e.label)+" → "+loc(b.nodes.find(x=>x.id===e.to).title)))):h("p",{class:"small muted"},tr("Fine del percorso","End of path")))));
+  if(printing)return section(all);
+  const current=h("div",{class:"visual-flow-current","aria-live":"polite"}),history=[];let active=b.start;
+  const draw=(focus=false)=>{const n=b.nodes.find(x=>x.id===active);current.replaceChildren(h("h4",{tabindex:"-1"},loc(n.title)),h("p",{},loc(n.text)),h("div",{class:"visual-actions"},n.next.map(e=>button(loc(e.label),()=>{history.push(active);active=e.to;draw(true)},"arrow-right")),history.length?button(tr("Indietro","Back"),()=>{active=history.pop();draw(true)},"arrow-left"):null,active!==b.start?button(tr("Ricomincia","Restart"),()=>{active=b.start;history.length=0;draw(true)}):null),n.next.length?null:h("p",{class:"muted"},tr("Percorso concluso","Path complete")));createIcons(current);if(focus)current.querySelector("h4").focus()};draw();
+  return section([current,h("details",{class:"visual-disclosure"},h("summary",{},tr("Mappa del percorso","Flow overview")),all)]);
+ }
+ if(b.type==="site-plan"){
+  const legend=h("ol",{class:"visual-plan-legend"},b.zones.map((z,i)=>h("li",{},h("strong",{},(i+1)+". "+loc(z.title)),h("p",{},loc(z.text)))));
+  const info=h("div",{class:"visual-detail visual-plan-info","aria-live":"polite"},tr("Seleziona un'area per approfondire.","Select an area to explore."));
+  const buttons=[];const grid=h("div",{class:"visual-plan-grid",role:"group","aria-label":loc(b.title)},b.zones.map((z,i)=>{const el=printing?h("div",{class:"visual-zone"},String(i+1)):h("button",{type:"button",class:"visual-zone","aria-pressed":"false","aria-label":(i+1)+". "+loc(z.title),onClick:()=>{buttons.forEach(x=>x.setAttribute("aria-pressed",String(x===el)));info.replaceChildren(details(z))}},h("span",{class:"visual-zone-number"},i+1),h("span",{class:"visual-zone-label"},loc(z.title)));el.style.gridColumn=z.col+" / span "+z.w;el.style.gridRow=z.row+" / span "+z.h;buttons.push(el);return el}));grid.style.gridTemplateColumns="repeat("+b.cols+",minmax(var(--visual-plan-min-column),1fr))";grid.style.gridTemplateRows="repeat("+b.rows+",minmax(var(--visual-plan-cell),auto))";
+  return section([h("p",{class:"muted small"},loc(b.caption)),h("div",{class:"visual-plan-scroll",tabindex:printing?null:"0",role:"region","aria-label":loc(b.title)},grid),printing?null:info,legend]);
+ }
+ if(b.type==="formula"){
+  const values=b.variables.map(x=>x.value),result=h("output",{class:"visual-formula-result","aria-live":"polite"}),symbol={multiply:"×",sum:"+",divide:"÷"}[b.operation];
+  const refresh=()=>{const n=calculateFormula(b.operation,values);result.textContent=n===null?tr("Valore non valido","Invalid value"):number(n)+" "+loc(b.unit)};refresh();
+  const inputs=b.variables.map((v,i)=>{if(printing)return h("div",{},loc(v.label)+": "+number(v.value)+" "+loc(v.unit));const input=h("input",{type:"number",min:v.min,max:v.max,step:v.step,value:v.value,onInput:e=>{const n=e.target.valueAsNumber;values[i]=e.target.validity.valid&&Number.isFinite(n)?n:NaN;refresh()}});return h("label",{class:"visual-variable"},h("span",{},loc(v.label)),input,h("span",{class:"small muted"},loc(v.unit)))});
+  return section([h("p",{},loc(b.text)),h("div",{class:"visual-equation"},b.variables.map(v=>loc(v.label)).join(" "+symbol+" ")),h("div",{class:"visual-variables"},inputs),h("div",{class:"visual-result"},h("span",{},loc(b.resultLabel)),result)]);
+ }
+ if(b.type==="bar-chart"){
+  const max=Math.max(1,...b.items.map(x=>x.value));return section(h("ul",{class:"visual-bars"},b.items.map(x=>{const fill=h("span",{class:"visual-bar-fill","aria-hidden":"true"});fill.style.inlineSize=(100*x.value/max)+"%";return h("li",{},h("div",{class:"visual-bar-label"},h("span",{},loc(x.label)),h("strong",{},number(x.value)+" "+loc(b.unit))),h("div",{class:"visual-bar-track","aria-hidden":"true"},fill))})));
+ }
+ if(b.type==="gallery")return section(h("div",{class:"visual-gallery"},b.items.map(x=>renderReaderImage(x,{h,loc,icon,language,sourceDisclosure,printing}))));
+ if(b.type==="matching"){
+  if(printing)return section([h("dl",{class:"visual-solutions"},b.pairs.map(x=>[h("dt",{},loc(x.prompt)),h("dd",{},loc(x.answer))])),h("p",{},loc(b.feedback))]);
+  const answers=[...b.pairs.slice(1),b.pairs[0]],fields=[],message=status();
+  const rows=b.pairs.map(p=>{const select=h("select",{"aria-label":loc(p.prompt),onChange:()=>{message.textContent="";message.removeAttribute("data-outcome")}},h("option",{value:""},tr("Scegli una risposta","Choose an answer")),answers.map(a=>h("option",{value:a.id},loc(a.answer))));fields.push(select);return h("label",{class:"visual-match-row"},h("span",{},loc(p.prompt)),select)});
+  return section([h("p",{class:"muted"},tr("Associa ogni voce alla risposta corretta.","Match each item to its correct answer.")),rows,h("div",{class:"visual-actions"},button(tr("Verifica","Check"),()=>{const n=fields.filter((f,i)=>f.value===b.pairs[i].id).length;message.dataset.outcome=n===fields.length?"success":"retry";message.textContent=n+"/"+fields.length+" — "+(n===fields.length?loc(b.feedback):tr("Riprova.","Try again."))},"check"),button(tr("Azzera","Reset"),()=>{fields.forEach(f=>f.value="");message.textContent="";message.removeAttribute("data-outcome");fields[0].focus()})),message]);
+ }
+ if(b.type==="ordering"){
+  if(printing)return section([h("ol",{class:"content-list"},b.items.map(x=>h("li",{},loc(x.text)))),h("p",{},loc(b.feedback))]);
+  const initial=[...b.items].reverse(),items=[...initial],list=h("ol",{class:"visual-order-list"}),message=status();const clear=()=>{message.textContent="";message.removeAttribute("data-outcome")};
+  const draw=(focusId=null)=>{list.replaceChildren(...items.map((x,i)=>h("li",{},h("span",{class:"visual-order-text"},loc(x.text)),h("div",{class:"visual-actions"},...[-1,1].map(delta=>button(delta<0?tr("Su","Up"):tr("Giù","Down"),()=>{[items[i],items[i+delta]]=[items[i+delta],items[i]];clear();draw(x.id+":"+delta)},delta<0?"chevron-up":"chevron-down",{disabled:i+delta<0||i+delta>=items.length,"data-move":x.id+":"+delta,"aria-label":(delta<0?tr("Sposta su: ","Move up: "):tr("Sposta giù: ","Move down: "))+loc(x.text)}))))));createIcons(list);if(focusId){const el=[...list.querySelectorAll("button")].find(x=>x.dataset.move===focusId);if(el?.disabled)el.parentElement.querySelector("button:not(:disabled)")?.focus();else el?.focus()}};draw();
+  return section([h("p",{class:"muted"},tr("Riordina i passaggi usando i pulsanti.","Arrange the steps using the buttons.")),list,h("div",{class:"visual-actions"},button(tr("Verifica","Check"),()=>{const n=items.filter((x,i)=>x.id===b.items[i].id).length;message.dataset.outcome=n===items.length?"success":"retry";message.textContent=n+"/"+items.length+" — "+(n===items.length?loc(b.feedback):tr("Riprova.","Try again."))},"check"),button(tr("Azzera","Reset"),()=>{items.splice(0,items.length,...initial);clear();draw();list.querySelector("button:not(:disabled)")?.focus()})),message]);
+ }
+ return null;
+}
+export function renderReaderImage(b,{h,loc,icon,language,sourceDisclosure,printing=false}){
+ const tr=(it,en)=>language==="en"?en:it;
+ const img=()=>h("img",{src:b.src,alt:loc(b.alt),loading:"lazy"});
+ const figure=h("figure",{class:"reader-image visual-image stack compact"},img(),h("figcaption",{class:"small"},loc(b.caption)),sourceDisclosure?.(b.source));
+ if(!printing){const open=h("button",{type:"button",class:"btn visual-button visual-zoom screen-only",onClick:()=>{const close=h("button",{type:"button",class:"btn",onClick:()=>dialog.close()},icon("x"),tr("Chiudi","Close"));const dialog=h("dialog",{class:"visual-image-dialog","aria-label":loc(b.caption)},h("div",{class:"visual-dialog-head"},h("strong",{},loc(b.caption)),close),h("div",{class:"visual-dialog-scroll"},img()));dialog.addEventListener("close",()=>{dialog.remove();open.focus()},{once:true});document.body.append(dialog);createIcons(dialog);dialog.showModal();close.focus()}},icon("maximize"),tr("Ingrandisci","Enlarge"));figure.append(open)}
+ return figure;
+}
