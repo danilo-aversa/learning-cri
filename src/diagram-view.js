@@ -1,0 +1,84 @@
+import {diagramGeometry,port,roundedPath,labelPoint,GRID} from "./diagram-engine.js";
+import {PORTS} from "./diagram-model.js";
+import {createIcons} from "./icons.js";
+let serial=0;
+const NS="http://www.w3.org/2000/svg";
+export const translateKind=(kind,tr)=>({terminal:tr("Terminale","Terminal"),process:tr("Processo","Process"),decision:tr("Condizione","Decision"),role:tr("Ruolo / Ente","Role / Organisation"),document:tr("Documento","Document"),information:tr("Informazione","Information"),directed:tr("Direzionale","Directed"),bidirectional:tr("Bidirezionale","Bidirectional"),relation:tr("Relazione","Relation"),indirect:tr("Relazione indiretta","Indirect relation"),top:tr("Alto","Top"),right:tr("Destra","Right"),bottom:tr("Basso","Bottom"),left:tr("Sinistra","Left")})[kind]||kind;
+function svgEl(tag,attrs={},...children){const el=document.createElementNS(NS,tag);for(const [k,v] of Object.entries(attrs))if(v!==null&&v!==undefined)el.setAttribute(k,String(v));for(const child of children.flat(Infinity))if(child!==null&&child!==undefined)el.append(child instanceof Node?child:document.createTextNode(String(child)));return el}
+const rem=x=>x+"rem";
+const px=(n)=>n/GRID;
+function shape(b){
+ const {x,y,w,h,kind}=b,fold=.9;
+ if(kind==="decision")return svgEl("path",{d:"M "+(x+w/2)+" "+y+" L "+(x+w)+" "+(y+h/2)+" L "+(x+w/2)+" "+(y+h)+" L "+x+" "+(y+h/2)+" Z",class:"diagram-node-shape"});
+ if(kind==="document")return svgEl("g",{},svgEl("path",{d:"M "+x+" "+y+" H "+(x+w-fold)+" L "+(x+w)+" "+(y+fold)+" V "+(y+h)+" H "+x+" Z",class:"diagram-node-shape"}),svgEl("path",{d:"M "+(x+w-fold)+" "+y+" V "+(y+fold)+" H "+(x+w),class:"diagram-document-fold"}));
+ return svgEl("rect",{x,y,width:w,height:h,rx:kind==="terminal"?h/2:.5,class:"diagram-node-shape"});
+}
+function makeSvg(g,{loc,selected,selectedEdge,printing=false,edgeClick=null}){
+ const marker="diagram-arrow-"+(++serial);
+ const svg=svgEl("svg",{class:printing?"diagram-print-svg":"diagram-lines",viewBox:[g.x,g.y,g.w,g.h].join(" "),role:"presentation","aria-hidden":"true",focusable:"false"});
+ svg.append(svgEl("defs",{},svgEl("marker",{id:marker,markerWidth:5,markerHeight:5,refX:4.7,refY:2.5,orient:"auto-start-reverse",markerUnits:"strokeWidth"},svgEl("path",{d:"M0 0 L5 2.5 L0 5 Z",class:"diagram-arrowhead"}))));
+ for(const e of g.edges){if(!e.points)continue;
+  const d=roundedPath(e.points),ar="url(#"+marker+")",group=svgEl("g",{"data-edge-kind":e.kind,"data-selected":String(selectedEdge===e.id)});
+  const line=svgEl("path",{d,class:"diagram-edge","marker-end":e.kind==="relation"?null:ar,"marker-start":e.kind==="bidirectional"?ar:null});
+  group.append(line);
+  if(edgeClick){const hit=svgEl("path",{d,class:"diagram-edge-hit","data-diagram-edge":e.id});hit.addEventListener("click",()=>edgeClick(e.id));group.append(hit)}
+  svg.append(group);
+ }
+ for(const b of g.boxes){const group=svgEl("g",{"data-node-kind":b.kind,"data-selected":String(selected===b.id),"data-shape-id":b.id},shape(b));svg.append(group)}
+ // Labels above the connector layer; the textual alternative also contains them.
+ for(const e of g.edges){const label=loc(e.label);if(!e.points||!label)continue;const p=labelPoint(e.points);if(p)svg.append(svgEl("text",{x:p.x,y:p.y-.35,class:"diagram-edge-label","text-anchor":"middle"},label))}
+ if(printing){
+  for(const b of g.boxes){
+   const lines=[...b.titleLines.map(t=>[t,"diagram-print-title",1.25]),...b.textLines.map(t=>[t,"diagram-print-body",1.0625])];
+   let y=b.y+b.h/2-lines.reduce((n,x)=>n+x[2],0)/2;
+   for(const [text,cls,height] of lines){svg.append(svgEl("text",{x:b.x+b.w/2,y:y+height*.78,"data-node-kind":b.kind,class:cls,"text-anchor":"middle"},text));y+=height}
+  }
+ }
+ return svg;
+}
+function makeMeasure(){
+ const canvas=document.createElement("canvas"),ctx=canvas.getContext("2d");if(!ctx)return undefined;
+ const family=getComputedStyle(document.documentElement).getPropertyValue("--font-family").trim()||"system-ui";
+ return (s,size,bold)=>{ctx.font=(bold?"700 ":"400 ")+size+"px "+family;return ctx.measureText(s).width};
+}
+export function geometryFor(b,language){return diagramGeometry(b,language,makeMeasure())}
+export function createScene({h,icon,tr}){
+ const viewport=h("div",{class:"diagram-viewport",tabindex:"0","aria-label":tr("Area dello schema, scorribile","Scrollable diagram area")});
+ const sizer=h("div",{class:"diagram-sizer"}),stage=h("div",{class:"diagram-stage"});sizer.append(stage);viewport.append(sizer);
+ let zoom=1,g=null;
+ const setZoom=n=>{zoom=Math.min(1.5,Math.max(.25,n));if(!g)return;stage.style.transform="scale("+zoom+")";sizer.style.width=rem(g.w*zoom);sizer.style.height=rem(g.h*zoom);zoomLabel.textContent=Math.round(zoom*100)+"%"};
+ const button=(label,fn)=>h("button",{type:"button",class:"btn diagram-tool",onClick:fn},label);
+ const zoomLabel=h("span",{class:"diagram-zoom-value",role:"status"},"100%");
+ const fit=()=>{if(g){const unit=parseFloat(getComputedStyle(document.documentElement).fontSize)||16;setZoom(Math.min(1,(viewport.clientWidth-4)/(g.w*unit)))}};
+ const tools=h("div",{class:"diagram-tools screen-only"},button(tr("Riduci","Zoom out"),()=>setZoom(zoom-.15)),zoomLabel,button(tr("Ingrandisci","Zoom in"),()=>setZoom(zoom+.15)),button(tr("Adatta","Fit"),fit),button("100%",()=>setZoom(1)));
+ const draw=(geometry,{loc,editor=false,selected=null,selectedEdge=null,edgeClick=null,nodeClick=null,nodeKey=null}={})=>{
+  g=geometry;stage.style.width=rem(g.w);stage.style.height=rem(g.h);stage.dataset.editor=String(editor);
+  const layers=[makeSvg(g,{loc,selected,selectedEdge,edgeClick})];
+  for(const b of g.boxes){
+   const content=[b.icon?icon(b.icon):null,h("strong",{class:"diagram-node-title"},b.titleLines.map(line=>h("span",{},line))),b.textLines.length?h("span",{class:"diagram-node-description"},b.textLines.map(line=>h("span",{},line))):null];
+   const box=h(editor?"button":"div",{type:editor?"button":null,class:"diagram-node-label","data-node-kind":b.kind,"data-diagram-node":b.id,"aria-label":editor?loc(b.title)+" · "+translateKind(b.kind,tr):null,"aria-pressed":editor?String(selected===b.id):null,onClick:editor?()=>nodeClick?.(b.id):null,onKeyDown:editor?e=>nodeKey?.(e,b.id):null},content);
+   box.style.left=rem(b.x-g.x);box.style.top=rem(b.y-g.y);box.style.width=rem(b.w);box.style.height=rem(b.h);layers.push(box);
+   if(editor)for(const side of PORTS){
+    const p=port(b,side),handle=h("button",{type:"button",class:"diagram-port","data-diagram-port":side,"data-port-node":b.id,"aria-label":tr("Collega","Connect")+" "+loc(b.title)+" · "+translateKind(side,tr)});
+    handle.style.left=rem(p.x-g.x);handle.style.top=rem(p.y-g.y);layers.push(handle);
+   }
+  }
+  stage.replaceChildren(...layers);createIcons(stage);setZoom(zoom);
+ };
+ const logical=e=>{const r=stage.getBoundingClientRect();return {x:g.x+(e.clientX-r.left)*g.w/r.width,y:g.y+(e.clientY-r.top)*g.h/r.height}};
+ const ghost=(x,y,w,h)=>{const box=document.createElement("div");box.className="diagram-ghost";box.style.left=rem(x-g.x);box.style.top=rem(y-g.y);box.style.width=rem(w);box.style.height=rem(h);stage.append(box);return box};
+ const linkPreview=(a,b)=>{const svg=stage.querySelector(".diagram-lines");let path=svg.querySelector(".diagram-link-preview");if(!path){path=svgEl("path",{class:"diagram-link-preview"});svg.append(path)}path.setAttribute("d","M "+a.x+" "+a.y+" H "+b.x+" V "+b.y);return path};
+ return {viewport,stage,tools,draw,fit,setZoom,logical,ghost,linkPreview};
+}
+export function renderDiagram(b,{h,loc,icon,language,printing=false}){
+ const tr=(it,en)=>language==="en"?en:it,g=geometryFor(b,language),scene=createScene({h,icon,tr});
+ scene.draw(g,{loc});
+ const byId=new Map(b.nodes.map(n=>[n.id,n])),unrouted=g.edges.filter(e=>!e.points).length;
+ const alternative=h("div",{class:"diagram-alternative"},h("h4",{},tr("Elementi e collegamenti","Nodes and connections")),
+  h("ol",{class:"diagram-text-list"},b.nodes.map(n=>h("li",{},h("strong",{},loc(n.title)),h("span",{class:"small muted"}," — "+translateKind(n.kind,tr)),loc(n.text)?h("p",{},loc(n.text)):null,
+   b.edges.filter(e=>e.from===n.id).length?h("ul",{class:"diagram-connection-list"},b.edges.filter(e=>e.from===n.id).map(e=>h("li",{},translateKind(e.kind,tr)+" · "+loc(byId.get(e.to).title)+(loc(e.label)?" ("+loc(e.label)+")":"")))):null))));
+ const print=makeSvg(g,{loc,printing:true});
+ return h("section",{class:"reader-visual diagram-reader","data-visual":"diagram"},h("h3",{class:"visual-title"},loc(b.title)),
+  unrouted?h("p",{role:"status",class:"diagram-notice"},tr("Alcuni collegamenti non hanno un percorso disponibile; consulta l’elenco.","Some connections could not be routed; see the list.")):null,
+  printing?h("div",{class:"diagram-print-content"},print,alternative):h("div",{class:"diagram-reader-screen"},scene.tools,scene.viewport,h("details",{class:"diagram-transcript"},h("summary",{},tr("Leggi lo schema come testo","Read diagram as text")),alternative)));
+}
