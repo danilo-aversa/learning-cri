@@ -12,9 +12,9 @@ try{
  await mkdir('qa',{recursive:true});await page.goto('http://127.0.0.1:8765/');
  const button=name=>page.getByRole('button',{name,exact:true});
  await page.getByRole('heading',{name:'Continua a studiare'}).waitFor();
- assert.equal(await page.locator('#release-version').textContent(),'v0.4.12');
- assert.equal(await page.locator('meta[name=application-version]').getAttribute('content'),'0.4.12');
- assert.ok(await page.locator('script[type=module]').getAttribute('src').then(x=>x.endsWith('?v=0.4.12')));
+ assert.equal(await page.locator('#release-version').textContent(),'v0.4.13');
+ assert.equal(await page.locator('meta[name=application-version]').getAttribute('content'),'0.4.13');
+ assert.ok(await page.locator('script[type=module]').getAttribute('src').then(x=>x.endsWith('?v=0.4.13')));
  await page.screenshot({path:'qa/home-desktop.png',fullPage:true});
  assert.ok(await page.locator('svg.lucide').count()>0,'Lucide icons rendered');
  await page.locator('.home-layout').waitFor();
@@ -177,7 +177,7 @@ try{
  assert.ok(motionFrames.frames.every(f=>Math.abs(f.width-motionFrames.beforeWidth)<.5&&f.centres.every((p,i)=>p.every((v,k)=>Math.abs(v-motionFrames.before[i][k])<.75))),'fixed step centres and track width throughout transition: '+JSON.stringify(motionFrames.frames));
  assert.equal(motionFrames.panelBefore.opacity,'1');assert.equal(motionFrames.panelAfter.opacity,'1');assert.equal(motionFrames.panelBefore.animations,0);assert.equal(motionFrames.panelAfter.animations,0);assert.equal(motionFrames.panelBefore.background,motionFrames.panelAfter.background);
  assert.ok([motionFrames.fadeFrames,motionFrames.incomingFrames].every(fs=>fs.every(f=>!('transform' in f)&&!('translate' in f))),'reader transition opacity only');
- assert.equal(motionFrames.enter.ring,'reader-ring-grow');assert.equal(motionFrames.leave.ring,'reader-ring-shrink');
+ assert.equal(motionFrames.enter.ring,'none');assert.equal(motionFrames.leave.ring,'none');
  assert.equal(motionFrames.enter.button,'none');assert.equal(motionFrames.leave.button,'none');
  for(const [key,from,to,iconFrom,iconTo] of [['enter',44,56,20,24.8],['leave',56,44,24.8,20]]){
    const f=motionFrames[key];assert.equal(f.tiles.length,1);assert.equal(f.glyph.length,1);
@@ -187,6 +187,7 @@ try{
  }
  await page.getByRole('heading',{name:'Pilot checkpoint'}).waitFor();
  assert.ok(await page.locator('.step-link').first().evaluate(e=>e.classList.contains('completed')));
+ const solid=await page.locator('.step-tile.current').evaluate(e=>{const s=getComputedStyle(e),c=getComputedStyle(document.querySelector('.step-tile.completed:not(.current)'));return {bg:s.backgroundColor,ink:s.color,completedBg:c.backgroundColor,completedInk:c.color,ring:getComputedStyle(e,'::before').content,shadow:s.boxShadow}});assert.equal(solid.bg,'rgb(181, 29, 53)');assert.equal(solid.ink,'rgb(255, 255, 255)');assert.equal(solid.ring,'none');assert.equal(solid.shadow,'none');assert.notEqual(solid.completedBg,solid.bg);assert.notEqual(solid.completedInk,solid.ink);
  assert.ok(await page.locator('.reader-step-content').evaluate(e=>e.classList.contains('step-enter')));
  // Force a wrong answer and then answer the alternate recovery question.
  await page.getByRole('radio').nth((sample.questions[0].correct+1)%sample.questions[0].options.length).check();

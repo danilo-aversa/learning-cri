@@ -143,10 +143,13 @@
  --term-icon-baseline:-.125em;--term-inline-line-height:inherit;
 }
 
-:root{--step-ring-offset:var(--space-1);--step-ring-stroke:var(--stroke)}
 
 :root{--step-slot-inset:calc((var(--step-selected-size) - var(--step-size))/2)}
 
 :root{--reader-fade-duration:180ms}
 :root[data-motion=reduce]{--reader-fade-duration:0ms}
 @media(prefers-reduced-motion:reduce){:root{--reader-fade-duration:0ms}}
+
+/* Solid stepper — completed steps remain distinct from the current step. */
+:root{--step-selected-bg:var(--red);--step-selected-ink:var(--white);--step-completed-bg:var(--tint);--step-completed-ink:var(--accent);--step-completed-border:transparent}
+:root[data-contrast=high]{--step-completed-bg:var(--surface);--step-completed-border:var(--text)}

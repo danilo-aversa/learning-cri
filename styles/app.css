@@ -185,9 +185,9 @@ h3{letter-spacing:var(--tracking-normal)}
 .reader2{gap:var(--reader-gap)}
 .step-strip{display:flex;gap:0;overflow-x:auto;max-inline-size:100%;padding:var(--space-2);scroll-padding:var(--space-2);min-inline-size:0;align-items:center}
 .step-tile{position:relative;display:grid;place-items:center;flex:0 0 var(--step-size);min-inline-size:var(--step-size);block-size:var(--step-size);border:var(--stroke) solid var(--control-border);border-radius:var(--br-pill);background:var(--step-idle);color:var(--text);font:inherit;transition:background var(--motion),color var(--motion),border-color var(--motion)}
-.step-tile.completed{background:var(--step-done);color:var(--step-done-ink);border-color:var(--step-done)}
-.step-tile.current{background:var(--step-active);color:var(--accent);border:var(--stroke) solid var(--accent)}
-.step-tile.review:not(.current){background:var(--step-done);color:var(--step-done-ink);border:var(--step-current-ring) dashed var(--term-legal-ink)}
+.step-tile.completed{background:var(--step-completed-bg);color:var(--step-completed-ink);border-color:var(--step-completed-border)}
+.step-tile.current{background:var(--step-selected-bg);color:var(--step-selected-ink);border:var(--stroke) solid var(--step-selected-bg)}
+.step-tile.review:not(.current){background:var(--step-completed-bg);color:var(--step-completed-ink);border:var(--step-current-ring) dashed var(--term-legal-ink)}
 .step-tile:disabled{opacity:1;color:var(--text-muted);background:var(--canvas)}
 .tile-number{font-size:var(--font-small)}
 .step-meta,.popover-head{display:flex;justify-content:space-between;align-items:center;gap:var(--space-2);flex-wrap:wrap;font-size:var(--font-small);color:var(--text-muted)}
@@ -219,7 +219,7 @@ h3{letter-spacing:var(--tracking-normal)}
 
 /* Icon-only connected stepper, reusable accordion and reader margin navigation. */
 .step-strip .step-tile{isolation:isolate}
-.step-strip .step-tile.current.completed{background:var(--step-done);color:var(--step-done-ink)}
+.step-strip .step-tile.current.completed{background:var(--step-selected-bg);color:var(--step-selected-ink);border-color:var(--step-selected-bg)}
 .step-strip .step-tile:disabled{background:var(--step-idle)}
 .step-strip .step-tile .icon{inline-size:var(--icon-size);block-size:var(--icon-size)}
 .popover-head{flex:none;align-items:center;min-inline-size:0}
@@ -446,21 +446,6 @@ h3{letter-spacing:var(--tracking-normal)}
  display:inline-block;vertical-align:var(--term-icon-baseline);margin-inline-end:var(--term-gap);
 }
 
-/* Only the secondary selection ring scales from zero. The primary button and
-   glyph use measured size-to-size interpolation during the render. */
-.step-tile::before{
- content:"";position:absolute;inset:calc(-1 * var(--step-ring-offset));
- border:var(--step-ring-stroke) solid var(--accent);border-radius:var(--br-pill);
- pointer-events:none;transform:scale(0);opacity:0;
-}
-.step-tile.current::before{transform:scale(1);opacity:1}
-.step-tile.step-arrive::before{animation:reader-ring-grow var(--step-selected-duration) var(--motion-ease)}
-.step-tile.step-depart::before{animation:reader-ring-shrink var(--step-selected-duration) var(--motion-ease)}
-@keyframes reader-ring-grow{from{transform:scale(0);opacity:1}to{transform:scale(1);opacity:1}}
-@keyframes reader-ring-shrink{from{transform:scale(1);opacity:1}to{transform:scale(0);opacity:0}}
-.step-tile:focus-visible{outline-offset:calc(var(--step-ring-offset) + var(--focus-offset))}
-@media print{.step-tile::before{animation:none}}
-
 /* A permanent slot reserves the maximum step diameter. Size animations are
    confined to the centred button; neither adjacent centres nor track width move. */
 .step-slot{
@@ -481,3 +466,7 @@ h3{letter-spacing:var(--tracking-normal)}
 .reader-step-content{gap:var(--reader-gap);min-inline-size:0}
 .reader-step-content.step-enter{translate:none;transform:none}
 @media(prefers-reduced-motion:reduce){.step-enter{animation:none}}
+
+/* Solid: the selected step is a single filled circle, without a decorative ring or shadow. */
+.step-tile.current:is(:hover,:focus-visible):not(:disabled){border-color:var(--step-selected-bg);box-shadow:none}
+:root[data-contrast=high] .step-tile.completed:not(.current):not(.review){border-color:var(--text)}

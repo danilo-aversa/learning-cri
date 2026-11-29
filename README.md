@@ -61,3 +61,6 @@ Final assessment confirmation advances automatically with no outcome symbol, inc
 
 ## Reader UI v0.4.12
 Reader fades target the inner content only, leaving the lesson panel background, border and shadow fully visible throughout outgoing and incoming transitions. Regression tests assert panel opacity and lack of panel animations.
+
+## Reader UI v0.4.13
+Solid stepper: current step uses a filled red circle and white glyph, completed steps use semantic tint with accent glyph, no decorative ring or glow. Fixed slots, size interpolation and keyboard focus remain intact.
