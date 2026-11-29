@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import {chromium} from 'playwright';
+import {demo} from '../src/demo.js';
 import {spawn} from 'node:child_process';
 import {mkdir} from 'node:fs/promises';
 const server=spawn('python3',['-m','http.server','8765','--directory','dist'],{stdio:'ignore'});
@@ -11,9 +12,9 @@ try{
  await mkdir('qa',{recursive:true});await page.goto('http://127.0.0.1:8765/');
  const button=name=>page.getByRole('button',{name,exact:true});
  await page.getByRole('heading',{name:'Continua a studiare'}).waitFor();
- assert.equal(await page.locator('#release-version').textContent(),'v0.2.1');
- assert.equal(await page.locator('meta[name=application-version]').getAttribute('content'),'0.2.1');
- assert.ok(await page.locator('script[type=module]').getAttribute('src').then(x=>x.endsWith('?v=0.2.1')));
+ assert.equal(await page.locator('#release-version').textContent(),'v0.3.0');
+ assert.equal(await page.locator('meta[name=application-version]').getAttribute('content'),'0.3.0');
+ assert.ok(await page.locator('script[type=module]').getAttribute('src').then(x=>x.endsWith('?v=0.3.0')));
  await page.screenshot({path:'qa/home-desktop.png',fullPage:true});
  assert.ok(await page.locator('svg.lucide').count()>0,'Lucide icons rendered');
  await page.locator('.home-layout').waitFor();
@@ -71,6 +72,14 @@ try{
  await page.goto('http://127.0.0.1:8765/#manual');await page.getByRole('heading',{name:'Demo handbook'}).waitFor();
  await page.pdf({path:'qa/manual-a4.pdf',format:'A4',preferCSSPageSize:true});
  await page.goto('http://127.0.0.1:8765/#present/l1');await button('Continue').click();await page.getByText('2 / 3',{exact:true}).waitFor();
+ await page.goto('http://127.0.0.1:8765/#import');
+ const sample=structuredClone(demo);sample.id='local-test';sample.title={it:'Corso locale di prova',en:'Local test course'};sample.description=sample.title;sample.modules=[{id:'m1',title:{it:'Modulo di prova',en:'Test module'}}];sample.lessons.forEach(l=>l.moduleId='m1');sample.questions.forEach(q=>q.moduleId='m1');sample.sources=Object.fromEntries(Object.entries(sample.sources).map(([k,v])=>[k,{...v,file:'fixture.pdf',pages:'1'}]));
+ await page.getByLabel('Course file (.json)',{exact:true}).setInputFiles({name:'fixture.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(sample))});
+ await button('Load course').click();await page.getByRole('heading',{name:'Local test course'}).waitFor();
+ await page.reload();await page.getByRole('heading',{name:'Local test course'}).waitFor();
+ await page.goto('http://127.0.0.1:8765/#course');await page.getByRole('heading',{name:'Test module',exact:true}).waitFor();
+ await page.goto('http://127.0.0.1:8765/#import');page.once('dialog',d=>d.accept());await button('Remove local course').click();await page.getByRole('heading',{name:'Introduction to civil protection'}).waitFor();
+ assert.equal(await page.evaluate(()=>localStorage.getItem('learning-cri-local-course-v1')),null);
  assert.deepEqual(errors,[],'no page errors');
  console.log('PASS: real browser smoke, responsive reflow, language, contrast, quiz, draft and PDF generation');
 }finally{await browser?.close();server.kill()}

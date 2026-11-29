@@ -1,4 +1,17 @@
 export const labels={
+"importCourse":["Carica un corso locale","Load a local course"],
+"courseFile":["File del corso (.json)","Course file (.json)"],
+"loadCourse":["Carica corso","Load course"],
+"importExplanation":["Il file viene letto e salvato solo in questo browser. Non viene inviato a GitHub o ad altri server. Usa soltanto materiali che sei autorizzato a consultare.","The file is read and stored only in this browser. It is not sent to GitHub or other servers. Only use materials you are authorised to access."],
+"invalidCourse":["File non valido o salvataggio locale non disponibile.","Invalid file or local storage unavailable."],
+"replaceCourse":["Sostituire il corso locale in uso?","Replace the current local course?"],
+"removeCourse":["Rimuovi corso locale","Remove local course"],
+"removeCourseConfirm":["Rimuovere il corso locale e i suoi progressi da questo browser?","Remove the local course and its progress from this browser?"],
+"localCourse":["Corso locale · bozza da revisionare","Local course · draft for review"],
+"modules":["moduli","modules"],
+"moduleChoice":["Argomento","Topic"],
+"allModules":["Tutti i moduli","All modules"],
+
   "version":["Versione","Version"],
 "availableCourse":["1 corso disponibile","1 course available"],
 "questionsMany":["domande","questions"],

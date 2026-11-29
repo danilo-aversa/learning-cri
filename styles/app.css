@@ -178,3 +178,5 @@ h3{letter-spacing:var(--tracking-normal)}
 .footer-copy{flex:1;min-inline-size:min(var(--diagram-min),100%)}
 .release-version{margin-inline-start:auto;white-space:nowrap;font-variant-numeric:tabular-nums;font-weight:var(--weight-medium);color:var(--text-muted)}
 @media print{.release-version{display:none!important}}
+
+.field input[type=file]{padding:var(--space-2);min-inline-size:0;max-inline-size:100%}.field input[type=file]::file-selector-button{border:var(--stroke) solid var(--control-border);border-radius:var(--br-small);background:var(--tint);color:var(--text);padding:var(--space-2);font:inherit;margin-inline-end:var(--space-2)}
