@@ -1,14 +1,14 @@
-import {visualTypes} from "./reader-visual-schema.js?v=0.5.13";
-import {renderVisual,renderReaderImage} from "./reader-visual.js?v=0.5.13";
-import {readerGalleryGroups,gallerySampleId} from "./reader-visual-demo.js?v=0.5.13";
-import {demo} from './demo.js?v=0.5.13';import {validate,score,moveBlock,initialState,normalizeState,shuffled,stableOrder} from './core.js?v=0.5.13';import {translate,direction} from './i18n.js?v=0.5.13';
-import {parseCoursePackage,questionOrder} from './course-package.js?v=0.5.13';
-import {createIcons} from './icons.js?v=0.5.13';
-import {stepTypes,termTypes,newSession,sessionFor,canVisit,answer,advance,finalScore} from './reader.js?v=0.5.13';
-import {createStudio} from './studio.js?v=0.5.13';
-import {pilotFor,compileDraft} from './studio-core.js?v=0.5.13';
-import {writeSnapshot} from './storage.js?v=0.5.13';
-const RELEASE = '0.5.13';
+import {visualTypes} from "./reader-visual-schema.js?v=0.5.14";
+import {renderVisual,renderReaderImage} from "./reader-visual.js?v=0.5.14";
+import {readerGalleryGroups,gallerySampleId} from "./reader-visual-demo.js?v=0.5.14";
+import {demo} from './demo.js?v=0.5.14';import {validate,score,moveBlock,initialState,normalizeState,shuffled,stableOrder} from './core.js?v=0.5.14';import {translate,direction} from './i18n.js?v=0.5.14';
+import {parseCoursePackage,questionOrder} from './course-package.js?v=0.5.14';
+import {createIcons} from './icons.js?v=0.5.14';
+import {stepTypes,termTypes,newSession,sessionFor,canVisit,answer,advance,finalScore} from './reader.js?v=0.5.14';
+import {createStudio} from './studio.js?v=0.5.14';
+import {pilotFor,compileDraft} from './studio-core.js?v=0.5.14';
+import {writeSnapshot} from './storage.js?v=0.5.14';
+const RELEASE = '0.5.14';
 function bootstrap({demo,validate,score,moveBlock,initialState,normalizeState,shuffled,translate,direction}){
  const root=document.getElementById("app"), publicDemo=demo, packageKey="learning-cri-local-course-v1";
  const demoKey="learning-cri-v01";
@@ -464,16 +464,17 @@ function bootstrap({demo,validate,score,moveBlock,initialState,normalizeState,sh
      h("h2",{},label("Categorie","Categories")),
      h("div",{class:"gallery-index-grid"},groups.map(g=>h("button",{type:"button",class:"btn gallery-index-button",onClick:()=>focusGroup(g.id)},
        h("span",{class:"gallery-index-name"},loc(g.title)),h("span",{class:"small muted"},count(g.samples.length)),icon("arrow-down")))));
+   const selfTitled=b=>visualTypes.has(b.type)||["key-points","comparison","example","warning","recap","sequence"].includes(b.type);
    const renderGroup=(g,printing=false)=>h("section",{class:"gallery-group", "data-gallery-group":g.id},
      h("header",{class:"gallery-group-header"},h("h2",{id:printing?null:"gallery-group-"+g.id,tabindex:printing?null:"-1"},loc(g.title)),
        h("p",{class:"muted"},loc(g.description)),h("span",{class:"small muted"},count(g.samples.length))),
      h("div",{class:"gallery-specimens"},g.samples.map(b=>h("section",{class:"visual-gallery-section gallery-specimen",id:printing?null:"visual-sample-"+gallerySampleId(b),"data-sample":gallerySampleId(b)},
-       h("header",{class:"gallery-specimen-header"},h("h3",{},loc(b.title)),h("code",{class:"small muted"},gallerySampleId(b))),
+       selfTitled(b)?(printing?null:h("header",{class:"gallery-specimen-header"},h("code",{class:"small muted"},gallerySampleId(b)))):h("header",{class:"gallery-specimen-header"},h("h3",{},loc(b.title)),printing?null:h("code",{class:"small muted"},gallerySampleId(b))),
        h("div",{class:"gallery-specimen-preview"},renderSample(b,printing))))));
    return h("article",{class:"reading stack reader-gallery-page"},heading(label("Galleria componenti Reader","Reader component gallery"),"home"),
      h("p",{class:"muted"},label("Anteprima interattiva. Dati inventati, non operativi. Nessuna modifica al corso o ai progressi.","Interactive preview. Fictional, non-operational data. Course and progress are unchanged.")),
      h("div",{class:"gallery-overview screen-only"},h("strong",{},count(total)+" · "+groups.length+" "+label("categorie","categories")),
-       actions(btn(label("Impostazioni visuali","Display settings"),()=>goto("settings"),false,"settings"),btn(label("Stampa esempi","Print examples"),()=>window.print(),false,"printer")),index),
+       actions(btn(label("Impostazioni visuali","Display settings"),()=>goto("settings"),false,"settings"),btn(label("Stampa esempi","Print examples"),async()=>{await Promise.allSettled([...root.querySelectorAll(".gallery-catalog.print-only img")].map(img=>img.decode()));window.print()},false,"printer")),index),
      h("div",{class:"lesson-document gallery-catalog stack screen-only"},groups.map(g=>renderGroup(g))),
      h("div",{class:"lesson-document gallery-catalog stack print-only"},groups.map(g=>renderGroup(g,true))));
  }

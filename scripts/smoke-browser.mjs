@@ -12,9 +12,9 @@ try{
  await mkdir('qa',{recursive:true});await page.goto('http://127.0.0.1:8765/');
  const button=name=>page.getByRole('button',{name,exact:true});
  await page.getByRole('heading',{name:'Continua a studiare'}).waitFor();
- assert.equal(await page.locator('#release-version').textContent(),'v0.5.13');
- assert.equal(await page.locator('meta[name=application-version]').getAttribute('content'),'0.5.13');
- assert.ok(await page.locator('script[type=module]').getAttribute('src').then(x=>x.endsWith('?v=0.5.13')));
+ assert.equal(await page.locator('#release-version').textContent(),'v0.5.14');
+ assert.equal(await page.locator('meta[name=application-version]').getAttribute('content'),'0.5.14');
+ assert.ok(await page.locator('script[type=module]').getAttribute('src').then(x=>x.endsWith('?v=0.5.14')));
  await page.screenshot({path:'qa/home-desktop.png',fullPage:true});
  assert.ok(await page.locator('svg.lucide').count()>0,'Lucide icons rendered');
  await page.locator('.home-layout').waitFor();
@@ -327,6 +327,8 @@ await page.getByLabel('Content language',{exact:true}).selectOption('it');await 
  assert.equal(await gallery.locator('[data-sample="rich"] .reader-paragraph em').count(),1);
  assert.equal(await gallery.locator('[data-sample="list-unordered"] ul.reader-content-list').count(),1);
  assert.equal(await gallery.locator('[data-sample="list-ordered"] ol.reader-content-list').count(),1);
+ assert.equal(await gallery.locator('[data-sample="list-ordered"] ol.reader-content-list').evaluate(el=>getComputedStyle(el).listStyleType),'decimal');
+ assert.equal(await gallery.locator('[data-sample="list-unordered"] ul.reader-content-list').evaluate(el=>getComputedStyle(el).listStyleType),'disc');
  await page.getByRole('button',{name:/Study aids/}).click();
  assert.ok(await page.locator('#gallery-group-learning').evaluate(el=>document.activeElement===el),'category navigation moves keyboard focus');
  assert.equal(await gallery.locator('[data-visual]').count(),9);
@@ -364,6 +366,11 @@ await page.getByLabel('Content language',{exact:true}).selectOption('it');await 
  await page.emulateMedia({media:'print'});
  assert.equal(await page.locator('.reader-gallery-page .print-only [data-gallery-group]').count(),5);
  assert.equal(await page.locator('.reader-gallery-page .print-only [data-sample]').count(),21);
+ const printGallery=page.locator('.reader-gallery-page .gallery-catalog.print-only');
+ assert.equal(await printGallery.locator('[data-sample="key-points"] h3').count(),1);
+ assert.equal(await printGallery.locator('[data-sample="ordering"] ol').evaluate(el=>getComputedStyle(el).listStyleType),'decimal');
+ assert.equal(await printGallery.locator('img').count(),3);
+ assert.ok(await printGallery.locator('img').evaluateAll(async imgs=>{await Promise.all(imgs.map(img=>img.decode()));return imgs.every(img=>img.complete&&img.naturalWidth>0)}),'all print images decode');
  assert.ok(await page.locator('.reader-gallery-page .print-only .visual-solutions').first().isVisible());
  await page.pdf({path:'qa/reader-components.pdf',format:'A4',printBackground:true});
  await page.emulateMedia({media:'screen'});

@@ -755,3 +755,27 @@ h3{letter-spacing:var(--tracking-normal)}
 .gallery-specimen-preview{min-inline-size:0;overflow-wrap:anywhere}
 @media(max-width:48rem){.gallery-group-header,.gallery-specimen{padding:var(--mobile-panel-padding)}}
 @media print{.reader-gallery-page .gallery-catalog{display:grid;gap:var(--space-6)}.reader-gallery-page .gallery-catalog.screen-only{display:none!important}.gallery-catalog>.gallery-group{border:0;background:var(--white)}.gallery-group-header{background:var(--white);border-radius:0;padding:var(--space-3) 0;color:var(--print-ink);break-after:avoid}.gallery-specimen{padding:var(--space-3) 0}.gallery-specimen-header{break-after:avoid}}
+
+/* Native list semantics must override Tailwind preflight in both Reader and print. */
+ul.content-list{list-style-type:disc}
+ol.content-list{list-style-type:decimal}
+@media print{
+ .reader-gallery-page .gallery-catalog.print-only{display:block!important}
+ .gallery-catalog>.gallery-group,.gallery-specimens,.gallery-specimen,.gallery-specimen-preview{display:block}
+ .gallery-catalog>.gallery-group+.gallery-group{margin-block-start:var(--space-6)}
+ .gallery-group-header,.gallery-specimen-header{display:block;break-after:avoid}
+ .gallery-specimen-header{margin-block-end:var(--space-2)}
+ .gallery-specimen{padding-block:var(--space-3)}
+ .gallery-specimen[data-sample=table],.gallery-specimen[data-sample=image],.gallery-specimen[data-sample=gallery]{break-inside:avoid}
+ .gallery-specimen .reader-visual{display:block;break-inside:auto}
+ .gallery-specimen .reader-visual>*+*{margin-block-start:var(--space-3)}
+ .gallery-specimen .reader-visual .visual-timeline,.gallery-specimen .reader-visual .visual-tree,.gallery-specimen .reader-visual .visual-flow-index{display:block}
+ .gallery-specimen .visual-timeline>li,.gallery-specimen .visual-tree>li,.gallery-specimen .visual-flow-index>li{break-inside:avoid}
+ .gallery-specimen .visual-timeline>li+li,.gallery-specimen .visual-flow-index>li+li{margin-block-start:var(--space-3)}
+ .gallery-specimen .reader-comparison{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .gallery-specimen .block-sequence .flow{display:block;list-style-type:decimal;padding-inline-start:var(--space-6)}
+ .gallery-specimen .block-sequence .flow li{display:list-item;text-align:start;padding:var(--space-1);border:0;background:transparent}
+ .gallery-specimen .visual-image{display:block}
+ .gallery-specimen .visual-image img{display:block;max-inline-size:100%;margin-inline:auto}
+ .gallery-specimen .visual-image figcaption{text-align:center;margin-block-start:var(--space-2)}
+}

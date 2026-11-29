@@ -25,7 +25,7 @@ export function renderVisual(b,{h,loc,icon,language,sourceDisclosure,printing=fa
   const values=b.variables.map(x=>x.value),result=h("output",{class:"visual-formula-result","aria-live":"polite"}),symbol={multiply:"×",sum:"+",divide:"÷"}[b.operation];
   const refresh=()=>{const n=calculateFormula(b.operation,values);result.textContent=n===null?tr("Valore non valido","Invalid value"):number(n)+" "+loc(b.unit)};refresh();
   const inputs=b.variables.map((v,i)=>{if(printing)return h("div",{},loc(v.label)+": "+number(v.value)+" "+loc(v.unit));const input=h("input",{type:"number",min:v.min,max:v.max,step:v.step,value:v.value,onInput:e=>{const n=e.target.valueAsNumber;values[i]=e.target.validity.valid&&Number.isFinite(n)?n:NaN;refresh()}});return h("label",{class:"visual-variable"},h("span",{},loc(v.label)),input,h("span",{class:"small muted"},loc(v.unit)))});
-  return section([h("p",{},loc(b.text)),h("div",{class:"visual-equation"},b.variables.map(v=>loc(v.label)).join(" "+symbol+" ")),h("div",{class:"visual-variables"},inputs),h("div",{class:"visual-result"},h("span",{},loc(b.resultLabel)),result)]);
+  return section([printing?null:h("p",{},loc(b.text)),h("div",{class:"visual-equation"},b.variables.map(v=>loc(v.label)).join(" "+symbol+" ")),printing?h("p",{class:"visual-equation"},values.map(number).join(" "+symbol+" ")+" = "+number(calculateFormula(b.operation,values))):null,h("div",{class:"visual-variables"},inputs),h("div",{class:"visual-result"},h("span",{},loc(b.resultLabel)),result)]);
  }
  if(b.type==="bar-chart"){
   const max=Math.max(1,...b.items.map(x=>x.value));return section(h("ul",{class:"visual-bars"},b.items.map(x=>{const fill=h("span",{class:"visual-bar-fill","aria-hidden":"true"});fill.style.inlineSize=(100*x.value/max)+"%";return h("li",{},h("div",{class:"visual-bar-label"},h("span",{},loc(x.label)),h("strong",{},number(x.value)+" "+loc(b.unit))),h("div",{class:"visual-bar-track","aria-hidden":"true"},fill))})));
@@ -47,7 +47,7 @@ export function renderVisual(b,{h,loc,icon,language,sourceDisclosure,printing=fa
 }
 export function renderReaderImage(b,{h,loc,icon,language,sourceDisclosure,printing=false}){
  const tr=(it,en)=>language==="en"?en:it;
- const img=()=>h("img",{src:b.src,alt:loc(b.alt),loading:"lazy"});
+ const img=()=>h("img",{src:b.src,alt:loc(b.alt),loading:printing?"eager":"lazy"});
  const figure=h("figure",{class:"reader-image visual-image stack compact"},img(),h("figcaption",{class:"small"},loc(b.caption)),sourceDisclosure?.(b.source));
  if(!printing){const open=h("button",{type:"button",class:"btn visual-button visual-zoom screen-only",onClick:()=>{const close=h("button",{type:"button",class:"btn",onClick:()=>dialog.close()},icon("x"),tr("Chiudi","Close"));const dialog=h("dialog",{class:"visual-image-dialog","aria-label":loc(b.caption)},h("div",{class:"visual-dialog-head"},h("strong",{},loc(b.caption)),close),h("div",{class:"visual-dialog-scroll"},img()));dialog.addEventListener("close",()=>{dialog.remove();open.focus()},{once:true});document.body.append(dialog);createIcons(dialog);dialog.showModal();close.focus()}},icon("maximize"),tr("Ingrandisci","Enlarge"));figure.append(open)}
  return figure;

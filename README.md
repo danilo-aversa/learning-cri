@@ -114,3 +114,7 @@ Reader width follows available viewport space up to the existing reading cap, in
 ## v0.5.13 — Complete Reader block gallery
 
 The Reader gallery now contains 21 validated specimens covering all 20 Reader v2 block types, including both ordered and unordered lists. Five bilingual categories separate content, study aids, diagrams, media/data and interactive exercises. Screen and print use the same category model and production block renderers. Category navigation moves keyboard focus; previews do not write learning progress. The gallery coverage test compares the specimen types with the Studio block registry and visual schema registry.
+
+## v0.5.14 — Reader gallery print corrections
+
+Restores list markers removed by Tailwind preflight, loads print images eagerly, removes duplicate specimen headings, and uses block-flow pagination for the printed gallery. Compact sample tables and images stay together; printed comparison uses two columns, sequence uses numbered steps, and formulas show substituted values. Browser smoke now asserts list markers, print heading uniqueness and image decoding. The visual redesign of the underlying diagrams is separate.
