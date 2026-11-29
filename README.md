@@ -25,3 +25,6 @@ The public Pages demo stays free of restricted training material. Open #import a
 
 ## Reader 2.0 pilot (v0.4.0)
 Optional validated readerPilot overlay (schemaVersion 2) on a v1 local package; original lesson blocks remain available. The pilot supports typed steps, structured inline concept references, comparison/example/key-point blocks, checkpoint recovery and final checks. Session data remains local. Full v2 authoring, projection parity and editorial migration are not yet complete.
+
+## Reader UI v0.4.1
+Document-anchored concept popovers with pin, drag and keyboard repositioning, frosted category surfaces, icon-only connected stepper, reusable native accordion and sticky margin navigation on wide desktop; narrow or enlarged-text layouts use labelled controls below content to prevent obstruction. No OPEM data changes.

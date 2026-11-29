@@ -12,9 +12,9 @@ try{
  await mkdir('qa',{recursive:true});await page.goto('http://127.0.0.1:8765/');
  const button=name=>page.getByRole('button',{name,exact:true});
  await page.getByRole('heading',{name:'Continua a studiare'}).waitFor();
- assert.equal(await page.locator('#release-version').textContent(),'v0.4.0');
- assert.equal(await page.locator('meta[name=application-version]').getAttribute('content'),'0.4.0');
- assert.ok(await page.locator('script[type=module]').getAttribute('src').then(x=>x.endsWith('?v=0.4.0')));
+ assert.equal(await page.locator('#release-version').textContent(),'v0.4.1');
+ assert.equal(await page.locator('meta[name=application-version]').getAttribute('content'),'0.4.1');
+ assert.ok(await page.locator('script[type=module]').getAttribute('src').then(x=>x.endsWith('?v=0.4.1')));
  await page.screenshot({path:'qa/home-desktop.png',fullPage:true});
  assert.ok(await page.locator('svg.lucide').count()>0,'Lucide icons rendered');
  await page.locator('.home-layout').waitFor();
@@ -91,9 +91,20 @@ try{
  await button('Load course').click();await page.getByRole('heading',{name:'Local test course'}).waitFor();
  await page.goto('http://127.0.0.1:8765/#lesson/l1');
  await page.getByRole('heading',{name:'Pilot theory'}).waitFor();
- assert.equal(await page.locator('.step-tile').count(),4);assert.equal(await page.getByRole('radio').count(),0);
+ assert.equal(await page.locator('.step-tile').count(),4);assert.equal(await page.locator('.step-tile').first().innerText(),'');assert.equal(await page.getByRole('radio').count(),0);
  await page.locator('.term-pill').click();await page.getByRole('dialog').waitFor();
- await page.keyboard.press('Escape');assert.equal(await page.getByRole('dialog').count(),0);
+ assert.equal(await page.locator('#concept-popover').evaluate(e=>getComputedStyle(e).position),'absolute');
+ await page.getByRole('button',{name:'Pin card',exact:true}).click();
+ assert.equal(await page.locator('#concept-popover').evaluate(e=>getComputedStyle(e).position),'fixed');
+ const pinPos=await page.locator('#concept-popover').boundingBox();
+ await page.locator('.popover-head').focus();await page.keyboard.press('ArrowLeft');
+ const movedPos=await page.locator('#concept-popover').boundingBox();
+ assert.ok(movedPos.x<=pinPos.x);
+ await page.getByRole('button',{name:'Unpin card',exact:true}).click();
+ assert.equal(await page.locator('#concept-popover').evaluate(e=>getComputedStyle(e).position),'absolute');
+ await page.getByRole('button',{name:'Close',exact:true}).click();assert.equal(await page.getByRole('dialog').count(),0);
+ await page.locator('.wb-accordion summary').click();assert.equal(await page.locator('.wb-accordion').getAttribute('open'),'');
+ await page.locator('.wb-accordion summary').click();
  await page.screenshot({path:'qa/reader-theory.png',fullPage:true});
  await button('Continue').click();await page.getByRole('heading',{name:'Pilot checkpoint'}).waitFor();
  // Force a wrong answer and then answer the alternate recovery question.

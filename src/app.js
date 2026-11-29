@@ -1,8 +1,8 @@
-import {demo} from './demo.js?v=0.4.0';import {validate,score,moveBlock,initialState,normalizeState,shuffled} from './core.js?v=0.4.0';import {translate,direction} from './i18n.js?v=0.4.0';
-import {parseCoursePackage,questionOrder} from './course-package.js?v=0.4.0';
-import {createIcons} from './icons.js?v=0.4.0';
-import {stepTypes,termTypes,newSession,sessionFor,canVisit,answer,advance,finalScore} from './reader.js?v=0.4.0';
-const RELEASE = '0.4.0';
+import {demo} from './demo.js?v=0.4.1';import {validate,score,moveBlock,initialState,normalizeState,shuffled} from './core.js?v=0.4.1';import {translate,direction} from './i18n.js?v=0.4.1';
+import {parseCoursePackage,questionOrder} from './course-package.js?v=0.4.1';
+import {createIcons} from './icons.js?v=0.4.1';
+import {stepTypes,termTypes,newSession,sessionFor,canVisit,answer,advance,finalScore} from './reader.js?v=0.4.1';
+const RELEASE = '0.4.1';
 function bootstrap({demo,validate,score,moveBlock,initialState,normalizeState,shuffled,translate,direction}){
  const root=document.getElementById("app"), publicDemo=demo, packageKey="learning-cri-local-course-v1";
  const demoKey="learning-cri-v01";
@@ -34,6 +34,7 @@ function bootstrap({demo,validate,score,moveBlock,initialState,normalizeState,sh
  const stack=(...c)=>h("div",{class:"stack flex flex-col gap-[var(--space-5)]"},c);
  const panel=(...c)=>h("section",{class:"panel stack"},c);
  const actions=(...c)=>h("div",{class:"actions screen-only flex flex-wrap items-center"},c);
+ const accordion=(label,...children)=>h("details",{class:"wb-accordion"},h("summary",{},h("span",{},label),icon("chevron-down")),h("div",{class:"accordion-content stack compact"},children));
  const heading=(name,back)=>h("div",{class:"page-heading stack"},back?h("div",{class:"screen-only"},h("a",{href:"#"+back,class:"back-link"},icon("arrow-left"),t("back"))):null,h("h1",{tabindex:"-1"},name));
  const sectionHead=(name,ico)=>h("div",{class:"section-head flex items-center"},h("span",{class:"symbol"},icon(ico)),h("h2",{},name));
  const percent=(n,total)=>total?Math.round(n/total*100):0;
@@ -46,7 +47,7 @@ function bootstrap({demo,validate,score,moveBlock,initialState,normalizeState,sh
  function preferences(){
    const html=document.documentElement;
    html.lang=state.language;html.dir=direction(state.language);
-   html.style.setProperty("--scale",state.scale+"%");
+   html.style.setProperty("--scale",state.scale+"%");html.dataset.largeText=state.scale>130?"true":"false";
    html.dataset.theme=state.theme==="system"?(matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light"):state.theme;
    html.dataset.contrast=state.contrast?"high":"normal";html.dataset.motion=state.motion?"reduce":"normal";
    document.getElementById("skip").textContent=t("skip");document.title=t("brand")+" — Demo";
@@ -113,31 +114,59 @@ function bootstrap({demo,validate,score,moveBlock,initialState,normalizeState,sh
    const typeLabel=type=>t("step_"+type);
    const strip=h("nav",{class:"step-strip screen-only","aria-label":t("lessonSteps")},steps.map((x,i)=>{
      const done=s.done.includes(i),current=i===s.index,review=s.review.includes(i);
-     return h("button",{type:"button",class:"step-tile"+(current?" current":"")+(done?" completed":"")+(review?" review":""),"aria-current":current?"step":null,"aria-label":(i+1)+" "+typeLabel(x.type)+" — "+(current?t("currentStep"):review?t("needsReview"):done?t("lessonComplete"):t("futureStep")),title:loc(x.title),disabled:!canVisit(s,i),onClick:()=>{s.index=i;redraw()}},icon(stepTypes[x.type]),h("span",{class:"tile-number"},String(i+1)),done?icon(review?"circle-help":"check"):null);
+     return h("button",{type:"button",class:"step-tile"+(current?" current":"")+(done?" completed":"")+(review?" review":""),"aria-current":current?"step":null,"aria-label":(i+1)+" "+typeLabel(x.type)+" — "+(current?t("currentStep"):review?t("needsReview"):done?t("lessonComplete"):t("futureStep")),title:loc(x.title),disabled:!canVisit(s,i),onClick:()=>{s.index=i;redraw()}},icon(stepTypes[x.type]));
    }));
    function inline(block,print=false){
      return h("p",{class:"reader-paragraph"},block.content[state.language].map(seg=>seg.text!==undefined?seg.text:print?seg.label:term(seg)));
    }
    function term(seg){
      const c=cBy(seg.ref),meta=p.terms[seg.ref];
-     const trigger=h("button",{type:"button",class:"term-pill term-"+meta.category,"aria-label":seg.label+" — "+t("term_"+meta.category),"aria-haspopup":"dialog",onClick:()=>openTerm(c,meta,trigger)},icon(termTypes[meta.category]),seg.label);
+     const trigger=h("button",{type:"button",class:"term-pill term-"+meta.category,"aria-label":seg.label+" — "+t("term_"+meta.category),"aria-haspopup":"dialog","aria-expanded":"false",onClick:()=>openTerm(c,meta,trigger)},icon(termTypes[meta.category]),seg.label);
      let timer;trigger.addEventListener("pointerenter",e=>{if(e.pointerType==="mouse")timer=setTimeout(()=>openTerm(c,meta,trigger,false),350)});trigger.addEventListener("pointerleave",()=>clearTimeout(timer));return trigger;
    }
    function openTerm(c,meta,trigger,focus=true){
-     const existing=document.getElementById("concept-popover");if(existing){if(existing.dataset.concept===c.id){if(focus){existing.dataset.focused="true";existing.querySelector("button")?.focus()}return}existing.querySelector("button")?.click()}
-     const close=()=>{card.remove();document.removeEventListener("keydown",esc);document.removeEventListener("pointerdown",outside);if(focus||card.dataset.focused==="true")trigger.focus()};
+     const existing=document.getElementById("concept-popover");
+     if(existing){
+       if(existing.dataset.concept===c.id){if(focus){existing.dataset.focused="true";existing.querySelector(".popover-close")?.focus()}return}
+       if(existing.dataset.pinned==="true"&&!focus)return;
+       existing.querySelector(".popover-close")?.click();
+     }
+     let pinned=false, drag=null, timer, closed=false;
+     const listeners=new AbortController(), signal=listeners.signal;
+     const listen=(el,event,handler,options={})=>el.addEventListener(event,handler,{...options,signal});
+     const close=()=>{if(closed)return;closed=true;clearTimeout(timer);listeners.abort();card.remove();trigger.setAttribute("aria-expanded","false");if((focus||card.dataset.focused==="true")&&trigger.isConnected)trigger.focus({preventScroll:true})};
      const esc=e=>{if(e.key==="Escape"){e.preventDefault();close()}};
-     const outside=e=>{if(!card.contains(e.target)&&!trigger.contains(e.target))close()};
-     const card=h("section",{id:"concept-popover",class:"concept-popover panel stack compact",role:"dialog","aria-label":loc(c.title),"data-concept":c.id},
-       h("div",{class:"popover-head"},h("span",{class:"term-category term-"+meta.category},icon(termTypes[meta.category]),t("term_"+meta.category)),btn(t("closeTerm"),close,false,"x",{class:"popover-close"})),
-       h("h3",{},meta.expanded?loc(meta.expanded):loc(c.title)),h("p",{},loc(c.text)),
-       meta.fields.map(f=>h("div",{class:"concept-field"},h("strong",{},loc(f.label)),h("p",{},loc(f.value)))),source(c.source),btn(t("library"),()=>{close();goto(queryRoute(loc(c.title)))},false,"arrow-right"));
-     document.body.append(card);createIcons(card);
-     if(matchMedia("(min-width: 769px)").matches){const r=trigger.getBoundingClientRect(),box=card.getBoundingClientRect(),gap=8;card.style.inset="auto";card.style.left=Math.max(gap,Math.min(r.left,innerWidth-box.width-gap))+"px";card.style.top=Math.max(gap,Math.min(r.bottom+gap,innerHeight-box.height-gap))+"px"}
-     document.addEventListener("keydown",esc);document.addEventListener("pointerdown",outside);
-     let timer;const schedule=()=>{if(!focus)timer=setTimeout(()=>{if(!card.matches(":hover")&&!trigger.matches(":hover")&&!card.contains(document.activeElement))close()},400)};
-     trigger.addEventListener("pointerleave",schedule,{once:true});card.addEventListener("pointerenter",()=>clearTimeout(timer));card.addEventListener("pointerleave",schedule);
-     if(focus)card.querySelector("button")?.focus();
+     const outside=e=>{if(!pinned&&!card.contains(e.target)&&!trigger.contains(e.target))close()};
+     const closeButton=h("button",{type:"button",class:"popover-icon popover-close","aria-label":t("closeTerm"),title:t("closeTerm"),onClick:close},icon("x"));
+     const pinButton=h("button",{type:"button",class:"popover-icon popover-pin","aria-label":t("pinTerm"),"aria-pressed":"false",title:t("pinTerm"),onClick:togglePin},icon("pin"));
+     const header=h("div",{class:"popover-head"},h("span",{class:"term-category term-"+meta.category},icon(termTypes[meta.category]),t("term_"+meta.category)),h("div",{class:"popover-actions"},pinButton,closeButton));
+     const card=h("section",{id:"concept-popover",class:"concept-popover panel stack compact term-"+meta.category,role:"dialog","aria-label":loc(c.title),"data-concept":c.id,"data-pinned":"false"},header,
+       h("div",{class:"popover-body stack compact"},h("h3",{},meta.expanded?loc(meta.expanded):loc(c.title)),h("p",{},loc(c.text)),
+       meta.fields.map(f=>h("div",{class:"concept-field"},h("strong",{},loc(f.label)),h("p",{},loc(f.value)))),source(c.source),btn(t("library"),()=>{close();goto(queryRoute(loc(c.title)))},false,"arrow-right")));
+     document.body.append(card);createIcons(card);trigger.setAttribute("aria-expanded","true");
+     function gap(){return parseFloat(getComputedStyle(card).getPropertyValue("--popover-inset"))||8}
+     function clamp(x,y){const r=card.getBoundingClientRect(),g=gap();return {x:Math.max(g,Math.min(x,innerWidth-r.width-g)),y:Math.max(g,Math.min(y,innerHeight-r.height-g))}}
+     function place(x,y,fixed){const pos=clamp(x,y);card.style.left=(pos.x+(fixed?0:scrollX))+"px";card.style.top=(pos.y+(fixed?0:scrollY))+"px"}
+     function anchor(){const r=trigger.getBoundingClientRect(),b=card.getBoundingClientRect(),g=gap();const x=document.documentElement.dir==="rtl"?r.right-b.width:r.left;const y=r.bottom+b.height+g<=innerHeight?r.bottom+g:r.top-b.height-g>=g?r.top-b.height-g:r.bottom+g;place(x,y,false)}
+     function togglePin(){
+       const r=card.getBoundingClientRect();pinned=!pinned;clearTimeout(timer);card.dataset.pinned=String(pinned);pinButton.setAttribute("aria-pressed",String(pinned));pinButton.setAttribute("aria-label",t(pinned?"unpinTerm":"pinTerm"));pinButton.title=t(pinned?"unpinTerm":"pinTerm");
+       if(pinned){header.tabIndex=0;header.setAttribute("aria-label",t("moveTerm"));place(r.left,r.top,true)}
+       else{header.removeAttribute("tabindex");header.removeAttribute("aria-label");anchor()}
+     }
+     anchor();
+     listen(document,"keydown",esc);listen(document,"pointerdown",outside);
+     listen(window,"resize",()=>{if(pinned){const r=card.getBoundingClientRect();place(r.left,r.top,true)}else anchor()});
+     listen(card,"pointerdown",e=>{
+       if(!pinned||e.button!==0||e.target.closest("button,a,input,select,textarea")||e.pointerType==="touch"&&!header.contains(e.target))return;
+       const r=card.getBoundingClientRect();drag={id:e.pointerId,x:e.clientX-r.left,y:e.clientY-r.top};card.setPointerCapture(e.pointerId);card.dataset.dragging="true";e.preventDefault();
+     });
+     listen(card,"pointermove",e=>{if(drag?.id===e.pointerId)place(e.clientX-drag.x,e.clientY-drag.y,true)});
+     const endDrag=e=>{if(drag?.id===e.pointerId){drag=null;delete card.dataset.dragging}};
+     listen(card,"pointerup",endDrag);listen(card,"pointercancel",endDrag);listen(card,"lostpointercapture",endDrag);
+     listen(header,"keydown",e=>{if(!pinned||e.target!==header||!["ArrowLeft","ArrowRight","ArrowUp","ArrowDown"].includes(e.key))return;e.preventDefault();const r=card.getBoundingClientRect(),d=e.shiftKey?40:10;place(r.left+(e.key==="ArrowRight"?d:e.key==="ArrowLeft"?-d:0),r.top+(e.key==="ArrowDown"?d:e.key==="ArrowUp"?-d:0),true)});
+     const schedule=()=>{if(!focus&&!pinned){clearTimeout(timer);timer=setTimeout(()=>{if(!pinned&&!card.matches(":hover")&&!trigger.matches(":hover")&&!card.contains(document.activeElement))close()},400)}};
+     listen(trigger,"pointerleave",schedule);listen(card,"pointerenter",()=>clearTimeout(timer));listen(card,"pointerleave",schedule);
+     if(focus)closeButton.focus({preventScroll:true});
    }
    function activeBlock(b,print=false){
      if(b.type==="rich")return inline(b,print);
@@ -146,8 +175,9 @@ function bootstrap({demo,validate,score,moveBlock,initialState,normalizeState,sh
      return h("section",{class:"active-block block-"+b.type},h("h3",{class:"block-title"},icon(b.type==="comparison"?"columns-2":b.type==="example"?"lightbulb":b.type==="warning"?"circle-help":b.type==="sequence"?"workflow":"bookmark"),title),items);
    }
    const next=()=>{if(advance(s,steps)){if(s.finished&&!state.completed.includes(id))state.completed.push(id);redraw()}};
-   const back=btn(t("back"),()=>{if(s.index>0){s.index--;redraw()}},false,"arrow-left",{disabled:s.index===0});
-   let content,controls;
+   const navButton=(label,fn,side,disabled=false)=>h("button",{type:"button",class:"reader-nav-button nav-"+side,"aria-label":label,title:label,disabled,onClick:fn},icon(side==="prev"?"chevron-left":"chevron-right"),h("span",{class:"reader-nav-label","aria-hidden":"true"},label));
+   const back=navButton(t("back"),()=>{if(s.index>0){s.index--;redraw()}},"prev",s.index===0);
+   let content,forward,extra=null;
    function questionView(q,answerKey,onConfirm,showFeedback){
      let selected=null;const committed=Object.hasOwn(s.answers,answerKey);
      const submit=btn(t("check"),()=>{if(answer(s,answerKey,q,selected)){onConfirm();redraw()}},true,null,{disabled:true});
@@ -155,7 +185,7 @@ function bootstrap({demo,validate,score,moveBlock,initialState,normalizeState,sh
    }
    if(s.finished&&step.type==="final"){
      content=stack(h("h2",{},t("finalResult")),h("div",{class:"result-summary"},ring(percent(finalScore(s,step,qBy),step.questions.length),t("score")),h("strong",{},finalScore(s,step,qBy)+" / "+step.questions.length)),step.questions.map((q,i)=>stack(h("h3",{},loc(qBy(q).prompt)),explanation(qBy(q),s.answers[step.id+"/"+i]))));
-     controls=actions(back,btn(t("courses"),()=>goto("course"),true),btn(t("newLessonAttempt"),()=>{if(confirm(t("newLessonAttempt"))){state.readerArchive??={};(state.readerArchive[key]??=[]).push(copy(s));state.readerSessions[key]=newSession();redraw()}},false));
+     forward=navButton(t("courses"),()=>goto("course"),"next");extra=actions(btn(t("newLessonAttempt"),()=>{if(confirm(t("newLessonAttempt"))){state.readerArchive??={};(state.readerArchive[key]??=[]).push(copy(s));state.readerSessions[key]=newSession();redraw()}},false));
    }else if(step.type==="checkpoint"){
      const q=qBy(step.question),committed=Object.hasOwn(s.answers,step.id);
      const recovery=s.recovery[step.id];
@@ -166,14 +196,14 @@ function bootstrap({demo,validate,score,moveBlock,initialState,normalizeState,sh
        content=questionView(q,step.id,()=>{if(s.answers[step.id]!==q.correct){if(step.recovery)s.recovery[step.id]="pending";else if(!s.review.includes(s.index))s.review.push(s.index)}},true);
        if(recovery==="done")content=stack(h("p",{},loc(step.recovery.text)),explanation(qBy(step.recovery.question),s.answers[step.id+"/recovery"]));
      }
-     controls=actions(back,committed&&recovery!=="pending"?btn(t("next"),next,true,"arrow-right"):null);
+     forward=navButton(t("next"),next,"next",!committed||recovery==="pending");
    }else if(step.type==="final"){
      const i=Math.min(s.finalIndex,step.questions.length-1),q=qBy(step.questions[i]),answerKey=step.id+"/"+i;
      content=stack(h("p",{class:"muted"},t("question")+" "+(i+1)+" / "+step.questions.length),questionView(q,answerKey,()=>{},false));
-     controls=actions(back,Object.hasOwn(s.answers,answerKey)?btn(t(i===step.questions.length-1?"finish":"next"),()=>{if(i===step.questions.length-1)next();else{s.finalIndex++;redraw()}},true,"arrow-right"):null);
-   }else{content=step.blocks.map(b=>activeBlock(b));controls=actions(back,btn(t("next"),next,true,"arrow-right"))}
+     forward=navButton(t(i===step.questions.length-1?"finish":"next"),()=>{if(i===step.questions.length-1)next();else{s.finalIndex++;redraw()}},"next",!Object.hasOwn(s.answers,answerKey));
+   }else{content=step.blocks.map(b=>activeBlock(b));forward=navButton(t("next"),next,"next")}
    const paper=h("div",{class:"print-only stack"},steps.map(x=>h("section",{class:"print-section stack"},h("h2",{},loc(x.title)),x.blocks?x.blocks.map(b=>activeBlock(b,true)):(x.questions||[x.question]).map(ref=>renderBlock({type:"question",ref},true)))));
-   return h("article",{class:"reading stack lesson-view reader2"},heading(loc(l.title),"course"),h("div",{class:"screen-only stack compact"},strip,h("div",{class:"step-meta"},h("span",{},t("stepPosition")+" "+(s.index+1)+" / "+steps.length),h("span",{},typeLabel(step.type))),h("section",{class:"lesson-document stack reader-step"},h("h2",{id:"step-title",tabindex:"-1"},loc(step.title)),content),h("div",{class:"reader-controls"},controls),h("details",{},h("summary",{},t("more")),actions(btn(t("print"),()=>window.print(),false,"printer"),btn(t("library"),()=>goto("library"))))),paper);
+   return h("article",{class:"reading stack lesson-view reader2"},heading(loc(l.title),"course"),h("div",{class:"screen-only stack compact"},strip,h("div",{class:"step-meta"},h("span",{},t("stepPosition")+" "+(s.index+1)+" / "+steps.length),h("span",{},typeLabel(step.type))),h("div",{class:"reader-stage"},h("section",{class:"lesson-document stack reader-step"},h("h2",{id:"step-title",tabindex:"-1"},loc(step.title)),content,extra),h("div",{class:"reader-rail rail-prev"},back),h("div",{class:"reader-rail rail-next"},forward)),accordion(t("more"),actions(btn(t("print"),()=>window.print(),false,"printer"),btn(t("library"),()=>goto("library"))))),paper);
  }
  function lesson(id){
    if(demo.readerPilot?.lessonId===id)return pilotLesson(id);
@@ -311,7 +341,7 @@ function bootstrap({demo,validate,score,moveBlock,initialState,normalizeState,sh
    return h("article",{class:"presentation reading stack"},heading(loc(l.title),"lesson/"+id),h("section",{class:"panel projection-stage stack"},body),h("p",{class:"muted"},(presentIndex+1)+" / "+l.blocks.length),actions(back,next,full,exit));
  }
  function render(focus=false){
-   document.getElementById('concept-popover')?.querySelector('button')?.click();
+   document.getElementById('concept-popover')?.querySelector('.popover-close')?.click();
    preferences();
    const [page,id]=(location.hash.slice(1)||"home").split("/");
    const routes={home,courses,course,lesson,library,practice,quiz,result,profile,settings,manual,editor,draft:id=>editor(id,true),present:presentation,import:importCourse};
