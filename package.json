@@ -7,11 +7,13 @@
     "test": "node --test",
     "check": "node --check src/app.js && node --check src/core.js && node --check src/demo.js && node --check src/i18n.js",
     "dev": "python -m http.server 8080",
-    "build": "node scripts/build.mjs"
+    "build": "node scripts/build.mjs",
+    "smoke": "node scripts/smoke-browser.mjs"
   },
   "devDependencies": {
     "@tailwindcss/cli": "4.1.11",
     "tailwindcss": "4.1.11",
-    "lucide": "0.468.0"
+    "lucide": "0.468.0",
+    "playwright": "1.55.0"
   }
 }

@@ -98,6 +98,7 @@ function bootstrap({demo,validate,score,moveBlock,initialState,normalizeState,sh
    return stack(heading(t("library"),"home"),h("label",{class:"field"},t("search"),search),list);
  }
  function startQuiz(mode){
+   if(state.attempt&&!confirm(t("replaceAttempt")))return;
    state.attempt={id:Date.now().toString(36),mode,version:demo.version,order:shuffled(demo.questions.map(q=>q.id)),index:0,answers:{}};
    save();goto("quiz");
  }
@@ -143,7 +144,8 @@ function bootstrap({demo,validate,score,moveBlock,initialState,normalizeState,sh
  }
  function manual(){
    const sections=demo.lessons.map(l=>h("section",{class:"print-section stack"},h("h2",{},loc(l.title)),l.blocks.map(b=>renderBlock(b,true))));
-   const solutions=demo.questions.map(q=>h("p",{},loc(q.prompt)+" — "+loc(q.options[q.correct])));
+   const questionIds=new Set(demo.lessons.flatMap(l=>l.blocks.filter(b=>b.type==="question").map(b=>b.ref)));
+   const solutions=demo.questions.filter(q=>questionIds.has(q.id)).map(q=>h("p",{},loc(q.prompt)+" — "+loc(q.options[q.correct])));
    return h("article",{class:"reading stack"},heading(t("printTitle"),"course"),h("p",{},t("course")),h("p",{class:"small muted"},t("disclaimer")),actions(btn(t("print"),()=>window.print(),true,"printer")),sections,h("section",{class:"stack"},h("h2",{},t("solutions")),solutions,h("h2",{},t("sources")),Object.keys(demo.sources).map(id=>source(id,true))));
  }
  function editor(id,preview=false){
@@ -181,7 +183,7 @@ function bootstrap({demo,validate,score,moveBlock,initialState,normalizeState,sh
    preferences();
    const [page,id]=(location.hash.slice(1)||"home").split("/");
    const routes={home,courses,course,lesson,library,practice,quiz,result,profile,settings,manual,editor,draft:id=>editor(id,true),present:presentation};
-   const view=(routes[page]||home)(id);
+   const view=(Object.hasOwn(routes,page)?routes[page]:home)(id);
    const nav=h("nav",{class:"header-actions","aria-label":t("home")},h("button",{type:"button",class:"header-button",onClick:()=>goto("profile")},icon("user-round"),t("profile")),h("button",{type:"button",class:"header-button",onClick:()=>goto("settings")},icon("settings"),t("settings")));
    const head=h("header",{class:"topbar screen-only"},h("div",{class:"top-inner flex items-center justify-between"},h("a",{href:"#home",class:"brand"},icon("book-open"),t("brand")),nav));
    const main=h("main",{id:"main",class:"shell",tabindex:"-1"},view,h("div",{id:"status",role:"status","aria-live":"polite",class:"small muted"},storageError?t("localFail"):""));

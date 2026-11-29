@@ -1,4 +1,5 @@
 export const labels={
+  "replaceAttempt":["Sostituire il tentativo in corso?","Replace the current attempt?"],
   "brand": [
     "Formazione",
     "Learning"

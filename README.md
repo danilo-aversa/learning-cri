@@ -10,3 +10,6 @@ Italian/English UI and sample content; Arabic RTL metadata ready, Arabic transla
 
 ## Architecture
 `styles/tokens.css` centralizes design tokens. `styles/app.css` provides semantic components and print styles. Tailwind utilities in UI. `src/i18n.js` locale registry; `src/demo.js` canonical bilingual data; `src/core.js` deterministic operations; `src/app.js` browser UI. `tests/` unit tests.
+
+## QA
+The MVP QA workflow compiles Tailwind, vendors Lucide and runs core and Chromium smoke tests with screenshots and PDF output. Workflow results are authoritative; no full WCAG conformance claim. Pages branch-root remains the development preview; the static dist artifact is the candidate for a future production deployment.
