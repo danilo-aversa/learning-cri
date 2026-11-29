@@ -142,3 +142,5 @@
  --block-symbol-comparison:var(--popover-header-organization);--block-symbol-recap:var(--popover-header-concept);
  --term-icon-baseline:-.125em;--term-inline-line-height:inherit;
 }
+
+:root{--step-ring-offset:var(--space-1);--step-ring-stroke:var(--stroke)}

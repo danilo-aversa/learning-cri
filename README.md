@@ -46,3 +46,6 @@ Atelier learning blocks use semantic translucent gradients, dedicated icon tiles
 
 ## Reader UI v0.4.7
 Atelier icons are white on solid semantic circles, including theme-safe dark and high-contrast variants. Interactive term labels align with the surrounding text baseline in all four background/border combinations. No course data changes.
+
+## Reader UI v0.4.8
+Separate selection-ring animation; primary step and glyph interpolate between their normal and selected dimensions in both directions. No zero-scale glyph or primary step. Reduced motion retained. No course data changes.

@@ -12,9 +12,9 @@ try{
  await mkdir('qa',{recursive:true});await page.goto('http://127.0.0.1:8765/');
  const button=name=>page.getByRole('button',{name,exact:true});
  await page.getByRole('heading',{name:'Continua a studiare'}).waitFor();
- assert.equal(await page.locator('#release-version').textContent(),'v0.4.7');
- assert.equal(await page.locator('meta[name=application-version]').getAttribute('content'),'0.4.7');
- assert.ok(await page.locator('script[type=module]').getAttribute('src').then(x=>x.endsWith('?v=0.4.7')));
+ assert.equal(await page.locator('#release-version').textContent(),'v0.4.8');
+ assert.equal(await page.locator('meta[name=application-version]').getAttribute('content'),'0.4.8');
+ assert.ok(await page.locator('script[type=module]').getAttribute('src').then(x=>x.endsWith('?v=0.4.8')));
  await page.screenshot({path:'qa/home-desktop.png',fullPage:true});
  assert.ok(await page.locator('svg.lucide').count()>0,'Lucide icons rendered');
  await page.locator('.home-layout').waitFor();
@@ -152,7 +152,20 @@ try{
  await page.locator('.wb-accordion summary').click();assert.equal(await page.locator('.wb-accordion').getAttribute('open'),'');
  await page.locator('.wb-accordion summary').click();
  await page.screenshot({path:'qa/reader-theory.png',fullPage:true});
- await button('Continue').click();await page.getByRole('heading',{name:'Pilot checkpoint'}).waitFor();
+ const motionFrames=await page.locator('.nav-next').evaluate(e=>{
+ e.click();
+ const snapshot=selector=>{const tile=document.querySelector(selector),glyph=tile.querySelector('.icon');return {ring:getComputedStyle(tile,'::before').animationName,button:getComputedStyle(tile).animationName,tiles:tile.getAnimations().filter(a=>a.effect.target===tile&&!a.effect.pseudoElement&&a.effect.getKeyframes().some(f=>f.minInlineSize)).map(a=>a.effect.getKeyframes()),glyph:glyph.getAnimations().filter(a=>a.effect.getKeyframes().some(f=>f.inlineSize)).map(a=>a.effect.getKeyframes())}};
+ return {enter:snapshot('.step-tile.current'),leave:snapshot('.step-tile.step-depart')};
+ });
+ assert.equal(motionFrames.enter.ring,'reader-ring-grow');assert.equal(motionFrames.leave.ring,'reader-ring-shrink');
+ assert.equal(motionFrames.enter.button,'none');assert.equal(motionFrames.leave.button,'none');
+ for(const [key,from,to,iconFrom,iconTo] of [['enter',44,56,20,24.8],['leave',56,44,24.8,20]]){
+   const f=motionFrames[key];assert.equal(f.tiles.length,1);assert.equal(f.glyph.length,1);
+   const near=(a,b)=>Math.abs(parseFloat(a)-b)<1;
+   assert.ok(near(f.tiles[0][0].minInlineSize,from)&&near(f.tiles[0].at(-1).minInlineSize,to),'tile size interpolation '+key);
+   assert.ok(near(f.glyph[0][0].inlineSize,iconFrom)&&near(f.glyph[0].at(-1).inlineSize,iconTo),'glyph size interpolation '+key);
+ }
+ await page.getByRole('heading',{name:'Pilot checkpoint'}).waitFor();
  assert.ok(await page.locator('.step-link').first().evaluate(e=>e.classList.contains('completed')));
  assert.ok(await page.locator('.reader-step').evaluate(e=>e.classList.contains('step-enter')));
  // Force a wrong answer and then answer the alternate recovery question.
