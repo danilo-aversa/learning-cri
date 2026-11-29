@@ -146,3 +146,7 @@ Increases the chevron half-span from 0.9rem to 1.65rem, retaining the 5:12 slope
 ## v0.5.21 — Timeline marker styling
 
 Timeline icons share the selected step tile size, glyph size and palette, with a fixed circular silhouette and no border, box shadow or drop shadow on screen. High contrast and monochrome print retain separate accessible treatments.
+
+## Diagram Studio (feature/diagram-studio)
+
+Adds a `diagram` visual block without changing existing hierarchy and flowchart data. The Reader gallery demonstrates all six node kinds and four edge styles. Teaching Studio > Add block > Freeform diagram opens the interactive editor. Select nodes/edges, add types, drag nodes to a grid, drag ports to connect, or use keyboard arrows and the connection form. Change localized text, semantic kind, icon, edge type/label, and click Apply. Draft changes use existing history and persistence. Dimensions and orthogonal routes are derived, not stored; collision resolution uses a bounded logical grid. Failed routes are explicitly reported and retained in the text alternative. Print includes vector graphics plus the structured transcript. No dependencies or workflows added. Current limits: 24 nodes, 48 connections, 96-grid-unit origin range. Large diagrams use scroll and explicit zoom rather than automatically reducing font. Existing version number stays unchanged pending integration with main.

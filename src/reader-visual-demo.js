@@ -1,3 +1,4 @@
+import {diagramSample} from "./diagram-model.js";
 import {parsePilot} from "./reader.js?v=0.5.16";
 // Original synthetic examples only. No CRI material or institutional procedure.
 const bi=(it,en)=>({it,en}), e=(id,it,en,desc,eng)=>({id,title:bi(it,en),text:bi(desc,eng)});
@@ -26,6 +27,7 @@ function rawSamples(){return[
  {type:"matching",title:bi("Esercizio di associazione","Matching exercise"),pairs:[{id:"a",prompt:bi("Inventario","Inventory"),answer:bi("Elenco dei materiali","List of materials")},{id:"b",prompt:bi("Calendario","Calendar"),answer:bi("Sequenza di date","Sequence of dates")},{id:"c",prompt:bi("Mappa","Map"),answer:bi("Rappresentazione di uno spazio","Representation of a space")}],feedback:bi("Tutte le associazioni sono corrette.","All matches are correct.")},
  {type:"ordering",title:bi("Esercizio di riordinamento","Ordering exercise"),items:[{id:"a",text:bi("Definire l'obiettivo","Define the objective")},{id:"b",text:bi("Svolgere l'esercizio","Complete the exercise")},{id:"c",text:bi("Valutare il risultato","Evaluate the outcome")}],feedback:bi("La sequenza è corretta.","The sequence is correct.")},
  {type:"bar-chart",title:bi("Grafico quantitativo","Quantitative chart"),unit:bi("unità","units"),items:[{label:bi("Gruppo A","Team A"),value:12},{label:bi("Gruppo B","Team B"),value:8},{label:bi("Gruppo C","Team C"),value:15}]},
+ diagramSample(),
  {type:"gallery",title:bi("Galleria comparativa","Comparison gallery"),items:[image(png1,"Configurazione A","Layout A","Tre simboli di edificio in linea.","Three building symbols in a row."),image(png2,"Configurazione B","Layout B","Tre simboli di edificio sfalsati.","Three staggered building symbols.")]}
  ]}
 
@@ -36,7 +38,7 @@ export function gallerySampleId(b){return b.type==="list"?(b.ordered?"list-order
 const galleryCategories=[
  {id:"content",title:bi("Contenuto e formattazione","Content and formatting"),description:bi("Testo, titoli, elenchi e tabelle.","Text, headings, lists and tables."),ids:["rich","heading","list-unordered","list-ordered","table"]},
  {id:"learning",title:bi("Supporti allo studio","Study aids"),description:bi("Concetti chiave, confronti, esempi, avvisi e riepiloghi.","Key points, comparisons, examples, warnings and recaps."),ids:["key-points","comparison","example","warning","recap"]},
- {id:"structure",title:bi("Schemi e diagrammi","Structures and diagrams"),description:bi("Sequenze, cronologie, gerarchie, percorsi e spazi.","Sequences, timelines, hierarchies, paths and spaces."),ids:["sequence","timeline","hierarchy","flowchart","site-plan"]},
+ {id:"structure",title:bi("Schemi e diagrammi","Structures and diagrams"),description:bi("Sequenze, cronologie, gerarchie, percorsi e spazi.","Sequences, timelines, hierarchies, paths and spaces."),ids:["sequence","timeline","hierarchy","flowchart","diagram","site-plan"]},
  {id:"media",title:bi("Immagini e dati","Images and data"),description:bi("Contenuti visivi, grafici e calcoli interattivi.","Visual content, charts and interactive calculations."),ids:["image","gallery","bar-chart","formula"]},
  {id:"practice",title:bi("Esercizi interattivi","Interactive exercises"),description:bi("Associazioni e ordinamento con verifica immediata.","Matching and ordering with immediate feedback."),ids:["matching","ordering"]}
 ];

@@ -1,7 +1,9 @@
+import {parseDiagram} from "./diagram-model.js";
 import {hasIcon} from "./icons.js?v=0.5.15";
 // Reader visual components: data-only, bounded, bilingual; no HTML, SVG or executable expressions.
-export const visualTypes=new Set(["timeline","hierarchy","flowchart","site-plan","formula","bar-chart","gallery","matching","ordering"]);
+export const visualTypes=new Set(["timeline","hierarchy","flowchart","site-plan","formula","bar-chart","gallery","matching","ordering","diagram"]);
 export function parseVisual(b,{bi,list,id,fail}){
+ if(b.type==="diagram")return parseDiagram(b);
  const title=bi(b.title),type=b.type,base={type,title};
  const ident=x=>{if(!id(x))fail();return x};
  const unique=(items,key="id")=>{if(new Set(items.map(x=>x[key])).size!==items.length)fail();return items};

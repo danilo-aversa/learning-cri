@@ -1,3 +1,4 @@
+import {diagramEditor} from "./diagram-editor.js";
 import {guardDelete} from "./studio-delete.js?v=0.5.11";
 import {richEditor,editSelection} from './studio-rich.js?v=0.5.11';
 import {visualTypes} from "./reader-visual-schema.js?v=0.5.16";
@@ -105,7 +106,7 @@ export function createStudio(ctx){
   function gotoTab(tab){ui.tab=tab;ui.diagnostic=false;redraw()}
   function goStep(s){ui.step=s.id;ui.tab='lesson';redraw()}
   const stepName=s=>str(s.title)||t('step_'+s.type);
-  const blockName=type=>visualTypes.has(type)?type:type==='rich'?tr('Testo','Text'):type==='heading'?tr('Titolo','Heading'):type==='list'?tr('Elenco','List'):type==='table'?tr('Tabella','Table'):type==='image'?tr('Immagine','Image'):t('block_'+type);
+  const blockName=type=>type==='diagram'?tr('Schema libero','Freeform diagram'):visualTypes.has(type)?type:type==='rich'?tr('Testo','Text'):type==='heading'?tr('Titolo','Heading'):type==='list'?tr('Elenco','List'):type==='table'?tr('Tabella','Table'):type==='image'?tr('Immagine','Image'):t('block_'+type);
   function addStep(type){if(d.steps.length>=50)return ctx.notify(tr('Limite di 50 step raggiunto.','50-step limit reached.'));mutate(x=>{const s=createStep(type);if(type==='final'&&x.steps.some(y=>y.type==='final'))return;const last=x.steps.findIndex(y=>y.type==='final');x.steps.splice(last<0?x.steps.length:last,0,s);ui.step=s.id;ui.tab='lesson'})}
   function addBlock(type){if(!step?.blocks)return;if(step.blocks.length>=40)return ctx.notify(tr('Limite di 40 blocchi raggiunto.','40-block limit reached.'));mutate(()=>{const b=createBlock(type);step.blocks.push(b);ui.block=b.id;ui.expandedBlocks.add(b.id);ui.tab='lesson'})}
   function removeStep(){if(step)mutate(()=>{d.steps.splice(index,1);ui.step=d.steps[Math.max(0,index-1)]?.id})}
@@ -131,7 +132,7 @@ export function createStudio(ctx){
     iconButton('Duplica','Duplicate','copy-plus',()=>mutate(()=>step.blocks.splice(i+1,0,duplicateBlock(b))),{disabled:step.blocks.length>=40}),iconButton('Copia','Copy','copy',()=>{ui.clipboard={kind:'block',value:clone(b)};redraw()}),
     iconButton('Elimina','Delete','trash-2',()=>mutate(()=>step.blocks.splice(i,1))));
    let content;
-   if(visualTypes.has(b.type)){content=stack(h('strong',{},str(b.title)||b.type),h('p',{class:'small muted'},tr('Componente Reader conservato. Per modificarne i dati sono necessari i controlli di authoring dedicati.','Reader component preserved. Dedicated authoring controls are required to edit its data.')))}else if(b.type==='rich'||b.type==='heading'){
+   if(b.type==='diagram'){content=diagramEditor(b,{h,icon,tr,language:lang,onChange:next=>mutate(()=>Object.assign(b,next),false)})}else if(visualTypes.has(b.type)){content=stack(h('strong',{},str(b.title)||b.type),h('p',{class:'small muted'},tr('Componente Reader conservato. Per modificarne i dati sono necessari i controlli di authoring dedicati.','Reader component preserved. Dedicated authoring controls are required to edit its data.')))}else if(b.type==='rich'||b.type==='heading'){
     b.content[lang]??=[{text:''}];
     let captured=false;
     content=richEditor({h,icon,tr,lang,segments:()=>b.content[lang],terms:()=>d.terms,resources,termTypes,label:tr('Testo','Text'),
@@ -170,7 +171,7 @@ export function createStudio(ctx){
   }
   function content(){
    if(!step)return h('section',{class:'panel studio-empty stack'},h('p',{class:'muted'},tr('Usa il + nello stepper per aggiungere il primo step.','Use + in the stepper to add the first step.')));
-   return h('section',{class:'studio-document'},h('header',{class:'studio-document-header'},h('h2',{},stepName(step)),h('span',{},t('step_'+step.type))),h('div',{class:'studio-document-body stack'},titleField(tr('Titolo dello step','Step title'),step,'title'),step.type==='checkpoint'?checkpointContent():step.type==='final'?finalContent():stack(step.blocks.map(blockEditor),choicePanel(blockTypes.map(type=>[type,blockName(type),({rich:'file-text','key-points':'bookmark',comparison:'columns-2',example:'lightbulb',warning:'triangle-alert',sequence:'workflow',recap:'list-checks',image:'file-text',heading:'file-text',list:'list-checks',table:'columns-2'})[type]]),addBlock,tr('Aggiungi blocco','Add block')),ui.clipboard?.kind==='block'?button('Incolla blocco','Paste block',pasteBlock):null)));
+   return h('section',{class:'studio-document'},h('header',{class:'studio-document-header'},h('h2',{},stepName(step)),h('span',{},t('step_'+step.type))),h('div',{class:'studio-document-body stack'},titleField(tr('Titolo dello step','Step title'),step,'title'),step.type==='checkpoint'?checkpointContent():step.type==='final'?finalContent():stack(step.blocks.map(blockEditor),choicePanel(blockTypes.map(type=>[type,blockName(type),({rich:'file-text','key-points':'bookmark',comparison:'columns-2',example:'lightbulb',warning:'triangle-alert',sequence:'workflow',recap:'list-checks',image:'file-text',heading:'file-text',list:'list-checks',table:'columns-2',diagram:'workflow'})[type]]),addBlock,tr('Aggiungi blocco','Add block')),ui.clipboard?.kind==='block'?button('Incolla blocco','Paste block',pasteBlock):null)));
   }
   function meta(){return h('section',{class:'panel stack'},h('h2',{},tr('Informazioni sulla lezione','Lesson details')),select(tr('Modulo','Module'),(c.modules||[{id:'demo-module',title:bi('Modulo dimostrativo','Demo module')}]).map(m=>[m.id,termLabel(m)]),d.moduleId,v=>mutate(()=>d.moduleId=v)),textBox(tr('Destinatari','Audience'),d,'audience'),textBox(tr('Prerequisiti','Prerequisites'),d,'prerequisites'),textBox(tr('Obiettivi didattici','Learning objectives'),d,'objectives'))}
   function newConcept(){mutate(()=>{const c={id:uid('concept'),title:bi(),text:bi(),source:''};d.concepts.push(c);d.terms[c.id]={category:'concept',fields:[]};ui.concept=c.id;ui.tab='kb'})}
