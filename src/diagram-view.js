@@ -57,7 +57,7 @@ export function createScene({h,icon,tr}){
   for(const b of g.boxes){
    const content=[b.icon?icon(b.icon):null,h("strong",{class:"diagram-node-title"},b.titleLines.map(line=>h("span",{},line))),b.textLines.length?h("span",{class:"diagram-node-description"},b.textLines.map(line=>h("span",{},line))):null];
    const box=h(editor?"button":"div",{type:editor?"button":null,class:"diagram-node-label","data-node-kind":b.kind,"data-diagram-node":b.id,"aria-label":editor?loc(b.title)+" · "+translateKind(b.kind,tr):null,"aria-pressed":editor?String(selected===b.id):null,onClick:editor?()=>nodeClick?.(b.id):null,onKeyDown:editor?e=>nodeKey?.(e,b.id):null},content);
-   box.style.left=rem(b.x-g.x);box.style.top=rem(b.y-g.y);box.style.width=rem(b.w);box.style.height=rem(b.h);layers.push(box);
+   if(b.kind==="decision")box.style.setProperty("--diagram-decision-inset",rem(b.w*.25));box.style.left=rem(b.x-g.x);box.style.top=rem(b.y-g.y);box.style.width=rem(b.w);box.style.height=rem(b.h);layers.push(box);
    if(editor)for(const side of PORTS){
     const p=port(b,side),handle=h("button",{type:"button",class:"diagram-port","data-diagram-port":side,"data-port-node":b.id,"aria-label":tr("Collega","Connect")+" "+loc(b.title)+" · "+translateKind(side,tr)});
     handle.style.left=rem(p.x-g.x);handle.style.top=rem(p.y-g.y);layers.push(handle);

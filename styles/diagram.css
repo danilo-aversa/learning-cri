@@ -42,7 +42,7 @@
 .diagram-edge-hit{fill:none;stroke:transparent;stroke-width:var(--diagram-edge-hit);pointer-events:stroke;cursor:pointer}
 .diagram-edge-label{fill:var(--text);font-size:var(--diagram-label-font);font-weight:var(--weight-medium);paint-order:stroke;stroke:var(--diagram-stage-surface);stroke-width:var(--diagram-label-halo);stroke-linejoin:round}
 .diagram-node-label{position:absolute;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:var(--diagram-node-gap);text-align:center;color:var(--diagram-ink);background:transparent;border:0;padding:var(--diagram-node-inset);overflow:visible;direction:inherit;pointer-events:none}
-.diagram-node-label[data-node-kind=decision]{padding-inline:25%}
+.diagram-node-label[data-node-kind=decision]{padding-inline:var(--diagram-decision-inset)}
 .diagram-node-label .icon{inline-size:var(--diagram-node-icon);block-size:var(--diagram-node-icon);flex:none}
 .diagram-node-title,.diagram-node-description{display:grid;min-inline-size:0;max-inline-size:100%;overflow-wrap:anywhere;white-space:pre-wrap}
 .diagram-node-title{font-size:var(--diagram-title-font);line-height:var(--diagram-title-line);font-weight:var(--weight-bold)}
@@ -77,3 +77,5 @@ button.diagram-node-label:active{cursor:grabbing}
  .diagram-text-list>li{break-inside:avoid}
  .reader-visual.diagram-reader{break-inside:auto}
 }
+
+.diagram-field-action{display:flex;align-items:end}.diagram-editor-properties{min-inline-size:0}.diagram-editor-properties h4{font-weight:var(--weight-bold)}
