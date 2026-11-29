@@ -183,4 +183,4 @@
 
 :root{--studio-menu-width:16rem;--studio-menu-padding:var(--space-2);--studio-icon-button-size:var(--target);--studio-save-spin:800ms;--studio-title-font:var(--font-heading)}
 
-:root{--studio-atelier-symbol:2.5rem;--studio-atelier-padding:var(--space-4);--studio-atelier-control-bg:var(--canvas);--studio-atelier-icon-gap:var(--space-2);--studio-atelier-control-radius:var(--br-standard)}
+:root{--studio-add-opacity:.45;--studio-atelier-padding:var(--space-4);--studio-atelier-control-bg:var(--canvas);--studio-atelier-icon-gap:var(--space-2);--studio-atelier-control-radius:var(--br-standard)}

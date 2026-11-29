@@ -1,7 +1,7 @@
-import {visualTypes} from "./reader-visual-schema.js?v=0.5.7";
+import {visualTypes} from "./reader-visual-schema.js?v=0.5.8";
 // Teaching Studio UI. The serializable draft is the only authoring source of truth.
-import {createDraft,createStep,createBlock,blockTypes,clone,uid,bi,resourceIndex,move,duplicateStep,duplicateBlock,splitSegment,linkSegment,diagnose,compileDraft,historyFor,validImage,pilotFor,parseDraft,safeId} from './studio-core.js?v=0.5.7';
-import {stepTypes,termTypes} from './reader.js?v=0.5.7';
+import {createDraft,createStep,createBlock,blockTypes,clone,uid,bi,resourceIndex,move,duplicateStep,duplicateBlock,splitSegment,linkSegment,diagnose,compileDraft,historyFor,validImage,pilotFor,parseDraft,safeId} from './studio-core.js?v=0.5.8';
+import {stepTypes,termTypes} from './reader.js?v=0.5.8';
 export function createStudio(ctx){
  const {h,icon,btn,heading,stack,actions,loc,t,goto,save,render,getState,getCourse}=ctx;
  const views=new Map();let menuSerial=0;
@@ -122,8 +122,8 @@ export function createStudio(ctx){
     onDragLeave:e=>e.currentTarget.classList.remove('studio-drop-target'),
     onDrop:e=>{if(ui.drag?.kind!=='step')return;e.preventDefault();const from=d.steps.findIndex(x=>x.id===ui.drag.id);ui.drag=null;e.currentTarget.classList.remove('studio-drop-target');reorder(from,i)},
     onDragEnd:()=>{ui.drag=null;document.querySelectorAll('.studio-dragging,.studio-drop-target').forEach(e=>e.classList.remove('studio-dragging','studio-drop-target'))}},icon(stepTypes[item.type]));
-   return [h('div',{class:'step-slot'},tile),linkStep()];
-  }),h('div',{class:'step-slot'},plus))),stepMenu);
+   return [h('div',{class:'step-slot'},tile),i<d.steps.length-1?linkStep():null];
+  }),h('div',{class:'step-slot studio-add-slot'+(d.steps.length?' has-steps':'')},plus))),stepMenu);
   function blockEditor(b,i){
    const tool=actions(small('Su','Up',()=>mutate(()=>move(step.blocks,i,-1)),'arrow-up',{disabled:i===0}),small('Giù','Down',()=>mutate(()=>move(step.blocks,i,1)),'arrow-down',{disabled:i===step.blocks.length-1}),
     small('Duplica','Duplicate',()=>mutate(()=>step.blocks.splice(i+1,0,duplicateBlock(b)))),small('Copia','Copy',()=>{ui.clipboard={kind:'block',value:clone(b)};redraw()}),
@@ -222,8 +222,7 @@ export function createStudio(ctx){
     h('div',{class:'studio-property-group',role:'group','aria-label':tr('Posizione','Position')},iconButton('Sinistra','Left','arrow-left',()=>reorder(index,index-1),{disabled:index===0}),iconButton('Destra','Right','arrow-right',()=>reorder(index,index+1),{disabled:index===d.steps.length-1})),
     h('div',{class:'studio-property-group',role:'group','aria-label':tr('Gestione','Management')},iconButton('Duplica','Duplicate','copy-plus',()=>mutate(()=>{const n=duplicateStep(step);d.steps.splice(index+1,0,n);ui.step=n.id}),{disabled:step.type==='final'||d.steps.length>=50}),iconButton('Copia','Copy','copy',()=>{ui.clipboard={kind:'step',value:clone(step)};redraw()}),iconButton('Elimina','Delete','trash-2',removeStep,{class:'btn studio-icon-button studio-property-delete'}))):null;
   const properties=h('aside',{class:'studio-properties studio-properties-atelier','aria-labelledby':'studio-properties-title'},
-   h('header',{class:'studio-properties-header'},h('div',{class:'studio-properties-title'},h('h2',{id:'studio-properties-title'},tr('Proprietà','Properties')),icon('sliders-horizontal')),
-     selected?h('div',{class:'studio-property-identity'},h('span',{class:'studio-property-symbol'},icon(stepTypes[step.type])),h('div',{class:'studio-property-identity-text'},h('strong',{},stepName(step)),h('span',{class:'small'},tr('Step','Step')+' '+(index+1)+' · '+t('step_'+step.type)))):null),
+   h('header',{class:'studio-properties-header'},h('div',{class:'studio-properties-title'},h('h2',{id:'studio-properties-title'},tr('Proprietà','Properties')),icon('sliders-horizontal'))),
    h('div',{class:'studio-properties-body stack compact'},selected?stack(typeControl,propertyCommands):h('p',{class:'small muted'},tr('Seleziona uno step per modificarne le proprietà.','Select a step to edit its properties.')),diagnostics));
   const help=h('section',{class:'panel stack'},h('h2',{},tr('Come usare l’editor','Using the editor')),h('p',{},tr('Crea una lezione in sei fasi oppure lavora direttamente. Le lingue IT ed EN sono indipendenti; passa da una all’altra dalla barra superiore.','Create a lesson in six stages or work directly. IT and EN are independent; switch from the toolbar.')),h('p',{},tr('Usa i blocchi disponibili, seleziona un testo per collegarlo alla KB, scegli domande distinte e verifica prima dell’anteprima.','Use the available blocks, select text to link it to the KB, choose distinct questions and validate before preview.')),button('Avvia guida','Start guide',()=>wizardStage(0),'play'),button('Esporta bozza','Export draft',()=>download('bozza-'+d.id+'.json',d),'file-text'));
   const central=ui.tab==='metadata'?meta():ui.tab==='kb'?kb():ui.tab==='questions'?questions():ui.tab==='sources'?sources():ui.tab==='help'?help:content();

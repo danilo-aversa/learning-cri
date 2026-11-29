@@ -1,4 +1,4 @@
-import {parsePilot} from './reader.js?v=0.5.7';
+import {parsePilot} from './reader.js?v=0.5.8';
 // Strict local course interchange, schema v1. Imported URLs and executable markup are never accepted.
 const id=x=>typeof x==='string'&&/^[a-zA-Z0-9][a-zA-Z0-9_-]{0,80}$/.test(x)&&!Object.hasOwn(Object.prototype,x)&&x!=='prototype';
 const string=x=>typeof x==='string'&&x.trim().length>0&&x.length<=12000;
