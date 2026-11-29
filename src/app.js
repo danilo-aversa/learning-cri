@@ -1,8 +1,8 @@
-import {demo} from './demo.js?v=0.4.5';import {validate,score,moveBlock,initialState,normalizeState,shuffled} from './core.js?v=0.4.5';import {translate,direction} from './i18n.js?v=0.4.5';
-import {parseCoursePackage,questionOrder} from './course-package.js?v=0.4.5';
-import {createIcons} from './icons.js?v=0.4.5';
-import {stepTypes,termTypes,newSession,sessionFor,canVisit,answer,advance,finalScore} from './reader.js?v=0.4.5';
-const RELEASE = '0.4.5';
+import {demo} from './demo.js?v=0.4.6';import {validate,score,moveBlock,initialState,normalizeState,shuffled} from './core.js?v=0.4.6';import {translate,direction} from './i18n.js?v=0.4.6';
+import {parseCoursePackage,questionOrder} from './course-package.js?v=0.4.6';
+import {createIcons} from './icons.js?v=0.4.6';
+import {stepTypes,termTypes,newSession,sessionFor,canVisit,answer,advance,finalScore} from './reader.js?v=0.4.6';
+const RELEASE = '0.4.6';
 function bootstrap({demo,validate,score,moveBlock,initialState,normalizeState,shuffled,translate,direction}){
  const root=document.getElementById("app"), publicDemo=demo, packageKey="learning-cri-local-course-v1";
  const demoKey="learning-cri-v01";
@@ -96,11 +96,11 @@ function bootstrap({demo,validate,score,moveBlock,initialState,normalizeState,sh
  function choices(q,name,answer,disabled,onChange,reveal=true){
    const outcome=disabled?(reveal?(answer===q.correct?"success":"failure"):"recorded"):null;
    const rows=q.options.map((o,i)=>h("label",{class:"choice"},h("input",{type:"radio",name,value:i,checked:answer===i,disabled,onChange:()=>onChange(i)}),h("span",{},loc(o))));
-   return h("fieldset",{class:"quiz-options"+(outcome?" is-answered":"")},h("legend",{},loc(q.prompt)),h("div",{class:"answer-stage"},h("div",{class:"answer-list stack compact"},rows),outcome?h("div",{class:"answer-outcome "+outcome+(freshOutcome===name?" is-new":""),role:"status"},h("div",{class:"outcome-symbol"},icon(outcome==="failure"?"x":"check")),h("span",{class:"visually-hidden"},t(outcome==="success"?"correct":outcome==="failure"?"incorrect":"answerRecorded"))):null));
+   return h("fieldset",{class:"quiz-options"+(outcome?" is-answered":"")},h("legend",{},loc(q.prompt)),h("div",{class:"answer-stage"},h("div",{class:"answer-list stack compact"},rows),outcome?h("div",{class:"answer-outcome "+outcome+(freshOutcome===name?" is-new":""),role:"status"},h("div",{class:"outcome-display"},h("div",{class:"outcome-symbol"},icon(outcome==="failure"?"x":"check")),h("span",{class:outcome==="recorded"?"visually-hidden":"outcome-label"},t(outcome==="success"?"outcomeCorrect":outcome==="failure"?"outcomeIncorrect":"answerRecorded")))):null));
  }
  function explanation(q,answer,summary=false){
    const ok=answer===q.correct,c=cBy(q.concept);
-   return h("div",{class:"feedback"+(ok?"":" error")},summary?h("div",{class:"feedback-status"},icon(ok?"check":"x"),h("strong",{},t(ok?"correct":"incorrect"))):null,
+   return h("div",{class:"feedback"+(ok?"":" error")},summary?h("div",{class:"feedback-status"},icon(ok?"check":"x"),h("strong",{},t(ok?"outcomeCorrect":"outcomeIncorrect"))):null,
      !ok?h("p",{class:"feedback-correction"},h("span",{class:"feedback-label"},t("correctOption")),h("strong",{},loc(q.options[q.correct]))):null,
      h("p",{class:"feedback-explanation"},loc(c.text)),h("div",{class:"feedback-footer"},sourceDisclosure(c.source)));
  }
@@ -182,7 +182,8 @@ function bootstrap({demo,validate,score,moveBlock,initialState,normalizeState,sh
      if(b.type==="rich")return inline(b,print);
      const title=t("block_"+b.type);
      const items=b.type==="comparison"?h("div",{class:"reader-comparison"},b.items.map(x=>h("div",{class:"comparison-cell"},h("h3",{},loc(x.title)),h("p",{},loc(x.text))))):b.items?h(b.type==="sequence"?"ol":"ul",{class:b.type==="sequence"?"flow":"reader-list"},b.items.map(x=>h("li",{},loc(x)))):h("p",{},loc(b.text));
-     return h("section",{class:"active-block block-"+b.type},h("h3",{class:"block-title"},icon(b.type==="comparison"?"columns-2":b.type==="example"?"lightbulb":b.type==="warning"?"circle-help":b.type==="sequence"?"workflow":"bookmark"),title),items);
+     const symbol=({"comparison":"columns-2","example":"lightbulb","warning":"triangle-alert","sequence":"workflow","recap":"list-checks","key-points":"bookmark"})[b.type]||"book-open";
+     return h("section",{class:"active-block block-"+b.type},h("div",{class:"block-symbol","aria-hidden":"true"},icon(symbol)),h("div",{class:"block-content"},h("h3",{class:"block-title"},title),items));
    }
    const next=()=>{if(advance(s,steps)){if(s.finished&&!state.completed.includes(id))state.completed.push(id);redraw()}};
    const navButton=(label,fn,side,disabled=false)=>h("button",{type:"button",class:"reader-nav-button nav-"+side,"aria-label":label,title:label,disabled,onClick:fn},icon(side==="prev"?"chevron-left":"chevron-right"),h("span",{class:"reader-nav-label","aria-hidden":"true"},label));

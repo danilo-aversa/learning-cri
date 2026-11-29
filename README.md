@@ -40,3 +40,6 @@ Header-only pinned card drag, selectable content; larger animated active step, w
 
 ## Reader UI v0.4.5
 Larger solid success/failure indicators with external coloured glow and two finite pulse rings on fresh confirmation only; reduced-motion and high-contrast variants; final assessment confirmations remain neutral. No course data changes.
+
+## Reader UI v0.4.6
+Atelier learning blocks use semantic translucent gradients, dedicated icon tiles and glass blur (solid high-contrast and print variants). Quiz explanations have no nested frame; visible localized outcome labels appear below the existing animated badge. Final checks remain neutral. No course data changes.

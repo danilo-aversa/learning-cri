@@ -1,4 +1,5 @@
 export const labels={
+"outcomeCorrect":["Corretto!","Correct!"],"outcomeIncorrect":["Sbagliato!","Incorrect!"],
 "answerRecorded":["Risposta registrata","Answer recorded"],"correctOption":["Risposta corretta","Correct answer"],
 "readerTerms":["Termini interattivi","Interactive terms"],"termBackground":["Mostra sfondo dei termini","Show term backgrounds"],"termBorder":["Mostra bordo dei termini","Show term borders"],
 "pinTerm":["Fissa scheda","Pin card"],"unpinTerm":["Sgancia scheda","Unpin card"],"moveTerm":["Sposta scheda con le frecce","Move card with arrow keys"],

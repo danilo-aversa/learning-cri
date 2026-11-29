@@ -12,9 +12,9 @@ try{
  await mkdir('qa',{recursive:true});await page.goto('http://127.0.0.1:8765/');
  const button=name=>page.getByRole('button',{name,exact:true});
  await page.getByRole('heading',{name:'Continua a studiare'}).waitFor();
- assert.equal(await page.locator('#release-version').textContent(),'v0.4.5');
- assert.equal(await page.locator('meta[name=application-version]').getAttribute('content'),'0.4.5');
- assert.ok(await page.locator('script[type=module]').getAttribute('src').then(x=>x.endsWith('?v=0.4.5')));
+ assert.equal(await page.locator('#release-version').textContent(),'v0.4.6');
+ assert.equal(await page.locator('meta[name=application-version]').getAttribute('content'),'0.4.6');
+ assert.ok(await page.locator('script[type=module]').getAttribute('src').then(x=>x.endsWith('?v=0.4.6')));
  await page.screenshot({path:'qa/home-desktop.png',fullPage:true});
  assert.ok(await page.locator('svg.lucide').count()>0,'Lucide icons rendered');
  await page.locator('.home-layout').waitFor();
@@ -82,7 +82,7 @@ try{
  assert.equal(await page.evaluate(()=>localStorage.getItem('learning-cri-local-course-v1')),null);
  // Exercise the Reader 2.0 using synthetic/public fixture only.
  sample.readerPilot={schemaVersion:2,lessonId:'l1',terms:{system:{category:'concept',fields:[]}},steps:[
- {id:'theory',type:'theory',title:{it:'Teoria',en:'Pilot theory'},blocks:[{type:'rich',content:{it:[{text:'Il '},{ref:'system',label:'sistema'}],en:[{text:'The '},{ref:'system',label:'system'}]}},{type:'key-points',items:[{it:'Punto chiave',en:'Key point'}]}]},
+ {id:'theory',type:'theory',title:{it:'Teoria',en:'Pilot theory'},blocks:[{type:'rich',content:{it:[{text:'Il '},{ref:'system',label:'sistema'}],en:[{text:'The '},{ref:'system',label:'system'}]}},{type:'key-points',items:[{it:'Punto chiave',en:'Key point'}]},{type:'example',text:{it:'Esempio sintetico',en:'Synthetic example'}},{type:'comparison',items:[{title:{it:'Uno',en:'One'},text:{it:'Testo',en:'Text'}},{title:{it:'Due',en:'Two'},text:{it:'Testo',en:'Text'}}]},{type:'warning',text:{it:'Avviso',en:'Warning example'}},{type:'sequence',items:[{it:'Uno',en:'One'},{it:'Due',en:'Two'}]}]},
  {id:'checkpoint',type:'checkpoint',title:{it:'Verifica',en:'Pilot checkpoint'},question:'q1',recovery:{text:{it:'Rivedi il concetto',en:'Review this concept'},question:'q2'}},
  {id:'recap',type:'recap',title:{it:'Riepilogo',en:'Pilot recap'},blocks:[{type:'recap',items:[{it:'Riepilogo',en:'Recap'}]}]},
  {id:'final',type:'final',title:{it:'Test finale',en:'Final check'},questions:['q3','q4','q5']}]};
@@ -93,6 +93,9 @@ try{
  await page.getByLabel('High contrast',{exact:true}).uncheck();await page.getByLabel('Theme',{exact:true}).selectOption('light');await page.getByLabel('Reduce motion',{exact:true}).uncheck();
  await page.goto('http://127.0.0.1:8765/#lesson/l1');
  await page.getByRole('heading',{name:'Pilot theory'}).waitFor();
+ const active=page.locator('.reader-step .active-block');assert.equal(await active.count(),5);assert.equal(await active.locator('.block-symbol svg').count(),5);
+ const blockStyles=await active.evaluateAll(els=>els.map(e=>{const s=getComputedStyle(e);return {background:s.backgroundImage,blur:s.backdropFilter,ink:s.getPropertyValue('--block-ink').trim()}}));assert.ok(blockStyles.every(s=>s.background.includes('linear-gradient')&&s.blur.includes('blur')));assert.ok(new Set(blockStyles.map(s=>s.ink)).size>=4);
+ await page.screenshot({path:'qa/reader-atelier.png',fullPage:true});
  assert.ok(await page.locator('.step-track').evaluate(el=>{const a=el.getBoundingClientRect(),b=el.parentElement.getBoundingClientRect();return Math.abs(a.x+a.width/2-b.x-b.width/2)<2}),'stepper centred');
  assert.equal(await page.locator('.step-link').count(),3);assert.equal(await page.locator('.step-meta').count(),0);assert.ok(await page.locator('.step-tile.current').evaluate(e=>e.offsetWidth>document.querySelector('.step-tile:not(.current)').offsetWidth));
  assert.equal(await page.locator('.term-pill').evaluate(e=>getComputedStyle(e).borderTopWidth),'0px');
@@ -148,13 +151,13 @@ try{
  await page.getByRole('radio').nth((sample.questions[0].correct+1)%sample.questions[0].options.length).check();
  await button('Check').click();await page.locator('.answer-outcome.failure.is-new').waitFor();
  assert.ok(await page.locator('.answer-outcome.failure .outcome-symbol').evaluate(e=>{const s=getComputedStyle(e),p=getComputedStyle(e,'::after');return s.backgroundColor==='rgb(185, 28, 60)'&&s.boxShadow!=='none'&&p.animationName==='reader-outcome-pulse'&&p.animationIterationCount==='2'}),'strong failure badge and finite glow pulse');
- assert.ok(await page.locator('.feedback-footer .popover-source').count());await page.screenshot({path:'qa/reader-answer-failure.png'});
+ assert.equal(await page.locator('.answer-outcome.failure .outcome-label').innerText(),'Incorrect!');assert.ok(await page.locator('.feedback').evaluate(e=>{const s=getComputedStyle(e);return s.borderTopWidth==='0px'&&s.backgroundColor==='rgba(0, 0, 0, 0)'&&s.paddingTop==='0px'}),'flat explanation');assert.ok(await page.locator('.feedback-footer .popover-source').count());await page.screenshot({path:'qa/reader-answer-failure.png'});
  await page.reload();await page.locator('.answer-outcome.failure').waitFor();assert.equal(await page.locator('.answer-outcome.is-new').count(),0);await button('Continue').click();await page.getByText('Review this concept',{exact:true}).waitFor();
  await page.reload();await page.getByText('Review this concept',{exact:true}).waitFor();
- await page.getByRole('radio').nth(sample.questions[1].correct).check();await button('Check').click();await page.locator('.answer-outcome.success.is-new').waitFor();assert.ok(await page.locator('.answer-outcome.success .outcome-symbol').evaluate(e=>getComputedStyle(e).backgroundColor==='rgb(22, 118, 68)'));await page.screenshot({path:'qa/reader-answer-success.png'});
+ await page.getByRole('radio').nth(sample.questions[1].correct).check();await button('Check').click();await page.locator('.answer-outcome.success.is-new').waitFor();assert.equal(await page.locator('.answer-outcome.success .outcome-label').innerText(),'Correct!');assert.ok(await page.locator('.answer-outcome.success .outcome-symbol').evaluate(e=>getComputedStyle(e).backgroundColor==='rgb(22, 118, 68)'));await page.screenshot({path:'qa/reader-answer-success.png'});
  await button('Continue').click();await page.getByRole('heading',{name:'Pilot recap'}).waitFor();
  await button('Continue').click();
- for(let i=0;i<3;i++){await page.getByRole('radio').nth(sample.questions[i+2].correct).check();await button('Check').click();assert.equal(await page.locator('.feedback').count(),0);assert.equal(await page.locator('.answer-outcome.success,.answer-outcome.failure').count(),0);assert.equal(await page.locator('.answer-outcome.recorded').count(),1);await button(i===2?'Finish':'Continue').click()}
+ for(let i=0;i<3;i++){await page.getByRole('radio').nth(sample.questions[i+2].correct).check();await button('Check').click();assert.equal(await page.locator('.feedback').count(),0);assert.equal(await page.locator('.answer-outcome.success,.answer-outcome.failure').count(),0);assert.equal(await page.locator('.answer-outcome.recorded').count(),1);assert.equal(await page.locator('.outcome-label').count(),0);await button(i===2?'Finish':'Continue').click()}
  await page.getByRole('heading',{name:'Lesson result'}).waitFor();
  assert.ok(await page.getByText('3 / 3',{exact:true}).count()>0);
  await page.reload();await page.getByRole('heading',{name:'Lesson result'}).waitFor();
