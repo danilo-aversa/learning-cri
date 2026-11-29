@@ -178,3 +178,5 @@
 /* Reader visual components — shared semantic values. */
 :root{--visual-gap:var(--space-3);--visual-pad:var(--space-4);--visual-radius:var(--br-standard);--visual-edge:var(--border);--visual-surface:var(--surface);--visual-subtle:var(--canvas);--visual-active:var(--tint);--visual-ink:var(--accent);--visual-plan-cell:3rem;--visual-bar-height:.65rem;--visual-tree-indent:var(--space-5);--visual-image-max:75vh;--visual-dialog-width:64rem;--visual-marker:var(--space-3);--visual-column-min:13rem;--visual-zoom-scale:1.75;--visual-scroll-margin:var(--space-8)}
 :root[data-contrast=high]{--visual-edge:var(--text);--visual-ink:var(--text);--visual-active:var(--surface)}
+
+:root{--visual-plan-min-column:var(--target);--visual-backdrop-opacity:.8;--visual-image-dialog-margin:var(--space-8)}
