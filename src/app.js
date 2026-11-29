@@ -1,8 +1,8 @@
-import {demo} from './demo.js?v=0.4.15';import {validate,score,moveBlock,initialState,normalizeState,shuffled} from './core.js?v=0.4.15';import {translate,direction} from './i18n.js?v=0.4.15';
-import {parseCoursePackage,questionOrder} from './course-package.js?v=0.4.15';
-import {createIcons} from './icons.js?v=0.4.15';
-import {stepTypes,termTypes,newSession,sessionFor,canVisit,answer,advance,finalScore} from './reader.js?v=0.4.15';
-const RELEASE = '0.4.15';
+import {demo} from './demo.js?v=0.4.16';import {validate,score,moveBlock,initialState,normalizeState,shuffled} from './core.js?v=0.4.16';import {translate,direction} from './i18n.js?v=0.4.16';
+import {parseCoursePackage,questionOrder} from './course-package.js?v=0.4.16';
+import {createIcons} from './icons.js?v=0.4.16';
+import {stepTypes,termTypes,newSession,sessionFor,canVisit,answer,advance,finalScore} from './reader.js?v=0.4.16';
+const RELEASE = '0.4.16';
 function bootstrap({demo,validate,score,moveBlock,initialState,normalizeState,shuffled,translate,direction}){
  const root=document.getElementById("app"), publicDemo=demo, packageKey="learning-cri-local-course-v1";
  const demoKey="learning-cri-v01";
@@ -125,7 +125,7 @@ function bootstrap({demo,validate,score,moveBlock,initialState,normalizeState,sh
          h("div",{class:"review-body"},h("h3",{class:"review-prompt"},loc(q.prompt)),
            answerLine(q,value),ok?null:answerLine(q,q.correct,true),
            c?h("p",{class:"review-explanation"},loc(c.text)):null,
-           c?h("div",{class:"review-source"},sourceDisclosure(c.source)):null));
+           c?h("div",{class:"feedback-footer"},sourceDisclosure(c.source)):null));
      })));
  }
  function lessonQuestion(l,b){

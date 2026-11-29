@@ -494,8 +494,6 @@ h3{letter-spacing:var(--tracking-normal)}
 .review-answer>.icon{margin-block-start:var(--space-1)}
 .review-answer-label{font-weight:var(--weight-normal)}
 .review-explanation{font-size:var(--font-body);line-height:var(--leading);color:var(--text);overflow-wrap:anywhere}
-.review-source{font-size:var(--popover-footer-size);color:var(--text-muted);background:var(--review-source-bg);border-radius:var(--review-source-radius);padding-inline:var(--space-2)}
-.review-source .icon{inline-size:var(--popover-tool-icon);block-size:var(--popover-tool-icon)}
 :root[data-contrast=high] .review-score{background:var(--surface);border-color:var(--text)}
 @media(max-width:30rem){.review-card{grid-template-columns:minmax(0,1fr)}.review-score-breakdown{inline-size:100%}}
 @media print{.review-card{break-inside:avoid;background:var(--white)}.review-score{background:var(--white)}}

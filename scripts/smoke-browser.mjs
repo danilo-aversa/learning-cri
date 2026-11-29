@@ -12,9 +12,9 @@ try{
  await mkdir('qa',{recursive:true});await page.goto('http://127.0.0.1:8765/');
  const button=name=>page.getByRole('button',{name,exact:true});
  await page.getByRole('heading',{name:'Continua a studiare'}).waitFor();
- assert.equal(await page.locator('#release-version').textContent(),'v0.4.15');
- assert.equal(await page.locator('meta[name=application-version]').getAttribute('content'),'0.4.15');
- assert.ok(await page.locator('script[type=module]').getAttribute('src').then(x=>x.endsWith('?v=0.4.15')));
+ assert.equal(await page.locator('#release-version').textContent(),'v0.4.16');
+ assert.equal(await page.locator('meta[name=application-version]').getAttribute('content'),'0.4.16');
+ assert.ok(await page.locator('script[type=module]').getAttribute('src').then(x=>x.endsWith('?v=0.4.16')));
  await page.screenshot({path:'qa/home-desktop.png',fullPage:true});
  assert.ok(await page.locator('svg.lucide').count()>0,'Lucide icons rendered');
  await page.locator('.home-layout').waitFor();
@@ -206,7 +206,7 @@ try{
    if(i<2){await page.locator('[data-final-question="'+(i+1)+'"]').waitFor();assert.equal(await page.locator('.feedback').count(),0);assert.equal(await page.locator('.answer-outcome').count(),0)}
  }
  await page.getByRole('heading',{name:'Lesson result'}).waitFor();
- assert.equal(await page.locator('.review-score-count').innerText(),'2 / 3');assert.equal(await page.locator('.review-card').count(),3);assert.equal(await page.locator('.review-card.is-incorrect').count(),1);assert.equal(await page.locator('.review-card.is-correct').count(),2);assert.equal(await page.locator('.review-solution').count(),1);assert.equal(await page.locator('.review-card.is-incorrect .review-answer:not(.review-solution) .review-answer-text>span:last-child').innerText(),sample.questions[3].options[(sample.questions[3].correct+1)%sample.questions[3].options.length].en);assert.equal(await page.locator('.review-solution .review-answer-text>span:last-child').innerText(),sample.questions[3].options[sample.questions[3].correct].en);await page.screenshot({path:'qa/reader-result-compact.png',fullPage:true});
+ assert.equal(await page.locator('.review-score-count').innerText(),'2 / 3');assert.equal(await page.locator('.review-card').count(),3);assert.equal(await page.locator('.review-card.is-incorrect').count(),1);assert.equal(await page.locator('.review-card.is-correct').count(),2);assert.equal(await page.locator('.review-solution').count(),1);assert.equal(await page.locator('.review-card.is-incorrect .review-answer:not(.review-solution) .review-answer-text>span:last-child').innerText(),sample.questions[3].options[(sample.questions[3].correct+1)%sample.questions[3].options.length].en);assert.equal(await page.locator('.review-solution .review-answer-text>span:last-child').innerText(),sample.questions[3].options[sample.questions[3].correct].en);assert.equal(await page.locator('.review-card .feedback-footer .popover-source').count(),3);assert.equal(await page.locator('.review-source').count(),0);assert.ok(await page.locator('.review-card .feedback-footer').first().evaluate(e=>{const s=getComputedStyle(e);return s.backgroundColor==='rgba(0, 0, 0, 0)'&&s.borderTopWidth==='1px'&&s.paddingInlineStart==='0px'}));await page.screenshot({path:'qa/reader-result-compact.png',fullPage:true});
  await page.reload();await page.getByRole('heading',{name:'Lesson result'}).waitFor();assert.equal(await page.locator('.review-score-count').innerText(),'2 / 3');assert.equal(await page.locator('.review-card').count(),3);
  await page.goto('http://127.0.0.1:8765/#settings');
  await page.getByLabel('Show term backgrounds',{exact:true}).check();await page.getByLabel('Show term borders',{exact:true}).check();await page.reload();

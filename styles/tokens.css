@@ -162,7 +162,6 @@
  --review-index-radius:var(--br-small);--review-title-size:var(--font-heading);
  --review-ring-size:4.5rem;--review-score-count-size:var(--font-heading);
  --review-card-bg:var(--glass);--review-card-radius:var(--br-standard);
- --review-source-bg:var(--canvas);--review-source-radius:var(--br-small);
  --review-answer-icon:1.125rem;--review-answer-leading:1.5;
 }
-:root[data-contrast=high]{--review-card-bg:var(--surface);--review-source-bg:var(--surface)}
+:root[data-contrast=high]{--review-card-bg:var(--surface)}
