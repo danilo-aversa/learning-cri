@@ -118,3 +118,7 @@ The Reader gallery now contains 21 validated specimens covering all 20 Reader v2
 ## v0.5.14 — Reader gallery print corrections
 
 Restores list markers removed by Tailwind preflight, loads print images eagerly, removes duplicate specimen headings, and uses block-flow pagination for the printed gallery. Compact sample tables and images stay together; printed comparison uses two columns, sequence uses numbered steps, and formulas show substituted values. Browser smoke now asserts list markers, print heading uniqueness and image decoding. The visual redesign of the underlying diagrams is separate.
+
+## v0.5.15 — Reader table, attention and timeline polish
+
+Tables use rounded frames, stronger headers, alternating row surfaces only when there are more than three data rows, and full-row hover. Attention uses a continuous double-beat animation disabled by reduced-motion preferences and in print. Timeline items accept an optional `icon` string validated against the local Lucide registry (`iconNames` / `hasIcon` in `src/icons.js`); older items use `history`. The gallery shows three different icons. A Studio icon picker is not included; imported data and draft roundtrips preserve the optional field. Comparison remains unchanged pending design selection.

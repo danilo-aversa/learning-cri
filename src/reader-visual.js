@@ -1,12 +1,12 @@
-import {createIcons} from "./icons.js";
-import {calculateFormula} from "./reader-visual-schema.js";
+import {createIcons} from "./icons.js?v=0.5.15";
+import {calculateFormula} from "./reader-visual-schema.js?v=0.5.15";
 export function renderVisual(b,{h,loc,icon,language,sourceDisclosure,printing=false}){
  const tr=(it,en)=>language==="en"?en:it, number=n=>new Intl.NumberFormat(language==="en"?"en":"it",{maximumFractionDigits:4}).format(n);
  const button=(label,fn,ico,attrs={})=>h("button",{type:"button",class:"btn visual-button",onClick:fn,...attrs},ico?icon(ico):null,label);
  const section=(content,cls="")=>h("section",{class:"reader-visual "+cls,"data-visual":b.type},h("h3",{class:"visual-title"},loc(b.title)),content);
  const details=x=>h("div",{class:"visual-detail"},h("strong",{},loc(x.title)),h("p",{},loc(x.text)));
  const status=()=>h("p",{class:"visual-status",role:"status","aria-live":"polite"});
- if(b.type==="timeline")return section(h("ol",{class:"visual-timeline"},b.items.map(x=>h("li",{},h("span",{class:"visual-date"},loc(x.date)),details(x)))));
+ if(b.type==="timeline")return section(h("ol",{class:"visual-timeline"},b.items.map(x=>h("li",{},h("span",{class:"visual-timeline-marker","aria-hidden":"true"},icon(x.icon||"history")),h("span",{class:"visual-date"},loc(x.date)),h("strong",{class:"visual-timeline-heading"},loc(x.title)),h("p",{class:"visual-timeline-description"},loc(x.text))))));
  if(b.type==="hierarchy"){function node(x){return h("li",{},h("div",{class:"visual-node"},details(x)),x.children.length?h("ul",{},x.children.map(node)):null)}return section(h("ul",{class:"visual-tree"},node(b.root)))}
  if(b.type==="flowchart"){
   const all=h("ol",{class:"visual-flow-index"},b.nodes.map(n=>h("li",{},details(n),n.next.length?h("ul",{class:"content-list"},n.next.map(e=>h("li",{},loc(e.label)+" → "+loc(b.nodes.find(x=>x.id===e.to).title)))):h("p",{class:"small muted"},tr("Fine del percorso","End of path")))));

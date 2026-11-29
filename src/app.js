@@ -1,14 +1,14 @@
-import {visualTypes} from "./reader-visual-schema.js?v=0.5.14";
-import {renderVisual,renderReaderImage} from "./reader-visual.js?v=0.5.14";
-import {readerGalleryGroups,gallerySampleId} from "./reader-visual-demo.js?v=0.5.14";
-import {demo} from './demo.js?v=0.5.14';import {validate,score,moveBlock,initialState,normalizeState,shuffled,stableOrder} from './core.js?v=0.5.14';import {translate,direction} from './i18n.js?v=0.5.14';
-import {parseCoursePackage,questionOrder} from './course-package.js?v=0.5.14';
-import {createIcons} from './icons.js?v=0.5.14';
-import {stepTypes,termTypes,newSession,sessionFor,canVisit,answer,advance,finalScore} from './reader.js?v=0.5.14';
-import {createStudio} from './studio.js?v=0.5.14';
-import {pilotFor,compileDraft} from './studio-core.js?v=0.5.14';
-import {writeSnapshot} from './storage.js?v=0.5.14';
-const RELEASE = '0.5.14';
+import {visualTypes} from "./reader-visual-schema.js?v=0.5.15";
+import {renderVisual,renderReaderImage} from "./reader-visual.js?v=0.5.15";
+import {readerGalleryGroups,gallerySampleId} from "./reader-visual-demo.js?v=0.5.15";
+import {demo} from './demo.js?v=0.5.15';import {validate,score,moveBlock,initialState,normalizeState,shuffled,stableOrder} from './core.js?v=0.5.15';import {translate,direction} from './i18n.js?v=0.5.15';
+import {parseCoursePackage,questionOrder} from './course-package.js?v=0.5.15';
+import {createIcons} from './icons.js?v=0.5.15';
+import {stepTypes,termTypes,newSession,sessionFor,canVisit,answer,advance,finalScore} from './reader.js?v=0.5.15';
+import {createStudio} from './studio.js?v=0.5.15';
+import {pilotFor,compileDraft} from './studio-core.js?v=0.5.15';
+import {writeSnapshot} from './storage.js?v=0.5.15';
+const RELEASE = '0.5.15';
 function bootstrap({demo,validate,score,moveBlock,initialState,normalizeState,shuffled,translate,direction}){
  const root=document.getElementById("app"), publicDemo=demo, packageKey="learning-cri-local-course-v1";
  const demoKey="learning-cri-v01";
@@ -302,7 +302,7 @@ function bootstrap({demo,validate,score,moveBlock,initialState,normalizeState,sh
      if(b.type==="rich")return renderInline(b);
      if(b.type==="heading"){const el=renderInline(b);return h("h3",{class:"reader-content-heading"},...el.childNodes)}
      if(b.type==="list")return h(b.ordered?"ol":"ul",{class:"content-list reader-content-list"},b.items.map(x=>h("li",{},loc(x))));
-     if(b.type==="table")return h("div",{class:"reader-table-wrap",tabindex:"0",role:"region","aria-label":t("studioTable")},h("table",{class:"reader-table"},h("thead",{},h("tr",{},b.columns.map(x=>h("th",{scope:"col"},loc(x))))),h("tbody",{},b.rows.map(row=>h("tr",{},row.map(x=>h("td",{},loc(x))))))));
+     if(b.type==="table")return h("div",{class:"reader-table-wrap",tabindex:"0",role:"region","aria-label":t("studioTable")},h("table",{class:"reader-table","data-striped":String(b.rows.length>3)},h("thead",{},h("tr",{},b.columns.map(x=>h("th",{scope:"col"},loc(x))))),h("tbody",{},b.rows.map(row=>h("tr",{},row.map(x=>h("td",{},loc(x))))))));
      if(b.type==="image")return renderReaderImage(b,ctx);
      const title=t("block_"+b.type);
      const items=b.type==="comparison"?h("div",{class:"reader-comparison"},b.items.map(x=>h("div",{class:"comparison-cell"},h("h3",{},loc(x.title)),h("p",{},loc(x.text))))):b.items?h(b.type==="sequence"?"ol":"ul",{class:b.type==="sequence"?"flow":"reader-list"},b.items.map(x=>h("li",{},loc(x)))):h("p",{},loc(b.text));

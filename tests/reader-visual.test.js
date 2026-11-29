@@ -5,3 +5,11 @@ test("gallery categories are bilingual and contain every specimen exactly once",
 test("reject overlapping plans, invalid flow edges, and formula injection",()=>{const samples=visualSamples(),plan=structuredClone(samples.find(b=>b.type==="site-plan"));plan.zones[1].col=1;assert.throws(()=>parse([plan]));const flow=structuredClone(samples.find(b=>b.type==="flowchart"));flow.nodes[0].next[0].to="unknown";assert.throws(()=>parse([flow]));const formula=structuredClone(samples.find(b=>b.type==="formula"));formula.operation="eval";assert.throws(()=>parse([formula]))});
 test("formula arithmetic is fixed and handles invalid inputs",()=>{assert.equal(calculateFormula("multiply",[3,5]),15);assert.equal(calculateFormula("sum",[3,5]),8);assert.equal(calculateFormula("divide",[8,2]),4);assert.equal(calculateFormula("divide",[8,0]),null);assert.equal(calculateFormula("multiply",[NaN,2]),null)});
 test("reject non-raster images, duplicate matching IDs and incomplete translations",()=>{const gallery=structuredClone(visualSamples().find(b=>b.type==="gallery"));gallery.items[0].src="data:image/svg+xml;base64,AAAA";assert.throws(()=>parse([gallery]));const matching=structuredClone(visualSamples().find(b=>b.type==="matching"));matching.pairs[1].id=matching.pairs[0].id;assert.throws(()=>parse([matching]));const chart=structuredClone(visualSamples().find(b=>b.type==="bar-chart"));delete chart.title.en;assert.throws(()=>parse([chart]))});
+
+test("timeline preserves registered custom icons and supports older icon-less items",()=>{
+ const timeline=structuredClone(visualSamples().find(b=>b.type==="timeline"));
+ assert.deepEqual(parse([timeline]).steps[0].blocks[0].items.map(x=>x.icon),["notebook-pen","workflow","clipboard-check"]);
+ delete timeline.items[0].icon;
+ assert.equal(parse([timeline]).steps[0].blocks[0].items[0].icon,undefined);
+ for(const invalid of ["unknown-icon","__proto__","<svg>",42,null]){timeline.items[0].icon=invalid;assert.throws(()=>parse([timeline]))}
+});

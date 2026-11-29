@@ -190,3 +190,33 @@
 /* Studio interaction tokens */
 :root{--studio-header-highlight:var(--tint);--studio-picker-min:6.25rem;--studio-picker-gap:var(--space-3);--studio-picker-circle:var(--step-selected-size);--studio-picker-icon:var(--step-selected-icon);--studio-picker-hover-scale:1.08;--studio-context-glass:var(--popover-glass);--studio-context-blur:12px;--studio-context-tool-size:2.375rem;--studio-context-icon-size:var(--icon-size)}
 :root[data-contrast=high]{--studio-context-glass:var(--surface);--studio-context-blur:0px;--studio-header-highlight:var(--tint)}
+
+/* Reader table, attention animation and timeline semantic tokens. */
+:root{
+ --reader-table-radius:var(--br-standard);
+ --reader-table-header:color-mix(in srgb,var(--accent) 12%,var(--surface));
+ --reader-table-header-ink:var(--accent);
+ --reader-table-stripe:var(--canvas);
+ --reader-table-hover:color-mix(in srgb,var(--accent) 18%,var(--surface));
+ --reader-table-hover-ink:var(--text);
+ --reader-table-header-edge:var(--control-border);
+ --reader-table-header-stroke:calc(var(--stroke) * 2);
+ --warning-beat-duration:1.6s;
+ --warning-beat-scale:1.14;
+ --warning-beat-secondary-scale:1.08;
+ --timeline-marker-size:3rem;
+ --timeline-glyph-size:var(--icon-large);
+ --timeline-marker-bg:var(--tint);
+ --timeline-marker-ink:var(--accent);
+ --timeline-line:var(--control-border);
+ --timeline-item-gap:var(--space-4);
+}
+:root[data-contrast=high]{
+ --reader-table-header:var(--surface);
+ --reader-table-header-ink:var(--text);
+ --reader-table-stripe:var(--surface);
+ --reader-table-hover:var(--text);
+ --reader-table-hover-ink:var(--surface);
+ --timeline-marker-bg:var(--surface);
+ --timeline-marker-ink:var(--text);
+}
