@@ -89,3 +89,6 @@ Heading/list/table blocks, drag reorder with keyboard alternatives, restore of i
 
 ## v0.5.2 — hardening
 Validate imported identifiers, base lesson/course version, resource collisions, duplicate answer options and missing solutions. Reject stale asynchronous imports, bound history memory, preserve visible save errors and refuse stale localStorage snapshots rather than silently overwrite another tab. Save failure does not discard the in-memory draft; export the backup before reload. localStorage is not transactional across tabs; no absolute concurrency guarantee. Tests exercise quota and stale-write failures.
+
+## v0.5.3 — OPEM content-branch integration
+The content branch's `readerPilots` array is accepted and normalized to the Teaching Studio's `readerLessons` map, alongside legacy `readerPilot`. Duplicate overlays across representations are rejected; import/export and editing one lesson preserve the other overlays. The restricted OPEM package and PDFs remain outside GitHub. All UI/hardening changes from main are preserved.
