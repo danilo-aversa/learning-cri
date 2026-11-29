@@ -13,3 +13,6 @@ Italian/English UI and sample content; Arabic RTL metadata ready, Arabic transla
 
 ## QA
 The MVP QA workflow compiles Tailwind, vendors Lucide and runs core and Chromium smoke tests with screenshots and PDF output. Workflow results are authoritative; no full WCAG conformance claim. Pages branch-root remains the development preview; the static dist artifact is the candidate for a future production deployment.
+
+## UI revision — Glass × Atelier
+The home uses an asymmetric resume card and three contextual resources with live local progress/results and direct concept search. Other routes use shared surfaces, typography, navigation, rings and tokens; print strips decorative UI. No sample statistics are hardcoded. RTL layout metadata remains prepared, not a released Arabic translation.

@@ -13,6 +13,14 @@ try{
  await page.getByRole('heading',{name:'Continua a studiare'}).waitFor();
  await page.screenshot({path:'qa/home-desktop.png',fullPage:true});
  assert.ok(await page.locator('svg.lucide').count()>0,'Lucide icons rendered');
+ await page.locator('.home-layout').waitFor();
+ assert.equal(await page.locator('.resource-card').count(),3);
+ assert.equal(await page.locator('.metric-ring').count(),1);
+ await page.getByRole('searchbox',{name:'Cerca un concetto'}).fill('Prevenzione');
+ await page.getByRole('button',{name:'Cerca',exact:true}).click();
+ await page.getByRole('heading',{name:'Enciclopedia'}).waitFor();
+ assert.ok(await page.locator('.concept-card').count()>0);
+ await page.goto('http://127.0.0.1:8765/#home');
  await button('Corsi').click();await button('Apri').click();await button('Apri').first().click();
  await page.getByRole('radio').first().check();await button('Verifica').click();
  await page.getByText('Risposta da rivedere',{exact:true}).waitFor();await button('Riprova').click();
@@ -26,6 +34,10 @@ try{
  await page.getByLabel('Text size',{exact:true}).selectOption('200');
  await page.getByLabel('High contrast',{exact:true}).check();
  await page.getByLabel('Reduce motion',{exact:true}).check();
+ await page.getByLabel('Theme',{exact:true}).selectOption('dark');
+ assert.equal(await page.locator('html').getAttribute('data-theme'),'dark');
+ await page.goto('http://127.0.0.1:8765/#home');
+ await page.screenshot({path:'qa/home-dark.png',fullPage:true});
  await page.setViewportSize({width:320,height:800});
  await page.goto('http://127.0.0.1:8765/#home');
  await page.getByRole('heading',{name:'Continue learning'}).waitFor();
@@ -33,6 +45,12 @@ try{
  assert.equal(await page.locator('html').getAttribute('data-contrast'),'high');
  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth+1),'320px / 200% zoom must reflow');
  await page.screenshot({path:'qa/home-mobile-200.png',fullPage:true});
+ for(const route of ['courses','course','lesson/l1','practice','library','profile','settings','editor/l1','manual','present/l1']){
+   await page.goto('http://127.0.0.1:8765/#'+route);
+   await page.locator('main h1').waitFor();
+   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth+1),route+' 320px / 200% must reflow');
+ }
+ await page.goto('http://127.0.0.1:8765/#home');
  await page.reload();assert.equal(await page.locator('html').getAttribute('lang'),'en');
  await page.setViewportSize({width:1280,height:800});
  await page.goto('http://127.0.0.1:8765/#editor/l1');

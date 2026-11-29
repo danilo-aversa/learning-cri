@@ -26,7 +26,13 @@ function bootstrap({demo,validate,score,moveBlock,initialState,normalizeState,sh
  const stack=(...c)=>h("div",{class:"stack flex flex-col gap-[var(--space-5)]"},c);
  const panel=(...c)=>h("section",{class:"panel stack"},c);
  const actions=(...c)=>h("div",{class:"actions screen-only flex flex-wrap items-center"},c);
- const heading=(name,back)=>stack(back?h("div",{class:"screen-only"},link(t("back"),back,"arrow-left")):null,h("h1",{tabindex:"-1"},name));
+ const heading=(name,back)=>h("div",{class:"page-heading stack"},back?h("div",{class:"screen-only"},h("a",{href:"#"+back,class:"back-link"},icon("arrow-left"),t("back"))):null,h("h1",{tabindex:"-1"},name));
+ const sectionHead=(name,ico)=>h("div",{class:"section-head flex items-center"},h("span",{class:"symbol"},icon(ico)),h("h2",{},name));
+ const percent=(n,total)=>total?Math.round(n/total*100):0;
+ const ring=(n,label)=>{n=Math.max(0,Math.min(100,n||0));const el=h("div",{class:"metric-ring","aria-hidden":"true"},h("div",{class:"ring-center"},h("strong",{},n),h("span",{},"%")));el.style.setProperty("--completion",n+"%");return h("div",{class:"ring-wrap",role:"img","aria-label":label+": "+n+"%"},el)};
+ const queryRoute=term=>"library"+(term?"/"+encodeURIComponent(term):"");
+ function searchBox(value="",onSubmit=term=>goto(queryRoute(term))){const input=h("input",{type:"search",placeholder:t("search"),"aria-label":t("search"),class:"search-input"});input.value=value;return h("form",{class:"search-box",role:"search",onSubmit:e=>{e.preventDefault();onSubmit(input.value.trim())}},h("span",{class:"search-icon","aria-hidden":"true"},icon("search")),input,h("button",{type:"submit",class:"search-submit","aria-label":t("searchAction"),title:t("searchAction")},icon("arrow-right")))}
+ const resourceHead=(name,ico,route)=>h("button",{type:"button",class:"resource-heading","aria-label":name,onClick:()=>goto(route)},h("span",{class:"symbol"},icon(ico)),h("span",{class:"resource-name"},name),h("span",{class:"resource-arrow"},icon("chevron-right")));
  const goto=route=>{if(location.hash==="#"+route)render(true);else location.hash=route};
  const updateIcons=()=>{try{globalThis.lucide?.createIcons()}catch{}};
  function preferences(){
@@ -45,15 +51,21 @@ function bootstrap({demo,validate,score,moveBlock,initialState,normalizeState,sh
    return h("p",{class:"small muted "+(printing?"print-source":"")},t("source")+": ",h("a",{href:s.url,target:"_blank",rel:"noopener noreferrer"},loc(s.title)),printing?" — "+s.url:null);
  }
  function home(){
-   const l=lBy(state.last)||demo.lessons.find(x=>!state.completed.includes(x.id))||demo.lessons[0];
-   const resume=panel(h("h1",{tabindex:"-1",class:"resume-title"},t("resume")),h("p",{class:"muted"},t("course")),h("h3",{},loc(l.title)),progress(),h("p",{class:"small muted"},completedCount()+" / "+demo.lessons.length+" "+t("done")),actions(btn(t(state.last?"continue":"start"),()=>goto("lesson/"+l.id),true,"play")));
-   const cards=[["courses","book-open"],["practice","clipboard-check"],["library","library-big"]].map(([key,i])=>h("button",{type:"button",class:"panel card-link",onClick:()=>goto(key)},icon(i),h("h2",{},t(key)),icon("arrow-right")));
-   return stack(resume,h("div",{class:"card-grid grid gap-[var(--space-4)]"},cards));
+   const done=completedCount(),total=demo.lessons.length,allDone=done===total;
+   const last=lBy(state.last),next=demo.lessons.find(x=>!state.completed.includes(x.id));
+   const l=last&&!state.completed.includes(last.id)?last:next||last||demo.lessons[0];
+   const resume=h("section",{class:"panel study-card stack"},h("div",{class:"study-top"},h("span",{class:"course-chip"},t("module")),h("span",{class:"study-mark","aria-hidden":"true"},icon("book-open"))),h("div",{class:"study-copy"},h("h2",{},t("course")),h("p",{class:"muted"},loc(l.title))),h("div",{class:"study-progress"},ring(percent(done,total),t("progress")),h("div",{},h("strong",{},done+" / "+total+" "+t("lessonsMany")),h("p",{class:"muted small"},t("done")))),btn(t(allDone?"review":state.last?"continue":"start"),()=>goto("lesson/"+l.id),true,"arrow-right",{class:"btn primary study-cta"}));
+   const latest=state.history.find(x=>x.total>0);
+   const courses=h("section",{class:"panel resource-card"},resourceHead(t("courses"),"book-open","courses"),h("div",{},h("strong",{},t("availableCourse")),h("p",{class:"muted small"},t(allDone?"courseComplete":state.last?"courseInProgress":"courseReady"))),progress());
+   const practice=h("section",{class:"panel resource-card"},resourceHead(t("practice"),"clipboard-check","practice"),h("div",{class:"resource-score"},h("div",{},h("strong",{},t(state.attempt?"attemptInProgress":latest?"lastResult":"exerciseReady")),latest?h("p",{class:"muted small"},latest.score+" / "+latest.total+" "+t("score").toLocaleLowerCase(state.language)):h("p",{class:"muted small"},demo.questions.length+" "+t("questionsMany"))),latest?h("span",{class:"score-value"},percent(latest.score,latest.total),h("span",{},"%")):null));
+   const terms=demo.concepts.slice(0,3).map(c=>h("button",{class:"term-link",type:"button",onClick:()=>goto(queryRoute(loc(c.title)))},loc(c.title)));
+   const library=h("section",{class:"panel resource-card"},resourceHead(t("library"),"library-big","library"),searchBox(),h("div",{class:"term-list"},terms));
+   return h("div",{class:"home-view stack"},h("h1",{tabindex:"-1",class:"home-title"},t("resume")),h("div",{class:"home-layout grid gap-[var(--space-4)]"},resume,h("div",{class:"resource-stack"},courses,practice,library)));
  }
- function courses(){return stack(heading(t("courses"),"home"),panel(h("h2",{},t("course")),h("p",{class:"muted"},t("module")),progress(),actions(btn(t("open"),()=>goto("course"),true))))}
+ function courses(){const done=completedCount(),total=demo.lessons.length;return stack(heading(t("courses"),"home"),h("section",{class:"panel catalog-card stack"},sectionHead(t("course"),"book-open"),h("p",{class:"muted"},t("module")),h("div",{class:"course-summary"},ring(percent(done,total),t("progress")),stack(h("p",{},done+" / "+total+" "+t("lessonsMany")+" "+t("done")),progress())),actions(btn(t("open"),()=>goto("course"),true,"arrow-right"))));}
  function course(){
-   const rows=demo.lessons.map((l,i)=>h("li",{class:"list-row"},h("span",{},(i+1)+". "+loc(l.title)+(state.completed.includes(l.id)?" ✓":"")),btn(t("open"),()=>goto("lesson/"+l.id),false,"book-open")));
-   return stack(heading(t("course"),"courses"),progress(),h("p",{class:"muted"},completedCount()+" / "+demo.lessons.length+" "+t("done")),panel(h("ol",{class:"list"},rows)),actions(btn(t("manual"),()=>goto("manual"),false,"printer"),btn(t("exam"),()=>startQuiz("exam"),true,"clipboard-check")));
+   const rows=demo.lessons.map((l,i)=>{const done=state.completed.includes(l.id);return h("li",{class:"list-row lesson-row"},h("div",{class:"lesson-label"},h("span",{class:"lesson-index"+(done?" is-complete":""),"aria-label":done?t("lessonComplete"):null},done?icon("check"):String(i+1).padStart(2,"0")),h("span",{class:"lesson-name"},loc(l.title),done?h("small",{class:"muted"},t("lessonComplete")):null)),btn(t("open"),()=>goto("lesson/"+l.id),false,"arrow-right"))});
+   return stack(heading(t("course"),"courses"),h("section",{class:"panel course-summary"},ring(percent(completedCount(),demo.lessons.length),t("progress")),stack(h("strong",{},completedCount()+" / "+demo.lessons.length+" "+t("lessonsMany")+" "+t("done")),progress())),panel(h("ol",{class:"list"},rows)),actions(btn(t("manual"),()=>goto("manual"),false,"printer"),btn(t("exam"),()=>startQuiz("exam"),true,"clipboard-check")));
  }
  function renderBlock(b,printing=false){
    if(b.type==="heading")return h("h2",{},loc(b.text));
@@ -89,13 +101,13 @@ function bootstrap({demo,validate,score,moveBlock,initialState,normalizeState,sh
    const complete=btn(t("finishLesson"),()=>{if(!state.completed.includes(id))state.completed.push(id);save();goto(next?"lesson/"+next.id:"course")},true,"check");
    const notes=h("details",{class:"screen-only"},h("summary",{},t("note")),h("label",{class:"field"},t("note"),note),btn(t("save"),()=>{state.notes[id]=note.value;status(save()?t("saved"):t("localFail"))}));
    const more=h("details",{class:"screen-only"},h("summary",{},t("more")),actions(btn(t("print"),()=>window.print(),false,"printer"),btn(t("edit"),()=>goto("editor/"+id),false,"pencil"),btn(t("present"),()=>{presentIndex=0;goto("present/"+id)},false,"presentation")));
-   return h("article",{class:"reading stack"},heading(loc(l.title),"course"),h("p",{class:"muted small"},t("lesson")+" "+(n+1)+" / "+demo.lessons.length),blocks,actions(complete),notes,more);
+   return h("article",{class:"reading stack lesson-view"},heading(loc(l.title),"course"),h("div",{class:"lesson-position screen-only"},h("p",{class:"muted small"},t("lesson")+" "+(n+1)+" / "+demo.lessons.length),h("progress",{class:"progress",max:demo.lessons.length,value:n+1,"aria-label":t("progress")})),h("div",{class:"lesson-document stack"},blocks),actions(complete),notes,more);
  }
- function library(){
-   const list=h("div",{class:"stack"}), search=h("input",{type:"search",placeholder:t("search")});
-   function filter(){const term=search.value.toLocaleLowerCase(state.language);const matches=demo.concepts.filter(c=>(loc(c.title)+" "+loc(c.text)).toLocaleLowerCase(state.language).includes(term));list.replaceChildren(...matches.map(c=>panel(h("h2",{},loc(c.title)),h("p",{},loc(c.text)),source(c.source))));if(!matches.length)list.append(h("p",{role:"status"},t("empty")))}
-   search.addEventListener("input",filter);filter();
-   return stack(heading(t("library"),"home"),h("label",{class:"field"},t("search"),search),list);
+ function library(id){
+   let term="";try{term=decodeURIComponent(id||"")}catch{}
+   const list=h("div",{class:"concept-list stack"}), search=searchBox(term,value=>filter(value)),input=search.querySelector("input");
+   function filter(value=input.value){const query=value.toLocaleLowerCase(state.language);const matches=demo.concepts.filter(c=>(loc(c.title)+" "+loc(c.text)).toLocaleLowerCase(state.language).includes(query));list.replaceChildren(...matches.map(c=>h("section",{class:"panel concept-card stack"},sectionHead(loc(c.title),"book-open"),h("p",{},loc(c.text)),source(c.source))));if(!matches.length)list.append(h("p",{role:"status"},t("empty")))}
+   input.addEventListener("input",()=>filter());filter(term);return stack(heading(t("library"),"home"),search,list);
  }
  function startQuiz(mode){
    if(state.attempt&&!confirm(t("replaceAttempt")))return;
@@ -103,8 +115,9 @@ function bootstrap({demo,validate,score,moveBlock,initialState,normalizeState,sh
    save();goto("quiz");
  }
  function practice(){
-   const resume=state.attempt?panel(h("h2",{},t("resume")),actions(btn(t("continue"),()=>goto("quiz"),true))):null;
-   return stack(heading(t("practice"),"home"),resume,panel(h("h2",{},t("exercise")),h("p",{class:"muted"},t("practiceDesc")),actions(btn(t("start"),()=>startQuiz("practice"),true))),panel(h("h2",{},t("exam")),h("p",{class:"muted"},t("examDesc")),actions(btn(t("start"),()=>startQuiz("exam"),true))));
+   const resume=state.attempt?h("section",{class:"panel stack"},sectionHead(t("attemptInProgress"),"history"),actions(btn(t("continue"),()=>goto("quiz"),true,"arrow-right"))):null;
+   const modes=[["exercise","practiceDesc","practice","clipboard-check"],["exam","examDesc","exam","list-checks"]];
+   return stack(heading(t("practice"),"home"),resume,h("div",{class:"two-grid"},modes.map(([name,desc,mode,ico])=>h("section",{class:"panel mode-card stack"},sectionHead(t(name),ico),h("p",{class:"muted"},t(desc)),h("p",{class:"small"},demo.questions.length+" "+t("questionsMany")),actions(btn(t("start"),()=>startQuiz(mode),true,"arrow-right"))))));
  }
  function quiz(){
    const a=state.attempt;if(!a||!qBy(a.order[a.index]))return practice();
@@ -117,18 +130,18 @@ function bootstrap({demo,validate,score,moveBlock,initialState,normalizeState,sh
      if(a.index<a.order.length-1){a.index++;save();render(true)}
      else{const entry={...copy(a),score:score(demo.questions,a.answers),total:a.order.length,at:new Date().toISOString()};state.history.unshift(entry);state.attempt=null;save();goto("result/"+entry.id)}
    },true,null,{disabled:selected===null});
-   const qpanel=panel(choices(q,"quiz",selected,committed,i=>{selected=i;control.disabled=false}),committed?h("div",{id:"quizfeedback",tabindex:"-1"},explanation(q,selected)):null,actions(control));
+   const qpanel=h("section",{class:"panel question-panel stack"},choices(q,"quiz",selected,committed,i=>{selected=i;control.disabled=false}),committed?h("div",{id:"quizfeedback",tabindex:"-1"},explanation(q,selected)):null,actions(control));
    return h("section",{class:"reading stack"},heading(t(a.mode==="exam"?"exam":"exercise"),"practice"),h("p",{class:"muted"},t("question")+" "+(a.index+1)+" / "+a.order.length),h("progress",{class:"progress",max:a.order.length,value:a.index+1,"aria-label":t("progress")}),qpanel);
  }
  function result(id){
    const a=state.history.find(x=>x.id===id);if(!a)return profile();
    const results=a.order.map(id=>{const q=qBy(id);return panel(h("h3",{},loc(q.prompt)),explanation(q,a.answers[id]))});
-   return h("section",{class:"reading stack"},heading(t("result"),"profile"),panel(h("h2",{},a.score+" / "+a.total),h("p",{},t("score")),h("progress",{class:"progress",max:a.total,value:a.score,"aria-label":t("score")})),h("h2",{},t("review")),results,actions(btn(t("newAttempt"),()=>startQuiz(a.mode),true),btn(t("courses"),()=>goto("courses"))));
+   return h("section",{class:"reading stack"},heading(t("result"),"profile"),h("section",{class:"panel result-summary"},ring(percent(a.score,a.total),t("score")),stack(h("h2",{},a.score+" / "+a.total),h("p",{},t("score")),h("progress",{class:"progress",max:a.total,value:a.score,"aria-label":t("score")}))),h("h2",{},t("review")),results,actions(btn(t("newAttempt"),()=>startQuiz(a.mode),true),btn(t("courses"),()=>goto("courses"))));
  }
  function profile(){
    const history=state.history.map(a=>h("div",{class:"list-row"},t(a.mode==="exam"?"exam":"exercise")+" · "+a.score+"/"+a.total,btn(t("open"),()=>goto("result/"+a.id))));
    const notes=Object.entries(state.notes).filter(([id,n])=>n.trim()&&lBy(id)).map(([id,n])=>stack(h("h3",{},loc(lBy(id).title)),h("p",{},n),actions(btn(t("open"),()=>goto("lesson/"+id)))));
-   return stack(heading(t("profile"),"home"),panel(h("h2",{},t("history")),history.length?history:h("p",{},t("noHistory"))),panel(h("h2",{},t("notes")),notes.length?notes:h("p",{},t("empty"))));
+   return stack(heading(t("profile"),"home"),h("div",{class:"two-grid"},panel(sectionHead(t("history"),"clipboard-check"),history.length?history:h("p",{class:"muted"},t("noHistory"))),panel(sectionHead(t("notes"),"notebook-pen"),notes.length?notes:h("p",{class:"muted"},t("empty")))));
  }
  function settings(){
    const field=(label,input)=>{input.setAttribute("aria-label",label);return h("label",{class:"field"},label,input)};
@@ -140,7 +153,7 @@ function bootstrap({demo,validate,score,moveBlock,initialState,normalizeState,sh
    const contrast=h("label",{class:"choice"},h("input",{type:"checkbox",checked:state.contrast,onChange:e=>change("contrast",e.target.checked)}),t("contrast"));
    const motion=h("label",{class:"choice"},h("input",{type:"checkbox",checked:state.motion,onChange:e=>change("motion",e.target.checked)}),t("motion"));
    const reset=btn(t("reset"),()=>{if(confirm(t("resetConfirm"))){const prefs={language:state.language,scale:state.scale,theme:state.theme,contrast:state.contrast,motion:state.motion};state={...initialState(),...prefs};save();render(true)}});
-   return stack(heading(t("settings"),"home"),panel(lang,size,theme,contrast,motion,h("p",{class:"small muted"},t("settingsLocal")),actions(reset)));
+   return h("section",{class:"reading stack"},heading(t("settings"),"home"),panel(sectionHead(t("appearance"),"sliders-horizontal"),lang,theme),panel(sectionHead(t("accessibility"),"accessibility"),size,contrast,motion),panel(h("p",{class:"small muted"},t("settingsLocal")),actions(reset)));
  }
  function manual(){
    const sections=demo.lessons.map(l=>h("section",{class:"print-section stack"},h("h2",{},loc(l.title)),l.blocks.map(b=>renderBlock(b,true))));
@@ -164,11 +177,11 @@ function bootstrap({demo,validate,score,moveBlock,initialState,normalizeState,sh
    const blocks=draft.blocks.map((b,i)=>{
      const body=b.type==="text"||b.type==="heading"?field(t(b.type),loc(b.text),v=>setText(b,"text",v)):renderBlock(b,true);
      const controls=actions(btn(t("up"),()=>mutate(d=>d.blocks=moveBlock(d.blocks,i,-1)),false,"arrow-up",{disabled:i===0}),btn(t("down"),()=>mutate(d=>d.blocks=moveBlock(d.blocks,i,1)),false,"arrow-down",{disabled:i===draft.blocks.length-1}),btn(t("remove"),()=>mutate(d=>d.blocks.splice(i,1)),false,"trash-2"));
-     return panel(body,h("details",{},h("summary",{},t("more")),controls));
+     return h("section",{class:"panel editor-block stack"},body,h("details",{},h("summary",{},t("more")),controls));
    });
    const add=type=>mutate(d=>d.blocks.push({id:globalThis.crypto?.randomUUID?.()||Date.now().toString(),type,...(type==="sequence"?{refs:["forecast","prevent","response","recovery"]}:{text:{it:"",en:""}})}));
    const menu=h("details",{},h("summary",{},t("addBlock")),actions(btn(t("text"),()=>add("text")),btn(t("heading"),()=>add("heading")),btn(t("diagram"),()=>add("sequence"))));
-   return h("article",{class:"reading stack"},heading(t("edit"),"lesson/"+id),h("p",{class:"small muted"},t("draftNote")),field(t("title"),loc(draft.title),v=>setText(draft,"title",v)),actions(undo,redo,btn(t("preview"),()=>goto("draft/"+id),true,"eye")),blocks,menu);
+   return h("article",{class:"reading stack editor-view"},heading(t("edit"),"lesson/"+id),h("p",{class:"small muted"},t("draftNote")),field(t("title"),loc(draft.title),v=>setText(draft,"title",v)),actions(undo,redo,btn(t("preview"),()=>goto("draft/"+id),true,"eye")),blocks,menu);
  }
  function presentation(id){
    const l=lBy(id);if(!l)return course();const b=l.blocks[presentIndex]||l.blocks[0];const q=b.type==="question"?qBy(b.ref):null;
@@ -177,7 +190,7 @@ function bootstrap({demo,validate,score,moveBlock,initialState,normalizeState,sh
    const next=btn(t("next"),()=>{presentIndex=Math.min(l.blocks.length-1,presentIndex+1);render(true)},true,"arrow-right",{disabled:presentIndex===l.blocks.length-1});
    const full=btn(t("present"),()=>{document.documentElement.requestFullscreen?.().catch(()=>{})},false,"maximize");
    const exit=btn(t("exit"),()=>{if(document.fullscreenElement)document.exitFullscreen?.();goto("lesson/"+id)});
-   return h("article",{class:"presentation reading stack"},heading(loc(l.title),"lesson/"+id),panel(body),h("p",{class:"muted"},(presentIndex+1)+" / "+l.blocks.length),actions(back,next,full,exit));
+   return h("article",{class:"presentation reading stack"},heading(loc(l.title),"lesson/"+id),h("section",{class:"panel projection-stage stack"},body),h("p",{class:"muted"},(presentIndex+1)+" / "+l.blocks.length),actions(back,next,full,exit));
  }
  function render(focus=false){
    preferences();
@@ -185,8 +198,9 @@ function bootstrap({demo,validate,score,moveBlock,initialState,normalizeState,sh
    const routes={home,courses,course,lesson,library,practice,quiz,result,profile,settings,manual,editor,draft:id=>editor(id,true),present:presentation};
    const view=(Object.hasOwn(routes,page)?routes[page]:home)(id);
    const nav=h("nav",{class:"header-actions","aria-label":t("home")},h("button",{type:"button",class:"header-button",onClick:()=>goto("profile")},icon("user-round"),t("profile")),h("button",{type:"button",class:"header-button",onClick:()=>goto("settings")},icon("settings"),t("settings")));
-   const head=h("header",{class:"topbar screen-only"},h("div",{class:"top-inner flex items-center justify-between"},h("a",{href:"#home",class:"brand"},icon("book-open"),t("brand")),nav));
+   const head=h("header",{class:"topbar screen-only"},h("div",{class:"top-inner flex items-center justify-between"},h("a",{href:"#home",class:"brand"},h("span",{class:"brand-mark"},icon("book-open")),t("brand")),nav));
    const main=h("main",{id:"main",class:"shell",tabindex:"-1"},view,h("div",{id:"status",role:"status","aria-live":"polite",class:"small muted"},storageError?t("localFail"):""));
+   root.dataset.page=Object.hasOwn(routes,page)?page:"home";
    root.replaceChildren(head,main,h("footer",{class:"footer screen-only"},t("demo"),h("p",{},t("disclaimer"))));
    updateIcons();if(focus){window.scrollTo(0,0);root.querySelector("h1")?.focus({preventScroll:true})}
  }

@@ -1,18 +1,18 @@
 /* All visual design values live here. Components refer to semantic tokens. */
 :root {
- --white:#fff; --black:#17212b; --red:#b91c1c; --red-deep:#881515; --red-light:#dc2626;
- --rose:#fff1f2; --paper:#f8f6f6; --muted:#475569; --line:#d5caca; --control-line:#817474; --blue:#1d4ed8;
+ --white:#fff; --black:#28232a; --red:#b51d35; --red-deep:#851429; --red-light:#ca344d;
+ --rose:#f7e9ed; --paper:#f8f4f5; --muted:#665861; --line:#e7dce0; --control-line:#81747b; --blue:#1d4ed8;
  --green:#166534; --green-soft:#ecfdf3; --danger:#991b1b; --danger-soft:#fff1f2;
- --night:#111827; --night-panel:#1f2937; --night-text:#f9fafb; --night-muted:#cbd5e1;
- --night-line:#64748b; --night-accent:#fca5a5; --night-soft:#39242a; --night-focus:#93c5fd;
+ --night:#19151a; --night-panel:#29232a; --night-text:#faf7f8; --night-muted:#d8cbd1;
+ --night-line:#96828d; --night-accent:#f8a5b4; --night-soft:#442832; --night-focus:#93c5fd;
  --night-success:#86efac; --night-success-bg:#143524; --night-error-bg:#391b23;
- --glass-light:rgba(255,255,255,.92); --glass-dark:rgba(31,41,55,.94);
+ --glass-light:rgba(255,255,255,.92); --glass-dark:rgba(41,35,42,.96);
  --surface:var(--white); --canvas:var(--paper); --text:var(--black); --text-muted:var(--muted);
  --border:var(--line); --accent:var(--red); --accent-hover:var(--red-deep); --on-accent:var(--white);
  --tint:var(--rose); --glass:var(--glass-light); --control-border:var(--control-line); --canvas-glow:var(--rose); --focus-ring:var(--blue);
  --header-start:var(--red-deep); --header-end:var(--red); --header-text:var(--white);
  --success:var(--green); --success-bg:var(--green-soft); --error:var(--danger); --error-bg:var(--danger-soft);
- --br-small:.375rem; --br-standard:.75rem; --br-large:1.125rem; --br-pill:999rem;
+ --br-small:.375rem; --br-standard:.75rem; --br-large:1.125rem; --br-hero:1.5rem; --br-pill:999rem;
  --space-0:0; --space-1:.25rem; --space-2:.5rem; --space-3:.75rem; --space-4:1rem;
  --space-5:1.25rem; --space-6:1.5rem; --space-8:2rem; --space-10:2.5rem; --space-12:3rem;
  --font-family:system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;
@@ -20,17 +20,32 @@
  --weight-normal:400; --weight-medium:600; --weight-bold:700; --leading:1.65; --leading-heading:1.25;
  --scale:100%; --target:2.75rem; --icon-size:1.25rem; --icon-large:1.75rem;
  --stroke:1px; --focus-width:3px; --focus-offset:3px; --progress-height:.5rem;
- --max-width:70rem; --reading-width:48rem; --glass-blur:12px; --diagram-min:9rem; --input-height:6rem;
+ --max-width:69rem; --reading-width:48rem; --glass-blur:16px; --diagram-min:9rem; --input-height:6rem;
  --shadow:0 .5rem 1.8rem rgba(58,15,15,.07); --gradient-angle:115deg; --hover-lift:calc(-1 * var(--space-1)); --motion:160ms; --motion-ease:ease-out;
- --mobile-gutter:min(var(--space-4),4vw); --mobile-panel-padding:min(var(--space-4),4vw); --mobile-button-padding:min(var(--space-3),3vw); --mobile-gap:min(var(--space-3),3vw); --progress-track:var(--border); --progress-fill:var(--accent); --print-font:12pt; --print-margin:18mm; --print-ink:#111; --print-line:#aaa; --disabled-opacity:.6;
+ --mobile-gutter:min(var(--space-4),4vw); --mobile-panel-padding:min(var(--space-4),4vw); --mobile-button-padding:min(var(--space-3),3vw); --mobile-gap:min(var(--space-3),3vw); --progress-track:var(--border); --progress-fill:var(--accent); --header-glow:#c34359; --header-glow-dark:#7c2d42; --header-end-dark:#6b1630;
+ --header-halo:rgba(255,255,255,.15); --header-ring:rgba(255,255,255,.16);
+ --study-end:#fff5f6; --study-end-dark:#35242c; --study-start:var(--surface);
+ --study-edge:var(--white); --chip-bg:var(--tint); --chip-ink:var(--accent);
+ --surface-shadow:0 .6rem 2rem rgba(91,21,36,.075); --hero-shadow:0 .9rem 2.8rem rgba(91,21,36,.13);
+ --action-shadow:0 .35rem 1rem rgba(133,20,41,.16); --night-shadow:0 .6rem 2rem rgba(0,0,0,.24);
+ --title-display:clamp(2rem,4vw,2.85rem); --title-study:clamp(1.75rem,3.8vw,2.65rem);
+ --font-metric:2rem; --font-ring:1.65rem; --tracking-title:-.045em; --tracking-normal:-.02em;
+ --weight-display:650; --symbol-size:2.65rem; --ring-size:5.25rem; --ring-width:.4rem;
+ --home-band:16rem; --halo-size:30rem; --halo-offset:-16rem; --halo-expansion:2.75rem;
+ --home-gap:var(--space-5); --home-padding:var(--space-8); --card-padding:var(--space-5);
+ --hero-min:28rem; --resource-gap:var(--space-3); --row-padding:var(--space-4);
+ --search-height:var(--target); --read-line:1.8; --projection-min:16rem;
+ --print-font:12pt; --print-margin:18mm; --print-ink:#111; --print-line:#aaa; --disabled-opacity:.6;
 }
 :root[data-theme=dark] {
  --canvas:var(--night); --surface:var(--night-panel); --text:var(--night-text); --text-muted:var(--night-muted);
  --border:var(--night-line); --accent:var(--night-accent); --accent-hover:var(--white); --on-accent:var(--night);
  --tint:var(--night-soft); --glass:var(--glass-dark); --control-border:var(--night-line); --canvas-glow:var(--night-soft); --focus-ring:var(--night-focus);
+ --header-start:var(--red-deep); --header-end:var(--header-end-dark); --header-glow:var(--header-glow-dark);
+ --study-end:var(--study-end-dark); --study-edge:var(--night-line); --surface-shadow:var(--night-shadow); --hero-shadow:var(--night-shadow); --action-shadow:none;
  --success:var(--night-success); --success-bg:var(--night-success-bg); --error:var(--night-accent); --error-bg:var(--night-error-bg);
 }
-:root[data-contrast=high]{--canvas:var(--surface);--text-muted:var(--text);--border:var(--text);--control-border:var(--text);--glass:var(--surface);--canvas-glow:var(--surface);--shadow:none;--glass-blur:0px}
+:root[data-contrast=high]{--canvas:var(--surface);--text-muted:var(--text);--border:var(--text);--control-border:var(--text);--glass:var(--surface);--canvas-glow:var(--surface);--shadow:none;--glass-blur:0px;--surface-shadow:none;--hero-shadow:none;--action-shadow:none;--study-end:var(--surface);--study-edge:var(--text);--header-glow:var(--header-start);--header-end:var(--header-start);--header-ring:transparent;--header-halo:transparent}
 :root[data-motion=reduce]{--motion:0ms;--hover-lift:0px}
 @media(prefers-reduced-motion:reduce){:root{--motion:0ms;--hover-lift:0px}}
 :root[data-theme=light]{color-scheme:light}

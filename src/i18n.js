@@ -1,4 +1,18 @@
 export const labels={
+"availableCourse":["1 corso disponibile","1 course available"],
+"questionsMany":["domande","questions"],
+"lessonsMany":["lezioni","lessons"],
+"courseComplete":["Percorso completato","Course completed"],
+"courseInProgress":["Corso in svolgimento","Course in progress"],
+"courseReady":["Inizia il percorso","Start learning"],
+"lastResult":["Ultimo risultato","Latest result"],
+"attemptInProgress":["Tentativo in corso","Attempt in progress"],
+"exerciseReady":["Simulazioni e ripasso","Mock exams and review"],
+"searchAction":["Cerca","Search"],
+"lessonComplete":["Completata","Completed"],
+"appearance":["Aspetto e lingua","Appearance and language"],
+"accessibility":["Accessibilità","Accessibility"],
+
   "replaceAttempt":["Sostituire il tentativo in corso?","Replace the current attempt?"],
   "brand": [
     "Formazione",
