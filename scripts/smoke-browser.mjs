@@ -12,9 +12,9 @@ try{
  await mkdir('qa',{recursive:true});await page.goto('http://127.0.0.1:8765/');
  const button=name=>page.getByRole('button',{name,exact:true});
  await page.getByRole('heading',{name:'Continua a studiare'}).waitFor();
- assert.equal(await page.locator('#release-version').textContent(),'v0.4.6');
- assert.equal(await page.locator('meta[name=application-version]').getAttribute('content'),'0.4.6');
- assert.ok(await page.locator('script[type=module]').getAttribute('src').then(x=>x.endsWith('?v=0.4.6')));
+ assert.equal(await page.locator('#release-version').textContent(),'v0.4.7');
+ assert.equal(await page.locator('meta[name=application-version]').getAttribute('content'),'0.4.7');
+ assert.ok(await page.locator('script[type=module]').getAttribute('src').then(x=>x.endsWith('?v=0.4.7')));
  await page.screenshot({path:'qa/home-desktop.png',fullPage:true});
  assert.ok(await page.locator('svg.lucide').count()>0,'Lucide icons rendered');
  await page.locator('.home-layout').waitFor();
@@ -95,10 +95,18 @@ try{
  await page.getByRole('heading',{name:'Pilot theory'}).waitFor();
  const active=page.locator('.reader-step .active-block');assert.equal(await active.count(),5);assert.equal(await active.locator('.block-symbol svg').count(),5);
  const blockStyles=await active.evaluateAll(els=>els.map(e=>{const s=getComputedStyle(e);return {background:s.backgroundImage,blur:s.backdropFilter,ink:s.getPropertyValue('--block-ink').trim()}}));assert.ok(blockStyles.every(s=>s.background.includes('linear-gradient')&&s.blur.includes('blur')));assert.ok(new Set(blockStyles.map(s=>s.ink)).size>=4);
+ const symbols=await active.locator('.block-symbol').evaluateAll(els=>els.map(e=>{const s=getComputedStyle(e);return {color:s.color,bg:s.backgroundColor,radius:parseFloat(s.borderTopLeftRadius),width:e.offsetWidth,height:e.offsetHeight}}));assert.ok(symbols.every(s=>s.color==='rgb(255, 255, 255)'&&s.radius>=s.width/2&&s.width===s.height));assert.ok(new Set(symbols.map(s=>s.bg)).size>=4);
  await page.screenshot({path:'qa/reader-atelier.png',fullPage:true});
  assert.ok(await page.locator('.step-track').evaluate(el=>{const a=el.getBoundingClientRect(),b=el.parentElement.getBoundingClientRect();return Math.abs(a.x+a.width/2-b.x-b.width/2)<2}),'stepper centred');
  assert.equal(await page.locator('.step-link').count(),3);assert.equal(await page.locator('.step-meta').count(),0);assert.ok(await page.locator('.step-tile.current').evaluate(e=>e.offsetWidth>document.querySelector('.step-tile:not(.current)').offsetWidth));
  assert.equal(await page.locator('.term-pill').evaluate(e=>getComputedStyle(e).borderTopWidth),'0px');
+ const baseline=await page.locator('.reader-paragraph .term-pill').evaluate(el=>{
+   const html=document.documentElement,oldBg=html.dataset.termBackground,oldBorder=html.dataset.termBorder;
+   const before=el.previousSibling,term=[...el.childNodes].find(n=>n.nodeType===Node.TEXT_NODE);
+   const rect=n=>{const r=document.createRange();r.selectNodeContents(n);return r.getBoundingClientRect()};
+   const results=[];for(const bg of ['false','true'])for(const border of ['false','true']){html.dataset.termBackground=bg;html.dataset.termBorder=border;const a=rect(before),b=rect(term);results.push({bg,border,delta:Math.abs(a.bottom-b.bottom)})}
+   html.dataset.termBackground=oldBg;html.dataset.termBorder=oldBorder;return results;
+ });assert.ok(baseline.every(x=>x.delta<=1),'term text baseline: '+JSON.stringify(baseline));
  assert.equal(await page.locator('.term-pill').evaluate(e=>getComputedStyle(e).backgroundColor),'rgba(0, 0, 0, 0)');
  assert.ok(await page.locator('.wb-accordion').evaluate(e=>Math.abs(e.getBoundingClientRect().width-document.querySelector('.reader-step').getBoundingClientRect().width)<2));
  // Extend this synthetic reader page to exercise real scroll tracking.

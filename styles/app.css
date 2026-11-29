@@ -401,7 +401,7 @@ h3{letter-spacing:var(--tracking-normal)}
 
 /* Atelier × Glass — instructional cards, without ornamental circles. */
 .active-block{
- --block-ink:var(--block-remember-ink);--block-tint:var(--block-remember-tint);
+ --block-ink:var(--block-remember-ink);--block-tint:var(--block-remember-tint);--block-symbol-bg:var(--block-symbol-remember);
  display:grid;grid-template-columns:var(--block-icon-size) minmax(0,1fr);align-items:start;
  gap:var(--block-gap);padding:var(--block-padding);
  border:var(--stroke) solid color-mix(in srgb,var(--block-ink) var(--block-edge-strength),var(--border));
@@ -410,12 +410,12 @@ h3{letter-spacing:var(--tracking-normal)}
  backdrop-filter:blur(var(--block-glass-blur));-webkit-backdrop-filter:blur(var(--block-glass-blur));
 }
 .lesson-document>section.active-block{padding:var(--block-padding)}
-.block-example{--block-ink:var(--block-example-ink);--block-tint:var(--block-example-tint)}
-.block-warning{--block-ink:var(--block-warning-ink);--block-tint:var(--block-warning-tint)}
-.block-sequence{--block-ink:var(--block-procedure-ink);--block-tint:var(--block-procedure-tint)}
-.block-comparison{--block-ink:var(--block-comparison-ink);--block-tint:var(--block-comparison-tint)}
-.block-recap{--block-ink:var(--block-recap-ink);--block-tint:var(--block-recap-tint)}
-.block-symbol{display:grid;place-items:center;inline-size:var(--block-icon-size);block-size:var(--block-icon-size);border-radius:var(--br-standard);background:color-mix(in srgb,var(--block-tint) var(--block-icon-strength),var(--surface));color:var(--block-ink)}
+.block-example{--block-ink:var(--block-example-ink);--block-tint:var(--block-example-tint);--block-symbol-bg:var(--block-symbol-example)}
+.block-warning{--block-ink:var(--block-warning-ink);--block-tint:var(--block-warning-tint);--block-symbol-bg:var(--block-symbol-warning)}
+.block-sequence{--block-ink:var(--block-procedure-ink);--block-tint:var(--block-procedure-tint);--block-symbol-bg:var(--block-symbol-procedure)}
+.block-comparison{--block-ink:var(--block-comparison-ink);--block-tint:var(--block-comparison-tint);--block-symbol-bg:var(--block-symbol-comparison)}
+.block-recap{--block-ink:var(--block-recap-ink);--block-tint:var(--block-recap-tint);--block-symbol-bg:var(--block-symbol-recap)}
+.block-symbol{display:grid;place-items:center;inline-size:var(--block-icon-size);block-size:var(--block-icon-size);border-radius:var(--br-pill);background:var(--block-symbol-bg);color:var(--block-symbol-ink)}
 .block-symbol .icon{inline-size:var(--block-icon-glyph);block-size:var(--block-icon-glyph)}
 .block-content{display:grid;gap:var(--block-content-gap);min-inline-size:0}
 .block-content .block-title{color:var(--block-ink);font-size:var(--block-title-size);line-height:var(--leading-heading);font-weight:var(--weight-display)}
@@ -424,7 +424,7 @@ h3{letter-spacing:var(--tracking-normal)}
 .block-content .flow li,.block-content .comparison-cell{background:var(--block-surface);border-color:color-mix(in srgb,var(--block-ink) var(--block-edge-strength),var(--border))}
 .block-content .flow li{flex-basis:min(var(--diagram-min),100%)}
 :root[data-contrast=high] .active-block{--block-ink:var(--text);background:var(--surface);border-color:var(--text);backdrop-filter:none;-webkit-backdrop-filter:none}
-:root[data-contrast=high] .block-symbol{background:var(--surface);color:var(--text);border:var(--stroke) solid var(--text)}
+:root[data-contrast=high] .block-symbol{background:var(--text);color:var(--surface);border:var(--stroke) solid var(--text)}
 @media(max-width:48rem){.active-block,.lesson-document>section.active-block{padding:var(--mobile-panel-padding)}}
 @media(max-width:30rem){.active-block{grid-template-columns:minmax(0,1fr);gap:var(--space-3)}}
 @media print{.active-block,.lesson-document>section.active-block{background:var(--white);border-color:var(--print-line);backdrop-filter:none;-webkit-backdrop-filter:none;padding:var(--space-3)}.block-symbol{background:var(--white);color:var(--print-ink)}.block-content .block-title,.block-content .reader-list li::marker{color:var(--print-ink)}.block-content .flow li,.block-content .comparison-cell{background:var(--white);border-color:var(--print-line)}}
@@ -436,3 +436,12 @@ h3{letter-spacing:var(--tracking-normal)}
 .answer-outcome.is-new:is(.success,.failure) .outcome-label{animation:reader-page-enter var(--outcome-duration) var(--motion-ease)}
 :root[data-contrast=high] .outcome-label{background:var(--surface);color:var(--text)}
 @media print{.outcome-label{animation:none}}
+
+/* Inline term labels share the surrounding paragraph's actual text baseline. */
+.reader-paragraph .term-pill{
+ display:inline-block;appearance:none;font-family:inherit;font-size:inherit;
+ line-height:var(--term-inline-line-height);vertical-align:baseline;overflow:visible;
+}
+.reader-paragraph .term-pill .icon{
+ display:inline-block;vertical-align:var(--term-icon-baseline);margin-inline-end:var(--term-gap);
+}

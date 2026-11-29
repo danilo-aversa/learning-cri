@@ -1,8 +1,8 @@
-import {demo} from './demo.js?v=0.4.6';import {validate,score,moveBlock,initialState,normalizeState,shuffled} from './core.js?v=0.4.6';import {translate,direction} from './i18n.js?v=0.4.6';
-import {parseCoursePackage,questionOrder} from './course-package.js?v=0.4.6';
-import {createIcons} from './icons.js?v=0.4.6';
-import {stepTypes,termTypes,newSession,sessionFor,canVisit,answer,advance,finalScore} from './reader.js?v=0.4.6';
-const RELEASE = '0.4.6';
+import {demo} from './demo.js?v=0.4.7';import {validate,score,moveBlock,initialState,normalizeState,shuffled} from './core.js?v=0.4.7';import {translate,direction} from './i18n.js?v=0.4.7';
+import {parseCoursePackage,questionOrder} from './course-package.js?v=0.4.7';
+import {createIcons} from './icons.js?v=0.4.7';
+import {stepTypes,termTypes,newSession,sessionFor,canVisit,answer,advance,finalScore} from './reader.js?v=0.4.7';
+const RELEASE = '0.4.7';
 function bootstrap({demo,validate,score,moveBlock,initialState,normalizeState,shuffled,translate,direction}){
  const root=document.getElementById("app"), publicDemo=demo, packageKey="learning-cri-local-course-v1";
  const demoKey="learning-cri-v01";

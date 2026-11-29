@@ -133,3 +133,12 @@
 }
 :root[data-theme=dark]{--block-example-ink:#a4d0df;--block-example-tint:#2a3c48;--block-gradient-strength:82%}
 :root[data-contrast=high]{--block-surface:var(--surface);--block-glass-blur:0px;--block-gradient-strength:0%;--block-edge-strength:100%;--block-icon-strength:0%}
+
+/* Atelier inverted icons and inline text alignment. */
+:root{
+ --block-symbol-ink:var(--white);
+ --block-symbol-remember:var(--red);--block-symbol-example:#365e75;
+ --block-symbol-warning:var(--popover-header-legal);--block-symbol-procedure:var(--popover-header-role);
+ --block-symbol-comparison:var(--popover-header-organization);--block-symbol-recap:var(--popover-header-concept);
+ --term-icon-baseline:-.125em;--term-inline-line-height:inherit;
+}

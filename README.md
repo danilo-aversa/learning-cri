@@ -43,3 +43,6 @@ Larger solid success/failure indicators with external coloured glow and two fini
 
 ## Reader UI v0.4.6
 Atelier learning blocks use semantic translucent gradients, dedicated icon tiles and glass blur (solid high-contrast and print variants). Quiz explanations have no nested frame; visible localized outcome labels appear below the existing animated badge. Final checks remain neutral. No course data changes.
+
+## Reader UI v0.4.7
+Atelier icons are white on solid semantic circles, including theme-safe dark and high-contrast variants. Interactive term labels align with the surrounding text baseline in all four background/border combinations. No course data changes.
