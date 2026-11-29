@@ -45,6 +45,14 @@ try{
  assert.equal(await page.locator('html').getAttribute('data-contrast'),'high');
  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth+1),'320px / 200% zoom must reflow');
  await page.screenshot({path:'qa/home-mobile-200.png',fullPage:true});
+ for(const card of await page.locator('.resource-card').all()){
+   await card.scrollIntoViewIfNeeded();
+   assert.ok(await card.isVisible(),'resource card visible at large text');
+   assert.ok(await card.locator('.resource-heading').isVisible(),'resource navigation visible');
+ }
+ await page.locator('.resource-card').first().scrollIntoViewIfNeeded();
+ await page.screenshot({path:'qa/home-mobile-resource.png'});
+
  for(const route of ['courses','course','lesson/l1','practice','library','profile','settings','editor/l1','manual','present/l1']){
    await page.goto('http://127.0.0.1:8765/#'+route);
    await page.locator('main h1').waitFor();

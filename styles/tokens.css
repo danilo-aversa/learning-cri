@@ -31,7 +31,7 @@
  --title-display:clamp(2rem,4vw,2.85rem); --title-study:clamp(1.75rem,3.8vw,2.65rem);
  --font-metric:2rem; --font-ring:1.65rem; --tracking-title:-.045em; --tracking-normal:-.02em;
  --weight-display:650; --symbol-size:2.65rem; --ring-size:5.25rem; --ring-width:.4rem;
- --home-band:16rem; --halo-size:30rem; --halo-offset:-16rem; --halo-expansion:2.75rem;
+ --home-band:16rem; --home-band-mobile:22rem; --title-narrow:1.55rem; --study-title-narrow:1.375rem; --mobile-study-gap:var(--space-4); --halo-size:30rem; --halo-offset:-16rem; --halo-expansion:2.75rem;
  --home-gap:var(--space-5); --home-padding:var(--space-8); --card-padding:var(--space-5);
  --hero-min:28rem; --resource-gap:var(--space-3); --row-padding:var(--space-4);
  --search-height:var(--target); --read-line:1.8; --projection-min:16rem;
