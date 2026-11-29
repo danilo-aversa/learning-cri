@@ -440,6 +440,45 @@ await page.getByLabel('Content language',{exact:true}).selectOption('it');await 
  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth+1),'visual gallery reflows at 320px/200%');
  await page.screenshot({path:'qa/reader-components-mobile-contrast.png',fullPage:true});
 
+ // Isolated end-of-run Diagram Studio authoring exercise.
+ await page.setViewportSize({width:1280,height:900});
+ await page.goto('http://127.0.0.1:8765/#settings');
+ await page.getByLabel('Text size',{exact:true}).selectOption('100');
+ await page.getByLabel('High contrast',{exact:true}).uncheck();
+ await page.getByLabel('Theme',{exact:true}).selectOption('light');
+ await page.goto('http://127.0.0.1:8765/#editor/l1');
+ await page.locator('.studio-workspace').waitFor();
+ await page.locator('.studio-step-row').first().click();
+ await page.locator('.studio-add').filter({hasText:'Add block'}).locator('summary').click();
+ await page.locator('.studio-picker').getByRole('button',{name:'Freeform diagram',exact:true}).click();
+ const editorDiagram=page.locator('.diagram-editor').last();
+ assert.equal(await editorDiagram.locator('.diagram-node-label').count(),1);
+ await editorDiagram.locator('[data-add-diagram-node="decision"]').click();
+ assert.equal(await editorDiagram.locator('.diagram-node-label').count(),2);
+ assert.equal(await editorDiagram.locator('.diagram-port').count(),8);
+ await editorDiagram.getByRole('button',{name:'Fit',exact:true}).click();
+ const dNode=editorDiagram.locator('.diagram-node-label[data-node-kind="decision"]');
+ const before=await dNode.evaluate(el=>parseFloat(el.style.left));
+ await dNode.press('ArrowRight');
+ assert.notEqual(await dNode.evaluate(el=>parseFloat(el.style.left)),before);
+ const source=editorDiagram.locator('.diagram-port[data-port-node="n1"][data-diagram-port="bottom"]');
+ const target=editorDiagram.locator('.diagram-port[data-diagram-port="top"]:not([data-port-node="n1"])');
+ await target.scrollIntoViewIfNeeded();
+ const p=await source.boundingBox(),q=await target.boundingBox();
+ assert.ok(p&&q,'port handles have geometry');
+ await page.mouse.move(p.x+p.width/2,p.y+p.height/2);await page.mouse.down();
+ await page.mouse.move(q.x+q.width/2,q.y+q.height/2,{steps:10});await page.mouse.up();
+ assert.equal(await editorDiagram.locator('.diagram-edge').count(),1);
+ await editorDiagram.getByRole('button',{name:'Auto arrange',exact:true}).click();
+ assert.equal(await editorDiagram.locator('.diagram-edge').count(),1);
+ await page.screenshot({path:'qa/diagram-editor.png',fullPage:true});
+ await page.reload();await page.locator('.studio-workspace').waitFor();
+ await page.locator('.studio-step-row').first().click();
+ const diagramBlock=page.locator('.studio-block').filter({hasText:'Freeform diagram'}).last();
+ await diagramBlock.locator('.studio-block-header h3').click();
+ assert.equal(await diagramBlock.locator('.diagram-node-label').count(),2);
+ assert.equal(await diagramBlock.locator('.diagram-edge').count(),1);
+
  assert.deepEqual(errors,[],'no page errors');
  console.log('PASS: real browser smoke, responsive reflow, language, contrast, quiz, draft and PDF generation');
 }finally{await browser?.close();server.kill()}
