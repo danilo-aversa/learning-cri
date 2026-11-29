@@ -79,3 +79,6 @@ Multiple independently pinned concept cards, one transient card, stacking on int
 
 ## Reader UI v0.4.21
 Centred lesson title. Persisted random permutations for final question sequence and answer options, standalone quiz options, and adjacent legacy question groups. Canonical answer indices and historical final positions retained. Checkpoints stay attached to their teaching content.
+
+## Multiple Reader lessons — content migration branch
+A local v1 package may include a nonempty `readerPilots` array of validated schema-v2 overlays, one per lesson ID. The legacy singular `readerPilot` remains supported, but duplicates across both fields are rejected. Reader navigation, lesson print, full manual and editor gating resolve the overlay by lesson ID. Keep original v1 blocks for backwards compatibility. Restricted course packages and source PDFs must remain outside this public repository. Existing visual components: inline concept references, comparison, ordered sequence, key points, recap, example, warning, formative checkpoint with optional recovery, final assessment. Rich diagrams, accessible image attachments and branching/matching exercises require a separately agreed schema and renderer; do not inject HTML into course data.

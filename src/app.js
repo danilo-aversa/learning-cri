@@ -62,6 +62,7 @@ function bootstrap({demo,validate,score,moveBlock,initialState,normalizeState,sh
    html.dataset.contrast=state.contrast?"high":"normal";html.dataset.motion=state.motion?"reduce":"normal";
    document.getElementById("skip").textContent=t("skip");document.title=t("brand")+" — Demo";
  }
+ const pilotBy=id=>demo.readerPilots?.find(p=>p.lessonId===id)||(demo.readerPilot?.lessonId===id?demo.readerPilot:null);
  const courseTitle=()=>demo.title?loc(demo.title):t("course");
  const moduleTitle=l=>loc(demo.modules?.find(m=>m.id===l.moduleId)?.title)||t("module");
  const disclaimer=()=>isLocal()?loc(demo.description):t("disclaimer");
@@ -153,7 +154,7 @@ function bootstrap({demo,validate,score,moveBlock,initialState,normalizeState,sh
    return stack(box,h("div",{class:"print-only"},renderBlock(b,true)));
  }
  function pilotLesson(id){
-   const l=lBy(id),p=demo.readerPilot,steps=p.steps;
+   const l=lBy(id),p=pilotBy(id),steps=p.steps;
    state.last=id;state.readerSessions??={};const key=id+"/"+l.version+"/reader2";
    const s=sessionFor(state.readerSessions[key],steps);state.readerSessions[key]=s;save();
    let step=steps[s.index];
@@ -297,7 +298,7 @@ function bootstrap({demo,validate,score,moveBlock,initialState,normalizeState,sh
    }
 
  function lessonPaper(l){
-   const pilot=demo.readerPilot?.lessonId===l.id?demo.readerPilot:null;
+   const pilot=pilotBy(l.id);
    if(!pilot)return l.blocks.map(b=>renderBlock(b,true));
    const referenced=new Set();
    const printedInline=b=>h("p",{class:"reader-paragraph"},b.content[state.language].map(seg=>{if(seg.text!==undefined)return seg.text;referenced.add(seg.ref);return seg.label}));
@@ -312,7 +313,7 @@ function bootstrap({demo,validate,score,moveBlock,initialState,normalizeState,sh
    return h("article",{class:"reading stack lesson-print-preview"},heading(loc(l.title),"course"),h("div",{class:"screen-only"},actions(btn(t("printLesson"),()=>window.print(),true,"printer"))),h("div",{class:"lesson-document stack"},lessonPaper(l)));
  }
  function lesson(id){
-   if(demo.readerPilot?.lessonId===id)return pilotLesson(id);
+   if(pilotBy(id))return pilotLesson(id);
    const l=lBy(id);if(!l)return course();
    state.last=id;save();
    const n=demo.lessons.findIndex(x=>x.id===id),next=demo.lessons[n+1];
@@ -421,14 +422,14 @@ function bootstrap({demo,validate,score,moveBlock,initialState,normalizeState,sh
    return h("section",{class:"reading stack"},heading(t("importCourse"),"courses"),panel(h("p",{},t("importExplanation")),isLocal()?h("p",{class:"muted"},courseTitle()):null,h("label",{class:"field"},t("courseFile"),input),actions(submit,isLocal()?remove:null),notice));
  }
  function manual(){
-   const sections=demo.lessons.map(l=>h("section",{class:"print-section stack"},h("h2",{},loc(l.title)),l.blocks.map(b=>renderBlock(b,true))));
+   const sections=demo.lessons.map(l=>h("section",{class:"print-section stack"},h("h2",{},loc(l.title)),lessonPaper(l)));
    const questionIds=new Set(demo.lessons.flatMap(l=>l.blocks.filter(b=>b.type==="question").map(b=>b.ref)));
    const solutions=demo.questions.filter(q=>questionIds.has(q.id)).map(q=>h("p",{},loc(q.prompt)+" — "+loc(q.options[q.correct])));
    return h("article",{class:"reading stack"},heading(t("printTitle"),"course"),h("p",{},courseTitle()),h("p",{class:"small muted"},disclaimer()),actions(btn(t("print"),()=>window.print(),true,"printer")),sections,h("section",{class:"stack"},h("h2",{},t("solutions")),solutions,h("h2",{},t("sources")),Object.keys(demo.sources).map(id=>source(id,true))));
  }
  function editor(id,preview=false){
    const l=lBy(id);if(!l)return course();
-   if(demo.readerPilot?.lessonId===id)return stack(heading(t("edit"),"lesson/"+id),panel(h("p",{},t("pilotEditorPending"))));
+   if(pilotBy(id))return stack(heading(t("edit"),"lesson/"+id),panel(h("p",{},t("pilotEditorPending"))));
    if(editorId!==id){editorId=id;editorUndo=[];editorRedo=[]}
    const draft=state.drafts[id]||(state.drafts[id]=copy(l));
    function mutate(fn){editorUndo.push(copy(draft));editorRedo=[];fn(draft);save();render(false)}

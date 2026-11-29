@@ -31,7 +31,11 @@ export function parseCoursePackage(raw){
   return{id:l.id,version:l.version,moduleId:l.moduleId,title:bi(l.title),blocks};
  });unique(lessons);
  if(modules.some(m=>!lessons.some(l=>l.moduleId===m.id)))fail();
- return{schemaVersion:1,id:d.id,version:d.version,title:bi(d.title),description:bi(d.description),modules,sources,concepts,questions,lessons,...(d.readerPilot?{readerPilot:parsePilot(d.readerPilot,concepts,questions,lessons)}:{})};
+ const readerPilots=d.readerPilots===undefined?[]:list(d.readerPilots,500).map(p=>parsePilot(p,concepts,questions,lessons));
+ const legacyPilot=d.readerPilot?parsePilot(d.readerPilot,concepts,questions,lessons):null;
+ if(legacyPilot)readerPilots.push(legacyPilot);
+ if(new Set(readerPilots.map(p=>p.lessonId)).size!==readerPilots.length)fail();
+ return{schemaVersion:1,id:d.id,version:d.version,title:bi(d.title),description:bi(d.description),modules,sources,concepts,questions,lessons,...(legacyPilot?{readerPilot:legacyPilot}:{}),...(d.readerPilots!==undefined?{readerPilots:readerPilots.filter(p=>p!==legacyPilot)}:{})};
 }
 export function questionOrder(d,mode,moduleId,shuffle){
  const pool=d.questions.filter(q=>!moduleId||q.moduleId===moduleId),limit=Math.min(pool.length,mode==='exam'?30:10);
