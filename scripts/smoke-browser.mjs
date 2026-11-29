@@ -12,9 +12,9 @@ try{
  await mkdir('qa',{recursive:true});await page.goto('http://127.0.0.1:8765/');
  const button=name=>page.getByRole('button',{name,exact:true});
  await page.getByRole('heading',{name:'Continua a studiare'}).waitFor();
- assert.equal(await page.locator('#release-version').textContent(),'v0.4.13');
- assert.equal(await page.locator('meta[name=application-version]').getAttribute('content'),'0.4.13');
- assert.ok(await page.locator('script[type=module]').getAttribute('src').then(x=>x.endsWith('?v=0.4.13')));
+ assert.equal(await page.locator('#release-version').textContent(),'v0.4.14');
+ assert.equal(await page.locator('meta[name=application-version]').getAttribute('content'),'0.4.14');
+ assert.ok(await page.locator('script[type=module]').getAttribute('src').then(x=>x.endsWith('?v=0.4.14')));
  await page.screenshot({path:'qa/home-desktop.png',fullPage:true});
  assert.ok(await page.locator('svg.lucide').count()>0,'Lucide icons rendered');
  await page.locator('.home-layout').waitFor();
@@ -187,7 +187,7 @@ try{
  }
  await page.getByRole('heading',{name:'Pilot checkpoint'}).waitFor();
  assert.ok(await page.locator('.step-link').first().evaluate(e=>e.classList.contains('completed')));
- const solid=await page.locator('.step-tile.current').evaluate(e=>{const s=getComputedStyle(e),c=getComputedStyle(document.querySelector('.step-tile.completed:not(.current)'));return {bg:s.backgroundColor,ink:s.color,completedBg:c.backgroundColor,completedInk:c.color,ring:getComputedStyle(e,'::before').content,shadow:s.boxShadow}});assert.equal(solid.bg,'rgb(181, 29, 53)');assert.equal(solid.ink,'rgb(255, 255, 255)');assert.equal(solid.ring,'none');assert.equal(solid.shadow,'none');assert.notEqual(solid.completedBg,solid.bg);assert.notEqual(solid.completedInk,solid.ink);
+ const solid=await page.locator('.step-tile.current').evaluate(e=>{const s=getComputedStyle(e),c=getComputedStyle(document.querySelector('.step-tile.completed:not(.current)'));return {bg:s.backgroundColor,ink:s.color,completedBg:c.backgroundColor,completedInk:c.color,completedBorder:c.borderTopColor,completedBorderWidth:c.borderTopWidth,ring:getComputedStyle(e,'::before').content,shadow:s.boxShadow}});assert.equal(solid.bg,'rgb(181, 29, 53)');assert.equal(solid.ink,'rgb(255, 255, 255)');assert.equal(solid.ring,'none');assert.equal(solid.shadow,'none');assert.notEqual(solid.completedBg,solid.bg);assert.notEqual(solid.completedInk,solid.ink);assert.equal(solid.completedBorder,'rgb(181, 29, 53)');assert.notEqual(solid.completedBorderWidth,'0px');
  assert.ok(await page.locator('.reader-step-content').evaluate(e=>e.classList.contains('step-enter')));
  // Force a wrong answer and then answer the alternate recovery question.
  await page.getByRole('radio').nth((sample.questions[0].correct+1)%sample.questions[0].options.length).check();
@@ -201,13 +201,13 @@ try{
  await button('Continue').click();
  for(let i=0;i<3;i++){
    await page.locator('[data-final-question="'+i+'"]').waitFor();assert.equal(await page.locator('.nav-next').count(),0);
-   await page.getByRole('radio').nth(sample.questions[i+2].correct).check();await button('Confirm answer').click();
+   const q=sample.questions[i+2];const picked=i===1?(q.correct+1)%q.options.length:q.correct;await page.getByRole('radio').nth(picked).check();await button('Confirm answer').click();
    assert.equal(await page.locator('.answer-outcome').count(),0);
    if(i<2){await page.locator('[data-final-question="'+(i+1)+'"]').waitFor();assert.equal(await page.locator('.feedback').count(),0);assert.equal(await page.locator('.answer-outcome').count(),0)}
  }
  await page.getByRole('heading',{name:'Lesson result'}).waitFor();
- assert.ok(await page.getByText('3 / 3',{exact:true}).count()>0);
- await page.reload();await page.getByRole('heading',{name:'Lesson result'}).waitFor();
+ assert.equal(await page.locator('.review-score-count').innerText(),'2 / 3');assert.equal(await page.locator('.review-card').count(),3);assert.equal(await page.locator('.review-card.is-incorrect').count(),1);assert.equal(await page.locator('.review-card.is-correct').count(),2);assert.equal(await page.locator('.review-solution').count(),1);assert.equal(await page.locator('.review-card.is-incorrect .review-answer:not(.review-solution) .review-answer-text>span:last-child').innerText(),sample.questions[3].options[(sample.questions[3].correct+1)%sample.questions[3].options.length].en);assert.equal(await page.locator('.review-solution .review-answer-text>span:last-child').innerText(),sample.questions[3].options[sample.questions[3].correct].en);await page.screenshot({path:'qa/reader-result-compact.png',fullPage:true});
+ await page.reload();await page.getByRole('heading',{name:'Lesson result'}).waitFor();assert.equal(await page.locator('.review-score-count').innerText(),'2 / 3');assert.equal(await page.locator('.review-card').count(),3);
  await page.goto('http://127.0.0.1:8765/#settings');
  await page.getByLabel('Show term backgrounds',{exact:true}).check();await page.getByLabel('Show term borders',{exact:true}).check();await page.reload();
  assert.ok(await page.getByLabel('Show term backgrounds',{exact:true}).isChecked());assert.ok(await page.getByLabel('Show term borders',{exact:true}).isChecked());

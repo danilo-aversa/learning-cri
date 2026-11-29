@@ -1,4 +1,5 @@
 export const labels={
+"noAnswer":["Nessuna risposta","No answer"],
 "confirmAnswer":["Conferma risposta","Confirm answer"],
 "printLesson":["Stampa lezione","Print lesson"],"authorTools":["Strumenti autore","Author tools"],
 "outcomeCorrect":["Corretto!","Correct!"],"outcomeIncorrect":["Sbagliato!","Incorrect!"],

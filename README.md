@@ -64,3 +64,6 @@ Reader fades target the inner content only, leaving the lesson panel background,
 
 ## Reader UI v0.4.13
 Solid stepper: current step uses a filled red circle and white glyph, completed steps use semantic tint with accent glyph, no decorative ring or glow. Fixed slots, size interpolation and keyboard focus remain intact.
+
+## Reader UI v0.4.14
+Compact result cards and summary shared by final lesson and quiz reviews; display stored selected answers with green check/red X, actual correct answer for errors, explanations and compact source disclosures. No invented timing data. Completed steps have visible accent borders. Mixed-answer regression and persistence checks added.

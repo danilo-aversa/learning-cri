@@ -151,5 +151,17 @@
 @media(prefers-reduced-motion:reduce){:root{--reader-fade-duration:0ms}}
 
 /* Solid stepper — completed steps remain distinct from the current step. */
-:root{--step-selected-bg:var(--red);--step-selected-ink:var(--white);--step-completed-bg:var(--tint);--step-completed-ink:var(--accent);--step-completed-border:transparent}
+:root{--step-selected-bg:var(--red);--step-selected-ink:var(--white);--step-completed-bg:var(--tint);--step-completed-ink:var(--accent);--step-completed-border:var(--accent)}
 :root[data-contrast=high]{--step-completed-bg:var(--surface);--step-completed-border:var(--text)}
+
+/* Compact result review cards */
+:root{
+ --review-gap:var(--space-3);--review-card-padding:var(--space-4);
+ --review-inner-gap:var(--space-2);--review-index-size:2rem;
+ --review-index-radius:var(--br-small);--review-title-size:var(--font-heading);
+ --review-ring-size:4.5rem;--review-score-count-size:var(--font-heading);
+ --review-card-bg:var(--glass);--review-card-radius:var(--br-standard);
+ --review-source-bg:var(--canvas);--review-source-radius:var(--br-small);
+ --review-answer-icon:1.125rem;--review-answer-leading:1.5;
+}
+:root[data-contrast=high]{--review-card-bg:var(--surface);--review-source-bg:var(--surface)}

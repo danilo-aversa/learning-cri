@@ -470,3 +470,32 @@ h3{letter-spacing:var(--tracking-normal)}
 /* Solid: the selected step is a single filled circle, without a decorative ring or shadow. */
 .step-tile.current:is(:hover,:focus-visible):not(:disabled){border-color:var(--step-selected-bg);box-shadow:none}
 :root[data-contrast=high] .step-tile.completed:not(.current):not(.review){border-color:var(--text)}
+
+/* Compact result summary and answer cards, shared by lesson finals and exams. */
+.review-results{display:grid;gap:var(--review-gap);min-inline-size:0}
+.reader-step .review-title{font-size:var(--review-title-size)}
+.review-score{display:flex;align-items:center;flex-wrap:wrap;gap:var(--space-4);padding:var(--review-card-padding);background:linear-gradient(var(--gradient-angle),var(--tint),var(--glass));border:var(--stroke) solid var(--border);border-radius:var(--review-card-radius)}
+.review-score .metric-ring{--ring-size:var(--review-ring-size)}
+.review-score-details{display:grid;gap:var(--space-1);flex:1;min-inline-size:0}
+.review-score-count{font-size:var(--review-score-count-size);font-weight:var(--weight-display);line-height:var(--leading-heading)}
+.review-score-breakdown{display:flex;align-items:center;gap:var(--space-4);flex-wrap:wrap}
+.review-stat{display:inline-flex;align-items:center;gap:var(--space-1);font-weight:var(--weight-medium)}
+.review-stat .icon,.review-answer .icon{inline-size:var(--review-answer-icon);block-size:var(--review-answer-icon);flex:none}
+.review-stat.is-correct,.review-answer.is-correct{color:var(--success)}
+.review-stat.is-incorrect,.review-answer.is-incorrect{color:var(--error)}
+.review-list{list-style:none;padding:0;margin:0;display:grid;gap:var(--review-gap)}
+.review-card{display:grid;grid-template-columns:var(--review-index-size) minmax(0,1fr);align-items:start;gap:var(--review-gap);padding:var(--review-card-padding);background:var(--review-card-bg);border:var(--stroke) solid var(--border);border-radius:var(--review-card-radius);min-inline-size:0}
+.review-index{display:grid;place-items:center;inline-size:var(--review-index-size);block-size:var(--review-index-size);border-radius:var(--review-index-radius);font-weight:var(--weight-bold)}
+.review-card.is-correct .review-index{background:var(--success-bg);color:var(--success)}
+.review-card.is-incorrect .review-index{background:var(--error-bg);color:var(--error)}
+.review-body{display:grid;gap:var(--review-inner-gap);min-inline-size:0}
+.review-prompt{font-size:var(--font-body);font-weight:var(--weight-bold);line-height:var(--leading-heading)}
+.review-answer{display:flex;align-items:flex-start;gap:var(--space-2);font-weight:var(--weight-medium);line-height:var(--review-answer-leading);overflow-wrap:anywhere}
+.review-answer>.icon{margin-block-start:var(--space-1)}
+.review-answer-label{font-weight:var(--weight-normal)}
+.review-explanation{font-size:var(--font-body);line-height:var(--leading);color:var(--text);overflow-wrap:anywhere}
+.review-source{font-size:var(--popover-footer-size);color:var(--text-muted);background:var(--review-source-bg);border-radius:var(--review-source-radius);padding-inline:var(--space-2)}
+.review-source .icon{inline-size:var(--popover-tool-icon);block-size:var(--popover-tool-icon)}
+:root[data-contrast=high] .review-score{background:var(--surface);border-color:var(--text)}
+@media(max-width:30rem){.review-card{grid-template-columns:minmax(0,1fr)}.review-score-breakdown{inline-size:100%}}
+@media print{.review-card{break-inside:avoid;background:var(--white)}.review-score{background:var(--white)}}

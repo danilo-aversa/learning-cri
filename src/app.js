@@ -1,8 +1,8 @@
-import {demo} from './demo.js?v=0.4.13';import {validate,score,moveBlock,initialState,normalizeState,shuffled} from './core.js?v=0.4.13';import {translate,direction} from './i18n.js?v=0.4.13';
-import {parseCoursePackage,questionOrder} from './course-package.js?v=0.4.13';
-import {createIcons} from './icons.js?v=0.4.13';
-import {stepTypes,termTypes,newSession,sessionFor,canVisit,answer,advance,finalScore} from './reader.js?v=0.4.13';
-const RELEASE = '0.4.13';
+import {demo} from './demo.js?v=0.4.14';import {validate,score,moveBlock,initialState,normalizeState,shuffled} from './core.js?v=0.4.14';import {translate,direction} from './i18n.js?v=0.4.14';
+import {parseCoursePackage,questionOrder} from './course-package.js?v=0.4.14';
+import {createIcons} from './icons.js?v=0.4.14';
+import {stepTypes,termTypes,newSession,sessionFor,canVisit,answer,advance,finalScore} from './reader.js?v=0.4.14';
+const RELEASE = '0.4.14';
 function bootstrap({demo,validate,score,moveBlock,initialState,normalizeState,shuffled,translate,direction}){
  const root=document.getElementById("app"), publicDemo=demo, packageKey="learning-cri-local-course-v1";
  const demoKey="learning-cri-v01";
@@ -103,6 +103,30 @@ function bootstrap({demo,validate,score,moveBlock,initialState,normalizeState,sh
    return h("div",{class:"feedback"+(ok?"":" error")},summary?h("div",{class:"feedback-status"},icon(ok?"check":"x"),h("strong",{},t(ok?"outcomeCorrect":"outcomeIncorrect"))):null,
      !ok?h("p",{class:"feedback-correction"},h("span",{class:"feedback-label"},t("correctOption")),h("strong",{},loc(q.options[q.correct]))):null,
      h("p",{class:"feedback-explanation"},loc(c.text)),h("div",{class:"feedback-footer"},sourceDisclosure(c.source)));
+ }
+ function resultReview(questions,answers){
+   const count=questions.filter((q,i)=>answers[i]===q.correct).length;
+   const answerLine=(q,value,solution=false)=>{
+     const valid=Number.isInteger(value)&&value>=0&&value<q.options.length,ok=valid&&value===q.correct;
+     return h("div",{class:"review-answer "+(ok?"is-correct":"is-incorrect")+(solution?" review-solution":"")},
+       icon(ok?"check":"x"),h("div",{class:"review-answer-text"},
+       h("span",{class:"visually-hidden"},t(ok?"outcomeCorrect":"outcomeIncorrect")+" "),
+       solution?h("span",{class:"review-answer-label"},t("correctOption")+" — "):null,
+       h("span",{},valid?loc(q.options[value]):t("noAnswer"))));
+   };
+   return h("div",{class:"review-results"},
+     h("section",{class:"review-score"},ring(percent(count,questions.length),t("score")),
+       h("div",{class:"review-score-details"},h("strong",{class:"review-score-count"},count+" / "+questions.length),h("span",{class:"muted"},t("score"))),
+       h("div",{class:"review-score-breakdown"},h("span",{class:"review-stat is-correct"},icon("check"),String(count)),h("span",{class:"review-stat is-incorrect"},icon("x"),String(questions.length-count)))),
+     h("ol",{class:"review-list"},questions.map((q,i)=>{
+       const value=answers[i],ok=value===q.correct,c=cBy(q.concept);
+       return h("li",{class:"review-card "+(ok?"is-correct":"is-incorrect")},
+         h("span",{class:"review-index","aria-hidden":"true"},String(i+1)),
+         h("div",{class:"review-body"},h("h3",{class:"review-prompt"},loc(q.prompt)),
+           answerLine(q,value),ok?null:answerLine(q,q.correct,true),
+           c?h("p",{class:"review-explanation"},loc(c.text)):null,
+           c?h("div",{class:"review-source"},sourceDisclosure(c.source)):null));
+     })));
  }
  function lessonQuestion(l,b){
    const q=qBy(b.ref),key=l.id+"/"+b.id, answer=state.lessonAnswers[key], committed=answer!==undefined;
@@ -211,7 +235,7 @@ function bootstrap({demo,validate,score,moveBlock,initialState,normalizeState,sh
      return stack(choices(q,"pilot-"+answerKey,committed?s.answers[answerKey]:null,committed,i=>{selected=i;submit.disabled=false},showFeedback),committed?(showFeedback?explanation(q,s.answers[answerKey]):null):actions(submit));
    }
    if(s.finished&&step.type==="final"){
-     content=stack(h("h2",{},t("finalResult")),h("div",{class:"result-summary"},ring(percent(finalScore(s,step,qBy),step.questions.length),t("score")),h("strong",{},finalScore(s,step,qBy)+" / "+step.questions.length)),step.questions.map((q,i)=>stack(h("h3",{},loc(qBy(q).prompt)),explanation(qBy(q),s.answers[step.id+"/"+i],true))));
+     content=stack(h("h2",{class:"review-title"},t("finalResult")),resultReview(step.questions.map(qBy),step.questions.map((_,i)=>s.answers[step.id+"/"+i])));
      forward=navButton(t("courses"),()=>goto("course"),"next");extra=actions(btn(t("newLessonAttempt"),()=>{if(confirm(t("newLessonAttempt"))){state.readerArchive??={};(state.readerArchive[key]??=[]).push(copy(s));state.readerSessions[key]=newSession();redraw()}},false));
    }else if(step.type==="checkpoint"){
      const q=qBy(step.question),committed=Object.hasOwn(s.answers,step.id);
@@ -313,8 +337,8 @@ function bootstrap({demo,validate,score,moveBlock,initialState,normalizeState,sh
  }
  function result(id){
    const a=state.history.find(x=>x.id===id);if(!a)return profile();
-   const results=a.order.map(id=>{const q=qBy(id);return panel(h("h3",{},loc(q.prompt)),explanation(q,a.answers[id],true))});
-   return h("section",{class:"reading stack"},heading(t("result"),"profile"),h("section",{class:"panel result-summary"},ring(percent(a.score,a.total),t("score")),stack(h("h2",{},a.score+" / "+a.total),h("p",{},t("score")),h("progress",{class:"progress",max:a.total,value:a.score,"aria-label":t("score")}))),h("h2",{},t("review")),results,actions(btn(t("newAttempt"),()=>startQuiz(a.mode),true),btn(t("courses"),()=>goto("courses"))));
+   const questions=a.order.map(qBy).filter(Boolean);
+   return h("section",{class:"reading stack"},heading(t("result"),"profile"),resultReview(questions,questions.map(q=>a.answers[q.id])),actions(btn(t("newAttempt"),()=>startQuiz(a.mode),true),btn(t("courses"),()=>goto("courses"))));
  }
  function profile(){
    const history=state.history.map(a=>h("div",{class:"list-row"},t(a.mode==="exam"?"exam":"exercise")+" · "+a.score+"/"+a.total,btn(t("open"),()=>goto("result/"+a.id))));
