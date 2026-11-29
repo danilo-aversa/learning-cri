@@ -184,10 +184,10 @@ h3{letter-spacing:var(--tracking-normal)}
 /* Reader 2.0 pilot */
 .reader2{gap:var(--reader-gap)}
 .step-strip{display:flex;gap:0;overflow-x:auto;max-inline-size:100%;padding:var(--space-2);scroll-padding:var(--space-2);min-inline-size:0;align-items:center}
-.step-tile{position:relative;display:grid;place-items:center;flex:0 0 var(--step-size);min-inline-size:var(--step-size);block-size:var(--step-size);border:var(--stroke) solid var(--control-border);border-radius:var(--br-pill);background:var(--step-idle);color:var(--text);font:inherit;transition:background var(--motion),color var(--motion),border-color var(--motion)}
-.step-tile.completed{background:var(--step-completed-bg);color:var(--step-completed-ink);border-color:var(--step-completed-border);border-width:var(--step-completed-stroke)}
-.step-tile.current{background:var(--step-selected-bg);color:var(--step-selected-ink);border:var(--stroke) solid var(--step-selected-bg)}
-.step-tile.review:not(.current){background:var(--step-completed-bg);color:var(--step-completed-ink);border:var(--step-current-ring) dashed var(--term-legal-ink)}
+.step-tile{position:relative;display:grid;place-items:center;flex:0 0 var(--step-size);min-inline-size:var(--step-size);block-size:var(--step-size);border:0;border-radius:var(--br-pill);background:var(--step-idle);color:var(--text);font:inherit;transition:background var(--motion),color var(--motion),border-color var(--motion)}
+.step-tile.completed{background:var(--step-completed-bg);color:var(--step-completed-ink)}
+.step-tile.current{background:var(--step-selected-bg);color:var(--step-selected-ink)}
+.step-tile.review:not(.current){background:var(--step-completed-bg);color:var(--step-review-ink)}
 .step-tile:disabled{opacity:1;color:var(--text-muted);background:var(--canvas)}
 .tile-number{font-size:var(--font-small)}
 .step-meta,.popover-head{display:flex;justify-content:space-between;align-items:center;gap:var(--space-2);flex-wrap:wrap;font-size:var(--font-small);color:var(--text-muted)}
@@ -219,7 +219,7 @@ h3{letter-spacing:var(--tracking-normal)}
 
 /* Icon-only connected stepper, reusable accordion and reader margin navigation. */
 .step-strip .step-tile{isolation:isolate}
-.step-strip .step-tile.current.completed{background:var(--step-selected-bg);color:var(--step-selected-ink);border-color:var(--step-selected-bg)}
+.step-strip .step-tile.current.completed{background:var(--step-selected-bg);color:var(--step-selected-ink)}
 .step-strip .step-tile:disabled{background:var(--step-idle)}
 .step-strip .step-tile .icon{inline-size:var(--icon-size);block-size:var(--icon-size)}
 .popover-head{flex:none;align-items:center;min-inline-size:0}
@@ -278,10 +278,8 @@ h3{letter-spacing:var(--tracking-normal)}
 .step-link-fill{display:block;inline-size:100%;block-size:100%;background:var(--step-done);transform:scaleX(0);transform-origin:left center}
 .step-link.completed .step-link-fill{transform:scaleX(1)}
 :root[dir=rtl] .step-link-fill{transform-origin:right center}
-.step-tile{z-index:1;transition:background var(--reader-transition),color var(--reader-transition),border-color var(--reader-transition)}
-.step-tile .icon{transition:transform var(--reader-transition) var(--motion-ease)}
-.step-tile:is(:hover,:focus-visible):not(:disabled){border-color:var(--accent);box-shadow:inset 0 0 0 var(--stroke) var(--accent)}
-.step-tile:is(:hover,:focus-visible):not(:disabled) .icon{transform:scale(var(--step-hover-scale))}
+.step-tile{z-index:1;border:0;box-shadow:none;filter:var(--step-drop-shadow);transition:background var(--reader-transition),color var(--reader-transition),inline-size var(--step-selected-duration) var(--motion-ease),min-inline-size var(--step-selected-duration) var(--motion-ease),block-size var(--step-selected-duration) var(--motion-ease)}
+.step-tile .icon{transition:inline-size var(--step-selected-duration) var(--motion-ease),block-size var(--step-selected-duration) var(--motion-ease)}
 
 
 .page-enter{animation:reader-page-enter var(--reader-transition) var(--motion-ease)}
@@ -353,7 +351,7 @@ h3{letter-spacing:var(--tracking-normal)}
 .concept-popover[data-pinned=true] :is(button,a,summary){cursor:pointer}
 .step-track{min-block-size:var(--step-selected-size)}
 .step-tile.current{flex-basis:var(--step-selected-size);min-inline-size:var(--step-selected-size);block-size:var(--step-selected-size)}
-.step-strip .step-tile.current .icon{inline-size:var(--step-selected-icon);block-size:var(--step-selected-icon)}
+.step-strip .step-tile:is(.current,:hover) .icon{inline-size:var(--step-selected-icon);block-size:var(--step-selected-icon)}
 
 @media(max-width:48rem){.step-track{--step-connector-gap:var(--space-4)}}
 .answer-stage{position:relative;display:grid;min-inline-size:0}
@@ -453,7 +451,7 @@ h3{letter-spacing:var(--tracking-normal)}
  inline-size:var(--step-selected-size);block-size:var(--step-selected-size);
 }
 .step-slot>.step-tile{flex:none;inline-size:var(--step-size);min-inline-size:var(--step-size);block-size:var(--step-size)}
-.step-slot>.step-tile.current{inline-size:var(--step-selected-size);min-inline-size:var(--step-selected-size);block-size:var(--step-selected-size)}
+.step-slot>.step-tile:is(.current,:hover){inline-size:var(--step-selected-size);min-inline-size:var(--step-selected-size);block-size:var(--step-selected-size)}
 .step-link{position:relative;overflow:visible}
 .step-link::before,.step-link-fill{position:absolute;inset-block:0;inset-inline-start:calc(-1 * var(--step-slot-inset));inline-size:calc(100% + 2 * var(--step-slot-inset))}
 .step-link::before{content:"";background:var(--progress-track)}
@@ -468,8 +466,6 @@ h3{letter-spacing:var(--tracking-normal)}
 @media(prefers-reduced-motion:reduce){.step-enter{animation:none}}
 
 /* Solid: the selected step is a single filled circle, without a decorative ring or shadow. */
-.step-tile.current:is(:hover,:focus-visible):not(:disabled){border-color:var(--step-selected-bg);box-shadow:none}
-:root[data-contrast=high] .step-tile.completed:not(.current):not(.review){border-color:var(--text)}
 
 /* Compact result summary and answer cards, shared by lesson finals and exams. */
 .review-results{display:grid;gap:var(--review-gap);min-inline-size:0}
@@ -512,3 +508,5 @@ h3{letter-spacing:var(--tracking-normal)}
 .review-score-label{font-size:var(--font-small)}
 @media(max-width:48rem){.reader-step-content{padding:var(--mobile-panel-padding)}.reader-step-header-content{padding:var(--mobile-panel-padding)}}
 @media print{.result-document .reader-step-header{background:var(--white);color:var(--print-ink);border-radius:0}.result-document .reader-step-content{padding:0}.result-document .review-score-details{color:var(--print-ink)}.result-document .review-score .ring-center{background:var(--white);color:var(--print-ink)}.result-document .review-score .metric-ring{--progress-fill:var(--print-ink);--progress-track:var(--print-line)}}
+
+.review-score .ring-center strong{font-size:var(--review-ring-font)}

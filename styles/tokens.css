@@ -83,18 +83,18 @@
 
 /* Reader polish */
 :root{
- --reader-transition:220ms;--reader-enter-offset:var(--space-2);--step-hover-scale:1.10;
+ --reader-transition:220ms;--reader-enter-offset:var(--space-2);
  --term-open-delay:175ms;--term-close-delay:200ms;--popover-radius:var(--br-standard);
  --popover-shadow:none;--popover-head-height:2.125rem;--popover-tool-width:2rem;--popover-tool-icon:.875rem;
  --popover-title-size:.875rem;--popover-footer-size:.75rem;--popover-head-padding:var(--space-3);--popover-footer-padding:var(--space-3);--popover-header-ink:var(--white);--popover-header-divider:rgba(255,255,255,.18);--popover-header-hover:rgba(255,255,255,.16);--popover-header-active:rgba(255,255,255,.28);--popover-header-acronym:#294f89;--popover-header-medical:#96263f;--popover-header-legal:#70501c;--popover-header-organization:#58448d;--popover-header-role:#216357;--popover-header-concept:#386328;--popover-header-procedure:#43566a;
  --accordion-hover-bg:var(--tint);--accordion-hover-border:var(--accent);
 }
-:root[data-motion=reduce]{--reader-transition:0ms;--step-hover-scale:1}
-@media(prefers-reduced-motion:reduce){:root{--reader-transition:0ms;--step-hover-scale:1}}
+:root[data-motion=reduce]{--reader-transition:0ms}
+@media(prefers-reduced-motion:reduce){:root{--reader-transition:0ms}}
 
 /* Reader feedback and selected-step motion */
 :root{
- --step-selected-size:3.5rem;--step-selected-icon:1.55rem;--step-connector-gap:var(--space-6);
+ --step-selected-size:3.5rem;--step-selected-icon:1.75rem;--step-connector-gap:var(--space-6);
  --step-selected-duration:280ms;--answer-fade:.16;--answer-fade-duration:240ms;
  --outcome-size:4.5rem;--outcome-icon-size:2.5rem;--outcome-duration:300ms;--outcome-bg:var(--surface);
  --feedback-gap:var(--space-3);--feedback-padding:var(--space-4);
@@ -151,9 +151,9 @@
 @media(prefers-reduced-motion:reduce){:root{--reader-fade-duration:0ms}}
 
 /* Solid stepper — completed steps remain distinct from the current step. */
-:root{--step-selected-bg:var(--red);--step-selected-ink:var(--white);--step-completed-bg:var(--white);--step-completed-ink:var(--red);--step-completed-border:var(--red);--step-completed-stroke:calc(var(--stroke) + 1px)}
-:root[data-theme=dark]{--step-completed-bg:var(--surface);--step-completed-ink:var(--accent);--step-completed-border:var(--accent)}
-:root[data-contrast=high]{--step-completed-bg:var(--surface);--step-completed-ink:var(--text);--step-completed-border:var(--text)}
+:root{--step-selected-bg:var(--red);--step-selected-ink:var(--white);--step-completed-bg:var(--white);--step-completed-ink:var(--red)}
+:root[data-theme=dark]{--step-completed-bg:var(--surface);--step-completed-ink:var(--accent)}
+:root[data-contrast=high]{--step-completed-bg:var(--surface);--step-completed-ink:var(--text)}
 
 /* Compact result review cards */
 :root{
@@ -167,3 +167,7 @@
 :root[data-contrast=high]{--review-card-bg:var(--surface)}
 
 :root{--reader-header-padding:var(--space-5);--reader-header-gap:var(--space-4);--reader-header-title-size:var(--font-heading);--reader-header-title-min:10rem}
+
+:root{--step-drop-shadow:drop-shadow(0 0 3px #000);--step-review-ink:var(--term-legal-ink)}
+
+:root{--review-ring-font:1.5rem}

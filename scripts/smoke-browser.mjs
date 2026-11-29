@@ -12,9 +12,9 @@ try{
  await mkdir('qa',{recursive:true});await page.goto('http://127.0.0.1:8765/');
  const button=name=>page.getByRole('button',{name,exact:true});
  await page.getByRole('heading',{name:'Continua a studiare'}).waitFor();
- assert.equal(await page.locator('#release-version').textContent(),'v0.4.18');
- assert.equal(await page.locator('meta[name=application-version]').getAttribute('content'),'0.4.18');
- assert.ok(await page.locator('script[type=module]').getAttribute('src').then(x=>x.endsWith('?v=0.4.18')));
+ assert.equal(await page.locator('#release-version').textContent(),'v0.4.19');
+ assert.equal(await page.locator('meta[name=application-version]').getAttribute('content'),'0.4.19');
+ assert.ok(await page.locator('script[type=module]').getAttribute('src').then(x=>x.endsWith('?v=0.4.19')));
  await page.screenshot({path:'qa/home-desktop.png',fullPage:true});
  assert.ok(await page.locator('svg.lucide').count()>0,'Lucide icons rendered');
  await page.locator('.home-layout').waitFor();
@@ -179,7 +179,7 @@ try{
  assert.ok([motionFrames.fadeFrames,motionFrames.incomingFrames].every(fs=>fs.every(f=>!('transform' in f)&&!('translate' in f))),'reader transition opacity only');
  assert.equal(motionFrames.enter.ring,'none');assert.equal(motionFrames.leave.ring,'none');
  assert.equal(motionFrames.enter.button,'none');assert.equal(motionFrames.leave.button,'none');
- for(const [key,from,to,iconFrom,iconTo] of [['enter',44,56,20,24.8],['leave',56,44,24.8,20]]){
+ for(const [key,from,to,iconFrom,iconTo] of [['enter',44,56,20,28],['leave',56,44,28,20]]){
    const f=motionFrames[key];assert.equal(f.tiles.length,1);assert.equal(f.glyph.length,1);
    const near=(a,b)=>Math.abs(parseFloat(a)-b)<1;
    assert.ok(near(f.tiles[0][0].minInlineSize,from)&&near(f.tiles[0].at(-1).minInlineSize,to),'tile size interpolation '+key);
@@ -187,7 +187,9 @@ try{
  }
  await page.getByRole('heading',{name:'Pilot checkpoint'}).waitFor();
  assert.ok(await page.locator('.step-link').first().evaluate(e=>e.classList.contains('completed')));
- const solid=await page.locator('.step-tile.current').evaluate(e=>{const s=getComputedStyle(e),c=getComputedStyle(document.querySelector('.step-tile.completed:not(.current)'));return {bg:s.backgroundColor,ink:s.color,completedBg:c.backgroundColor,completedInk:c.color,completedBorder:c.borderTopColor,completedBorderWidth:c.borderTopWidth,ring:getComputedStyle(e,'::before').content,shadow:s.boxShadow}});assert.equal(solid.bg,'rgb(181, 29, 53)');assert.equal(solid.ink,'rgb(255, 255, 255)');assert.equal(solid.ring,'none');assert.equal(solid.shadow,'none');assert.notEqual(solid.completedBg,solid.bg);assert.notEqual(solid.completedInk,solid.ink);assert.equal(solid.completedBorder,'rgb(181, 29, 53)');assert.equal(solid.completedBorderWidth,'2px');assert.equal(solid.completedBg,'rgb(255, 255, 255)');
+ const solid=await page.locator('.step-tile.current').evaluate(e=>{const s=getComputedStyle(e),c=getComputedStyle(document.querySelector('.step-tile.completed:not(.current)'));return {bg:s.backgroundColor,ink:s.color,completedBg:c.backgroundColor,completedInk:c.color,completedBorder:c.borderTopColor,completedBorderWidth:c.borderTopWidth,ring:getComputedStyle(e,'::before').content,shadow:s.boxShadow}});assert.equal(solid.bg,'rgb(181, 29, 53)');assert.equal(solid.ink,'rgb(255, 255, 255)');assert.equal(solid.ring,'none');assert.equal(solid.shadow,'none');assert.notEqual(solid.completedBg,solid.bg);assert.notEqual(solid.completedInk,solid.ink);assert.equal(solid.completedBorderWidth,'0px');assert.equal(solid.completedBg,'rgb(255, 255, 255)');
+ const steps=page.locator('.step-tile');assert.ok(await steps.evaluateAll(els=>els.every(e=>{const s=getComputedStyle(e);return s.borderTopWidth==='0px'&&s.filter==='drop-shadow(rgb(0, 0, 0) 0px 0px 3px)'})));
+ const previous=page.locator('.step-tile.completed:not(.current)').first();const centres=()=>steps.evaluateAll(els=>els.map(e=>{const r=e.getBoundingClientRect();return r.x+r.width/2}));const beforeHover=await centres();await previous.hover();await page.waitForTimeout(320);assert.ok(await previous.evaluate(e=>e.offsetWidth===56&&getComputedStyle(e.querySelector('.icon')).inlineSize==='28px'&&getComputedStyle(e).borderTopWidth==='0px'));assert.ok((await centres()).every((v,i)=>Math.abs(v-beforeHover[i])<.75));await page.locator('.reader-step-header').hover();await page.waitForTimeout(320);
  assert.ok(await page.locator('.reader-step-content').evaluate(e=>e.classList.contains('step-enter')));
  // Force a wrong answer and then answer the alternate recovery question.
  await page.getByRole('radio').nth((sample.questions[0].correct+1)%sample.questions[0].options.length).check();
@@ -208,7 +210,7 @@ try{
  await page.getByRole('heading',{name:'Lesson result'}).waitFor();
  assert.equal(await page.locator('.review-score-count').innerText(),'2 / 3');assert.equal(await page.locator('.review-card').count(),3);assert.equal(await page.locator('.review-card.is-incorrect').count(),1);assert.equal(await page.locator('.review-card.is-correct').count(),2);assert.equal(await page.locator('.review-solution').count(),1);assert.equal(await page.locator('.review-card.is-incorrect .review-answer:not(.review-solution) .review-answer-text>span:last-child').innerText(),sample.questions[3].options[(sample.questions[3].correct+1)%sample.questions[3].options.length].en);assert.equal(await page.locator('.review-solution .review-answer-text>span:last-child').innerText(),sample.questions[3].options[sample.questions[3].correct].en);assert.equal(await page.locator('.review-card .feedback-footer,.review-card .popover-source').count(),0);assert.equal(await page.locator('.reader-step-header .review-score-count').innerText(),'2 / 3');assert.equal(await page.locator('.reader-step-header .reader-step-heading h2').innerText(),'Final check');assert.equal(await page.locator('.reader-step-header .reader-step-subtitle').innerText(),'Lesson result');assert.ok(await page.locator('.reader-step-header').evaluate(e=>{const h=e.querySelector('.reader-step-heading').getBoundingClientRect(),s=e.querySelector('.review-score').getBoundingClientRect();return s.x>=h.x+h.width-1&&getComputedStyle(e).backgroundImage===getComputedStyle(document.querySelector('.topbar')).backgroundImage}),'score aligned right in shared gradient header');assert.ok(await page.locator('.reader-step-header .metric-ring').evaluate(e=>{
  const center=e.querySelector('.ring-center'),number=center.querySelector('strong'),previous=number.textContent;number.textContent='100';
- const range=document.createRange();range.selectNodeContents(center);const t=range.getBoundingClientRect(),c=center.getBoundingClientRect();
+ const rects=[...center.children].map(n=>n.getBoundingClientRect());const t={left:Math.min(...rects.map(r=>r.left)),right:Math.max(...rects.map(r=>r.right))},c=center.getBoundingClientRect();
  const clearance=Math.min(t.left-c.left,c.right-t.right);number.textContent=previous;
  return e.getBoundingClientRect().width>=88&&clearance>=8;
  }),'100% fits inside score ring with at least 8px side clearance');await page.screenshot({path:'qa/reader-result-compact.png',fullPage:true});

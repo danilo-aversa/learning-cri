@@ -70,3 +70,6 @@ Compact result cards and summary shared by final lesson and quiz reviews; displa
 
 ## Reader UI v0.4.17
 Full-width shared reader header uses site navigation gradient. Step titles move into header, completed final has lesson result subtitle and right-aligned score; review cards omit source footers while checkpoint feedback and print references remain. Standalone result uses same header. Fades leave panel and titlebar backgrounds visible.
+
+## Reader UI v0.4.19
+Borderless stepper in every state, black 3px drop-shadow, fixed-centre hover expansion to selected dimensions and 1.75rem selected/hover glyph. Keyboard focus outline retained. Result-ring percentage typography adjusted following previous clearance regression.
