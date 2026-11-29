@@ -1,8 +1,8 @@
-import {demo} from './demo.js?v=0.4.2';import {validate,score,moveBlock,initialState,normalizeState,shuffled} from './core.js?v=0.4.2';import {translate,direction} from './i18n.js?v=0.4.2';
-import {parseCoursePackage,questionOrder} from './course-package.js?v=0.4.2';
-import {createIcons} from './icons.js?v=0.4.2';
-import {stepTypes,termTypes,newSession,sessionFor,canVisit,answer,advance,finalScore} from './reader.js?v=0.4.2';
-const RELEASE = '0.4.2';
+import {demo} from './demo.js?v=0.4.3';import {validate,score,moveBlock,initialState,normalizeState,shuffled} from './core.js?v=0.4.3';import {translate,direction} from './i18n.js?v=0.4.3';
+import {parseCoursePackage,questionOrder} from './course-package.js?v=0.4.3';
+import {createIcons} from './icons.js?v=0.4.3';
+import {stepTypes,termTypes,newSession,sessionFor,canVisit,answer,advance,finalScore} from './reader.js?v=0.4.3';
+const RELEASE = '0.4.3';
 function bootstrap({demo,validate,score,moveBlock,initialState,normalizeState,shuffled,translate,direction}){
  const root=document.getElementById("app"), publicDemo=demo, packageKey="learning-cri-local-course-v1";
  const demoKey="learning-cri-v01";
@@ -140,16 +140,19 @@ function bootstrap({demo,validate,score,moveBlock,initialState,normalizeState,sh
      const outside=e=>{if(!pinned&&!card.contains(e.target)&&!trigger.contains(e.target))close()};
      const closeButton=h("button",{type:"button",class:"popover-icon popover-close","aria-label":t("closeTerm"),title:t("closeTerm"),onClick:close},icon("x"));
      const pinButton=h("button",{type:"button",class:"popover-icon popover-pin","aria-label":t("pinTerm"),"aria-pressed":"false",title:t("pinTerm"),onClick:togglePin},icon("pin"));
-     const category=h("span",{class:"term-category term-"+meta.category},icon(termTypes[meta.category]),t("term_"+meta.category));
-     const header=h("div",{class:"popover-head"},h("div",{class:"popover-actions"},pinButton,closeButton));
-     const card=h("section",{id:"concept-popover",class:"concept-popover stack compact term-"+meta.category,role:"dialog","aria-label":loc(c.title),"data-concept":c.id,"data-pinned":"false"},category,header,
-       h("div",{class:"popover-body stack compact"},h("h3",{},meta.expanded?loc(meta.expanded):loc(c.title)),h("p",{},loc(c.text)),
-       meta.fields.map(f=>h("div",{class:"concept-field"},h("strong",{},loc(f.label)),h("p",{},loc(f.value)))),source(c.source),btn(t("library"),()=>{close();goto(queryRoute(loc(c.title)))},false,"arrow-right")));
+     const category=h("span",{class:"popover-title"},icon(termTypes[meta.category]),t("term_"+meta.category));
+     const header=h("div",{class:"popover-head"},category,h("div",{class:"popover-actions"},pinButton,closeButton));
+     const ref=demo.sources[c.source];
+     const reference=ref?h("details",{class:"popover-source"},h("summary",{title:loc(ref.title)},icon("file-text"),h("span",{},t("source")+(ref.pages?" · "+ref.pages:""))),h("div",{class:"popover-source-detail"},source(c.source),ref.file?h("p",{},ref.file):null)):null;
+     const footer=h("footer",{class:"popover-footer"},reference,h("a",{class:"popover-library",href:"#"+queryRoute(loc(c.title)),onClick:e=>{e.preventDefault();close();goto(queryRoute(loc(c.title)))}},t("library"),icon("arrow-up-right")));
+     const card=h("section",{id:"concept-popover",class:"concept-popover stack compact term-"+meta.category,role:"dialog","aria-label":loc(c.title),"data-concept":c.id,"data-pinned":"false"},header,
+       h("div",{class:"popover-body"},h("div",{class:"popover-content stack compact"},h("h3",{},meta.expanded?loc(meta.expanded):loc(c.title)),h("p",{},loc(c.text)),
+       meta.fields.map(f=>h("div",{class:"concept-field"},h("strong",{},loc(f.label)),h("p",{},loc(f.value))))),footer));
      document.body.append(card);createIcons(card);trigger.setAttribute("aria-expanded","true");
      function gap(){return parseFloat(getComputedStyle(card).getPropertyValue("--popover-inset"))||8}
-     function clamp(x,y){const r=card.getBoundingClientRect(),g=gap(),top=g+category.offsetHeight/2;return {x:Math.max(g,Math.min(x,innerWidth-r.width-g)),y:Math.max(top,Math.min(y,innerHeight-r.height-g))}}
+     function clamp(x,y){const r=card.getBoundingClientRect(),g=gap(),top=g;return {x:Math.max(g,Math.min(x,innerWidth-r.width-g)),y:Math.max(top,Math.min(y,innerHeight-r.height-g))}}
      function place(x,y,fixed){const pos=clamp(x,y);card.style.left=(pos.x+(fixed?0:scrollX))+"px";card.style.top=(pos.y+(fixed?0:scrollY))+"px"}
-     function anchor(){const r=trigger.getBoundingClientRect(),b=card.getBoundingClientRect(),g=gap();const x=document.documentElement.dir==="rtl"?r.right-b.width:r.left;const below=r.bottom+g+category.offsetHeight/2;const y=below+b.height+g<=innerHeight?below:r.top-b.height-g>=g+category.offsetHeight/2?r.top-b.height-g:below;place(x,y,false)}
+     function anchor(){const r=trigger.getBoundingClientRect(),b=card.getBoundingClientRect(),g=gap();const x=document.documentElement.dir==="rtl"?r.right-b.width:r.left;const below=r.bottom+g;const y=below+b.height+g<=innerHeight?below:r.top-b.height-g>=g?r.top-b.height-g:below;place(x,y,false)}
      function togglePin(){
        const r=card.getBoundingClientRect();pinned=!pinned;clearTimeout(timer);card.dataset.pinned=String(pinned);pinButton.setAttribute("aria-pressed",String(pinned));pinButton.setAttribute("aria-label",t(pinned?"unpinTerm":"pinTerm"));pinButton.title=t(pinned?"unpinTerm":"pinTerm");
        if(pinned){released=false;header.tabIndex=0;header.setAttribute("aria-label",t("moveTerm"));place(r.left,r.top,true)}
@@ -159,7 +162,7 @@ function bootstrap({demo,validate,score,moveBlock,initialState,normalizeState,sh
      listen(document,"keydown",esc);listen(document,"pointerdown",outside);
      listen(window,"resize",()=>{if(pinned||released){const r=card.getBoundingClientRect();place(r.left,r.top,pinned)}else anchor()});
      listen(card,"pointerdown",e=>{
-       if(!pinned||e.button!==0||e.target.closest("button,a,input,select,textarea")||e.pointerType==="touch"&&!header.contains(e.target))return;
+       if(!pinned||e.button!==0||e.target.closest("button,a,input,select,textarea,summary,details")||e.pointerType==="touch"&&!header.contains(e.target))return;
        const r=card.getBoundingClientRect();drag={id:e.pointerId,x:e.clientX-r.left,y:e.clientY-r.top};card.setPointerCapture(e.pointerId);card.dataset.dragging="true";e.preventDefault();
      });
      listen(card,"pointermove",e=>{if(drag?.id===e.pointerId)place(e.clientX-drag.x,e.clientY-drag.y,true)});

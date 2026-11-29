@@ -12,9 +12,9 @@ try{
  await mkdir('qa',{recursive:true});await page.goto('http://127.0.0.1:8765/');
  const button=name=>page.getByRole('button',{name,exact:true});
  await page.getByRole('heading',{name:'Continua a studiare'}).waitFor();
- assert.equal(await page.locator('#release-version').textContent(),'v0.4.2');
- assert.equal(await page.locator('meta[name=application-version]').getAttribute('content'),'0.4.2');
- assert.ok(await page.locator('script[type=module]').getAttribute('src').then(x=>x.endsWith('?v=0.4.2')));
+ assert.equal(await page.locator('#release-version').textContent(),'v0.4.3');
+ assert.equal(await page.locator('meta[name=application-version]').getAttribute('content'),'0.4.3');
+ assert.ok(await page.locator('script[type=module]').getAttribute('src').then(x=>x.endsWith('?v=0.4.3')));
  await page.screenshot({path:'qa/home-desktop.png',fullPage:true});
  assert.ok(await page.locator('svg.lucide').count()>0,'Lucide icons rendered');
  await page.locator('.home-layout').waitFor();
@@ -108,7 +108,13 @@ try{
  await page.locator('.term-pill').click();await page.getByRole('dialog').waitFor();
  assert.equal(await page.locator('#concept-popover').evaluate(e=>getComputedStyle(e).position),'absolute');
  assert.ok(await page.locator('#concept-popover').evaluate(e=>getComputedStyle(e).backgroundColor.includes('0.78')&&getComputedStyle(e).backdropFilter.includes('blur')));
- assert.equal(await page.locator('#concept-popover>.term-category').evaluate(e=>getComputedStyle(e).pointerEvents),'none');
+ assert.equal(await page.locator('#concept-popover>.term-category').count(),0);
+ assert.equal(await page.locator('.popover-title').innerText(),'Concept');
+ assert.ok(await page.locator('.popover-head').evaluate(e=>{const a=e.getBoundingClientRect(),b=e.parentElement.getBoundingClientRect();return Math.abs(a.width-b.width)<=2&&Math.abs(a.top-b.top)<=1&&getComputedStyle(e).backgroundColor!=='rgba(0, 0, 0, 0)'}),'solid flush title bar');
+ assert.equal(await page.locator('.popover-footer .popover-library').evaluate(e=>e.tagName),'A');
+ await page.locator('.popover-source summary').click();assert.equal(await page.locator('.popover-source').getAttribute('open'),'');
+ await page.locator('.popover-source summary').click();
+ await page.screenshot({path:'qa/concept-card-solid.png'});
  const beforeScroll=await page.locator('#concept-popover').boundingBox(), oldY=await page.evaluate(()=>scrollY);
  await page.evaluate(()=>window.scrollBy(0,80));const delta=await page.evaluate(y=>scrollY-y,oldY);
  assert.ok(delta>0,'document can scroll');const afterScroll=await page.locator('#concept-popover').boundingBox();

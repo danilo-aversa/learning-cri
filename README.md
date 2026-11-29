@@ -31,3 +31,6 @@ Document-anchored concept popovers with pin, drag and keyboard repositioning, fr
 
 ## Reader UI v0.4.2
 Centred connected stepper with independent connectors, transition animations respecting reduced motion, matching-width hover accordion, more translucent concept cards with floating non-interactive category labels and circular controls, unpin retains position until pointer exit, faster hover timings, configurable inline term background/border (both off by default). No course data changes.
+
+## Reader UI v0.4.3
+Solid category title bar, compact integrated pin/close controls, translucent content, source disclosure and discreet encyclopaedia link in the footer. No course data changes.

@@ -204,7 +204,7 @@ h3{letter-spacing:var(--tracking-normal)}
 .term-role{--term-ink:var(--term-role-ink);--term-bg:var(--term-role-bg)}
 .term-concept{--term-ink:var(--term-concept-ink);--term-bg:var(--term-concept-bg)}
 .term-procedure-term{--term-ink:var(--term-procedure-ink);--term-bg:var(--term-procedure-bg)}
-.concept-popover{position:absolute;z-index:var(--term-card-z);inline-size:min(var(--term-card-width),calc(100vw - 2 * var(--popover-inset)));max-block-size:min(var(--term-card-height),calc(100dvh - 2 * var(--popover-inset)));overflow:visible;background:var(--popover-glass);backdrop-filter:blur(var(--popover-blur));border:var(--stroke) solid var(--control-border);border-block-start:var(--popover-accent-width) solid var(--term-ink);box-shadow:var(--popover-shadow);gap:var(--space-3)}
+.concept-popover{position:absolute;z-index:var(--term-card-z);inline-size:min(var(--term-card-width),calc(100vw - 2 * var(--popover-inset)));max-block-size:min(var(--term-card-height),calc(100dvh - 2 * var(--popover-inset)));overflow:visible;background:var(--popover-glass);backdrop-filter:blur(var(--popover-blur));border:var(--stroke) solid var(--control-border);box-shadow:var(--popover-shadow);gap:var(--space-3)}
 
 .concept-field{border-block-start:var(--stroke) solid var(--border);padding-block-start:var(--space-2)}
 .active-block{display:grid;gap:var(--space-3);padding:var(--card-padding);background:var(--canvas);border:var(--stroke) solid var(--border);border-radius:var(--br-standard);min-inline-size:0}
@@ -296,10 +296,7 @@ h3{letter-spacing:var(--tracking-normal)}
 @media(min-width:68rem) and (hover:hover) and (pointer:fine){
  :root:not([data-large-text=true]) .reader2 .wb-accordion{inline-size:calc(100% - 2 * (var(--reader-rail-size) + var(--reader-rail-gap)))}
 }
-.concept-popover{border-radius:var(--popover-radius);padding:var(--card-padding);padding-block-start:var(--popover-label-reserve);max-block-size:min(var(--term-card-height),calc(100dvh - 2 * var(--popover-inset) - var(--popover-label-reserve)));box-shadow:var(--popover-shadow);backdrop-filter:blur(var(--popover-blur));-webkit-backdrop-filter:blur(var(--popover-blur));background:var(--popover-glass)}
-.concept-popover>.term-category{position:absolute;inset-block-start:0;inset-inline-start:var(--popover-label-offset);transform:translateY(-50%);pointer-events:none;user-select:none;max-inline-size:calc(100% - 2 * var(--popover-label-offset));font-size:var(--popover-label-size);padding-inline:var(--popover-label-padding)}
-.concept-popover .popover-icon{border-radius:var(--br-pill)}
-.concept-popover .popover-head{justify-content:flex-end}
+.concept-popover{border-radius:var(--popover-radius);padding:0;max-block-size:min(var(--term-card-height),calc(100dvh - 2 * var(--popover-inset)));box-shadow:var(--popover-shadow);backdrop-filter:blur(var(--popover-blur));-webkit-backdrop-filter:blur(var(--popover-blur));background:var(--popover-glass)}
 .concept-popover .popover-body{flex:1 1 auto}
 .term-pill{background:transparent;border:0;padding:0;gap:var(--term-gap);color:var(--term-ink)}
 .term-pill:is(:hover,:focus-visible){text-decoration:underline;text-underline-offset:var(--space-1)}
@@ -308,5 +305,42 @@ h3{letter-spacing:var(--tracking-normal)}
 :root[data-contrast=high] .term-pill{background:transparent;color:var(--text);text-decoration:underline}
 :root[data-contrast=high][data-term-background=true] .term-pill{background:var(--surface)}
 :root[data-contrast=high] .concept-popover{background:var(--surface);backdrop-filter:none;-webkit-backdrop-filter:none}
-@media(max-width:48rem){.concept-popover{padding:var(--mobile-panel-padding);padding-block-start:var(--popover-label-reserve)}}
+
 @media print{.page-enter,.step-enter,.step-arrive .icon{animation:none}}
+
+/* Solid concept title bar and compact source footer. */
+.concept-popover{padding:0;gap:0;overflow:hidden;border:var(--stroke) solid var(--control-border);border-radius:var(--popover-radius)}
+.concept-popover.term-acronym{--popover-head-bg:var(--popover-header-acronym)}
+.concept-popover.term-medical{--popover-head-bg:var(--popover-header-medical)}
+.concept-popover.term-legal{--popover-head-bg:var(--popover-header-legal)}
+.concept-popover.term-organization{--popover-head-bg:var(--popover-header-organization)}
+.concept-popover.term-role{--popover-head-bg:var(--popover-header-role)}
+.concept-popover.term-concept{--popover-head-bg:var(--popover-header-concept)}
+.concept-popover.term-procedure-term{--popover-head-bg:var(--popover-header-procedure)}
+.concept-popover .popover-head{display:flex;align-items:stretch;justify-content:space-between;flex-wrap:nowrap;gap:0;min-block-size:var(--popover-head-height);background:var(--popover-head-bg);color:var(--popover-header-ink);font-size:var(--popover-title-size);padding:0}
+.popover-title{display:flex;align-items:center;gap:var(--space-2);padding-inline:var(--popover-head-padding);font-weight:var(--weight-medium);min-inline-size:0;overflow-wrap:anywhere;pointer-events:none}
+.popover-title .icon{inline-size:var(--term-icon-size);block-size:var(--term-icon-size)}
+.concept-popover .popover-actions{display:flex;gap:0;flex:none;margin:0;align-items:stretch}
+.concept-popover .popover-icon{inline-size:var(--popover-tool-width);min-block-size:var(--popover-head-height);block-size:auto;border:0;border-inline-start:var(--stroke) solid var(--popover-header-divider);border-radius:0;background:transparent;color:inherit;transition:background var(--motion)}
+.concept-popover .popover-icon .icon{inline-size:var(--popover-tool-icon);block-size:var(--popover-tool-icon)}
+.concept-popover .popover-icon:hover{background:var(--popover-header-hover);color:inherit}
+.concept-popover .popover-pin[aria-pressed=true]{background:var(--popover-header-active);color:inherit}
+.concept-popover .popover-icon:focus-visible,.concept-popover .popover-head:focus-visible{outline-color:var(--popover-header-ink);outline-offset:calc(-1 * var(--focus-width))}
+.concept-popover .popover-body{min-block-size:0;overflow:auto;flex:1 1 auto}
+.popover-content{padding:var(--card-padding)}
+.concept-popover .popover-content h3{color:var(--text)}
+.concept-popover .concept-field{border-color:var(--border)}
+.popover-footer{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-start;gap:var(--space-2);border-block-start:var(--stroke) solid var(--border);padding:var(--space-2) var(--popover-footer-padding);font-size:var(--popover-footer-size);color:var(--text-muted)}
+.popover-source{min-inline-size:0;flex:1 1 var(--diagram-min)}
+.popover-source summary{display:flex;align-items:center;gap:var(--space-1);cursor:pointer;list-style:none;min-block-size:var(--popover-head-height)}
+.popover-source summary::-webkit-details-marker{display:none}
+.popover-source summary:hover{text-decoration:underline}
+.popover-source-detail{padding-block-end:var(--space-2);overflow-wrap:anywhere}
+.popover-source-detail .small{font-size:inherit}
+.popover-library{display:inline-flex;align-items:center;gap:var(--space-1);color:var(--term-ink);font-weight:var(--weight-medium);text-decoration:none;min-block-size:var(--popover-head-height)}
+.popover-library:hover{text-decoration:underline}
+.popover-footer .icon{inline-size:var(--popover-tool-icon);block-size:var(--popover-tool-icon)}
+:root[data-contrast=high] .concept-popover .popover-head{background:var(--text);color:var(--surface)}
+:root[data-contrast=high] .popover-library{color:var(--text);text-decoration:underline}
+@media(pointer:coarse){.concept-popover .popover-icon{inline-size:var(--target);min-block-size:var(--target)}}
+@media(max-width:48rem){.concept-popover{padding:0}.popover-content{padding:var(--mobile-panel-padding)}.popover-footer{padding-inline:var(--mobile-panel-padding)}}
