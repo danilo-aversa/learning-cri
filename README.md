@@ -76,3 +76,6 @@ Borderless stepper in every state, black 3px drop-shadow, fixed-centre hover exp
 
 ## Reader UI v0.4.20
 Multiple independently pinned concept cards, one transient card, stacking on interaction and Escape closes topmost only. Pinned cards survive same-lesson step redraws, clear on route change. Navigation hover expansion held through click/redraw while pointer remains inside. Ring enlarged after previous clearance test failure.
+
+## Reader UI v0.4.21
+Centred lesson title. Persisted random permutations for final question sequence and answer options, standalone quiz options, and adjacent legacy question groups. Canonical answer indices and historical final positions retained. Checkpoints stay attached to their teaching content.

@@ -4,3 +4,9 @@ export function moveBlock(blocks,index,delta){const target=index+delta;if(target
 export function initialState(){return {schemaVersion:1,language:"it",scale:100,theme:"light",contrast:false,motion:false,termBackground:false,termBorder:false,completed:[],last:null,lessonAnswers:{},notes:{},attempt:null,history:[],drafts:{}}}
 export function normalizeState(raw){const base=initialState();if(!raw||raw.schemaVersion!==1)return base;return {...base,...raw,termBackground:raw.termBackground===true,termBorder:raw.termBorder===true,language:["it","en"].includes(raw.language)?raw.language:"it",scale:[100,115,130,150,175,200].includes(raw.scale)?raw.scale:100,theme:["light","dark","system"].includes(raw.theme)?raw.theme:"light"}}
 export function shuffled(ids,rng=Math.random){const a=ids.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(rng()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
+// Persist presentation permutations separately from canonical option indices.
+export function stableOrder(saved,values,rng=Math.random,preserve=false){
+ const allowed=new Set(values);
+ if(Array.isArray(saved)&&saved.length===values.length&&new Set(saved).size===values.length&&saved.every(x=>allowed.has(x)))return saved.slice();
+ return preserve?values.slice():shuffled(values,rng);
+}

@@ -1,8 +1,8 @@
-import {demo} from './demo.js?v=0.4.20';import {validate,score,moveBlock,initialState,normalizeState,shuffled} from './core.js?v=0.4.20';import {translate,direction} from './i18n.js?v=0.4.20';
-import {parseCoursePackage,questionOrder} from './course-package.js?v=0.4.20';
-import {createIcons} from './icons.js?v=0.4.20';
-import {stepTypes,termTypes,newSession,sessionFor,canVisit,answer,advance,finalScore} from './reader.js?v=0.4.20';
-const RELEASE = '0.4.20';
+import {demo} from './demo.js?v=0.4.21';import {validate,score,moveBlock,initialState,normalizeState,shuffled,stableOrder} from './core.js?v=0.4.21';import {translate,direction} from './i18n.js?v=0.4.21';
+import {parseCoursePackage,questionOrder} from './course-package.js?v=0.4.21';
+import {createIcons} from './icons.js?v=0.4.21';
+import {stepTypes,termTypes,newSession,sessionFor,canVisit,answer,advance,finalScore} from './reader.js?v=0.4.21';
+const RELEASE = '0.4.21';
 function bootstrap({demo,validate,score,moveBlock,initialState,normalizeState,shuffled,translate,direction}){
  const root=document.getElementById("app"), publicDemo=demo, packageKey="learning-cri-local-course-v1";
  const demoKey="learning-cri-v01";
@@ -20,6 +20,11 @@ function bootstrap({demo,validate,score,moveBlock,initialState,normalizeState,sh
  window.addEventListener('blur',releaseNav);
  const save=()=>{try{localStorage.setItem(storage,JSON.stringify(state));return true}catch{storageError=true;return false}};
  const copy=x=>JSON.parse(JSON.stringify(x));
+ function orderFor(holder,key,values,preserve=false){
+   if(!holder.presentationOrder||typeof holder.presentationOrder!=="object"||Array.isArray(holder.presentationOrder))holder.presentationOrder={};
+   const order=stableOrder(holder.presentationOrder[key],values,Math.random,preserve);holder.presentationOrder[key]=order;return order;
+ }
+ function optionOrder(holder,key,q){return orderFor(holder,"options/"+key+"/"+q.id,q.options.map((_,i)=>i))}
  function h(tag,attrs={},...children){
    const el=document.createElement(tag);
    for(const [k,v] of Object.entries(attrs)){
@@ -98,10 +103,10 @@ function bootstrap({demo,validate,score,moveBlock,initialState,normalizeState,sh
  function sourceDisclosure(id){
    const ref=demo.sources[id];return ref?h("details",{class:"popover-source"},h("summary",{title:loc(ref.title)},icon("file-text"),h("span",{},t("source")+(ref.pages?" · "+ref.pages:""))),h("div",{class:"popover-source-detail"},source(id),ref.file&&!loc(ref.title).includes(ref.file)?h("p",{},ref.file):null)):null;
  }
- function choices(q,name,answer,disabled,onChange,reveal=true){
+ function choices(q,name,answer,disabled,onChange,reveal=true,order=q.options.map((_,i)=>i)){
    const outcome=disabled&&reveal?(answer===q.correct?"success":"failure"):null;
-   const rows=q.options.map((o,i)=>h("label",{class:"choice"},h("input",{type:"radio",name,value:i,checked:answer===i,disabled,onChange:()=>onChange(i)}),h("span",{},loc(o))));
-   return h("fieldset",{class:"quiz-options"+(outcome?" is-answered":"")},h("legend",{},loc(q.prompt)),h("div",{class:"answer-stage"},h("div",{class:"answer-list stack compact"},rows),outcome?h("div",{class:"answer-outcome "+outcome+(freshOutcome===name?" is-new":""),role:"status"},h("div",{class:"outcome-display"},h("div",{class:"outcome-symbol"},icon(outcome==="failure"?"x":"check")),h("span",{class:outcome==="recorded"?"visually-hidden":"outcome-label"},t(outcome==="success"?"outcomeCorrect":outcome==="failure"?"outcomeIncorrect":"answerRecorded")))):null));
+   const rows=order.map(i=>h("label",{class:"choice"},h("input",{type:"radio",name,value:i,checked:answer===i,disabled,onChange:()=>onChange(i)}),h("span",{},loc(q.options[i]))));
+   return h("fieldset",{class:"quiz-options"+(outcome?" is-answered":""),"data-question-id":q.id},h("legend",{},loc(q.prompt)),h("div",{class:"answer-stage"},h("div",{class:"answer-list stack compact"},rows),outcome?h("div",{class:"answer-outcome "+outcome+(freshOutcome===name?" is-new":""),role:"status"},h("div",{class:"outcome-display"},h("div",{class:"outcome-symbol"},icon(outcome==="failure"?"x":"check")),h("span",{class:outcome==="recorded"?"visually-hidden":"outcome-label"},t(outcome==="success"?"outcomeCorrect":outcome==="failure"?"outcomeIncorrect":"answerRecorded")))):null));
  }
  function explanation(q,answer,summary=false){
    const ok=answer===q.correct,c=cBy(q.concept);
@@ -141,8 +146,9 @@ function bootstrap({demo,validate,score,moveBlock,initialState,normalizeState,sh
    const q=qBy(b.ref),key=l.id+"/"+b.id, answer=state.lessonAnswers[key], committed=answer!==undefined;
    let selected=committed?answer:null;
    const control=btn(t("check"),()=>{if(selected===null)return;state.lessonAnswers[key]=selected;freshOutcome="question-"+b.id;save();render(false);document.getElementById("feedback-"+b.id)?.focus()},true,null,{disabled:true});
-   const box=h("div",{class:"panel stack compact screen-only"},choices(q,"question-"+b.id,selected,committed,i=>{selected=i;control.disabled=false}));
-   if(committed){box.append(h("div",{id:"feedback-"+b.id,tabindex:"-1"},explanation(q,answer)));if(answer!==q.correct)box.append(btn(t("retry"),()=>{delete state.lessonAnswers[key];save();render(false);document.getElementById("block-"+b.id)?.querySelector("input")?.focus()}));}
+   const order=optionOrder(state,"lesson/"+key,q);save();
+   const box=h("div",{class:"panel stack compact screen-only"},choices(q,"question-"+b.id,selected,committed,i=>{selected=i;control.disabled=false},true,order));
+   if(committed){box.append(h("div",{id:"feedback-"+b.id,tabindex:"-1"},explanation(q,answer)));if(answer!==q.correct)box.append(btn(t("retry"),()=>{delete state.lessonAnswers[key];delete state.presentationOrder?.["options/lesson/"+key+"/"+q.id];save();render(false);document.getElementById("block-"+b.id)?.querySelector("input")?.focus()}));}
    else box.append(control);
    return stack(box,h("div",{class:"print-only"},renderBlock(b,true)));
  }
@@ -150,7 +156,12 @@ function bootstrap({demo,validate,score,moveBlock,initialState,normalizeState,sh
    const l=lBy(id),p=demo.readerPilot,steps=p.steps;
    state.last=id;state.readerSessions??={};const key=id+"/"+l.version+"/reader2";
    const s=sessionFor(state.readerSessions[key],steps);state.readerSessions[key]=s;save();
-   const step=steps[s.index];
+   let step=steps[s.index];
+   if(step.type==="final"){
+     // Legacy sessions stored positional keys in authored order. Never reinterpret them.
+     const legacyAnswered=step.questions.some((_,i)=>Object.hasOwn(s.answers,step.id+"/"+i));
+     step={...step,questions:orderFor(s,"final/"+step.id,step.questions,legacyAnswered)};save();
+   }
    // Resume older sessions that stored a confirmed final answer before manual navigation.
    if(step.type==="final"&&!s.finished){
      const first=step.questions.findIndex((_,i)=>!Object.hasOwn(s.answers,step.id+"/"+i));
@@ -242,7 +253,8 @@ function bootstrap({demo,validate,score,moveBlock,initialState,normalizeState,sh
    function questionView(q,answerKey,onConfirm,showFeedback){
      let selected=null;const committed=Object.hasOwn(s.answers,answerKey);
      const submit=btn(t("check"),()=>{if(answer(s,answerKey,q,selected)){freshOutcome="pilot-"+answerKey;onConfirm();redraw()}},true,null,{disabled:true});
-     return stack(choices(q,"pilot-"+answerKey,committed?s.answers[answerKey]:null,committed,i=>{selected=i;submit.disabled=false},showFeedback),committed?(showFeedback?explanation(q,s.answers[answerKey]):null):actions(submit));
+     const order=optionOrder(s,answerKey,q);save();
+     return stack(choices(q,"pilot-"+answerKey,committed?s.answers[answerKey]:null,committed,i=>{selected=i;submit.disabled=false},showFeedback,order),committed?(showFeedback?explanation(q,s.answers[answerKey]):null):actions(submit));
    }
    if(s.finished&&step.type==="final"){
      content=resultReview(step.questions.map(qBy),step.questions.map((_,i)=>s.answers[step.id+"/"+i]));
@@ -267,7 +279,8 @@ function bootstrap({demo,validate,score,moveBlock,initialState,normalizeState,sh
        else s.finalIndex=i+1;
        redraw(true);
      },true,null,{disabled:true});
-     content=stack(h("p",{class:"muted final-question-position","data-final-question":i},t("question")+" "+(i+1)+" / "+step.questions.length),choices(q,"pilot-"+answerKey,selected,false,v=>{selected=v;submit.disabled=false},false),actions(submit));
+     const order=optionOrder(s,answerKey,q);save();
+     content=stack(h("p",{class:"muted final-question-position","data-final-question":i},t("question")+" "+(i+1)+" / "+step.questions.length),choices(q,"pilot-"+answerKey,selected,false,v=>{selected=v;submit.disabled=false},false,order),actions(submit));
      forward=null;
    }else{content=step.blocks.map(b=>activeBlock(b,inline));forward=navButton(t("next"),next,"next")}
    const paper=h("div",{class:"print-only stack"},lessonPaper(l));
@@ -304,7 +317,16 @@ function bootstrap({demo,validate,score,moveBlock,initialState,normalizeState,sh
    state.last=id;save();
    const n=demo.lessons.findIndex(x=>x.id===id),next=demo.lessons[n+1];
    const note=h("textarea",{rows:3});note.value=state.notes[id]||"";
-   const blocks=l.blocks.map(b=>h("section",{id:"block-"+b.id,class:"stack compact"},b.type==="question"?lessonQuestion(l,b):renderBlock(b)));
+   const arranged=l.blocks.slice();
+   // Only adjacent question groups are shuffled; theory and embedded checkpoint positions remain pedagogically anchored.
+   for(let start=0;start<arranged.length;){
+     if(arranged[start].type!=="question"){start++;continue}
+     let end=start+1;while(end<arranged.length&&arranged[end].type==="question")end++;
+     const group=arranged.slice(start,end),byId=new Map(group.map(b=>[b.id,b]));
+     if(group.length>1){const order=orderFor(state,"lesson-group/"+id+"/"+l.version+"/"+start,group.map(b=>b.id));arranged.splice(start,group.length,...order.map(k=>byId.get(k)))}
+     start=end;
+   }
+   const blocks=arranged.map(b=>h("section",{id:"block-"+b.id,class:"stack compact"},b.type==="question"?lessonQuestion(l,b):renderBlock(b)));
    const complete=btn(t("finishLesson"),()=>{if(!state.completed.includes(id))state.completed.push(id);save();goto(next?"lesson/"+next.id:"course")},true,"check");
    const notes=h("details",{class:"screen-only"},h("summary",{},t("note")),h("label",{class:"field"},t("note"),note),btn(t("save"),()=>{state.notes[id]=note.value;status(save()?t("saved"):t("localFail"))}));
    const more=h("details",{class:"screen-only"},h("summary",{},t("authorTools")),actions(btn(t("edit"),()=>goto("editor/"+id),false,"pencil"),btn(t("present"),()=>{presentIndex=0;goto("present/"+id)},false,"presentation")));
@@ -344,7 +366,8 @@ function bootstrap({demo,validate,score,moveBlock,initialState,normalizeState,sh
      if(a.index<a.order.length-1){a.index++;save();render(true)}
      else{const entry={...copy(a),score:score(a.order.map(qBy),a.answers),total:a.order.length,at:new Date().toISOString()};state.history.unshift(entry);state.attempt=null;save();goto("result/"+entry.id)}
    },true,null,{disabled:selected===null});
-   const qpanel=h("section",{class:"panel question-panel stack"},choices(q,"quiz",selected,committed,i=>{selected=i;control.disabled=false}),committed?h("div",{id:"quizfeedback",tabindex:"-1"},explanation(q,selected)):null,actions(control));
+   const order=optionOrder(a,q.id,q);save();
+   const qpanel=h("section",{class:"panel question-panel stack"},choices(q,"quiz",selected,committed,i=>{selected=i;control.disabled=false},true,order),committed?h("div",{id:"quizfeedback",tabindex:"-1"},explanation(q,selected)):null,actions(control));
    return h("section",{class:"reading stack"},heading(t(a.mode==="exam"?"exam":"exercise"),"practice"),h("p",{class:"muted"},t("question")+" "+(a.index+1)+" / "+a.order.length),h("progress",{class:"progress",max:a.order.length,value:a.index+1,"aria-label":t("progress")}),qpanel);
  }
  function result(id){

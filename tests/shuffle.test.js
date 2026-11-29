@@ -1,0 +1,4 @@
+import test from 'node:test';import assert from 'node:assert/strict';import {stableOrder,score} from '../src/core.js';
+test('new random order is a full permutation; saved order is stable',()=>{const values=['a','b','c'];const order=stableOrder(null,values,()=>0);assert.deepEqual(order,['b','c','a']);assert.deepEqual(stableOrder(order,values,()=>.99),order);assert.deepEqual(stableOrder(['a','a','c'],values,()=>0),order);assert.deepEqual(values,['a','b','c'])});
+test('legacy positional final responses retain authored order',()=>{assert.deepEqual(stableOrder(null,['a','b','c'],()=>0,true),['a','b','c'])});
+test('canonical indices retain answer meaning after option permutation',()=>{const q={id:'q',correct:2,options:['a','b','c']};const display=stableOrder(null,[0,1,2],()=>0);assert.equal(display[1],2);assert.equal(score([q],{q:display[1]}),1)})
