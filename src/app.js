@@ -1,15 +1,15 @@
-import {renderSequence,mountSequences} from "./reader-sequence.js?v=0.5.18";
-import {visualTypes} from "./reader-visual-schema.js?v=0.5.18";
-import {renderVisual,renderReaderImage} from "./reader-visual.js?v=0.5.18";
-import {readerGalleryGroups,gallerySampleId} from "./reader-visual-demo.js?v=0.5.18";
-import {demo} from './demo.js?v=0.5.18';import {validate,score,moveBlock,initialState,normalizeState,shuffled,stableOrder} from './core.js?v=0.5.18';import {translate,direction} from './i18n.js?v=0.5.18';
-import {parseCoursePackage,questionOrder} from './course-package.js?v=0.5.18';
-import {createIcons} from './icons.js?v=0.5.18';
-import {stepTypes,termTypes,newSession,sessionFor,canVisit,answer,advance,finalScore} from './reader.js?v=0.5.18';
-import {createStudio} from './studio.js?v=0.5.18';
-import {pilotFor,compileDraft} from './studio-core.js?v=0.5.18';
-import {writeSnapshot} from './storage.js?v=0.5.18';
-const RELEASE = '0.5.18';
+import {renderSequence,mountSequences} from "./reader-sequence.js?v=0.5.19";
+import {visualTypes} from "./reader-visual-schema.js?v=0.5.19";
+import {renderVisual,renderReaderImage} from "./reader-visual.js?v=0.5.19";
+import {readerGalleryGroups,gallerySampleId} from "./reader-visual-demo.js?v=0.5.19";
+import {demo} from './demo.js?v=0.5.19';import {validate,score,moveBlock,initialState,normalizeState,shuffled,stableOrder} from './core.js?v=0.5.19';import {translate,direction} from './i18n.js?v=0.5.19';
+import {parseCoursePackage,questionOrder} from './course-package.js?v=0.5.19';
+import {createIcons} from './icons.js?v=0.5.19';
+import {stepTypes,termTypes,newSession,sessionFor,canVisit,answer,advance,finalScore} from './reader.js?v=0.5.19';
+import {createStudio} from './studio.js?v=0.5.19';
+import {pilotFor,compileDraft} from './studio-core.js?v=0.5.19';
+import {writeSnapshot} from './storage.js?v=0.5.19';
+const RELEASE = '0.5.19';
 function bootstrap({demo,validate,score,moveBlock,initialState,normalizeState,shuffled,translate,direction}){
  const root=document.getElementById("app"), publicDemo=demo, packageKey="learning-cri-local-course-v1";
  const demoKey="learning-cri-v01";

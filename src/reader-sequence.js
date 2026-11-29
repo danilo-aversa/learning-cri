@@ -5,17 +5,19 @@ export function sequenceLayout(count,columns,rtl=false){
  const side=(a,b)=>{if(!b)return "none";if(b.row!==a.row)return b.row>a.row?"bottom":"top";return (b.col>a.col)!==rtl?"right":"left"};
  return points.map((p,i)=>({...p,inlet:side(p,points[i-1]),outlet:side(p,points[i+1])}));
 }
-// The painted shape extends past the cell edge by the tip depth. Its matching
-// notch is displaced by the gap token, so pieces never share a painted edge.
+// The inlet is a parallel offset of the outlet, not merely a translated copy.
+// A wider/deeper notch keeps perpendicular spacing equal to the flat-edge gap.
 export function sequencePolygon(inlet,outlet){
- const L="var(--seq-left)",R="var(--seq-right)",T="var(--seq-top)",B="var(--seq-bottom)",M="50%",tip="var(--sequence-tip)",half="var(--sequence-tip-half)";
+ const L="var(--seq-left)",R="var(--seq-right)",T="var(--seq-top)",B="var(--seq-bottom)",M="50%";
+ const depth=side=>side===inlet?"var(--sequence-notch-depth)":"var(--sequence-tip-depth)";
+ const half=side=>side===inlet?"var(--sequence-notch-half)":"var(--sequence-tip-half)";
  const add=(a,b)=>"calc("+a+" + "+b+")",sub=(a,b)=>"calc("+a+" - "+b+")";
  const points=[[L,T]];
- const edge=(side,first,peakIn,peakOut,last)=>{if(inlet===side||outlet===side)points.push(first,inlet===side?peakIn:peakOut,last)};
- edge("top",[sub(M,half),T],[M,add(T,tip)],[M,sub(T,tip)],[add(M,half),T]);points.push([R,T]);
- edge("right",[R,sub(M,half)],[sub(R,tip),M],[add(R,tip),M],[R,add(M,half)]);points.push([R,B]);
- edge("bottom",[add(M,half),B],[M,sub(B,tip)],[M,add(B,tip)],[sub(M,half),B]);points.push([L,B]);
- edge("left",[L,add(M,half)],[add(L,tip),M],[sub(L,tip),M],[L,sub(M,half)]);
+ const edge=(side,make)=>{if(inlet===side||outlet===side)points.push(...make(half(side),depth(side),inlet===side))};
+ edge("top",(h,d,inside)=>[[sub(M,h),T],[M,inside?add(T,d):sub(T,d)],[add(M,h),T]]);points.push([R,T]);
+ edge("right",(h,d,inside)=>[[R,sub(M,h)],[inside?sub(R,d):add(R,d),M],[R,add(M,h)]]);points.push([R,B]);
+ edge("bottom",(h,d,inside)=>[[add(M,h),B],[M,inside?sub(B,d):add(B,d)],[sub(M,h),B]]);points.push([L,B]);
+ edge("left",(h,d,inside)=>[[L,add(M,h)],[inside?add(L,d):sub(L,d),M],[L,sub(M,h)]]);
  return "polygon("+points.map(p=>p.join(" ")).join(",")+")";
 }
 function apply(list,columns,rtl=false){

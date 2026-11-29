@@ -857,15 +857,15 @@ ol.content-list{list-style-type:decimal}
 /* Standalone sequence. Pseudo shapes overlap grid bounds, not neighbouring paint. */
 .reader-sequence{display:grid;grid-template-columns:repeat(var(--sequence-columns,1),minmax(0,1fr));grid-auto-rows:auto;gap:0;list-style:none;padding:0;margin:0;inline-size:100%;min-inline-size:0;overflow:clip;isolation:isolate}
 .sequence-piece{
- --seq-left:calc(var(--sequence-tip) + var(--sequence-piece-gap-half));
- --seq-right:calc(100% - var(--sequence-tip) - var(--sequence-piece-gap-half));
+ --seq-left:calc(var(--sequence-tip-depth) + var(--sequence-piece-gap-half));
+ --seq-right:calc(100% - var(--sequence-tip-depth) - var(--sequence-piece-gap-half));
  --seq-top:var(--seq-left);--seq-bottom:var(--seq-right);
  position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:var(--space-1);
  min-inline-size:0;min-block-size:var(--sequence-piece-min-height);
- padding:calc(var(--sequence-tip) + var(--sequence-piece-gap-half) + var(--sequence-piece-padding));
+ padding:calc(var(--sequence-notch-depth) + var(--sequence-piece-gap-half) + var(--sequence-piece-padding));
  color:var(--sequence-ink);overflow-wrap:anywhere;isolation:isolate;
 }
-.sequence-piece::before{content:"";position:absolute;inset:calc(-1 * var(--sequence-tip));clip-path:var(--sequence-shape);background:var(--sequence-fill);z-index:-1;pointer-events:none}
+.sequence-piece::before{content:"";position:absolute;inset:calc(-1 * var(--sequence-tip-depth));clip-path:var(--sequence-shape);background:var(--sequence-fill);z-index:-1;pointer-events:none}
 .sequence-piece:nth-child(even)::before{background:var(--sequence-fill-alt)}
 .sequence-number{color:var(--sequence-number-ink);font-size:var(--font-small);font-weight:var(--weight-medium);line-height:var(--leading-heading)}
 .sequence-label{font-weight:var(--weight-bold);line-height:var(--leading-heading);max-inline-size:100%}

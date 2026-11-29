@@ -238,8 +238,15 @@
 /* Detached serpentine sequence; minimum cell width is expressed in rem units. */
 :root{
  --sequence-min-cell:9.5;
- --sequence-tip:.8rem;
- --sequence-tip-half:var(--sequence-tip);
+ --sequence-tip-half:.9rem;
+ /* 5–12–13 right triangle: a shallow 5:12 slope, with an exact parallel offset for the receiving notch. */
+ --sequence-tip-rise:5;
+ --sequence-tip-run:12;
+ --sequence-tip-hypotenuse:13;
+ --sequence-tip-depth:calc(var(--sequence-tip-half) * var(--sequence-tip-rise) / var(--sequence-tip-run));
+ --sequence-notch-extra:calc(var(--sequence-piece-gap) * (var(--sequence-tip-hypotenuse) - var(--sequence-tip-run)) / var(--sequence-tip-run));
+ --sequence-notch-depth:calc(var(--sequence-tip-depth) + var(--sequence-notch-extra));
+ --sequence-notch-half:calc(var(--sequence-tip-half) + var(--sequence-notch-extra) * var(--sequence-tip-run) / var(--sequence-tip-rise));
  --sequence-piece-gap:.35rem;
  --sequence-piece-gap-half:calc(var(--sequence-piece-gap) / 2);
  --sequence-piece-padding:var(--space-3);

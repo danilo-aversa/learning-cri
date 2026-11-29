@@ -134,3 +134,7 @@ Removes the redundant introductory sentence; the title is vertically centered be
 ## v0.5.18 — Standalone serpentine sequence
 
 Sequences render as ordered, slightly separated chevron puzzle pieces without an enclosing callout. The measured container width determines the number of columns; row turns alternate and connect downward. The first inlet and last outlet are closed; single-column layouts use vertical connections. DOM order is unchanged, and RTL geometry mirrors horizontal connections. Print uses the same component. The gallery demonstrates seven steps.
+
+## v0.5.19 — Equal-gap sequence geometry
+
+Sequence tips use a shallower 5:12 slope. Receiving notches use a parallel-offset profile, widening and deepening slightly so the perpendicular gap along diagonal edges matches the flat-edge spacing. All four connection directions share the same semantic geometry tokens; the serpentine layout and gap setting are unchanged.
