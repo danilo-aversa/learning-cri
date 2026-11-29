@@ -86,3 +86,6 @@ The current browser prototype uses native ES modules; full strict TypeScript con
 
 ## v0.5.1
 Heading/list/table blocks, drag reorder with keyboard alternatives, restore of incomplete draft backups, first guided stage opens metadata, preserve pilot metadata and image print references. Course edits remain in Teaching Studio rather than adding author controls to every student row. Expanded browser tests for new authoring and backup recovery.
+
+## v0.5.2 — hardening
+Validate imported identifiers, base lesson/course version, resource collisions, duplicate answer options and missing solutions. Reject stale asynchronous imports, bound history memory, preserve visible save errors and refuse stale localStorage snapshots rather than silently overwrite another tab. Save failure does not discard the in-memory draft; export the backup before reload. localStorage is not transactional across tabs; no absolute concurrency guarantee. Tests exercise quota and stale-write failures.

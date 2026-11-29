@@ -1,18 +1,19 @@
-import {demo} from './demo.js?v=0.5.1';import {validate,score,moveBlock,initialState,normalizeState,shuffled,stableOrder} from './core.js?v=0.5.1';import {translate,direction} from './i18n.js?v=0.5.1';
-import {parseCoursePackage,questionOrder} from './course-package.js?v=0.5.1';
-import {createIcons} from './icons.js?v=0.5.1';
-import {stepTypes,termTypes,newSession,sessionFor,canVisit,answer,advance,finalScore} from './reader.js?v=0.5.1';
-import {createStudio} from './studio.js?v=0.5.1';
-import {pilotFor,compileDraft} from './studio-core.js?v=0.5.1';
-const RELEASE = '0.5.1';
+import {demo} from './demo.js?v=0.5.2';import {validate,score,moveBlock,initialState,normalizeState,shuffled,stableOrder} from './core.js?v=0.5.2';import {translate,direction} from './i18n.js?v=0.5.2';
+import {parseCoursePackage,questionOrder} from './course-package.js?v=0.5.2';
+import {createIcons} from './icons.js?v=0.5.2';
+import {stepTypes,termTypes,newSession,sessionFor,canVisit,answer,advance,finalScore} from './reader.js?v=0.5.2';
+import {createStudio} from './studio.js?v=0.5.2';
+import {pilotFor,compileDraft} from './studio-core.js?v=0.5.2';
+import {writeSnapshot} from './storage.js?v=0.5.2';
+const RELEASE = '0.5.2';
 function bootstrap({demo,validate,score,moveBlock,initialState,normalizeState,shuffled,translate,direction}){
  const root=document.getElementById("app"), publicDemo=demo, packageKey="learning-cri-local-course-v1";
  const demoKey="learning-cri-v01";
- let storage=demoKey,state,storageError=false,studioSandbox=null;
+ let storage=demoKey,state,storageError=false,studioSandbox=null,lastSaved=null,saveReason=null;
  const privateKey=d=>"learning-cri-course-state/"+d.id+"/"+d.version;
  const isLocal=()=>demo!==publicDemo;
  try{const packed=localStorage.getItem(packageKey);if(packed){demo=parseCoursePackage(packed);storage=privateKey(demo)}}catch{storageError=true;demo=publicDemo}
- try{state=normalizeState(JSON.parse(localStorage.getItem(storage)||"null"))}catch{state=initialState();storageError=true}
+ try{lastSaved=localStorage.getItem(storage);state=normalizeState(JSON.parse(lastSaved||"null"))}catch{state=initialState();storageError=true}
  const t=k=>translate(state.language,k), loc=v=>typeof v==="string"?v:v?.[state.language]??v?.it??"", qBy=id=>demo.questions.find(q=>q.id===id), cBy=id=>demo.concepts.find(c=>c.id===id), lBy=id=>demo.lessons.find(l=>l.id===id);
  let presentIndex=0, editorId=null, editorUndo=[],editorRedo=[],freshOutcome=null;
  const conceptCards=new Map();let conceptSerial=0,conceptLayer=0,navHold=null;
@@ -20,7 +21,8 @@ function bootstrap({demo,validate,score,moveBlock,initialState,normalizeState,sh
  function checkNavHold(x,y){if(!navHold)return;const b=root.querySelector('.nav-'+navHold.side),r=b?.getBoundingClientRect();if(!r||x<r.left||x>r.right||y<r.top||y>r.bottom)releaseNav()}
  document.addEventListener('pointermove',e=>{if(navHold&&e.pointerType==='mouse'){navHold.x=e.clientX;navHold.y=e.clientY;checkNavHold(e.clientX,e.clientY)}});
  window.addEventListener('blur',releaseNav);
- const save=()=>{if(studioSandbox)return true;try{localStorage.setItem(storage,JSON.stringify(state));return true}catch{storageError=true;return false}};
+ const save=()=>{if(studioSandbox)return true;let result;try{const next=JSON.stringify(state);result=writeSnapshot(localStorage,storage,lastSaved,next);if(result.ok)lastSaved=next}catch{result={ok:false,reason:'storage'}}storageError=!result.ok;saveReason=result.reason;return result.ok};
+ window.addEventListener('storage',e=>{if(e.key!==storage&&e.key!==null)return;if(e.newValue===lastSaved)return;storageError=true;saveReason='conflict';const n=document.getElementById('studio-save-state');if(n){n.textContent=t('studioConflict');n.dataset.error='true'}status(t('studioConflict'))});
  const copy=x=>JSON.parse(JSON.stringify(x));
  function orderFor(holder,key,values,preserve=false){
    if(!holder.presentationOrder||typeof holder.presentationOrder!=="object"||Array.isArray(holder.presentationOrder))holder.presentationOrder={};
@@ -405,10 +407,10 @@ function bootstrap({demo,validate,score,moveBlock,initialState,normalizeState,sh
    let file=null;const notice=h("p",{role:"status",class:"small muted"});
    const input=h("input",{type:"file",accept:".json,application/json","aria-label":t("courseFile")});
    const submit=btn(t("loadCourse"),async()=>{
-     if(!file)return;submit.disabled=true;
+     if(!file)return;submit.disabled=true;const originalDemo=demo,originalState=state,originalFile=file;
      try{
        if(file.size>2000000)throw Error("size");
-       const parsed=parseCoursePackage(await file.text());
+       const parsed=parseCoursePackage(await originalFile.text());if(demo!==originalDemo||state!==originalState||!submit.isConnected)return;
        if(isLocal()&&!confirm(t("replaceCourse"))){submit.disabled=false;return}
        const previousPrefs=prefs();
        // Persist only after complete validation; no uploads, remote requests or executable content.
@@ -416,14 +418,14 @@ function bootstrap({demo,validate,score,moveBlock,initialState,normalizeState,sh
        const newState={...normalizeState(JSON.parse(localStorage.getItem(target)||"null")),...previousPrefs};
        localStorage.setItem(target,JSON.stringify(newState));
        localStorage.setItem(packageKey,JSON.stringify(parsed));
-       demo=parsed;storage=target;state=newState;editorId=null;editorUndo=[];editorRedo=[];goto("home");
+       demo=parsed;storage=target;state=newState;lastSaved=localStorage.getItem(target);storageError=false;saveReason=null;editorId=null;editorUndo=[];editorRedo=[];goto("home");
      }catch(e){notice.textContent=t("invalidCourse");submit.disabled=false}
    },true,"upload",{disabled:true});
    input.addEventListener("change",()=>{file=input.files?.[0]||null;submit.disabled=!file;notice.textContent=""});
    const remove=btn(t("removeCourse"),()=>{
      if(!confirm(t("removeCourseConfirm")))return;
      const previousPrefs=prefs();
-     try{localStorage.removeItem(storage);localStorage.removeItem(packageKey);demo=publicDemo;storage=demoKey;state={...normalizeState(JSON.parse(localStorage.getItem(storage)||"null")),...previousPrefs};save();editorId=null;goto("home")}catch{notice.textContent=t("localFail")}
+     try{localStorage.removeItem(storage);localStorage.removeItem(packageKey);demo=publicDemo;storage=demoKey;lastSaved=localStorage.getItem(storage);state={...normalizeState(JSON.parse(lastSaved||"null")),...previousPrefs};save();editorId=null;goto("home")}catch{notice.textContent=t("localFail")}
    },false,"trash-2");
    return h("section",{class:"reading stack"},heading(t("importCourse"),"courses"),panel(h("p",{},t("importExplanation")),isLocal()?h("p",{class:"muted"},courseTitle()):null,h("label",{class:"field"},t("courseFile"),input),actions(submit,isLocal()?remove:null),notice));
  }
@@ -433,7 +435,7 @@ function bootstrap({demo,validate,score,moveBlock,initialState,normalizeState,sh
    const solutions=demo.questions.filter(q=>questionIds.has(q.id)).map(q=>h("p",{},loc(q.prompt)+" — "+loc(q.options[q.correct])));
    return h("article",{class:"reading stack"},heading(t("printTitle"),"course"),h("p",{},courseTitle()),h("p",{class:"small muted"},disclaimer()),actions(btn(t("print"),()=>window.print(),true,"printer")),sections,h("section",{class:"stack"},h("h2",{},t("solutions")),solutions,h("h2",{},t("sources")),Object.keys(demo.sources).map(id=>source(id,true))));
  }
- const studio=createStudio({h,icon,btn,heading,stack,actions,loc,t,goto,save,render,getState:()=>state,getCourse:()=>demo,notify:status});
+ const studio=createStudio({h,icon,btn,heading,stack,actions,loc,t,goto,save,render,getState:()=>state,getCourse:()=>demo,saveStatus:()=>({error:storageError,reason:saveReason}),notify:status});
  function previewStudio(id){
    if(!studioSandbox)return studio.editor(id);
    return h("div",{class:"stack"},h("div",{class:"studio-preview-banner screen-only"},h("div",{},h("strong",{},t("studioPreview")),h("p",{class:"small"},t("studioPreviewNote"))),btn(t("studioReturn"),()=>goto("editor/"+id),false,"arrow-left")),pilotLesson(id));
@@ -470,7 +472,7 @@ function bootstrap({demo,validate,score,moveBlock,initialState,normalizeState,sh
    const view=(Object.hasOwn(routes,page)?routes[page]:home)(id);freshOutcome=null;
    const nav=h("nav",{class:"header-actions","aria-label":t("home")},h("button",{type:"button",class:"header-button",onClick:()=>goto("profile")},icon("user-round"),t("profile")),h("button",{type:"button",class:"header-button",onClick:()=>goto("settings")},icon("settings"),t("settings")));
    const head=h("header",{class:"topbar screen-only"},h("div",{class:"top-inner flex items-center justify-between"},h("a",{href:"#home",class:"brand"},h("span",{class:"brand-mark"},icon("book-open")),t("brand")),nav));
-   const main=h("main",{id:"main",class:"shell",tabindex:"-1"},view,h("div",{id:"status",role:"status","aria-live":"polite",class:"small muted"},storageError?t("localFail"):""));
+   const main=h("main",{id:"main",class:"shell",tabindex:"-1"},view,h("div",{id:"status",role:"status","aria-live":"polite",class:"small muted"},storageError?t(saveReason==="conflict"?"studioConflict":"localFail"):""));
    root.dataset.page=Object.hasOwn(routes,page)?page:"home";
    root.replaceChildren(head,main,h("footer",{class:"footer screen-only"},h("div",{class:"footer-copy"},isLocal()?t("localCourse"):t("demo"),h("p",{},disclaimer())),h("span",{class:"release-version",id:"release-version","aria-label":t("version")+" "+RELEASE},"v"+RELEASE)));
    updateIcons();if(navHold)checkNavHold(navHold.x,navHold.y);if(focus){window.scrollTo(0,0);root.querySelector("h1")?.focus({preventScroll:true})}

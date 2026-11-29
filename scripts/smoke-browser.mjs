@@ -12,9 +12,9 @@ try{
  await mkdir('qa',{recursive:true});await page.goto('http://127.0.0.1:8765/');
  const button=name=>page.getByRole('button',{name,exact:true});
  await page.getByRole('heading',{name:'Continua a studiare'}).waitFor();
- assert.equal(await page.locator('#release-version').textContent(),'v0.5.1');
- assert.equal(await page.locator('meta[name=application-version]').getAttribute('content'),'0.5.1');
- assert.ok(await page.locator('script[type=module]').getAttribute('src').then(x=>x.endsWith('?v=0.5.1')));
+ assert.equal(await page.locator('#release-version').textContent(),'v0.5.2');
+ assert.equal(await page.locator('meta[name=application-version]').getAttribute('content'),'0.5.2');
+ assert.ok(await page.locator('script[type=module]').getAttribute('src').then(x=>x.endsWith('?v=0.5.2')));
  await page.screenshot({path:'qa/home-desktop.png',fullPage:true});
  assert.ok(await page.locator('svg.lucide').count()>0,'Lucide icons rendered');
  await page.locator('.home-layout').waitFor();
@@ -88,6 +88,14 @@ try{
  await page.screenshot({path:'qa/studio-desktop.png',fullPage:true});
  const draftId=await page.evaluate(()=>location.hash.split('/')[1]);await page.reload();await page.locator('.studio-workspace').waitFor();const backed=await page.evaluate(id=>JSON.parse(localStorage.getItem('learning-cri-v01')).studioDrafts[id],draftId);assert.equal(backed.questions.length,1);assert.equal(backed.concepts.length,1);assert.equal(backed.title.it,'Prova editor');
  await page.goto('http://127.0.0.1:8765/#studio');await page.locator('input[accept*=".json"]').setInputFiles({name:'incomplete-draft.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify({...backed,id:'restored-fixture',lessonId:null}))});await page.locator('.studio-workspace').waitFor();assert.ok((await page.evaluate(()=>location.hash)).includes('restored-fixture'));
+ // Fail a local save deliberately. The warning survives a language redraw and recovers on retry.
+ await page.evaluate(()=>{window.originalSetItem=Storage.prototype.setItem;Storage.prototype.setItem=function(k,v){if(k==='learning-cri-v01')throw new DOMException('test quota','QuotaExceededError');return window.originalSetItem.call(this,k,v)}});
+ await page.getByLabel('Lesson title (EN)',{exact:true}).fill('Unsaved change');assert.equal(await page.locator('#studio-save-state').getAttribute('data-error'),'true');await button('IT').click();assert.equal(await page.locator('#studio-save-state').getAttribute('data-error'),'true');
+ await page.evaluate(()=>Storage.prototype.setItem=window.originalSetItem);await page.getByLabel('Lesson title (IT)',{exact:true}).fill('Ripristino');assert.equal(await page.locator('#studio-save-state').getAttribute('data-error'),'false');
+ // Stale storage snapshot: do not overwrite a competing tab.
+ const competing=await page.evaluate(()=>{const s=JSON.parse(localStorage.getItem('learning-cri-v01'));s.concurrentMarker='keep';const raw=JSON.stringify(s);localStorage.setItem('learning-cri-v01',raw);return raw});
+ await page.getByLabel('Lesson title (IT)',{exact:true}).fill('Local conflict');assert.equal(await page.locator('#studio-save-state').getAttribute('data-error'),'true');assert.equal(await page.evaluate(()=>localStorage.getItem('learning-cri-v01')),competing);await page.reload();
+
 
  await page.setViewportSize({width:1280,height:800});
  await page.goto('http://127.0.0.1:8765/#manual');await page.getByRole('heading',{name:'Demo handbook'}).waitFor();

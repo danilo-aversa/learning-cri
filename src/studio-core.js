@@ -1,12 +1,13 @@
 // Proprietary, serializable draft model. No DOM, AI, HTML or persistence dependency.
-import {parseCoursePackage} from './course-package.js?v=0.5.1';
-import {stepTypes,termTypes} from './reader.js?v=0.5.1';
+import {parseCoursePackage} from './course-package.js?v=0.5.2';
+import {stepTypes,termTypes} from './reader.js?v=0.5.2';
 export const blockTypes=['rich','key-points','comparison','example','warning','sequence','recap','image','heading','list','table'];
 export const clone=x=>JSON.parse(JSON.stringify(x));
 export const uid=(prefix='b')=>prefix+'-'+(globalThis.crypto?.randomUUID?.()||Date.now().toString(36)+'-'+Math.random().toString(36).slice(2));
 export const bi=(it='',en='')=>({it,en});
 export const validImage=x=>typeof x==='string'&&x.length<=350000&&/^data:image\/(?:png|jpeg|webp);base64,[A-Za-z0-9+/]+={0,2}$/.test(x);
-export const pilotFor=(course,id)=>course.readerLessons?.[id]||(course.readerPilot?.lessonId===id?course.readerPilot:null);
+export const safeId=x=>typeof x==='string'&&/^[a-zA-Z0-9][a-zA-Z0-9_-]{0,80}$/.test(x)&&!Object.hasOwn(Object.prototype,x)&&x!=='prototype';
+export const pilotFor=(course,id)=>(course.readerLessons&&Object.hasOwn(course.readerLessons,id)?course.readerLessons[id]:null)||(course.readerPilot?.lessonId===id?course.readerPilot:null);
 export function createBlock(type='rich'){
  const base={id:uid(),type};
  if(type==='rich'||type==='heading')return {...base,content:{it:[{text:''}],en:[{text:''}]}};
@@ -75,6 +76,12 @@ export function diagnose(course,d){
  const out=[],add=(code,path,step=null,block=null,severity='error')=>out.push({code,path,step,block,severity});
  const biCheck=(x,path,s=null,b=null)=>{if(!isBi(x))add('translation',path,s,b)};
  const {concepts,questions,sources}=resourceIndex(course,d),cs=new Set(concepts.map(x=>x.id)),qs=new Set(questions.map(x=>x.id));
+ const existing=course.lessons.find(l=>l.id===d.id);
+ if(!safeId(d.id)||d.courseId&&d.courseId!==course.id||d.courseVersion!==course.version||existing&&(d.lessonId!==existing.id||d.baseVersion!==existing.version)||!existing&&(d.lessonId!==null||d.baseVersion!==0))add('baseConflict','title');
+ const modules=course.modules||[{id:'demo-module'}];if(!modules.some(m=>m.id===d.moduleId))add('moduleMissing','moduleId');
+ const collisions=(entries,original,path)=>{const seen=new Set(original.map(x=>x.id));for(const e of entries){if(!safeId(e.id)||seen.has(e.id))add('resourceConflict',path+'/'+e.id);seen.add(e.id)}};
+ collisions(d.concepts,course.concepts,'concept');collisions(d.questions,course.questions,'question');
+ for(const id of Object.keys(d.sources))if(!safeId(id)||Object.hasOwn(course.sources,id))add('resourceConflict','source/'+id);
  biCheck(d.title,'title');if(!isBi(d.objectives))add('objectives','objectives',null,null,'warning');
  if(!d.steps.length)add('noSteps','steps');
  if(d.steps.length>50)add('limit','steps');
@@ -84,18 +91,18 @@ export function diagnose(course,d){
  const ids=new Set(),used=new Set();
  const question=(ref,s,path)=>{if(!qs.has(ref)){add('questionMissing',path,s.id);return}if(used.has(ref))add('questionDuplicate',path,s.id);used.add(ref)};
  for(const s of d.steps){
-  if(ids.has(s.id)||!Object.hasOwn(stepTypes,s.type))add('invalidStep','type',s.id);ids.add(s.id);
+  if(!safeId(s.id)||ids.has(s.id)||!Object.hasOwn(stepTypes,s.type))add('invalidStep','type',s.id);ids.add(s.id);
   biCheck(s.title,'title',s.id);
   if(s.type==='checkpoint'){question(s.question,s,'question');if(s.recovery){biCheck(s.recovery.text,'recovery',s.id);question(s.recovery.question,s,'recovery')}else add('noRecovery','recovery',s.id,null,'warning');continue}
   if(s.type==='final'){if(!s.questions?.length)add('questionMissing','questions',s.id);else {if(s.questions.length<3)add('fewQuestions','questions',s.id,null,'warning');if(s.questions.length>10)add('limit','questions',s.id);s.questions.forEach(q=>question(q,s,'questions'))}continue}
   if(!s.blocks?.length)add('noBlocks','blocks',s.id);
   if(s.blocks?.length>40)add('limit','blocks',s.id);
   for(const b of s.blocks||[]){
-   if(!blockTypes.includes(b.type))add('invalidBlock','type',s.id,b.id);
+   if(!safeId(b.id)||ids.has(b.id)||!blockTypes.includes(b.type))add('invalidBlock','type',s.id,b.id);ids.add(b.id);
    if(b.type==='rich'||b.type==='heading'){
     for(const lang of ['it','en']){
      const segs=b.content?.[lang];if(!Array.isArray(segs)||!segs.length||segs.length>100||!segs.some(x=>x.text?.trim()||x.label?.trim()))add('translation','content.'+lang,s.id,b.id);
-     for(const x of segs||[]){if(x.ref&&(!cs.has(x.ref)||!d.terms[x.ref]||!x.label?.trim()))add('termMissing','content.'+lang,s.id,b.id);if(typeof x.text==='string'&&x.text.length>12000)add('limit','content.'+lang,s.id,b.id);if(x.href&&!/^https:\/\/[^\s]+$/i.test(x.href))add('link','content.'+lang,s.id,b.id)}
+     for(const x of segs||[]){if(typeof x.text!=='string'&&(!safeId(x.ref)||!cs.has(x.ref)||!Object.hasOwn(d.terms,x.ref)||!x.label?.trim()||x.label.length>120))add('termMissing','content.'+lang,s.id,b.id);if(typeof x.text==='string'&&x.text.length>12000)add('limit','content.'+lang,s.id,b.id);if(x.href&&(x.href.length>2048||!/^https:\/\/[^\s]+$/i.test(x.href)))add('link','content.'+lang,s.id,b.id)}
     }
    }else if(b.type==='table'){if(!Array.isArray(b.columns)||b.columns.length<2||b.columns.length>6||!Array.isArray(b.rows)||!b.rows.length||b.rows.length>20||b.rows.some(row=>row.length!==b.columns.length))add('tableShape','table',s.id,b.id);else {b.columns.forEach((v,i)=>biCheck(v,'columns.'+i,s.id,b.id));b.rows.forEach((row,i)=>row.forEach((v,j)=>biCheck(v,'rows.'+i+'.'+j,s.id,b.id)))}}
    else if(b.type==='image'){if(!validImage(b.src))add('imageMissing','image',s.id,b.id);biCheck(b.alt,'alt',s.id,b.id);biCheck(b.caption,'caption',s.id,b.id);if(!Object.hasOwn(sources,b.source))add('sourceMissing','source',s.id,b.id)}
@@ -103,9 +110,9 @@ export function diagnose(course,d){
    else biCheck(b.text,'text',s.id,b.id);
   }
  }
- for(const [id,m] of Object.entries(d.terms)){if(!cs.has(id)||!Object.hasOwn(termTypes,m.category))add('termMissing','term/'+id);if(m.expanded)biCheck(m.expanded,'term/'+id);for(const f of m.fields||[]){biCheck(f.label,'term/'+id);biCheck(f.value,'term/'+id)}}
+ for(const [id,m] of Object.entries(d.terms)){if(!cs.has(id)||!Object.hasOwn(termTypes,m.category))add('termMissing','term/'+id);if(m.expanded)biCheck(m.expanded,'term/'+id);if((m.fields||[]).length>8)add('limit','term/'+id);for(const f of m.fields||[]){biCheck(f.label,'term/'+id);biCheck(f.value,'term/'+id)}}
  for(const c of d.concepts){biCheck(c.title,'concept/'+c.id);biCheck(c.text,'concept/'+c.id);if(!Object.hasOwn(sources,c.source))add('sourceMissing','concept/'+c.id)}
- for(const q of d.questions){biCheck(q.prompt,'question/'+q.id);biCheck(q.explanation,'question/'+q.id);if(!cs.has(q.concept))add('termMissing','question/'+q.id);if(!q.options||q.options.length<2||q.options.length>8||!Number.isInteger(q.correct)||q.correct<0||q.correct>=q.options.length)add('solution','question/'+q.id);for(const o of q.options||[])biCheck(o,'question/'+q.id)}
+ for(const q of d.questions){biCheck(q.prompt,'question/'+q.id);biCheck(q.explanation,'question/'+q.id);if(!cs.has(q.concept))add('termMissing','question/'+q.id);if(!q.options||q.options.length<2||q.options.length>8||!Number.isInteger(q.correct)||q.correct<0||q.correct>=q.options.length)add('solution','question/'+q.id);if(q.moduleId&&!modules.some(m=>m.id===q.moduleId))add('moduleMissing','question/'+q.id);for(const o of q.options||[])biCheck(o,'question/'+q.id);for(const lang of ['it','en']){const values=(q.options||[]).map(o=>o[lang]?.trim().toLocaleLowerCase()).filter(Boolean);if(new Set(values).size!==values.length)add('duplicateOption','question/'+q.id)}}
  for(const [id,s] of Object.entries(d.sources)){biCheck(s.title,'source/'+id);if(!s.file?.trim()||!s.pages?.trim())add('sourceMissing','source/'+id)}
  return out;
 }
@@ -123,17 +130,17 @@ export function compileDraft(course,d,{increment=true}={}){
  if(l)pkg.lessons[pkg.lessons.indexOf(l)]=lesson;else pkg.lessons.push(lesson);
  const overlay={schemaVersion:2,lessonId:d.id,terms:clone(d.terms),steps:clone(d.steps),objectives:clone(d.objectives),audience:clone(d.audience),prerequisites:clone(d.prerequisites)};
  pkg.readerLessons={...(pkg.readerPilot?{[pkg.readerPilot.lessonId]:pkg.readerPilot}:{}),...pkg.readerLessons,[d.id]:overlay};delete pkg.readerPilot;
- if(increment)pkg.version++;
+ if(increment){if(!Number.isSafeInteger(pkg.version+1))throw Error('Version limit');pkg.version++}
  return parseCoursePackage(JSON.stringify(pkg));
 }
-export function historyFor(){const past=[],future=[];return{past,future,push(d){past.push(clone(d));if(past.length>80)past.shift();future.length=0},undo(d){if(!past.length)return null;future.push(clone(d));return past.pop()},redo(d){if(!future.length)return null;past.push(clone(d));return future.pop()}}}
+export function historyFor(){const past=[],future=[];const trim=items=>{let bytes=items.reduce((n,x)=>n+JSON.stringify(x).length,0);while(items.length>1&&(items.length>80||bytes>8000000))bytes-=JSON.stringify(items.shift()).length};return{past,future,push(d){past.push(clone(d));trim(past);future.length=0},undo(d){if(!past.length)return null;future.push(clone(d));trim(future);return past.pop()},redo(d){if(!future.length)return null;past.push(clone(d));trim(past);return future.pop()}}}
 
 /** Bounded draft recovery. Blank fields and unresolved references are intentional. */
 export function parseDraft(text,course){
  const fail=()=>{throw Error('Invalid draft backup')};
  if(typeof text!=='string'||text.length>2000000)fail();
  const d=JSON.parse(text);
- const id=x=>typeof x==='string'&&/^[a-zA-Z0-9][a-zA-Z0-9_-]{0,80}$/.test(x);
+ const id=safeId;
  const ref=x=>{if(x!==''&&!id(x))fail();return x};
  const str=(x,max=12000)=>{if(typeof x!=='string'||x.length>max)fail();return x};
  const local=x=>{if(!x||typeof x!=='object')fail();return {it:str(x.it),en:str(x.en)}};
@@ -141,6 +148,7 @@ export function parseDraft(text,course){
  const dict=(x,n,fn)=>{if(!x||typeof x!=='object'||Array.isArray(x)||Object.keys(x).length>n)fail();return Object.fromEntries(Object.entries(x).map(([k,v])=>{if(!id(k))fail();return[k,fn(v,k)]}))};
  if(!d||d.schemaVersion!==2||!id(d.id)||d.courseVersion!==course.version||d.courseId&&d.courseId!==course.id||!Number.isSafeInteger(d.baseVersion)||d.baseVersion<0||!id(d.moduleId))fail();
  if(d.lessonId!==null&&!id(d.lessonId))fail();
+ const existing=course.lessons.find(l=>l.id===d.id);if(existing&&(d.lessonId!==existing.id||d.baseVersion!==existing.version)||!existing&&(d.lessonId!==null||d.baseVersion!==0))fail();
  const seen=new Set(),unique=x=>{if(!id(x)||seen.has(x))fail();seen.add(x);return x};
  const segment=x=>{if(!x||typeof x!=='object')fail();if(typeof x.text==='string'){const out={text:str(x.text)};if(x.bold===true)out.bold=true;if(x.italic===true)out.italic=true;if(typeof x.href==='string')out.href=str(x.href,2048);return out}return{ref:ref(x.ref),label:str(x.label,120)}};
  const block=x=>{
@@ -156,7 +164,8 @@ export function parseDraft(text,course){
  const steps=list(d.steps,50,s=>{if(!s||!Object.hasOwn(stepTypes,s.type))fail();const b={id:unique(s.id),type:s.type,title:local(s.title)};if(s.type==='checkpoint')return{...b,question:ref(s.question),...(s.recovery?{recovery:{text:local(s.recovery.text),question:ref(s.recovery.question)}}:{})};if(s.type==='final')return{...b,questions:list(s.questions,10,ref)};return{...b,blocks:list(s.blocks,40,block)}});
  const terms=dict(d.terms,1000,m=>{if(!m||!Object.hasOwn(termTypes,m.category))fail();return{category:m.category,...(m.expanded?{expanded:local(m.expanded)}:{}),fields:list(m.fields,8,f=>({label:local(f.label),value:local(f.value)}))}});
  const concepts=list(d.concepts,1000,c=>({id:unique(c.id),title:local(c.title),text:local(c.text),source:ref(c.source)}));
- const questions=list(d.questions,2000,q=>{if(!Number.isInteger(q.correct)||q.correct<0||q.correct>7)fail();return{id:unique(q.id),prompt:local(q.prompt),options:list(q.options,8,local),correct:q.correct,concept:ref(q.concept),explanation:local(q.explanation),moduleId:ref(q.moduleId)}});
+ const questions=list(d.questions,2000,q=>{if(!Number.isInteger(q.correct)||q.correct<-1||q.correct>7)fail();return{id:unique(q.id),prompt:local(q.prompt),options:list(q.options,8,local),correct:q.correct,concept:ref(q.concept),explanation:local(q.explanation),moduleId:ref(q.moduleId)}});
  const sources=dict(d.sources,1000,s=>({title:local(s.title),file:str(s.file),pages:str(s.pages)}));
+ if(concepts.some(c=>course.concepts.some(x=>x.id===c.id))||questions.some(q=>course.questions.some(x=>x.id===q.id))||Object.keys(sources).some(k=>Object.hasOwn(course.sources,k)))fail();
  return{schemaVersion:2,id:d.id,lessonId:d.lessonId,courseId:course.id,courseVersion:course.version,baseVersion:d.baseVersion,moduleId:d.moduleId,title:local(d.title),audience:local(d.audience),prerequisites:local(d.prerequisites),objectives:local(d.objectives),steps,terms,concepts,questions,sources,wizard:Number.isInteger(d.wizard)&&d.wizard>=0&&d.wizard<=5?d.wizard:null,updatedAt:Date.now()};
 }
