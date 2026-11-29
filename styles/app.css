@@ -543,8 +543,8 @@ h3{letter-spacing:var(--tracking-normal)}
 .studio-add>summary,.studio-inline-details>summary,.studio-block-menu>summary,.studio-export-menu>summary{cursor:pointer;min-block-size:var(--target);display:flex;align-items:center;gap:var(--space-1);font-weight:var(--weight-medium);color:var(--accent)}
 .studio-add>summary::before{content:"+";font-size:var(--font-large)}
 .studio-add>summary::-webkit-details-marker{display:none}
-.studio-picker{grid-template-columns:repeat(auto-fit,minmax(min(8rem,100%),1fr));margin-block-start:var(--space-2)}
-.studio-picker .btn{justify-content:flex-start;white-space:normal;text-align:start}
+.studio-picker{grid-template-columns:repeat(auto-fit,minmax(min(var(--studio-picker-min),100%),1fr));gap:var(--studio-picker-gap);margin-block-start:var(--space-2);padding:var(--space-2) 0}
+
 .studio-document{background:var(--studio-panel-bg);border-radius:var(--br-large);box-shadow:var(--surface-shadow);min-inline-size:0}
 .studio-document-header{display:flex;justify-content:space-between;align-items:center;gap:var(--space-3);flex-wrap:wrap;padding:var(--studio-pad);border-start-start-radius:var(--br-large);border-start-end-radius:var(--br-large);background:linear-gradient(var(--gradient-angle),var(--header-start),var(--header-end));color:var(--header-text)}
 .studio-document-header h2{color:inherit}
@@ -656,7 +656,7 @@ h3{letter-spacing:var(--tracking-normal)}
 
 /* Atelier properties inspector: use the same gradient and corner tokens as the Reader. */
 .studio-properties.studio-properties-atelier{display:flex;flex-direction:column;gap:0;padding:0;border-radius:var(--br-large);min-inline-size:0}
-.studio-properties-header{display:flex;flex-direction:column;gap:var(--space-4);padding:var(--studio-atelier-padding);border-start-start-radius:var(--br-large);border-start-end-radius:var(--br-large);background:linear-gradient(var(--gradient-angle),var(--header-start),var(--header-end));color:var(--header-text)}
+.studio-properties-header{display:flex;flex-direction:column;gap:var(--space-4);padding:var(--studio-atelier-padding);border-start-start-radius:var(--br-large);border-start-end-radius:var(--br-large);background:linear-gradient(var(--gradient-angle),var(--header-end),var(--header-start));color:var(--header-text)}
 .studio-properties-title{display:flex;align-items:center;justify-content:space-between;gap:var(--space-3)}
 .studio-properties-title h2{color:inherit;margin:0}
 .studio-properties-body{padding:var(--studio-atelier-padding);min-inline-size:0}
@@ -704,3 +704,29 @@ h3{letter-spacing:var(--tracking-normal)}
 @media(max-width:48rem){.studio-block{padding:0}.studio-block-body{padding:var(--mobile-panel-padding)}}
 
 .studio-writing .term-pill{cursor:pointer}
+
+/* Compact Studio interaction polish. */
+.studio-block-header{cursor:pointer;border-radius:var(--br-standard);transition:background var(--motion) var(--motion-ease)}
+.studio-block-header:hover,.studio-block-header:focus-within{background:var(--studio-header-highlight)}
+.studio-block-header:has(.studio-block-toggle[aria-expanded=true]){border-end-start-radius:0;border-end-end-radius:0}
+.studio-block-header .studio-grip{cursor:grab}
+.studio-block-header .studio-grip:active{cursor:grabbing}
+.studio-picker-option{display:grid;justify-items:center;align-content:start;gap:var(--space-2);padding:var(--space-2) var(--space-1);min-inline-size:0;background:transparent;border:0;border-radius:var(--br-standard);color:var(--text);font:inherit;text-align:center;cursor:pointer}
+.studio-picker-circle{display:grid;place-items:center;inline-size:var(--studio-picker-circle);block-size:var(--studio-picker-circle);border-radius:var(--br-pill);background:var(--accent);color:var(--on-accent);transition:transform var(--motion) var(--motion-ease),background var(--motion) var(--motion-ease)}
+.studio-picker-circle .icon{inline-size:var(--studio-picker-icon);block-size:var(--studio-picker-icon)}
+.studio-picker-label{font-size:var(--font-small);font-weight:var(--weight-medium);line-height:var(--leading-heading);overflow-wrap:anywhere;max-inline-size:100%}
+.studio-picker-option:hover .studio-picker-circle,.studio-picker-option:focus-visible .studio-picker-circle{background:var(--accent-hover);transform:scale(var(--studio-picker-hover-scale))}
+.studio-picker-option:hover .studio-picker-label{color:var(--accent)}
+.studio-contextual{background:var(--studio-context-glass);backdrop-filter:blur(var(--studio-context-blur));-webkit-backdrop-filter:blur(var(--studio-context-blur))}
+.studio-contextual .studio-context-tools{gap:var(--space-1);background:transparent}
+.studio-contextual .studio-icon-button{inline-size:var(--studio-context-tool-size);min-inline-size:var(--studio-context-tool-size);block-size:var(--studio-context-tool-size);min-block-size:var(--studio-context-tool-size);padding:0;background:transparent;border-color:transparent}
+.studio-contextual .studio-icon-button .icon{inline-size:var(--studio-context-icon-size);block-size:var(--studio-context-icon-size)}
+.studio-contextual .studio-icon-button:hover{background:var(--tint);color:var(--accent)}
+.studio-toolbar-actions .studio-icon-button:not(.primary){background:var(--studio-atelier-control-bg);border-color:transparent;border-radius:var(--br-pill)}
+.studio-toolbar-actions .studio-icon-button:not(.primary):not(:disabled):hover{background:var(--tint);color:var(--accent)}
+:root[data-contrast=high] .studio-toolbar-actions .studio-icon-button:not(.primary),:root[data-contrast=high] .studio-contextual .studio-icon-button{border-color:var(--control-border)}
+:root[data-contrast=high] .studio-picker-circle{border:var(--stroke) solid var(--text)}
+.studio button[data-delete-armed=true],.studio-contextual button[data-delete-armed=true]{background:var(--error-bg);color:var(--error);border:var(--stroke) solid var(--error);outline:var(--stroke) solid var(--error);outline-offset:var(--stroke)}
+.studio button[data-delete-armed=true]:hover,.studio-contextual button[data-delete-armed=true]:hover{background:var(--error-bg);color:var(--error)}
+@media(prefers-reduced-motion:reduce){.studio-picker-option:hover .studio-picker-circle,.studio-picker-option:focus-visible .studio-picker-circle{transform:none}}
+:root[data-motion=reduce] .studio-picker-option:hover .studio-picker-circle,:root[data-motion=reduce] .studio-picker-option:focus-visible .studio-picker-circle{transform:none}

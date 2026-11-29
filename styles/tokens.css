@@ -186,3 +186,7 @@
 :root{--studio-add-opacity:.45;--studio-atelier-padding:var(--space-4);--studio-atelier-control-bg:var(--canvas);--studio-atelier-icon-gap:var(--space-2);--studio-atelier-control-radius:var(--br-standard)}
 
 :root{--studio-section-tool-size:2rem;--studio-section-padding:var(--space-2);--studio-context-width:22rem;--studio-writing-min:3rem;--studio-writing-pad:var(--space-3)}
+
+/* Studio interaction tokens */
+:root{--studio-header-highlight:var(--tint);--studio-picker-min:6.25rem;--studio-picker-gap:var(--space-3);--studio-picker-circle:var(--step-selected-size);--studio-picker-icon:var(--step-selected-icon);--studio-picker-hover-scale:1.08;--studio-context-glass:var(--popover-glass);--studio-context-blur:12px;--studio-context-tool-size:2.375rem;--studio-context-icon-size:var(--icon-size)}
+:root[data-contrast=high]{--studio-context-glass:var(--surface);--studio-context-blur:0px;--studio-header-highlight:var(--tint)}

@@ -12,9 +12,9 @@ try{
  await mkdir('qa',{recursive:true});await page.goto('http://127.0.0.1:8765/');
  const button=name=>page.getByRole('button',{name,exact:true});
  await page.getByRole('heading',{name:'Continua a studiare'}).waitFor();
- assert.equal(await page.locator('#release-version').textContent(),'v0.5.10');
- assert.equal(await page.locator('meta[name=application-version]').getAttribute('content'),'0.5.10');
- assert.ok(await page.locator('script[type=module]').getAttribute('src').then(x=>x.endsWith('?v=0.5.10')));
+ assert.equal(await page.locator('#release-version').textContent(),'v0.5.11');
+ assert.equal(await page.locator('meta[name=application-version]').getAttribute('content'),'0.5.11');
+ assert.ok(await page.locator('script[type=module]').getAttribute('src').then(x=>x.endsWith('?v=0.5.11')));
  await page.screenshot({path:'qa/home-desktop.png',fullPage:true});
  assert.ok(await page.locator('svg.lucide').count()>0,'Lucide icons rendered');
  await page.locator('.home-layout').waitFor();
@@ -82,7 +82,23 @@ try{
  await page.locator('[data-studio-step]').first().dragTo(page.locator('[data-studio-step]').nth(1));assert.deepEqual(await page.locator('[data-studio-step]').evaluateAll(es=>es.map(e=>e.dataset.studioStep)),[initialSteps[1],initialSteps[0],...initialSteps.slice(2)]);
  await button('Undo').click();assert.deepEqual(await page.locator('[data-studio-step]').evaluateAll(es=>es.map(e=>e.dataset.studioStep)),initialSteps);
 
- await page.locator('.studio-add').filter({hasText:'Add block'}).locator('summary').click();await page.locator('.studio-picker').getByRole('button',{name:'Text',exact:true}).click();
+ const originalBlock=page.locator('.studio-block').first();
+ await originalBlock.locator('.studio-block-header h3').click();
+ assert.equal(await originalBlock.locator('.studio-block-toggle').getAttribute('aria-expanded'),'true');
+ await originalBlock.locator('.studio-block-header h3').click();
+ assert.equal(await originalBlock.locator('.studio-block-toggle').getAttribute('aria-expanded'),'false');
+ const gradients=await page.locator('.studio-workspace').evaluate(e=>[getComputedStyle(e.querySelector('.studio-document-header')).backgroundImage,getComputedStyle(e.querySelector('.studio-properties-header')).backgroundImage]);assert.notEqual(gradients[0],gradients[1]);
+ await page.locator('.studio-add').filter({hasText:'Add block'}).locator('summary').click();
+ assert.ok(await page.locator('.studio-picker-circle').count()>0);
+ await page.locator('.studio-picker').getByRole('button',{name:'Text',exact:true}).click();
+ const added=page.locator('.studio-block').last(),count=await page.locator('.studio-block').count();
+ const del=added.locator('.studio-block-tools button').last();
+ // Same task rapid clicks are deterministic and cannot satisfy the minimum delay.
+ await del.evaluate(e=>{e.click();e.click()});assert.equal(await page.locator('.studio-block').count(),count);
+ assert.equal(await del.getAttribute('data-delete-armed'),'true');
+ await page.waitForTimeout(310);await del.click();assert.equal(await page.locator('.studio-block').count(),count-1);
+ await button('Undo').click();assert.equal(await page.locator('.studio-block').count(),count);
+
  await button('Undo').click();await button('Redo').click();await button('Undo').click();
  await page.locator('.studio-step-row').last().click();for(const id of ['q2','q3','q4'])await page.locator('.studio-question-option input[value="'+id+'"]').check();
  await button('Actions').click();await button('Validate').click();assert.ok((await page.locator('.studio-diagnostics>p').first().innerText()).startsWith('0 errors'));

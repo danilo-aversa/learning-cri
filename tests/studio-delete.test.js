@@ -1,0 +1,2 @@
+import test from 'node:test';import assert from 'node:assert/strict';import {deleteDecision,DELETE_MIN_MS,DELETE_EXPIRY_MS} from '../src/studio-delete.js';
+test('delete requires an armed second click after 300ms',()=>{assert.equal(deleteDecision(null,0),'arm');assert.equal(deleteDecision(0,0),'ignore');assert.equal(deleteDecision(0,DELETE_MIN_MS-1),'ignore');assert.equal(deleteDecision(0,DELETE_MIN_MS),'confirm');assert.equal(deleteDecision(0,DELETE_EXPIRY_MS-1),'confirm');assert.equal(deleteDecision(0,DELETE_EXPIRY_MS),'arm')});

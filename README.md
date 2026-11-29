@@ -104,3 +104,6 @@ Editor capped at 1280px, inspector 340px at standard text size; shared Reader gr
 
 ## v0.5.9 — compact authoring
 Full-width stepper, aligned inspector, collapsed reorderable blocks, circular icon controls, continuous rich-text editing and selection tools, contextual existing/new concept card flow. The catalogue currently comprises the loaded course and draft resources, not a server-wide database. No Actions re-enabled or dispatched during prototyping.
+
+## v0.5.11 — Studio interaction polish
+Mirrored inspector gradient, clickable block headers, compact circular block picker, frosted contextual tools and matching toolbar/inspector buttons. Destructive Studio controls use a shared two-click confirmation with a minimum 300 ms interval and four-second expiry; Escape and focus loss cancel the armed state. The Preview control and data format are unchanged. GitHub Actions remain disabled during manual prototyping.
