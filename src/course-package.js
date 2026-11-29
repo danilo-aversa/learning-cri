@@ -31,7 +31,7 @@ export function parseCoursePackage(raw){
   return{id:l.id,version:l.version,moduleId:l.moduleId,title:bi(l.title),blocks};
  });unique(lessons);
  if(modules.some(m=>!lessons.some(l=>l.moduleId===m.id)))fail();
- const parseOverlay=raw=>{const overlay=parsePilot(raw,concepts,questions,lessons);for(const s of overlay.steps)for(const b of s.blocks||[])if(b.type==="image"&&!Object.hasOwn(sources,b.source))fail();return overlay};
+ const parseOverlay=raw=>{const overlay=parsePilot(raw,concepts,questions,lessons);for(const s of overlay.steps)for(const b of s.blocks||[]){if(b.type==="image"&&!Object.hasOwn(sources,b.source))fail();if(b.type==="gallery"&&b.items.some(x=>!Object.hasOwn(sources,x.source)))fail();}return overlay};
  const readerLessons=Object.create(null);if(d.readerLessons!==undefined){if(!d.readerLessons||typeof d.readerLessons!=="object"||Array.isArray(d.readerLessons)||Object.keys(d.readerLessons).length>lessons.length)fail();for(const [key,value] of Object.entries(d.readerLessons)){if(key!==value?.lessonId||!lessons.some(l=>l.id===key))fail();readerLessons[key]=parseOverlay(value)}}
  return{schemaVersion:1,id:d.id,version:d.version,title:bi(d.title),description:bi(d.description),modules,sources,concepts,questions,lessons,...(d.readerPilot?{readerPilot:parseOverlay(d.readerPilot)}:{}),...(Object.keys(readerLessons).length?{readerLessons}:{})};
 }
