@@ -46,9 +46,9 @@ function bootstrap({demo,validate,score,moveBlock,initialState,normalizeState,sh
  }
  function home(){
    const l=lBy(state.last)||demo.lessons.find(x=>!state.completed.includes(x.id))||demo.lessons[0];
-   const resume=panel(h("h2",{},t("resume")),h("p",{class:"muted"},t("course")),h("h3",{},loc(l.title)),progress(),h("p",{class:"small muted"},completedCount()+" / "+demo.lessons.length+" "+t("done")),actions(btn(t(state.last?"continue":"start"),()=>goto("lesson/"+l.id),true,"play")));
+   const resume=panel(h("h1",{tabindex:"-1",class:"resume-title"},t("resume")),h("p",{class:"muted"},t("course")),h("h3",{},loc(l.title)),progress(),h("p",{class:"small muted"},completedCount()+" / "+demo.lessons.length+" "+t("done")),actions(btn(t(state.last?"continue":"start"),()=>goto("lesson/"+l.id),true,"play")));
    const cards=[["courses","book-open"],["practice","clipboard-check"],["library","library-big"]].map(([key,i])=>h("button",{type:"button",class:"panel card-link",onClick:()=>goto(key)},icon(i),h("h2",{},t(key)),icon("arrow-right")));
-   return stack(h("h1",{tabindex:"-1"},t("brand")),resume,h("div",{class:"card-grid grid gap-[var(--space-4)]"},cards));
+   return stack(resume,h("div",{class:"card-grid grid gap-[var(--space-4)]"},cards));
  }
  function courses(){return stack(heading(t("courses"),"home"),panel(h("h2",{},t("course")),h("p",{class:"muted"},t("module")),progress(),actions(btn(t("open"),()=>goto("course"),true))))}
  function course(){
@@ -131,7 +131,7 @@ function bootstrap({demo,validate,score,moveBlock,initialState,normalizeState,sh
    return stack(heading(t("profile"),"home"),panel(h("h2",{},t("history")),history.length?history:h("p",{},t("noHistory"))),panel(h("h2",{},t("notes")),notes.length?notes:h("p",{},t("empty"))));
  }
  function settings(){
-   const field=(label,input)=>h("label",{class:"field"},label,input);
+   const field=(label,input)=>{input.setAttribute("aria-label",label);return h("label",{class:"field"},label,input)};
    function select(vals,val,onChange){const el=h("select",{onChange:e=>onChange(e.target.value)},vals.map(([v,label])=>h("option",{value:v},label)));el.value=val;return el}
    function change(key,val,redraw=false){state[key]=val;preferences();save();if(redraw)render(true);else status(t("saved"))}
    const lang=field(t("language"),select([["it","Italiano"],["en","English"]],state.language,v=>change("language",v,true)));
