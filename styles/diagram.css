@@ -1,0 +1,81 @@
+/* Diagram Studio: standalone semantic design tokens shared by Reader and authoring. */
+:root{
+ --diagram-unit:1rem;
+ --diagram-title-font:.875rem;--diagram-body-font:.75rem;--diagram-title-line:1.25rem;--diagram-body-line:1.0625rem;
+ --diagram-node-icon:1.5rem;--diagram-node-gap:.3125rem;--diagram-node-inset:.5rem;
+ --diagram-grid-dot:var(--control-border);--diagram-grid-dot-size:1px;
+ --diagram-edge-ink:var(--text-muted);--diagram-edge-width:.11;--diagram-edge-dash:.45 .3;
+ --diagram-shape-stroke:.075;--diagram-selection-stroke:.16;--diagram-label-font:.7px;--diagram-label-halo:.22;
+ --diagram-terminal-fill:var(--step-selected-bg);--diagram-terminal-ink:var(--step-selected-ink);
+ --diagram-process-fill:var(--term-role-bg);--diagram-process-ink:var(--term-role-ink);
+ --diagram-decision-fill:var(--term-legal-bg);--diagram-decision-ink:var(--term-legal-ink);
+ --diagram-role-fill:var(--term-acronym-bg);--diagram-role-ink:var(--term-acronym-ink);
+ --diagram-document-fill:var(--canvas);--diagram-document-ink:var(--text);
+ --diagram-information-fill:var(--term-organization-bg);--diagram-information-ink:var(--term-organization-ink);
+ --diagram-port-size:1.5rem;--diagram-port-dot:.65rem;--diagram-viewport-height:32rem;--diagram-editor-height:36rem;
+ --diagram-edge-hit:.8;--diagram-print-height:165mm;--diagram-stage-surface:var(--surface);
+}
+[data-node-kind=terminal]{--diagram-fill:var(--diagram-terminal-fill);--diagram-ink:var(--diagram-terminal-ink);--diagram-outline:var(--diagram-terminal-fill)}
+[data-node-kind=process]{--diagram-fill:var(--diagram-process-fill);--diagram-ink:var(--diagram-process-ink)}
+[data-node-kind=decision]{--diagram-fill:var(--diagram-decision-fill);--diagram-ink:var(--diagram-decision-ink)}
+[data-node-kind=role]{--diagram-fill:var(--diagram-role-fill);--diagram-ink:var(--diagram-role-ink)}
+[data-node-kind=document]{--diagram-fill:var(--diagram-document-fill);--diagram-ink:var(--diagram-document-ink)}
+[data-node-kind=information]{--diagram-fill:var(--diagram-information-fill);--diagram-ink:var(--diagram-information-ink)}
+:root[data-contrast=high] [data-node-kind]{--diagram-fill:var(--surface);--diagram-ink:var(--text);--diagram-outline:var(--text)}
+.diagram-reader,.diagram-reader-screen,.diagram-editor,.diagram-alternative{display:grid;gap:var(--space-3);min-inline-size:0}
+.diagram-tools{display:flex;align-items:center;gap:var(--space-2);flex-wrap:wrap}
+.diagram-tool{min-block-size:var(--target);font-size:var(--font-small)}
+.diagram-zoom-value{font-variant-numeric:tabular-nums;min-inline-size:var(--target);text-align:center}
+.diagram-viewport{position:relative;overflow:auto;max-inline-size:100%;min-inline-size:0;max-block-size:var(--diagram-viewport-height);border:var(--stroke) solid var(--border);border-radius:var(--br-standard);background:var(--diagram-stage-surface);overscroll-behavior:contain}
+.diagram-sizer{position:relative;min-inline-size:0;overflow:hidden}
+.diagram-stage{position:absolute;inset:0 auto auto 0;transform-origin:top left;direction:ltr;isolation:isolate}
+.diagram-stage[data-editor=true]{background-image:radial-gradient(var(--diagram-grid-dot) var(--diagram-grid-dot-size),transparent var(--diagram-grid-dot-size));background-size:var(--diagram-unit) var(--diagram-unit);touch-action:none}
+.diagram-editor .diagram-viewport{max-block-size:var(--diagram-editor-height)}
+.diagram-lines{position:absolute;inset:0;inline-size:100%;block-size:100%;overflow:visible;pointer-events:none}
+.diagram-node-shape{fill:var(--diagram-fill);stroke:var(--diagram-outline,var(--diagram-ink));stroke-width:var(--diagram-shape-stroke);stroke-linejoin:round}
+.diagram-document-fold{fill:none;stroke:var(--diagram-ink);stroke-width:var(--diagram-shape-stroke)}
+[data-shape-id][data-selected=true] .diagram-node-shape{stroke:var(--focus-ring);stroke-width:var(--diagram-selection-stroke)}
+.diagram-edge{fill:none;stroke:var(--diagram-edge-ink);stroke-width:var(--diagram-edge-width);stroke-linejoin:round}
+[data-edge-kind=indirect] .diagram-edge{stroke-dasharray:var(--diagram-edge-dash)}
+[data-edge-kind][data-selected=true] .diagram-edge{stroke:var(--focus-ring);stroke-width:var(--diagram-selection-stroke)}
+.diagram-arrowhead{fill:var(--diagram-edge-ink)}
+.diagram-edge-hit{fill:none;stroke:transparent;stroke-width:var(--diagram-edge-hit);pointer-events:stroke;cursor:pointer}
+.diagram-edge-label{fill:var(--text);font-size:var(--diagram-label-font);font-weight:var(--weight-medium);paint-order:stroke;stroke:var(--diagram-stage-surface);stroke-width:var(--diagram-label-halo);stroke-linejoin:round}
+.diagram-node-label{position:absolute;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:var(--diagram-node-gap);text-align:center;color:var(--diagram-ink);background:transparent;border:0;padding:var(--diagram-node-inset);overflow:visible;direction:inherit;pointer-events:none}
+.diagram-node-label[data-node-kind=decision]{padding-inline:var(--diagram-decision-inset)}
+.diagram-node-label .icon{inline-size:var(--diagram-node-icon);block-size:var(--diagram-node-icon);flex:none}
+.diagram-node-title,.diagram-node-description{display:grid;min-inline-size:0;max-inline-size:100%;overflow-wrap:anywhere;white-space:pre-wrap}
+.diagram-node-title{font-size:var(--diagram-title-font);line-height:var(--diagram-title-line);font-weight:var(--weight-bold)}
+.diagram-node-description{font-size:var(--diagram-body-font);line-height:var(--diagram-body-line)}
+button.diagram-node-label{cursor:grab;pointer-events:auto}
+button.diagram-node-label:active{cursor:grabbing}
+.diagram-port{position:absolute;inline-size:var(--diagram-port-size);block-size:var(--diagram-port-size);transform:translate(-50%,-50%);border:0;background:transparent;display:grid;place-items:center;cursor:crosshair;z-index:2}
+.diagram-port::before{content:"";inline-size:var(--diagram-port-dot);block-size:var(--diagram-port-dot);border-radius:var(--br-pill);border:var(--stroke) solid var(--focus-ring);background:var(--surface)}
+.diagram-port:hover::before,.diagram-port:focus-visible::before{background:var(--focus-ring)}
+.diagram-ghost{position:absolute;border:var(--focus-width) dashed var(--focus-ring);border-radius:var(--br-small);pointer-events:none}
+.diagram-link-preview{fill:none;stroke:var(--focus-ring);stroke-width:var(--diagram-edge-width);stroke-dasharray:var(--diagram-edge-dash)}
+.diagram-transcript summary{cursor:pointer;color:var(--accent);font-weight:var(--weight-medium)}
+.diagram-text-list{list-style:decimal;padding-inline-start:var(--space-5);display:grid;gap:var(--space-2)}
+.diagram-connection-list{list-style:disc;padding-inline-start:var(--space-5)}
+.diagram-notice{color:var(--text);font-size:var(--font-small);background:var(--tint);padding:var(--space-2);border-radius:var(--br-small)}
+.diagram-editor-fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(13rem,100%),1fr));gap:var(--space-3)}
+.diagram-editor-fields .field{min-inline-size:0}
+.diagram-editor-fields :is(input,textarea,select){max-inline-size:100%;min-inline-size:0}
+.diagram-editor-status{min-block-size:var(--target)}
+.diagram-print-svg{display:block;width:100%;height:auto;max-height:var(--diagram-print-height);font-family:var(--font-family);overflow:visible}
+.diagram-print-title{font-size:.875px;font-weight:var(--weight-bold);fill:var(--diagram-ink)}
+.diagram-print-body{font-size:.75px;fill:var(--diagram-ink)}
+@media print{
+ .diagram-reader-screen{display:none!important}
+ .diagram-print-content{display:block}
+ .diagram-print-svg{break-inside:avoid}
+ .diagram-print-svg [data-node-kind]{--diagram-fill:var(--white);--diagram-ink:var(--print-ink);--diagram-outline:var(--print-ink)}
+ .diagram-print-svg .diagram-edge,.diagram-print-svg .diagram-edge-label{stroke:var(--print-ink)}
+ .diagram-print-svg .diagram-edge-label{stroke:var(--white);fill:var(--print-ink)}
+ .diagram-print-svg .diagram-arrowhead{fill:var(--print-ink)}
+ .diagram-alternative{margin-block-start:var(--space-3)}
+ .diagram-text-list>li{break-inside:avoid}
+ .reader-visual.diagram-reader{break-inside:auto}
+}
+
+.diagram-field-action{display:flex;align-items:end}.diagram-editor-properties{min-inline-size:0}.diagram-editor-properties h4{font-weight:var(--weight-bold)}

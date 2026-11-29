@@ -1,10 +1,11 @@
+import {parseDiagram,newDiagram} from "./diagram-model.js";
 import {hasIcon} from "./icons.js?v=0.5.16";
-import {visualTypes,parseVisual} from "./reader-visual-schema.js?v=0.5.16";
+import {visualTypes,parseVisual} from "./reader-visual-schema.js?v=0.5.26";
 // Proprietary, serializable draft model. No DOM, AI, HTML or persistence dependency.
-import {parseCoursePackage} from './course-package.js?v=0.5.16';
-import {stepTypes,termTypes} from './reader.js?v=0.5.16';
+import {parseCoursePackage} from './course-package.js?v=0.5.26';
+import {stepTypes,termTypes} from './reader.js?v=0.5.26';
 const visualBlock=(b)=>parseVisual(b,{bi:x=>{if(!x||typeof x.it!=="string"||typeof x.en!=="string"||!x.it.trim()||!x.en.trim()||x.it.length>12000||x.en.length>12000)throw Error("Invalid visual translation");return {it:x.it,en:x.en}},list:(x,n)=>{if(!Array.isArray(x)||!x.length||x.length>n)throw Error("Invalid visual list");return x},id:safeId,fail:()=>{throw Error("Invalid visual block")}});
-export const blockTypes=['rich','key-points','comparison','example','warning','sequence','recap','image','heading','list','table'];
+export const blockTypes=['rich','key-points','comparison','example','warning','sequence','recap','image','heading','list','table','diagram'];
 export const clone=x=>JSON.parse(JSON.stringify(x));
 export const uid=(prefix='b')=>prefix+'-'+(globalThis.crypto?.randomUUID?.()||Date.now().toString(36)+'-'+Math.random().toString(36).slice(2));
 export const bi=(it='',en='')=>({it,en});
@@ -13,6 +14,7 @@ export const safeId=x=>typeof x==='string'&&/^[a-zA-Z0-9][a-zA-Z0-9_-]{0,80}$/.t
 export const pilotFor=(course,id)=>(course.readerLessons&&Object.hasOwn(course.readerLessons,id)?course.readerLessons[id]:null)||(course.readerPilot?.lessonId===id?course.readerPilot:null);
 export function createBlock(type='rich'){
  const base={id:uid(),type};
+ if(type==='diagram')return {...base,...newDiagram()};
  if(type==='rich'||type==='heading')return {...base,content:{it:[{text:''}],en:[{text:''}]}};
  if(type==='table')return {...base,columns:[bi(),bi()],rows:[[bi(),bi()]]};
  if(type==='list')return {...base,ordered:false,items:[bi()]};
@@ -172,6 +174,7 @@ export function parseDraft(text,course){
  const block=x=>{
   if(!x||(!blockTypes.includes(x.type)&&!visualTypes.has(x.type)))fail();
   const b={id:unique(x.id),type:x.type};
+  if(x.type==='diagram')return{...b,...parseDiagram(x,{draft:true})};
   if(visualTypes.has(x.type))return{...b,...visualBlock(x)};
   if(x.type==='rich'||x.type==='heading')return{...b,content:{it:list(x.content?.it,100,segment),en:list(x.content?.en,100,segment)}};
   if(x.type==='table')return{...b,columns:list(x.columns,6,local),rows:list(x.rows,20,row=>list(row,6,local))};

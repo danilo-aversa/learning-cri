@@ -1,6 +1,8 @@
+import {renderDiagram} from "./diagram-view.js";
 import {createIcons} from "./icons.js?v=0.5.15";
 import {calculateFormula} from "./reader-visual-schema.js?v=0.5.15";
 export function renderVisual(b,{h,loc,icon,language,sourceDisclosure,printing=false}){
+ if(b.type==="diagram")return renderDiagram(b,{h,loc,icon,language,printing});
  const tr=(it,en)=>language==="en"?en:it, number=n=>new Intl.NumberFormat(language==="en"?"en":"it",{maximumFractionDigits:4}).format(n);
  const button=(label,fn,ico,attrs={})=>h("button",{type:"button",class:"btn visual-button",onClick:fn,...attrs},ico?icon(ico):null,label);
  const section=(content,cls="")=>h("section",{class:"reader-visual "+cls,"data-visual":b.type},h("h3",{class:"visual-title"},loc(b.title)),content);

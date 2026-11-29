@@ -158,3 +158,9 @@ Comparison blocks with up to six entries remain supported. Teacher preview proje
 
 ## v0.5.25 — Compact comparison fields
 Comparison titles share the Reader heading size, weight and line-height. Title and explanation fields start at one line and grow or shrink with content, using native field-sizing with an intrinsic mirror fallback. No persisted data or validation changes. Actions were not dispatched or re-enabled.
+
+## Diagram Studio (feature/diagram-studio)
+
+Adds a `diagram` visual block without changing existing hierarchy and flowchart data. The Reader gallery demonstrates all six node kinds and four edge styles. Teaching Studio > Add block > Freeform diagram opens the interactive editor. Select nodes/edges, add types, drag nodes to a grid, drag ports to connect, or use keyboard arrows and the connection form. Change localized text, semantic kind, icon, edge type/label, and click Apply. Draft changes use existing history and persistence. Dimensions and orthogonal routes are derived, not stored; collision resolution uses a bounded logical grid. Failed routes are explicitly reported and retained in the text alternative. Print includes vector graphics plus the structured transcript. No dependencies or workflows added. Current limits: 24 nodes, 48 connections, 96-grid-unit origin range. Large diagrams use scroll and explicit zoom rather than automatically reducing font. Integrated with v0.5.26; concurrent comparison and focus changes preserved.
+
+The editor additionally includes an optional breadth-first auto-arrange operation and language-stable geometry. For large or excessively dense diagrams, the Reader provides a complete textual representation. Browser execution is required before merge; grouping and advanced edge-label collision avoidance remain follow-up work.

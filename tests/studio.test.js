@@ -1,3 +1,4 @@
+import {diagramSample} from "../src/diagram-model.js";
 import test from 'node:test';import assert from 'node:assert/strict';
 import {demo} from '../src/demo.js';import {createDraft,createStep,createBlock,diagnose,compileDraft,compilePreview,pilotFor,historyFor,linkSegment,duplicateStep,bi,parseDraft} from '../src/studio-core.js';
 import {parseCoursePackage} from '../src/course-package.js';
@@ -35,3 +36,5 @@ test('unfinished third item previews without modifying the draft or weakening ex
  const before=JSON.stringify(d),p=compilePreview(demo,d);assert.equal(p.missingComparisonFields,3);const third=p.package.readerLessons[d.id].steps[0].blocks.at(-1).items[2];assert.equal(third.title.en,'C');assert.equal(third.text.it,'[Spiegazione da compilare]');assert.equal(third.text.en,'[Explanation to complete]');assert.equal(third.icon,'scale');assert.equal(JSON.stringify(d),before);assert.throws(()=>compileDraft(demo,d));assert.ok(diagnose(demo,d).some(x=>x.path==='items.2.title.en'));
  b.items[2].icon='not-a-real-icon';assert.throws(()=>compilePreview(demo,d));
 });
+
+test("freeform diagram draft and published course round trip",()=>{const d=createDraft(demo,demo.lessons[0]);d.steps.at(-1).questions=['q2','q3','q4'];const b={...createBlock('diagram'),...diagramSample()};d.steps[0].blocks.push(b);assert.deepEqual(parseDraft(JSON.stringify(d),demo).steps[0].blocks.at(-1),b);assert.equal(diagnose(demo,d).filter(x=>x.severity==='error').length,0);const p=compileDraft(demo,d);assert.deepEqual(pilotFor(p,'l1').steps[0].blocks.at(-1),b)});
