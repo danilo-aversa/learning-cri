@@ -51,3 +51,19 @@
 :root[data-theme=light]{color-scheme:light}
 :root[data-theme=dark]{color-scheme:dark}
 
+
+:root{
+ --step-size:var(--target);--term-size:var(--font-body);--term-padding:var(--space-1);--term-gap:var(--space-1);
+ --term-acronym-ink:#294f89;--term-acronym-bg:#eaf0fa;--term-medical-ink:#96263f;--term-medical-bg:#fbe9ee;
+ --term-legal-ink:#70501c;--term-legal-bg:#f8efd9;--term-organization-ink:#58448d;--term-organization-bg:#efeaf9;
+ --term-role-ink:#216357;--term-role-bg:#e5f3ef;--term-concept-ink:#386328;--term-concept-bg:#edf4e5;
+ --term-procedure-ink:#43566a;--term-procedure-bg:#eaf0f4;
+ --term-card-width:26rem;--term-card-height:75vh;--term-card-z:30;--reader-gap:var(--space-6);
+ --reader-paragraph-leading:1.9;--step-track-gap:var(--space-2);--term-icon-size:1em;
+}
+:root[data-theme=dark]{
+ --term-acronym-ink:#b8d2ff;--term-acronym-bg:#273b58;--term-medical-ink:#ffc2d1;--term-medical-bg:#512b3b;
+ --term-legal-ink:#f4d49b;--term-legal-bg:#493a22;--term-organization-ink:#d8caff;--term-organization-bg:#403653;
+ --term-role-ink:#a6e5d7;--term-role-bg:#24463f;--term-concept-ink:#c2e8ad;--term-concept-bg:#30462b;
+ --term-procedure-ink:#c9dcee;--term-procedure-bg:#34424f;
+}

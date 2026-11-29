@@ -1,0 +1,31 @@
+export const stepTypes={theory:"book-open",deepening:"search",example:"lightbulb",procedure:"workflow",checkpoint:"circle-help",recap:"list-checks",final:"clipboard-check"};
+export const termTypes={acronym:"hash",medical:"heart-pulse",legal:"scale",organization:"building-2",role:"user-round",concept:"lightbulb","procedure-term":"workflow"};
+export function newSession(){return {index:0,done:[],review:[],answers:{},recovery:{},finalIndex:0,finished:false}}
+export function sessionFor(raw,steps){if(!raw||!Number.isInteger(raw.index)||raw.index<0||raw.index>=steps.length||!Array.isArray(raw.done)||!raw.answers||!raw.recovery||!Array.isArray(raw.review))return newSession();return raw}
+export function canVisit(s,i){return Number.isInteger(i)&&i>=0&&(i===s.index||s.done.includes(i)||i===s.done.length)}
+export function answer(s,key,q,value){if(Object.hasOwn(s.answers,key)||!Number.isInteger(value)||value<0||value>=q.options.length)return false;s.answers[key]=value;return true}
+export function advance(s,steps){const step=steps[s.index];if(step.type==="checkpoint"){if(!Object.hasOwn(s.answers,step.id))return false;if(s.recovery[step.id]==="pending")return false}if(step.type==="final"&&step.questions.some((q,i)=>!Object.hasOwn(s.answers,step.id+"/"+i)))return false;if(!s.done.includes(s.index))s.done.push(s.index);if(s.index===steps.length-1){s.finished=true;return true}s.index++;return true}
+export function finalScore(s,step,questionBy){return step.questions.reduce((n,id,i)=>n+(s.answers[step.id+"/"+i]===questionBy(id).correct?1:0),0)}
+// The v2 pilot is an optional overlay. The original v1 lesson is kept for compatibility.
+export function parsePilot(raw,concepts,questions,lessons){
+ const fail=()=>{throw Error("Invalid reader pilot")};
+ const bi=x=>{if(!x||typeof x.it!=="string"||typeof x.en!=="string"||!x.it.trim()||!x.en.trim()||x.it.length>12000||x.en.length>12000)fail();return {it:x.it,en:x.en}};
+ const list=(x,n)=>{if(!Array.isArray(x)||!x.length||x.length>n)fail();return x};
+ const id=x=>typeof x==="string"&&/^[a-zA-Z0-9][a-zA-Z0-9_-]{0,80}$/.test(x);
+ if(!raw||raw.schemaVersion!==2||!lessons.some(l=>l.id===raw.lessonId))fail();
+ const cs=new Set(concepts.map(c=>c.id)),qs=new Set(questions.map(q=>q.id)),ids=new Set(),used=new Set();
+ const unique=x=>{if(!id(x)||ids.has(x))fail();ids.add(x);return x};
+ const question=x=>{if(!qs.has(x)||used.has(x))fail();used.add(x);return x};
+ const terms={};for(const [k,v] of Object.entries(raw.terms||{})){if(!cs.has(k)||!Object.hasOwn(termTypes,v.category))fail();terms[k]={category:v.category,...(v.expanded?{expanded:bi(v.expanded)}:{}),fields:(v.fields||[]).map(f=>({label:bi(f.label),value:bi(f.value)}))};if(terms[k].fields.length>8)fail()}
+ function block(b){const type=b.type;if(type==="rich"){const content={};for(const lang of ["it","en"])content[lang]=list(b.content?.[lang],100).map(s=>{if(typeof s.text==="string"&&s.text.length<=12000)return{text:s.text};if(!Object.hasOwn(terms,s.ref)||typeof s.label!=="string"||!s.label.trim()||s.label.length>120)fail();return{ref:s.ref,label:s.label}});return{type,content}}
+ if(["key-points","sequence","recap"].includes(type))return{type,items:list(b.items,12).map(bi)};
+ if(type==="comparison")return{type,items:list(b.items,6).map(x=>({title:bi(x.title),text:bi(x.text)}))};
+ if(["example","warning"].includes(type))return{type,text:bi(b.text)};
+ fail()}
+ const steps=list(raw.steps,50).map(s=>{if(!Object.hasOwn(stepTypes,s.type))fail();const base={id:unique(s.id),type:s.type,title:bi(s.title)};
+ if(s.type==="checkpoint"){const out={...base,question:question(s.question)};if(s.recovery){out.recovery={text:bi(s.recovery.text),question:question(s.recovery.question)}}return out}
+ if(s.type==="final")return{...base,questions:list(s.questions,10).map(question)};
+ return{...base,blocks:list(s.blocks,40).map(block)}});
+ if(steps[0].type==="checkpoint"||steps[0].type==="final"||steps.filter(s=>s.type==="final").length!==1||steps.at(-1).type!=="final")fail();
+ return{schemaVersion:2,lessonId:raw.lessonId,terms,steps};
+}

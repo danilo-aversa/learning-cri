@@ -1,7 +1,8 @@
-import {demo} from './demo.js?v=0.3.0';import {validate,score,moveBlock,initialState,normalizeState,shuffled} from './core.js?v=0.3.0';import {translate,direction} from './i18n.js?v=0.3.0';
-import {parseCoursePackage,questionOrder} from './course-package.js?v=0.3.0';
-import {createIcons} from './icons.js?v=0.3.0';
-const RELEASE = '0.3.0';
+import {demo} from './demo.js?v=0.4.0';import {validate,score,moveBlock,initialState,normalizeState,shuffled} from './core.js?v=0.4.0';import {translate,direction} from './i18n.js?v=0.4.0';
+import {parseCoursePackage,questionOrder} from './course-package.js?v=0.4.0';
+import {createIcons} from './icons.js?v=0.4.0';
+import {stepTypes,termTypes,newSession,sessionFor,canVisit,answer,advance,finalScore} from './reader.js?v=0.4.0';
+const RELEASE = '0.4.0';
 function bootstrap({demo,validate,score,moveBlock,initialState,normalizeState,shuffled,translate,direction}){
  const root=document.getElementById("app"), publicDemo=demo, packageKey="learning-cri-local-course-v1";
  const demoKey="learning-cri-v01";
@@ -104,7 +105,77 @@ function bootstrap({demo,validate,score,moveBlock,initialState,normalizeState,sh
    else box.append(control);
    return stack(box,h("div",{class:"print-only"},renderBlock(b,true)));
  }
+ function pilotLesson(id){
+   const l=lBy(id),p=demo.readerPilot,steps=p.steps;
+   state.last=id;state.readerSessions??={};const key=id+"/"+l.version+"/reader2";
+   const s=sessionFor(state.readerSessions[key],steps);state.readerSessions[key]=s;save();
+   const step=steps[s.index], redraw=()=>{save();render(true);document.getElementById("step-title")?.focus({preventScroll:true})};
+   const typeLabel=type=>t("step_"+type);
+   const strip=h("nav",{class:"step-strip screen-only","aria-label":t("lessonSteps")},steps.map((x,i)=>{
+     const done=s.done.includes(i),current=i===s.index,review=s.review.includes(i);
+     return h("button",{type:"button",class:"step-tile"+(current?" current":"")+(done?" completed":"")+(review?" review":""),"aria-current":current?"step":null,"aria-label":(i+1)+" "+typeLabel(x.type)+" — "+(current?t("currentStep"):review?t("needsReview"):done?t("lessonComplete"):t("futureStep")),title:loc(x.title),disabled:!canVisit(s,i),onClick:()=>{s.index=i;redraw()}},icon(stepTypes[x.type]),h("span",{class:"tile-number"},String(i+1)),done?icon(review?"circle-help":"check"):null);
+   }));
+   function inline(block,print=false){
+     return h("p",{class:"reader-paragraph"},block.content[state.language].map(seg=>seg.text!==undefined?seg.text:print?seg.label:term(seg)));
+   }
+   function term(seg){
+     const c=cBy(seg.ref),meta=p.terms[seg.ref];
+     const trigger=h("button",{type:"button",class:"term-pill term-"+meta.category,"aria-label":seg.label+" — "+t("term_"+meta.category),"aria-haspopup":"dialog",onClick:()=>openTerm(c,meta,trigger)},icon(termTypes[meta.category]),seg.label);
+     let timer;trigger.addEventListener("pointerenter",e=>{if(e.pointerType==="mouse")timer=setTimeout(()=>openTerm(c,meta,trigger,false),350)});trigger.addEventListener("pointerleave",()=>clearTimeout(timer));return trigger;
+   }
+   function openTerm(c,meta,trigger,focus=true){
+     const existing=document.getElementById("concept-popover");if(existing){if(existing.dataset.concept===c.id){if(focus)existing.querySelector("button")?.focus();return}existing.remove()}
+     const close=()=>{card.remove();document.removeEventListener("keydown",esc);document.removeEventListener("pointerdown",outside);if(focus)trigger.focus()};
+     const esc=e=>{if(e.key==="Escape"){e.preventDefault();close()}};
+     const outside=e=>{if(!card.contains(e.target)&&!trigger.contains(e.target))close()};
+     const card=h("section",{id:"concept-popover",class:"concept-popover panel stack compact",role:"dialog","aria-label":loc(c.title),"data-concept":c.id},
+       h("div",{class:"popover-head"},h("span",{class:"term-category term-"+meta.category},icon(termTypes[meta.category]),t("term_"+meta.category)),btn(t("closeTerm"),close,false,"x",{class:"popover-close"})),
+       h("h3",{},meta.expanded?loc(meta.expanded):loc(c.title)),h("p",{},loc(c.text)),
+       meta.fields.map(f=>h("div",{class:"concept-field"},h("strong",{},loc(f.label)),h("p",{},loc(f.value)))),source(c.source),btn(t("library"),()=>{close();goto(queryRoute(loc(c.title)))},false,"arrow-right"));
+     document.body.append(card);updateIcons();createIcons(card);
+     document.addEventListener("keydown",esc);document.addEventListener("pointerdown",outside);
+     let timer;const schedule=()=>{if(!focus)timer=setTimeout(()=>{if(!card.matches(":hover")&&!trigger.matches(":hover")&&!card.contains(document.activeElement))close()},250)};
+     trigger.addEventListener("pointerleave",schedule,{once:true});card.addEventListener("pointerenter",()=>clearTimeout(timer));card.addEventListener("pointerleave",schedule);
+     if(focus)card.querySelector("button")?.focus();
+   }
+   function activeBlock(b,print=false){
+     if(b.type==="rich")return inline(b,print);
+     const title=t("block_"+b.type);
+     const items=b.type==="comparison"?h("div",{class:"reader-comparison"},b.items.map(x=>h("div",{class:"comparison-cell"},h("h3",{},loc(x.title)),h("p",{},loc(x.text))))):b.items?h(b.type==="sequence"?"ol":"ul",{class:b.type==="sequence"?"flow":"reader-list"},b.items.map(x=>h("li",{},loc(x)))):h("p",{},loc(b.text));
+     return h("section",{class:"active-block block-"+b.type},h("h3",{class:"block-title"},icon(b.type==="comparison"?"columns-2":b.type==="example"?"lightbulb":b.type==="warning"?"circle-help":b.type==="sequence"?"workflow":"bookmark"),title),items);
+   }
+   const next=()=>{if(advance(s,steps)){if(s.finished&&!state.completed.includes(id))state.completed.push(id);redraw()}};
+   const back=btn(t("back"),()=>{if(s.index>0){s.index--;redraw()}},false,"arrow-left",{disabled:s.index===0});
+   let content,controls;
+   function questionView(q,answerKey,onConfirm,showFeedback){
+     let selected=null;const committed=Object.hasOwn(s.answers,answerKey);
+     const submit=btn(t("check"),()=>{if(answer(s,answerKey,q,selected)){onConfirm();redraw()}},true,null,{disabled:true});
+     return stack(choices(q,"pilot-"+answerKey,committed?s.answers[answerKey]:null,committed,i=>{selected=i;submit.disabled=false}),committed?(showFeedback?explanation(q,s.answers[answerKey]):null):actions(submit));
+   }
+   if(s.finished&&step.type==="final"){
+     content=stack(h("h2",{},t("finalResult")),h("div",{class:"result-summary"},ring(percent(finalScore(s,step,qBy),step.questions.length),t("score")),h("strong",{},finalScore(s,step,qBy)+" / "+step.questions.length)),step.questions.map((q,i)=>stack(h("h3",{},loc(qBy(q).prompt)),explanation(qBy(q),s.answers[step.id+"/"+i]))));
+     controls=actions(back,btn(t("courses"),()=>goto("course"),true),btn(t("newLessonAttempt"),()=>{if(confirm(t("newLessonAttempt"))){state.readerSessions[key]=newSession();redraw()}},false));
+   }else if(step.type==="checkpoint"){
+     const q=qBy(step.question),committed=Object.hasOwn(s.answers,step.id);
+     const recovery=s.recovery[step.id];
+     if(recovery==="pending"&&step.recovery){
+       const rq=qBy(step.recovery.question);
+       content=stack(h("h3",{},t("recovery")),h("p",{},loc(step.recovery.text)),questionView(rq,step.id+"/recovery",()=>{s.recovery[step.id]="done";if(s.answers[step.id+"/recovery"]!==rq.correct&&!s.review.includes(s.index))s.review.push(s.index)},true));
+     }else{
+       content=questionView(q,step.id,()=>{if(s.answers[step.id]!==q.correct){if(step.recovery)s.recovery[step.id]="pending";else if(!s.review.includes(s.index))s.review.push(s.index)}},true);
+       if(recovery==="done")content=stack(h("p",{},loc(step.recovery.text)),explanation(qBy(step.recovery.question),s.answers[step.id+"/recovery"]));
+     }
+     controls=actions(back,committed&&recovery!=="pending"?btn(t("next"),next,true,"arrow-right"):null);
+   }else if(step.type==="final"){
+     const i=Math.min(s.finalIndex,step.questions.length-1),q=qBy(step.questions[i]),answerKey=step.id+"/"+i;
+     content=stack(h("p",{class:"muted"},t("question")+" "+(i+1)+" / "+step.questions.length),questionView(q,answerKey,()=>{},false));
+     controls=actions(back,Object.hasOwn(s.answers,answerKey)?btn(t(i===step.questions.length-1?"finish":"next"),()=>{if(i===step.questions.length-1)next();else{s.finalIndex++;redraw()}},true,"arrow-right"):null);
+   }else{content=step.blocks.map(b=>activeBlock(b));controls=actions(back,btn(t("next"),next,true,"arrow-right"))}
+   const paper=h("div",{class:"print-only stack"},steps.map(x=>h("section",{class:"print-section stack"},h("h2",{},loc(x.title)),x.blocks?x.blocks.map(b=>activeBlock(b,true)):(x.questions||[x.question]).map(ref=>renderBlock({type:"question",ref},true)))));
+   return h("article",{class:"reading stack lesson-view reader2"},heading(loc(l.title),"course"),h("div",{class:"screen-only stack compact"},strip,h("div",{class:"step-meta"},h("span",{},t("stepPosition")+" "+(s.index+1)+" / "+steps.length),h("span",{},typeLabel(step.type))),h("section",{class:"lesson-document stack reader-step"},h("h2",{id:"step-title",tabindex:"-1"},loc(step.title)),content),h("div",{class:"reader-controls"},controls),h("details",{},h("summary",{},t("more")),actions(btn(t("print"),()=>window.print(),false,"printer"),btn(t("library"),()=>goto("library"))))),paper);
+ }
  function lesson(id){
+   if(demo.readerPilot?.lessonId===id)return pilotLesson(id);
    const l=lBy(id);if(!l)return course();
    state.last=id;save();
    const n=demo.lessons.findIndex(x=>x.id===id),next=demo.lessons[n+1];
@@ -208,6 +279,7 @@ function bootstrap({demo,validate,score,moveBlock,initialState,normalizeState,sh
  }
  function editor(id,preview=false){
    const l=lBy(id);if(!l)return course();
+   if(demo.readerPilot?.lessonId===id)return stack(heading(t("edit"),"lesson/"+id),panel(h("p",{},t("pilotEditorPending"))));
    if(editorId!==id){editorId=id;editorUndo=[];editorRedo=[]}
    const draft=state.drafts[id]||(state.drafts[id]=copy(l));
    function mutate(fn){editorUndo.push(copy(draft));editorRedo=[];fn(draft);save();render(false)}
@@ -238,6 +310,7 @@ function bootstrap({demo,validate,score,moveBlock,initialState,normalizeState,sh
    return h("article",{class:"presentation reading stack"},heading(loc(l.title),"lesson/"+id),h("section",{class:"panel projection-stage stack"},body),h("p",{class:"muted"},(presentIndex+1)+" / "+l.blocks.length),actions(back,next,full,exit));
  }
  function render(focus=false){
+   document.getElementById('concept-popover')?.querySelector('button')?.click();
    preferences();
    const [page,id]=(location.hash.slice(1)||"home").split("/");
    const routes={home,courses,course,lesson,library,practice,quiz,result,profile,settings,manual,editor,draft:id=>editor(id,true),present:presentation,import:importCourse};

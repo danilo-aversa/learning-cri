@@ -1,3 +1,4 @@
+import {parsePilot} from './reader.js?v=0.4.0';
 // Strict local course interchange, schema v1. Imported URLs and executable markup are never accepted.
 const id=x=>typeof x==='string'&&/^[a-zA-Z0-9][a-zA-Z0-9_-]{0,80}$/.test(x);
 const string=x=>typeof x==='string'&&x.trim().length>0&&x.length<=12000;
@@ -30,7 +31,7 @@ export function parseCoursePackage(raw){
   return{id:l.id,version:l.version,moduleId:l.moduleId,title:bi(l.title),blocks};
  });unique(lessons);
  if(modules.some(m=>!lessons.some(l=>l.moduleId===m.id)))fail();
- return{schemaVersion:1,id:d.id,version:d.version,title:bi(d.title),description:bi(d.description),modules,sources,concepts,questions,lessons};
+ return{schemaVersion:1,id:d.id,version:d.version,title:bi(d.title),description:bi(d.description),modules,sources,concepts,questions,lessons,...(d.readerPilot?{readerPilot:parsePilot(d.readerPilot,concepts,questions,lessons)}:{})};
 }
 export function questionOrder(d,mode,moduleId,shuffle){
  const pool=d.questions.filter(q=>!moduleId||q.moduleId===moduleId),limit=Math.min(pool.length,mode==='exam'?30:10);
