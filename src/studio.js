@@ -1,10 +1,10 @@
-import {visualTypes} from "./reader-visual-schema.js?v=0.5.5";
+import {visualTypes} from "./reader-visual-schema.js?v=0.5.6";
 // Teaching Studio UI. The serializable draft is the only authoring source of truth.
-import {createDraft,createStep,createBlock,blockTypes,clone,uid,bi,resourceIndex,move,duplicateStep,duplicateBlock,splitSegment,linkSegment,diagnose,compileDraft,historyFor,validImage,pilotFor,parseDraft,safeId} from './studio-core.js?v=0.5.5';
-import {stepTypes,termTypes} from './reader.js?v=0.5.5';
+import {createDraft,createStep,createBlock,blockTypes,clone,uid,bi,resourceIndex,move,duplicateStep,duplicateBlock,splitSegment,linkSegment,diagnose,compileDraft,historyFor,validImage,pilotFor,parseDraft,safeId} from './studio-core.js?v=0.5.6';
+import {stepTypes,termTypes} from './reader.js?v=0.5.6';
 export function createStudio(ctx){
  const {h,icon,btn,heading,stack,actions,loc,t,goto,save,render,getState,getCourse}=ctx;
- const views=new Map();
+ const views=new Map();let menuSerial=0;
  const tr=(it,en)=>getState().language==='en'?en:it;
  const label=(k)=>t(k);
  const drafts=()=>getState().studioDrafts??=(Object.create(null));
@@ -21,10 +21,12 @@ export function createStudio(ctx){
  const iconButton=(it,en,ico,fn,attrs={})=>h('button',{type:'button',class:'btn studio-icon-button','aria-label':tr(it,en),title:tr(it,en),onClick:fn,...attrs},icon(ico));
  // Native popovers escape scrolling containers and close on outside click/Escape.
  function dropdown(trigger,groups,name){
-   const menu=h('div',{class:'studio-dropdown',popover:'auto','aria-label':name},groups.filter(g=>g.length).map(g=>h('div',{class:'studio-menu-group'},g.map(([label,ico,fn,disabled])=>h('button',{type:'button',class:'studio-menu-item',disabled:!!disabled,onClick:()=>{menu.hidePopover();fn()}},icon(ico),h('span',{},label))))));
+   const menu=h('div',{id:'studio-dropdown-'+(++menuSerial),class:'studio-dropdown',popover:'auto','aria-label':name},groups.filter(g=>g.length).map(g=>h('div',{class:'studio-menu-group'},g.map(([label,ico,fn,disabled])=>h('button',{type:'button',class:'studio-menu-item',disabled:!!disabled,onClick:()=>{menu.hidePopover();trigger.focus({preventScroll:true});fn()}},icon(ico),h('span',{},label))))));
+   trigger.setAttribute('popovertarget',menu.id);
    trigger.setAttribute('aria-expanded','false');
-   trigger.addEventListener('click',()=>{if(menu.matches(':popover-open')){menu.hidePopover();return}menu.showPopover();const r=trigger.getBoundingClientRect(),m=menu.getBoundingClientRect(),g=8;menu.style.left=Math.max(g,Math.min(r.left,innerWidth-m.width-g))+'px';menu.style.top=Math.max(g,Math.min(r.bottom+g,innerHeight-m.height-g))+'px';menu.querySelector('button:not(:disabled)')?.focus({preventScroll:true})});
-   menu.addEventListener('toggle',()=>{trigger.setAttribute('aria-expanded',String(menu.matches(':popover-open')))});
+   const position=()=>{const r=trigger.getBoundingClientRect(),m=menu.getBoundingClientRect(),g=8;menu.style.left=Math.max(g,Math.min(r.left,innerWidth-m.width-g))+'px';menu.style.top=Math.max(g,Math.min(r.bottom+g,innerHeight-m.height-g))+'px'};
+   menu.addEventListener('beforetoggle',e=>{if(e.newState==='open'){const r=trigger.getBoundingClientRect();menu.style.left=r.left+'px';menu.style.top=r.bottom+8+'px'}});
+   menu.addEventListener('toggle',()=>{const open=menu.matches(':popover-open');trigger.setAttribute('aria-expanded',String(open));if(open){position();menu.querySelector('button:not(:disabled)')?.focus({preventScroll:true})}});
    menu.addEventListener('keydown',e=>{if(e.key==='Escape'){e.preventDefault();menu.hidePopover();trigger.focus({preventScroll:true})}else if(['ArrowDown','ArrowUp','Home','End'].includes(e.key)){const items=[...menu.querySelectorAll('button:not(:disabled)')];if(!items.length)return;e.preventDefault();const i=items.indexOf(document.activeElement);items[e.key==='Home'?0:e.key==='End'?items.length-1:(i+(e.key==='ArrowDown'?1:-1)+items.length)%items.length].focus()}});
    return menu;
  }

@@ -12,9 +12,9 @@ try{
  await mkdir('qa',{recursive:true});await page.goto('http://127.0.0.1:8765/');
  const button=name=>page.getByRole('button',{name,exact:true});
  await page.getByRole('heading',{name:'Continua a studiare'}).waitFor();
- assert.equal(await page.locator('#release-version').textContent(),'v0.5.5');
- assert.equal(await page.locator('meta[name=application-version]').getAttribute('content'),'0.5.5');
- assert.ok(await page.locator('script[type=module]').getAttribute('src').then(x=>x.endsWith('?v=0.5.5')));
+ assert.equal(await page.locator('#release-version').textContent(),'v0.5.6');
+ assert.equal(await page.locator('meta[name=application-version]').getAttribute('content'),'0.5.6');
+ assert.ok(await page.locator('script[type=module]').getAttribute('src').then(x=>x.endsWith('?v=0.5.6')));
  await page.screenshot({path:'qa/home-desktop.png',fullPage:true});
  assert.ok(await page.locator('svg.lucide').count()>0,'Lucide icons rendered');
  await page.locator('.home-layout').waitFor();
@@ -68,7 +68,7 @@ try{
  await page.setViewportSize({width:1280,height:800});
  await page.goto('http://127.0.0.1:8765/#editor/l1');await page.locator('.studio-workspace').waitFor();
  assert.equal(await page.locator('.editor-view h1,.editor-view .back-link,.studio-sidebar').count(),0);
- assert.equal(await page.locator('.studio-step-strip .step-tile').count(),4);assert.equal(await page.locator('.studio-step-add').count(),1);
+ assert.equal(await page.locator('.studio-step-strip .step-tile').count(),4);assert.equal(await page.locator('.studio-step-add').count(),1);assert.ok(await page.locator('.studio-step-row').first().evaluate(e=>{const s=getComputedStyle(e),i=e.querySelector('.icon').getBoundingClientRect(),r=e.getBoundingClientRect();return s.display==='grid'&&parseFloat(s.borderTopLeftRadius)>=r.width/2&&Math.abs(i.x+i.width/2-r.x-r.width/2)<1}));
  assert.equal(await page.locator('#studio-save').innerText(),'');await button('Save').click();assert.equal(await page.locator('#studio-save').getAttribute('data-saved'),'true');
  const initialSteps=await page.locator('[data-studio-step]').evaluateAll(es=>es.map(e=>e.dataset.studioStep));
  await page.locator('[data-studio-step]').first().dragTo(page.locator('[data-studio-step]').nth(1));assert.deepEqual(await page.locator('[data-studio-step]').evaluateAll(es=>es.map(e=>e.dataset.studioStep)),[initialSteps[1],initialSteps[0],...initialSteps.slice(2)]);
@@ -86,7 +86,7 @@ try{
  await page.reload();await page.locator('.studio-step-row').last().click();assert.equal(await page.locator('.studio-question-option input:checked').count(),3);
  await page.goto('http://127.0.0.1:8765/#studio');await page.getByRole('heading',{name:'Teaching Studio',exact:true}).waitFor();assert.ok(await page.locator('.studio-draft-row').count()>0);
  await page.locator('.studio-hub-grid button').nth(1).click();await page.locator('.studio-workspace').waitFor();assert.equal(await page.locator('.studio-step-strip .step-tile').count(),1);
- await button('Add step').click();await page.locator('.studio-dropdown:popover-open').getByRole('button',{name:'Theory',exact:true}).click();
+ await button('Add step').click();await page.locator('.studio-dropdown:popover-open').waitFor();await page.keyboard.press('Escape');await page.locator('.studio-dropdown:popover-open').waitFor({state:'hidden'});await button('Add step').click();await page.locator('.studio-dropdown:popover-open').getByRole('button',{name:'Theory',exact:true}).click();
  assert.equal(await page.locator('.studio-step-strip .step-tile').count(),2);await button('Actions').click();await button('Back to drafts').click();await page.locator('.studio-hub-grid').waitFor();
 
  // Exercise a new guided draft, backup/recovery, and author a new resource pair.
