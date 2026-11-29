@@ -101,3 +101,6 @@ Editable lesson title, compact icon controls and save feedback, native language 
 
 ## v0.5.7 — Atelier inspector
 Editor capped at 1280px, inspector 340px at standard text size; shared Reader gradient, selected step identity, type icon, grouped icon-only commands and responsive stacking. Existing draft format and actions unchanged.
+
+## v0.5.9 — compact authoring
+Full-width stepper, aligned inspector, collapsed reorderable blocks, circular icon controls, continuous rich-text editing and selection tools, contextual existing/new concept card flow. The catalogue currently comprises the loaded course and draft resources, not a server-wide database. No Actions re-enabled or dispatched during prototyping.

@@ -1,7 +1,7 @@
-import {visualTypes,parseVisual} from "./reader-visual-schema.js?v=0.5.8";
+import {visualTypes,parseVisual} from "./reader-visual-schema.js?v=0.5.9";
 // Proprietary, serializable draft model. No DOM, AI, HTML or persistence dependency.
-import {parseCoursePackage} from './course-package.js?v=0.5.8';
-import {stepTypes,termTypes} from './reader.js?v=0.5.8';
+import {parseCoursePackage} from './course-package.js?v=0.5.9';
+import {stepTypes,termTypes} from './reader.js?v=0.5.9';
 const visualBlock=(b)=>parseVisual(b,{bi:x=>{if(!x||typeof x.it!=="string"||typeof x.en!=="string"||!x.it.trim()||!x.en.trim()||x.it.length>12000||x.en.length>12000)throw Error("Invalid visual translation");return {it:x.it,en:x.en}},list:(x,n)=>{if(!Array.isArray(x)||!x.length||x.length>n)throw Error("Invalid visual list");return x},id:safeId,fail:()=>{throw Error("Invalid visual block")}});
 export const blockTypes=['rich','key-points','comparison','example','warning','sequence','recap','image','heading','list','table'];
 export const clone=x=>JSON.parse(JSON.stringify(x));
