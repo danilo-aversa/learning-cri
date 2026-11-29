@@ -1,14 +1,14 @@
-import {visualTypes} from "./reader-visual-schema.js?v=0.5.16";
-import {renderVisual,renderReaderImage} from "./reader-visual.js?v=0.5.16";
-import {readerGalleryGroups,gallerySampleId} from "./reader-visual-demo.js?v=0.5.16";
-import {demo} from './demo.js?v=0.5.16';import {validate,score,moveBlock,initialState,normalizeState,shuffled,stableOrder} from './core.js?v=0.5.16';import {translate,direction} from './i18n.js?v=0.5.16';
-import {parseCoursePackage,questionOrder} from './course-package.js?v=0.5.16';
-import {createIcons} from './icons.js?v=0.5.16';
-import {stepTypes,termTypes,newSession,sessionFor,canVisit,answer,advance,finalScore} from './reader.js?v=0.5.16';
-import {createStudio} from './studio.js?v=0.5.16';
-import {pilotFor,compileDraft} from './studio-core.js?v=0.5.16';
-import {writeSnapshot} from './storage.js?v=0.5.16';
-const RELEASE = '0.5.16';
+import {visualTypes} from "./reader-visual-schema.js?v=0.5.17";
+import {renderVisual,renderReaderImage} from "./reader-visual.js?v=0.5.17";
+import {readerGalleryGroups,gallerySampleId} from "./reader-visual-demo.js?v=0.5.17";
+import {demo} from './demo.js?v=0.5.17';import {validate,score,moveBlock,initialState,normalizeState,shuffled,stableOrder} from './core.js?v=0.5.17';import {translate,direction} from './i18n.js?v=0.5.17';
+import {parseCoursePackage,questionOrder} from './course-package.js?v=0.5.17';
+import {createIcons} from './icons.js?v=0.5.17';
+import {stepTypes,termTypes,newSession,sessionFor,canVisit,answer,advance,finalScore} from './reader.js?v=0.5.17';
+import {createStudio} from './studio.js?v=0.5.17';
+import {pilotFor,compileDraft} from './studio-core.js?v=0.5.17';
+import {writeSnapshot} from './storage.js?v=0.5.17';
+const RELEASE = '0.5.17';
 function bootstrap({demo,validate,score,moveBlock,initialState,normalizeState,shuffled,translate,direction}){
  const root=document.getElementById("app"), publicDemo=demo, packageKey="learning-cri-local-course-v1";
  const demoKey="learning-cri-v01";
@@ -307,12 +307,11 @@ function bootstrap({demo,validate,score,moveBlock,initialState,normalizeState,sh
      const title=t("block_"+b.type);
      if(b.type==="comparison"){
        const count=b.items.length;
-       const intro=t(count===2?"comparisonIntroPair":count>2?"comparisonIntroMany":"comparisonIntroSingle");
        const concepts=b.items.flatMap((x,i)=>[i?h("div",{class:"comparison-divider","aria-hidden":"true"},h("span",{class:"comparison-not-equal"},"≠")):null,
          h("div",{class:"comparison-cell"},h("span",{class:"comparison-concept-icon","aria-hidden":"true"},icon(x.icon||"book-open")),h("h4",{},loc(x.title)),h("p",{},loc(x.text)))]);
        return h("section",{class:"active-block block-comparison"},
          h("div",{class:"block-symbol","aria-hidden":"true"},icon("columns-2")),
-         h("div",{class:"block-content comparison-header"},h("h3",{class:"block-title"},title),h("p",{class:"comparison-intro"},intro)),
+         h("div",{class:"block-content comparison-header"},h("h3",{class:"block-title"},title)),
          h("div",{class:"reader-comparison","data-layout":count===2?"pair":"stack"},concepts));
      }
      const items=b.items?h(b.type==="sequence"?"ol":"ul",{class:b.type==="sequence"?"flow":"reader-list"},b.items.map(x=>h("li",{},loc(x)))):h("p",{},loc(b.text));

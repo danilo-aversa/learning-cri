@@ -126,3 +126,7 @@ Tables use rounded frames, stronger headers, alternating row surfaces only when 
 ## v0.5.16 — Split comparison
 
 Comparison blocks use a full-width header with a localized introduction and an unboxed side-by-side pair divided by ≠. Narrow screens and large-text settings stack the concepts; larger groups also stack. Print keeps a two-column pair. Concepts accept optional registered icons; Studio draft recovery preserves them. Existing concepts use a neutral book icon until explicitly configured.
+
+## v0.5.17 — Compact comparison header
+
+Removes the redundant introductory sentence; the title is vertically centered beside the icon and the comparison retains its full-width layout.
