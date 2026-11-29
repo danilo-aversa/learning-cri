@@ -1,8 +1,8 @@
-import {richEditor,editSelection} from './studio-rich.js?v=0.5.9';
-import {visualTypes} from "./reader-visual-schema.js?v=0.5.9";
+import {richEditor,editSelection} from './studio-rich.js?v=0.5.10';
+import {visualTypes} from "./reader-visual-schema.js?v=0.5.10";
 // Teaching Studio UI. The serializable draft is the only authoring source of truth.
-import {createDraft,createStep,createBlock,blockTypes,clone,uid,bi,resourceIndex,move,duplicateStep,duplicateBlock,splitSegment,linkSegment,diagnose,compileDraft,historyFor,validImage,pilotFor,parseDraft,safeId} from './studio-core.js?v=0.5.9';
-import {stepTypes,termTypes} from './reader.js?v=0.5.9';
+import {createDraft,createStep,createBlock,blockTypes,clone,uid,bi,resourceIndex,move,duplicateStep,duplicateBlock,diagnose,compileDraft,historyFor,validImage,pilotFor,parseDraft,safeId} from './studio-core.js?v=0.5.10';
+import {stepTypes,termTypes} from './reader.js?v=0.5.10';
 export function createStudio(ctx){
  const {h,icon,btn,heading,stack,actions,loc,t,goto,save,render,getState,getCourse}=ctx;
  const views=new Map();let menuSerial=0;
@@ -79,7 +79,7 @@ export function createStudio(ctx){
   if(!Object.hasOwn(ds,id)){ds[id]=createDraft(c,l,'blank');save()}
   const d=ds[id],ui=view(d),lang=ui.lang;ui.expandedBlocks??=new Set();
   const resources=()=>resourceIndex(c,d),r=resources();
-  const trLang=lang==='it'?'IT':'EN';const str=v=>v?.[lang]??'';
+  const str=v=>v?.[lang]??'';
   const step=d.steps.find(x=>x.id===ui.step)||d.steps[0];if(step)ui.step=step.id;
   const index=step?d.steps.indexOf(step):-1;
   const hist=ui.history;
@@ -134,7 +134,7 @@ export function createStudio(ctx){
     b.content[lang]??=[{text:''}];
     let captured=false;
     content=richEditor({h,icon,tr,lang,segments:()=>b.content[lang],terms:()=>d.terms,resources,termTypes,label:tr('Testo','Text'),
-     notify:ctx.notify,onHistory:revert,onInput:next=>{if(getCourse()!==c||drafts()[id]!==d)return;if(!captured){hist.push(d);captured=true;setStatus()}b.content[lang]=next;persist(d)},
+     notify:ctx.notify,onHistory:revert,onFocus:()=>{captured=false},onInput:next=>{if(getCourse()!==c||drafts()[id]!==d)return;if(!captured){hist.push(d);captured=true;setStatus()}b.content[lang]=next;persist(d)},
      onEdit:(next,ref)=>mutate(()=>{b.content[lang]=next;if(ref)d.terms[ref]??={category:'concept',fields:[]}}),
      onCreate:(data,sel)=>{const ref=uid('concept'),next=editSelection(b.content[lang],sel.start,sel.end,{ref});if(!next){ctx.notify(tr('Seleziona solo testo (massimo 120 caratteri).','Select only text (maximum 120 characters).'));return null}mutate(()=>{d.concepts.push({id:ref,title:data.title,text:data.text,source:data.source});d.terms[ref]={category:data.category,fields:[]};b.content[lang]=next});return ref}});
    }else if(b.type==='table'){
