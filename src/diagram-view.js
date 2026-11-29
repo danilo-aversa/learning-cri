@@ -41,7 +41,7 @@ function makeMeasure(){
  const family=getComputedStyle(document.documentElement).getPropertyValue("--font-family").trim()||"system-ui";
  return (s,size,bold)=>{ctx.font=(bold?"700 ":"400 ")+size+"px "+family;return ctx.measureText(s).width};
 }
-export function geometryFor(b,language){return diagramGeometry(b,language,makeMeasure())}
+export function geometryFor(b,language){try{return diagramGeometry(b,language,makeMeasure())}catch{return diagramGeometry(b,language)}}
 export function createScene({h,icon,tr}){
  const viewport=h("div",{class:"diagram-viewport",tabindex:"0","aria-label":tr("Area dello schema, scorribile","Scrollable diagram area")});
  const sizer=h("div",{class:"diagram-sizer"}),stage=h("div",{class:"diagram-stage"});sizer.append(stage);viewport.append(sizer);
@@ -71,13 +71,15 @@ export function createScene({h,icon,tr}){
  return {viewport,stage,tools,draw,fit,setZoom,logical,ghost,linkPreview};
 }
 export function renderDiagram(b,{h,loc,icon,language,printing=false}){
- const tr=(it,en)=>language==="en"?en:it,g=geometryFor(b,language),scene=createScene({h,icon,tr});
- scene.draw(g,{loc});
- const byId=new Map(b.nodes.map(n=>[n.id,n])),unrouted=g.edges.filter(e=>!e.points).length;
+ const tr=(it,en)=>language==="en"?en:it;
+ const byId=new Map(b.nodes.map(n=>[n.id,n]));
  const alternative=h("div",{class:"diagram-alternative"},h("h4",{},tr("Elementi e collegamenti","Nodes and connections")),
   h("ol",{class:"diagram-text-list"},b.nodes.map(n=>h("li",{},h("strong",{},loc(n.title)),h("span",{class:"small muted"}," — "+translateKind(n.kind,tr)),loc(n.text)?h("p",{},loc(n.text)):null,
    b.edges.filter(e=>e.from===n.id).length?h("ul",{class:"diagram-connection-list"},b.edges.filter(e=>e.from===n.id).map(e=>h("li",{},translateKind(e.kind,tr)+" · "+loc(byId.get(e.to).title)+(loc(e.label)?" ("+loc(e.label)+")":"")))):null))));
- const print=makeSvg(g,{loc,printing:true});
+ let g;try{g=geometryFor(b,language)}catch{return h("section",{class:"reader-visual diagram-reader","data-visual":"diagram"},h("h3",{class:"visual-title"},loc(b.title)),h("p",{class:"diagram-notice"},tr("Schema troppo denso per la visualizzazione grafica. Consulta gli elementi e i collegamenti.","Diagram too dense for graphical display. See the nodes and connections.")),alternative)}
+ const unrouted=g.edges.filter(e=>!e.points).length,scene=printing?null:createScene({h,icon,tr});
+ if(scene)scene.draw(g,{loc});
+ const print=printing?makeSvg(g,{loc,printing:true}):null;
  return h("section",{class:"reader-visual diagram-reader","data-visual":"diagram"},h("h3",{class:"visual-title"},loc(b.title)),
   unrouted?h("p",{role:"status",class:"diagram-notice"},tr("Alcuni collegamenti non hanno un percorso disponibile; consulta l’elenco.","Some connections could not be routed; see the list.")):null,
   printing?h("div",{class:"diagram-print-content"},print,alternative):h("div",{class:"diagram-reader-screen"},scene.tools,scene.viewport,h("details",{class:"diagram-transcript"},h("summary",{},tr("Leggi lo schema come testo","Read diagram as text")),alternative)));

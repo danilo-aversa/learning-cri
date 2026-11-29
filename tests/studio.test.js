@@ -1,3 +1,4 @@
+import {diagramSample} from "../src/diagram-model.js";
 import test from 'node:test';import assert from 'node:assert/strict';
 import {demo} from '../src/demo.js';import {createDraft,createStep,createBlock,diagnose,compileDraft,pilotFor,historyFor,linkSegment,duplicateStep,bi,parseDraft} from '../src/studio-core.js';
 import {parseCoursePackage} from '../src/course-package.js';
@@ -17,3 +18,5 @@ test('content branch array imports into editor and edits one lesson without losi
 
 import {visualSamples} from '../src/reader-visual-demo.js';
 test('visual components survive draft backup and compilation without authoring controls',()=>{const d=createDraft(demo,demo.lessons[0]);d.steps.at(-1).questions=['q2','q3','q4'];const sample=visualSamples().find(b=>b.type==='timeline');d.steps[0].blocks.push({...sample,id:'timeline-example'});const restored=parseDraft(JSON.stringify(d),demo);assert.deepEqual(restored.steps[0].blocks.at(-1),d.steps[0].blocks.at(-1));const p=compileDraft(demo,restored);assert.deepEqual(p.readerLessons.l1.steps[0].blocks.at(-1),d.steps[0].blocks.at(-1));});
+
+test("freeform diagram draft and published course round trip",()=>{const d=createDraft(demo,demo.lessons[0]);d.steps.at(-1).questions=['q2','q3','q4'];const b={...createBlock('diagram'),...diagramSample()};d.steps[0].blocks.push(b);assert.deepEqual(parseDraft(JSON.stringify(d),demo).steps[0].blocks.at(-1),b);assert.equal(diagnose(demo,d).filter(x=>x.severity==='error').length,0);const p=compileDraft(demo,d);assert.deepEqual(pilotFor(p,'l1').steps[0].blocks.at(-1),b)});

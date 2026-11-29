@@ -34,7 +34,9 @@ const overlaps=(a,b,gap=2)=>a.x<b.x+b.w+gap&&a.x+a.w+gap>b.x&&a.y<b.y+b.h+gap&&a
 export function layoutDiagram(diagram,language="it",measure=defaultMeasure){
  const boxes=[];
  for(const n of diagram.nodes){
-  const size=measureNode(n,language,measure),base={...n,...size},valid=(x,y)=>x>=0&&y>=0&&x<=96&&y<=96&&!boxes.some(b=>overlaps({...base,x,y},b));
+  const localSize=measureNode(n,language,measure),otherSize=measureNode(n,language==="it"?"en":"it",measure);
+  const size={...localSize,w:Math.max(localSize.w,otherSize.w),h:Math.max(localSize.h,otherSize.h)};
+  const base={...n,...size},valid=(x,y)=>x>=0&&y>=0&&x<=96&&y<=96&&!boxes.some(b=>overlaps({...base,x,y},b));
   let pos=null;
   for(let r=0;r<=192&&!pos;r++){
    for(let dx=-r;dx<=r&&!pos;dx++){const dy=r-Math.abs(dx);for(const sy of dy?[dy,-dy]:[0]){const x=n.x+dx,y=n.y+sy;if(valid(x,y)){pos={x,y};break}}}
@@ -100,4 +102,26 @@ export function diagramGeometry(diagram,language,measure){
  const points=[...boxes.flatMap(b=>[{x:b.x,y:b.y},{x:b.x+b.w,y:b.y+b.h}]),...edges.flatMap(e=>e.points||[])];
  const x=Math.min(...points.map(p=>p.x))-2,y=Math.min(...points.map(p=>p.y))-2;
  return {boxes,edges,x,y,w:Math.max(...points.map(p=>p.x))-x+2,h:Math.max(...points.map(p=>p.y))-y+2};
+}
+
+/** Optional arrangement: breadth-first layers of directed edges; cycles are finite. */
+export function autoArrange(diagram,language="it",measure=defaultMeasure){
+ const nodes=diagram.nodes.map(n=>({...n})),ids=new Set(nodes.map(n=>n.id)),next=new Map(nodes.map(n=>[n.id,[]])),incoming=new Map(nodes.map(n=>[n.id,0]));
+ for(const e of diagram.edges)if(ids.has(e.from)&&ids.has(e.to)&&["directed","indirect"].includes(e.kind)){next.get(e.from).push(e.to);incoming.set(e.to,incoming.get(e.to)+1)}
+ const rank=new Map(),layers=[];
+ const visit=start=>{const queue=start.filter(id=>!rank.has(id)).map(id=>[id,0]);for(let i=0;i<queue.length;i++){const [id,r]=queue[i];if(rank.has(id))continue;rank.set(id,r);(layers[r]??=[]).push(id);for(const target of next.get(id))if(!rank.has(target))queue.push([target,r+1])}};
+ visit(nodes.filter(n=>incoming.get(n.id)===0).map(n=>n.id));
+ for(const n of nodes)if(!rank.has(n.id))visit([n.id]);
+ let y=2;
+ for(const layer of layers){
+  let x=2,rowHeight=0;
+  for(const id of layer){const n=nodes.find(n=>n.id===id),s=measureNode(n,language,measure),other=measureNode(n,language==="it"?"en":"it",measure),w=Math.max(s.w,other.w),h=Math.max(s.h,other.h);
+   if(x+w>76&&x>2){x=2;y+=rowHeight+4;rowHeight=0}
+   n.x=Math.min(96,x);n.y=Math.min(96,y);x+=w+4;rowHeight=Math.max(rowHeight,h)
+  }
+  y+=rowHeight+4;
+ }
+ const result={...diagram,nodes},boxes=layoutDiagram(result,language,measure);
+ for(const n of nodes){const b=boxes.find(b=>b.id===n.id);n.x=b.x;n.y=b.y}
+ return result;
 }

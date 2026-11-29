@@ -1,6 +1,6 @@
 import {NODE_TYPES,EDGE_TYPES,PORTS,LIMITS,newNode,parseDiagram} from "./diagram-model.js";
 import {geometryFor,createScene,translateKind} from "./diagram-view.js";
-import {port} from "./diagram-engine.js";
+import {port,autoArrange} from "./diagram-engine.js";
 import {iconNames} from "./icons.js";
 import {guardDelete} from "./studio-delete.js";
 const copy=x=>JSON.parse(JSON.stringify(x));
@@ -22,9 +22,9 @@ export function diagramEditor(block,{h,icon,tr,language,onChange}){
  function commit(next,message=null,focus=false){
   try{
    next=parseDiagram(next,{draft:true});
-   const g=geometryFor(next,language);
-   // Store resolved grid positions as well as requested ones so dragging and reopening agree.
-   for(const node of next.nodes){const box=g.boxes.find(b=>b.id===node.id);node.x=box.x;node.y=box.y}
+   let g=null;
+   try{g=geometryFor(next,language)}catch{if(geometry||next.nodes.length>data.nodes.length)throw Error("Diagram too dense")}
+   if(g)for(const node of next.nodes){const box=g.boxes.find(b=>b.id===node.id);node.x=box.x;node.y=box.y}
    next=parseDiagram(next,{draft:true});
    onChange(copy(next));data=next;
    if(selected&&!nodeBy(selected))selected=data.nodes[0]?.id??null;
@@ -36,15 +36,16 @@ export function diagramEditor(block,{h,icon,tr,language,onChange}){
  }
  function edit(fn,message=null,focus=false){const next=copy(data);fn(next);return commit(next,message,focus)}
  function add(kind){
+  if(!geometry){say("Riduci la densità dello schema prima di aggiungere nodi.","Reduce diagram density before adding nodes.");return}
   if(data.nodes.length>=LIMITS.nodes){say("Limite di nodi raggiunto.","Node limit reached.");return}
   const id=uid("node",data.nodes),anchor=geometry.boxes.find(n=>n.id===selected)||geometry.boxes.at(-1),x=clamp(anchor?.x??2),y=clamp((anchor?.y??0)+(anchor?.h??0)+3);
   const old=selected;selected=id;selectedEdge=null;if(!edit(b=>b.nodes.push(newNode(id,kind,x,y)),["Nodo aggiunto.","Node added."]))selected=old;
  }
  function connect(from,to,fromPort,toPort,kind="directed",label={it:"",en:""}){
-  if(from===to||!nodeBy(from)||!nodeBy(to)||data.edges.length>=LIMITS.edges){say("Collegamento non valido o limite raggiunto.","Invalid connection or limit reached.");return}
-  if(data.edges.some(e=>e.from===from&&e.to===to&&e.fromPort===fromPort&&e.toPort===toPort)){say("Il collegamento esiste già.","Connection already exists.");return}
+  if(from===to||!nodeBy(from)||!nodeBy(to)||data.edges.length>=LIMITS.edges){draw();say("Collegamento non valido o limite raggiunto.","Invalid connection or limit reached.");return}
+  if(data.edges.some(e=>e.from===from&&e.to===to&&e.fromPort===fromPort&&e.toPort===toPort)){draw();say("Il collegamento esiste già.","Connection already exists.");return}
   const id=uid("edge",data.edges);selected=null;selectedEdge=id;
-  edit(b=>b.edges.push({id,from,to,fromPort,toPort,kind,label}),["Collegamento creato.","Connection created."]);
+  if(!edit(b=>b.edges.push({id,from,to,fromPort,toPort,kind,label}),["Collegamento creato.","Connection created."])){selected=from;selectedEdge=null;draw();say("Collegamento non valido.","Invalid connection.")}
  }
  function moveNode(id,x,y,focus=false){
   // The moved node gets priority during collision resolution. Keep source reading order afterwards.
@@ -52,7 +53,7 @@ export function diagramEditor(block,{h,icon,tr,language,onChange}){
   const [n]=next.nodes.splice(i,1);n.x=clamp(x);n.y=clamp(y);next.nodes.unshift(n);
   try{const boxes=geometryFor(next,language).boxes;next.nodes.splice(0,1);next.nodes.splice(i,0,n);for(const node of next.nodes){const b=boxes.find(x=>x.id===node.id);node.x=b.x;node.y=b.y}
    selected=id;selectedEdge=null;commit(next,["Posizione aggiornata sulla griglia.","Position updated on the grid."],focus)
-  }catch{say("Posizione non disponibile.","Position unavailable.")}
+  }catch{draw();say("Posizione non disponibile.","Position unavailable.")}
  }
  function nodeKey(e,id){
   const directions={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]},delta=directions[e.key];
@@ -85,7 +86,9 @@ export function diagramEditor(block,{h,icon,tr,language,onChange}){
   props.replaceChildren(...children);
  }
  function draw(){
-  geometry=geometryFor(data,language);
+  try{geometry=geometryFor(data,language)}catch{
+   geometry=null;scene.stage.replaceChildren();renderProperties();say("Schema troppo denso: riduci i nodi o il testo nelle proprietà.","Diagram too dense: reduce nodes or text in the properties.");return
+  }
   const minX=Math.min(-3,geometry.x),minY=Math.min(-3,geometry.y);
   geometry={...geometry,x:minX,y:minY,w:Math.max(48,geometry.x+geometry.w-minX+8),h:Math.max(32,geometry.y+geometry.h-minY+8)};
   scene.draw(geometry,{loc:local,editor:true,selected,selectedEdge,edgeClick:selectEdge,nodeClick:id=>selectNode(id,true),nodeKey});
@@ -93,7 +96,7 @@ export function diagramEditor(block,{h,icon,tr,language,onChange}){
   if(geometry.edges.some(e=>!e.points))say("Un collegamento non ha un percorso disponibile. Sposta le caselle o cambia maniglie.","A connection could not be routed. Move nodes or change ports.");
  }
  scene.stage.addEventListener("pointerdown",e=>{
-  if(e.button!==0||!e.isPrimary)return;
+  if(!geometry||e.button!==0||!e.isPrimary)return;
   const handle=e.target.closest("[data-diagram-port]"),node=e.target.closest("[data-diagram-node]");
   if(!handle&&!node)return;
   e.preventDefault();const point=scene.logical(e);
@@ -117,7 +120,7 @@ export function diagramEditor(block,{h,icon,tr,language,onChange}){
   const g=gesture,p=scene.logical(e);gesture=null;
   if(g.kind==="move"){
    if(Math.hypot(p.x-g.start.x,p.y-g.start.y)<.2)selectNode(g.id,true);
-   else moveNode(g.id,p.x-g.dx,p.y-g.dy);
+   else{g.ghost.remove();moveNode(g.id,p.x-g.dx,p.y-g.dy)}
   }else{
    let best=null,dist=1.15;for(const b of geometry.boxes.filter(b=>b.id!==g.id))for(const side of PORTS){const q=port(b,side),d=Math.hypot(q.x-p.x,q.y-p.y);if(d<dist){best={id:b.id,side};dist=d}}
    if(best)connect(g.id,best.id,g.side,best.side);else{draw();say("Collegamento annullato.","Connection cancelled.")}
@@ -129,7 +132,8 @@ export function diagramEditor(block,{h,icon,tr,language,onChange}){
  // Keyboard activation of a port selects the source node; the accessible connection
  // form then supplies destination and ports without requiring a pointer.
  scene.stage.addEventListener("click",e=>{const p=e.target.closest("[data-diagram-port]");if(p&&e.detail===0){selectNode(p.dataset.portNode);props.querySelector("select[aria-label='"+tr("Maniglia di partenza","Source port")+"']")?.focus()}});
- const addTools=h("div",{class:"diagram-tools"},NODE_TYPES.map(kind=>button("+ "+translateKind(kind,tr),()=>add(kind),{"data-add-diagram-node":kind})));
+ const arrange=button(tr("Disposizione automatica","Auto arrange"),()=>{try{commit(autoArrange(data,language),["Disposizione automatica applicata.","Automatic arrangement applied."])}catch{say("Disposizione automatica non disponibile.","Automatic arrangement unavailable.")}});
+ const addTools=h("div",{class:"diagram-tools"},NODE_TYPES.map(kind=>button("+ "+translateKind(kind,tr),()=>add(kind),{"data-add-diagram-node":kind})),arrange);
  const counters=h("p",{class:"small muted"},tr("Griglia vincolata · dimensioni automatiche · collegamenti ortogonali","Snapped grid · automatic sizing · orthogonal connectors"));
  draw();
  return h("div",{class:"diagram-editor"},addTools,counters,scene.tools,scene.viewport,status,props);
