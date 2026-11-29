@@ -155,3 +155,6 @@ Compact red keyboard-focus shadow is the default across the Reader and Studio. A
 
 ## v0.5.24 — Preview unfinished comparisons
 Comparison blocks with up to six entries remain supported. Teacher preview projects unfinished comparison fields into a disposable snapshot using the available language or a labelled placeholder; it does not modify the original draft. Export still requires both translations. Validation links target the exact incomplete comparison field. Actions were not dispatched or re-enabled.
+
+## v0.5.25 — Compact comparison fields
+Comparison titles share the Reader heading size, weight and line-height. Title and explanation fields start at one line and grow or shrink with content, using native field-sizing with an intrinsic mirror fallback. No persisted data or validation changes. Actions were not dispatched or re-enabled.

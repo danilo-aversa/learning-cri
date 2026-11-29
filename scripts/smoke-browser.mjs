@@ -12,9 +12,9 @@ try{
  await mkdir('qa',{recursive:true});await page.goto('http://127.0.0.1:8765/');
  const button=name=>page.getByRole('button',{name,exact:true});
  await page.getByRole('heading',{name:'Continua a studiare'}).waitFor();
- assert.equal(await page.locator('#release-version').textContent(),'v0.5.24');
- assert.equal(await page.locator('meta[name=application-version]').getAttribute('content'),'0.5.24');
- assert.ok(await page.locator('script[type=module]').getAttribute('src').then(x=>x.endsWith('?v=0.5.24')));
+ assert.equal(await page.locator('#release-version').textContent(),'v0.5.25');
+ assert.equal(await page.locator('meta[name=application-version]').getAttribute('content'),'0.5.25');
+ assert.ok(await page.locator('script[type=module]').getAttribute('src').then(x=>x.endsWith('?v=0.5.25')));
  await page.screenshot({path:'qa/home-desktop.png',fullPage:true});
  assert.ok(await page.locator('svg.lucide').count()>0,'Lucide icons rendered');
  await page.locator('.home-layout').waitFor();
@@ -126,6 +126,19 @@ try{
  assert.equal(await comparison.locator('.comparison-not-equal').textContent(),'≠');
  await comparison.getByLabel('Title 1',{exact:true}).fill('First');
  await comparison.getByLabel('Explanation 1',{exact:true}).fill('First definition');
+ const comparisonTitle= comparison.getByLabel('Title 1',{exact:true}),comparisonText=comparison.getByLabel('Explanation 1',{exact:true});
+ assert.equal(await comparisonTitle.evaluate(el=>getComputedStyle(el).fontWeight),'700');
+ const shortHeight=await comparisonText.evaluate(el=>el.getBoundingClientRect().height);
+ await comparisonText.fill('First definition\nSecond line\nThird line\nFourth line');
+ const longHeight=await comparisonText.evaluate(el=>el.getBoundingClientRect().height);
+ assert.ok(longHeight>shortHeight*2,'comparison explanation grows with content');
+ await comparisonText.fill('First definition');
+ assert.ok(Math.abs(await comparisonText.evaluate(el=>el.getBoundingClientRect().height)-shortHeight)<1,'comparison explanation shrinks when content is removed');
+ const shortTitleHeight=await comparisonTitle.evaluate(el=>el.getBoundingClientRect().height);
+ await comparisonTitle.fill('First\nSecond\nThird');
+ assert.ok(await comparisonTitle.evaluate(el=>el.getBoundingClientRect().height)>shortTitleHeight*2,'comparison title grows with content');
+ await comparisonTitle.fill('First');
+
  await comparison.getByLabel('Title 2',{exact:true}).fill('Second');
  await comparison.getByLabel('Explanation 2',{exact:true}).fill('Second definition');
  await comparison.getByRole('button',{name:'Choose icon 1',exact:true}).click();

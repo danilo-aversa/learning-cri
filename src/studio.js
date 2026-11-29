@@ -4,7 +4,7 @@ import {guardDelete} from "./studio-delete.js?v=0.5.11";
 import {richEditor,editSelection} from './studio-rich.js?v=0.5.11';
 import {visualTypes} from "./reader-visual-schema.js?v=0.5.22";
 // Teaching Studio UI. The serializable draft is the only authoring source of truth.
-import {createDraft,createStep,createBlock,blockTypes,clone,uid,bi,resourceIndex,move,duplicateStep,duplicateBlock,diagnose,compileDraft,compilePreview,historyFor,validImage,pilotFor,parseDraft,safeId} from './studio-core.js?v=0.5.24';
+import {createDraft,createStep,createBlock,blockTypes,clone,uid,bi,resourceIndex,move,duplicateStep,duplicateBlock,diagnose,compileDraft,compilePreview,historyFor,validImage,pilotFor,parseDraft,safeId} from './studio-core.js?v=0.5.25';
 import {stepTypes,termTypes} from './reader.js?v=0.5.22';
 export function createStudio(ctx){
  const {h,icon,btn,heading,stack,actions,loc,t,goto,save,render,getState,getCourse}=ctx;
@@ -133,9 +133,14 @@ export function createStudio(ctx){
    const reorderItem=(from,to,focus=null)=>{if(from<0||to<0||from===to||from>=b.items.length||to>=b.items.length)return;mutate(()=>{const [item]=b.items.splice(from,1);b.items.splice(to,0,item)});if(focus)focusCell(to,focus)};
    function inlineField(item,key,index){
     const isTitle=key==='title',name=(isTitle?tr('Titolo','Title'):tr('Spiegazione','Explanation'))+' '+(index+1);
+    const placeholder=isTitle?tr('Titolo del concetto','Concept title'):tr('Scrivi la spiegazione…','Write the explanation…');
     let captured=false;
-    const input=h('textarea',{class:'studio-comparison-field '+(isTitle?'studio-comparison-title':'studio-comparison-text'),rows:isTitle?1:2,maxlength:12000,'aria-label':name,placeholder:isTitle?tr('Titolo del concetto','Concept title'):tr('Scrivi la spiegazione…','Write the explanation…'),onFocus:()=>{captured=false},onInput:e=>{if(getCourse()!==c||drafts()[id]!==d)return;if(!captured){hist.push(d);captured=true;setStatus()}item[key][lang]=e.target.value;persist(d)}});
-    input.value=str(item[key]);return input;
+    // The invisible mirror provides intrinsic height in browsers without field-sizing.
+    const mirror=h('span',{class:'studio-comparison-mirror','aria-hidden':'true'});
+    const fit=value=>{mirror.textContent=(value||placeholder)+'\u200b'};
+    const input=h('textarea',{class:'studio-comparison-field '+(isTitle?'studio-comparison-title':'studio-comparison-text'),rows:1,maxlength:12000,'aria-label':name,placeholder,onFocus:()=>{captured=false},onInput:e=>{fit(e.target.value);if(getCourse()!==c||drafts()[id]!==d)return;if(!captured){hist.push(d);captured=true;setStatus()}item[key][lang]=e.target.value;persist(d)}});
+    input.value=str(item[key]);fit(input.value);
+    return h('div',{class:'studio-comparison-input','data-kind':key},mirror,input);
    }
    function picker(item,k){
     const label=tr('Scegli icona','Choose icon')+' '+(k+1),current=item.icon||'book-open';
