@@ -1,5 +1,5 @@
 import {hasIcon} from "./icons.js?v=0.5.16";
-import {visualTypes,parseVisual} from "./reader-visual-schema.js?v=0.5.16";
+import {visualTypes,parseVisual} from "./reader-visual-schema.js?v=0.5.25";
 export const stepTypes={theory:"book-open",deepening:"search",example:"lightbulb",procedure:"workflow",checkpoint:"circle-help",recap:"list-checks",final:"clipboard-check"};
 export const termTypes={acronym:"hash",medical:"heart-pulse",legal:"scale",organization:"building-2",role:"user-round",concept:"lightbulb","procedure-term":"workflow"};
 export function newSession(){return {index:0,done:[],review:[],answers:{},recovery:{},finalIndex:0,finished:false}}

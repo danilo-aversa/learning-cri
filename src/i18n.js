@@ -1,4 +1,6 @@
 export const labels={
+"studioComparisonPreviewIncomplete":["Alcune voci di Da non confondere sono incomplete: l’anteprima usa il testo disponibile o un segnaposto. Completa entrambe le lingue per esportare.","Some comparison entries are incomplete: the preview uses available text or a placeholder. Complete both languages before exporting."],
+"strongFocus":["Indicatore di focus ad alta visibilità","High-visibility focus indicator"],
 "studioConflict":["Modifiche rilevate in un’altra scheda. Esporta la bozza prima di ricaricare.","Changes detected in another tab. Export the draft before reloading."],
 "studioTable":["Tabella didattica","Teaching table"],
 "studio":["Teaching Studio","Teaching Studio"],

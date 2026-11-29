@@ -1,15 +1,16 @@
-import {renderSequence,mountSequences} from "./reader-sequence.js?v=0.5.21";
-import {visualTypes} from "./reader-visual-schema.js?v=0.5.21";
-import {renderVisual,renderReaderImage} from "./reader-visual.js?v=0.5.21";
-import {readerGalleryGroups,gallerySampleId} from "./reader-visual-demo.js?v=0.5.21";
-import {demo} from './demo.js?v=0.5.21';import {validate,score,moveBlock,initialState,normalizeState,shuffled,stableOrder} from './core.js?v=0.5.21';import {translate,direction} from './i18n.js?v=0.5.21';
-import {parseCoursePackage,questionOrder} from './course-package.js?v=0.5.21';
-import {createIcons} from './icons.js?v=0.5.21';
-import {stepTypes,termTypes,newSession,sessionFor,canVisit,answer,advance,finalScore} from './reader.js?v=0.5.21';
-import {createStudio} from './studio.js?v=0.5.21';
-import {pilotFor,compileDraft} from './studio-core.js?v=0.5.21';
-import {writeSnapshot} from './storage.js?v=0.5.21';
-const RELEASE = '0.5.21';
+import {renderComparison} from "./reader-comparison.js?v=0.5.25";
+import {renderSequence,mountSequences} from "./reader-sequence.js?v=0.5.25";
+import {visualTypes} from "./reader-visual-schema.js?v=0.5.25";
+import {renderVisual,renderReaderImage} from "./reader-visual.js?v=0.5.25";
+import {readerGalleryGroups,gallerySampleId} from "./reader-visual-demo.js?v=0.5.25";
+import {demo} from './demo.js?v=0.5.25';import {validate,score,moveBlock,initialState,normalizeState,shuffled,stableOrder} from './core.js?v=0.5.25';import {translate,direction} from './i18n.js?v=0.5.25';
+import {parseCoursePackage,questionOrder} from './course-package.js?v=0.5.25';
+import {createIcons} from './icons.js?v=0.5.25';
+import {stepTypes,termTypes,newSession,sessionFor,canVisit,answer,advance,finalScore} from './reader.js?v=0.5.25';
+import {createStudio} from './studio.js?v=0.5.25';
+import {pilotFor,compilePreview} from './studio-core.js?v=0.5.25';
+import {writeSnapshot} from './storage.js?v=0.5.25';
+const RELEASE = '0.5.25';
 function bootstrap({demo,validate,score,moveBlock,initialState,normalizeState,shuffled,translate,direction}){
  const root=document.getElementById("app"), publicDemo=demo, packageKey="learning-cri-local-course-v1";
  const demoKey="learning-cri-v01";
@@ -67,13 +68,13 @@ function bootstrap({demo,validate,score,moveBlock,initialState,normalizeState,sh
    html.lang=state.language;html.dir=direction(state.language);
    html.style.setProperty("--scale",state.scale+"%");html.dataset.largeText=state.scale>130?"true":"false";html.dataset.termBackground=String(state.termBackground===true);html.dataset.termBorder=String(state.termBorder===true);
    html.dataset.theme=state.theme==="system"?(matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light"):state.theme;
-   html.dataset.contrast=state.contrast?"high":"normal";html.dataset.motion=state.motion?"reduce":"normal";
+   html.dataset.focus=state.strongFocus===true?"strong":"subtle";html.dataset.contrast=state.contrast?"high":"normal";html.dataset.motion=state.motion?"reduce":"normal";
    document.getElementById("skip").textContent=t("skip");document.title=t("brand")+" — Demo";
  }
  const courseTitle=()=>demo.title?loc(demo.title):t("course");
  const moduleTitle=l=>loc(demo.modules?.find(m=>m.id===l.moduleId)?.title)||t("module");
  const disclaimer=()=>isLocal()?loc(demo.description):t("disclaimer");
- const prefs=()=>({language:state.language,scale:state.scale,theme:state.theme,contrast:state.contrast,motion:state.motion,termBackground:state.termBackground===true,termBorder:state.termBorder===true});
+ const prefs=()=>({language:state.language,scale:state.scale,theme:state.theme,contrast:state.contrast,motion:state.motion,strongFocus:state.strongFocus===true,termBackground:state.termBackground===true,termBorder:state.termBorder===true});
  const timeToken=name=>parseFloat(getComputedStyle(document.documentElement).getPropertyValue(name))||0;
  const completedCount=()=>state.completed.filter(id=>lBy(id)).length;
  const progress=()=>h("progress",{class:"progress",max:demo.lessons.length,value:completedCount(),"aria-label":t("progress")});
@@ -307,15 +308,7 @@ function bootstrap({demo,validate,score,moveBlock,initialState,normalizeState,sh
      if(b.type==="image")return renderReaderImage(b,ctx);
      const title=t("block_"+b.type);
      if(b.type==="sequence")return renderSequence(b.items.map(loc),{h,label:title});
-     if(b.type==="comparison"){
-       const count=b.items.length;
-       const concepts=b.items.flatMap((x,i)=>[i?h("div",{class:"comparison-divider","aria-hidden":"true"},h("span",{class:"comparison-not-equal"},"≠")):null,
-         h("div",{class:"comparison-cell"},h("span",{class:"comparison-concept-icon","aria-hidden":"true"},icon(x.icon||"book-open")),h("h4",{},loc(x.title)),h("p",{},loc(x.text)))]);
-       return h("section",{class:"active-block block-comparison"},
-         h("div",{class:"block-symbol","aria-hidden":"true"},icon("columns-2")),
-         h("div",{class:"block-content comparison-header"},h("h3",{class:"block-title"},title)),
-         h("div",{class:"reader-comparison","data-layout":count===2?"pair":"stack"},concepts));
-     }
+     if(b.type==="comparison")return renderComparison(b,{h,icon,loc,title});
      const items=b.items?h("ul",{class:"reader-list"},b.items.map(x=>h("li",{},loc(x)))):h("p",{},loc(b.text));
      const symbol=({"comparison":"columns-2","example":"lightbulb","warning":"triangle-alert","sequence":"workflow","recap":"list-checks","key-points":"bookmark"})[b.type]||"book-open";
      return h("section",{class:"active-block block-"+b.type},h("div",{class:"block-symbol","aria-hidden":"true"},icon(symbol)),h("div",{class:"block-content"},h("h3",{class:"block-title"},title),items));
@@ -414,10 +407,11 @@ function bootstrap({demo,validate,score,moveBlock,initialState,normalizeState,sh
    const theme=field(t("theme"),select([["light",t("light")],["dark",t("dark")],["system",t("system")]],state.theme,v=>change("theme",v)));
    const contrast=h("label",{class:"choice"},h("input",{type:"checkbox",checked:state.contrast,onChange:e=>change("contrast",e.target.checked)}),t("contrast"));
    const motion=h("label",{class:"choice"},h("input",{type:"checkbox",checked:state.motion,onChange:e=>change("motion",e.target.checked)}),t("motion"));
+   const strongFocus=h("label",{class:"choice"},h("input",{type:"checkbox",checked:state.strongFocus===true,onChange:e=>change("strongFocus",e.target.checked)}),t("strongFocus"));
    const termBackground=h("label",{class:"choice"},h("input",{type:"checkbox",checked:state.termBackground===true,onChange:e=>change("termBackground",e.target.checked)}),t("termBackground"));
    const termBorder=h("label",{class:"choice"},h("input",{type:"checkbox",checked:state.termBorder===true,onChange:e=>change("termBorder",e.target.checked)}),t("termBorder"));
    const reset=btn(t("reset"),()=>{if(confirm(t("resetConfirm"))){const currentPrefs=prefs();state={...initialState(),...currentPrefs};save();render(true)}});
-   return h("section",{class:"reading stack"},heading(t("settings"),"home"),panel(sectionHead(t("appearance"),"sliders-horizontal"),lang,theme),panel(sectionHead(t("readerTerms"),"book-open"),termBackground,termBorder),panel(sectionHead(t("accessibility"),"accessibility"),size,contrast,motion),panel(h("p",{class:"small muted"},t("settingsLocal")),actions(btn(t("importCourse"),()=>goto("import"),false,"upload"),reset)));
+   return h("section",{class:"reading stack"},heading(t("settings"),"home"),panel(sectionHead(t("appearance"),"sliders-horizontal"),lang,theme),panel(sectionHead(t("readerTerms"),"book-open"),termBackground,termBorder),panel(sectionHead(t("accessibility"),"accessibility"),size,contrast,strongFocus,motion),panel(h("p",{class:"small muted"},t("settingsLocal")),actions(btn(t("importCourse"),()=>goto("import"),false,"upload"),reset)));
  }
  function importCourse(){
    let file=null;const notice=h("p",{role:"status",class:"small muted"});
@@ -454,7 +448,7 @@ function bootstrap({demo,validate,score,moveBlock,initialState,normalizeState,sh
  const studio=createStudio({h,icon,btn,heading,stack,actions,loc,t,goto,save,render,getState:()=>state,getCourse:()=>demo,saveStatus:()=>({error:storageError,reason:saveReason}),notify:status});
  function previewStudio(id){
    if(!studioSandbox)return studio.editor(id);
-   return h("div",{class:"stack"},h("div",{class:"studio-preview-banner screen-only"},h("div",{},h("strong",{},t("studioPreview")),h("p",{class:"small"},t("studioPreviewNote"))),btn(t("studioReturn"),()=>goto("editor/"+id),false,"arrow-left")),pilotLesson(id));
+   return h("div",{class:"stack"},h("div",{class:"studio-preview-banner screen-only"},h("div",{},h("strong",{},t("studioPreview")),h("p",{class:"small"},t("studioPreviewNote")),studioSandbox.missingComparisonFields?h("p",{class:"small",role:"status"},t("studioComparisonPreviewIncomplete")):null),btn(t("studioReturn"),()=>goto("editor/"+id),false,"arrow-left")),pilotLesson(id));
  }
  function presentation(id){
    const l=lBy(id);if(!l)return course();const p=pilotFor(demo,id);const frames=p?p.steps:l.blocks;const b=frames[presentIndex]||frames[0];const q=b.type==="question"?qBy(b.ref):null;
@@ -504,7 +498,7 @@ function bootstrap({demo,validate,score,moveBlock,initialState,normalizeState,sh
    if(studioSandbox&&studioSandbox.route!==upcomingRoute){demo=studioSandbox.demo;state=studioSandbox.state;studioSandbox=null}
    if(!studioSandbox&&upcomingRoute.startsWith("studio-preview/")){
      const id=upcomingRoute.split("/")[1],draft=state.studioDrafts?.[id];
-     if(draft)try{const preview=compileDraft(demo,draft,{increment:false});const isolated={...initialState(),...prefs()};studioSandbox={route:upcomingRoute,demo,state};demo=preview;state=isolated}catch{}
+     if(draft)try{const preview=compilePreview(demo,draft);const isolated={...initialState(),...prefs()};studioSandbox={route:upcomingRoute,demo,state,missingComparisonFields:preview.missingComparisonFields};demo=preview.package;state=isolated}catch{}
    }
    preferences();
    const route=location.hash.slice(1)||"home";const [page,id]=route.split("/");const routeChanged=previousRoute!==null&&previousRoute!==route;const sameRoute=previousRoute===route;previousRoute=route;

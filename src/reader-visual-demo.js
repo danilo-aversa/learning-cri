@@ -1,5 +1,5 @@
 import {diagramSample} from "./diagram-model.js";
-import {parsePilot} from "./reader.js?v=0.5.16";
+import {parsePilot} from "./reader.js?v=0.5.25";
 // Original synthetic examples only. No CRI material or institutional procedure.
 const bi=(it,en)=>({it,en}), e=(id,it,en,desc,eng)=>({id,title:bi(it,en),text:bi(desc,eng)});
 const png1="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAUAAAAC0AgMAAACYih2CAAAADFBMVEX36e21HTX///8oIyonZ8NtAAACJElEQVR42u2aPU7DQBSEX5ykQUhQkHukoETCR6CxxHE4CjVpfACKdwAKKi5BikWiIoZHQbB3vbOOpTVIiJkm2Jl87Oy+/XFAhKIoiqKm0Wz/Om8yQS+nX6/F/voit2UnvRbaJhO4mpV+C+e73BZu10Hk4zoXaA8BcJ0/vPMAaPlAFwB1ggpUH9jk85qwDicTgQQSSCCBA0AHNrVxtgTwHizwOsqGgTuLP11vR9kw0MVhDGR2MHMB98MGbGk6woaBBobAxUNgeKQAcCsivaOOqcjusC0B1Hjjb8DpQvH5oMAVZ6Di3EEbBn7VR91P3M8MbAmgxoedBpyoNHEmKhJzzMAccwdsGNhI3ByNj2jIhoF10Efid54/1YANAw0sLy5eXiy5ChWJxH4Yjd9ENgyse3URlEuXGdgw0MCPLg5v6ZW3SCXuwmj8NrJhYB3NhWCCfGcGNgw0cOHiEreB3aZIJv4Oo7EB2TDQxVcGIriBDxUCusivl23cycjWahEGOrrtrp5utBRRuetufVw3CRsGLqul/0hdiYhUwRcKVcqWnCmzVu2veunulQM2nr4IJJBAAgkkkEACCSTwV4DWqn1cOunu6YDtp1q4/0PhW51PWpUcZQIJJPAPA71vSaoMzLNyUAgkkMCxq82GfUgggX8euJhsVdgDywnaVvrAWT7vNGjhYz7wPQC+XmU/jJ4HwPdlLvCsF/LSchU+gE/3v8QURVHUv9Un3GsSDgnALZQAAAAASUVORK5CYII=";
