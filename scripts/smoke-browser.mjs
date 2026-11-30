@@ -12,9 +12,9 @@ try{
  await mkdir('qa',{recursive:true});await page.goto('http://127.0.0.1:8765/');
  const button=name=>page.getByRole('button',{name,exact:true});
  await page.getByRole('heading',{name:'Continua a studiare'}).waitFor();
- assert.equal(await page.locator('#release-version').textContent(),'v0.5.44');
- assert.equal(await page.locator('meta[name=application-version]').getAttribute('content'),'0.5.44');
- assert.ok(await page.locator('script[type=module]').getAttribute('src').then(x=>x.endsWith('?v=0.5.44')));
+ assert.equal(await page.locator('#release-version').textContent(),'v0.5.45');
+ assert.equal(await page.locator('meta[name=application-version]').getAttribute('content'),'0.5.45');
+ assert.ok(await page.locator('script[type=module]').getAttribute('src').then(x=>x.endsWith('?v=0.5.45')));
  await page.screenshot({path:'qa/home-desktop.png',fullPage:true});
  assert.ok(await page.locator('svg.lucide').count()>0,'Lucide icons rendered');
  await page.locator('.home-layout').waitFor();
@@ -63,6 +63,16 @@ try{
  await page.screenshot({path:'qa/guided-quiz-feedback.png',fullPage:true});
  page.once('dialog',d=>d.accept());await quizClose.click();
  await page.getByRole('heading',{name:'Risultato test',exact:true}).waitFor();
+ assert.equal(await page.locator('.quiz-result-summary .quiz-didactic').count(),1);
+ assert.equal(await page.locator('.quiz-didactic').getAttribute('open'),null);
+ assert.ok(await page.locator('.quiz-result-ring').isVisible());
+ await page.locator('.quiz-didactic>summary').click();assert.ok(await page.locator('.quiz-didactic-body').isVisible());
+ await page.locator('.quiz-didactic>summary').click();
+ await page.locator('.quiz-result-links').getByRole('button',{name:'Analisi dettagliata',exact:true}).click();
+ await page.getByRole('heading',{name:'Analisi dettagliata',exact:true}).waitFor();
+ assert.equal(await page.locator('.quiz-report-metrics').count(),1);
+ await page.goBack();await page.getByRole('heading',{name:'Risultato test',exact:true}).waitFor();
+
  assert.ok(await button('Ripassa la lezione').count()>0);
  await page.goto('http://127.0.0.1:8765/#practice-level/exam');
  await button('Facile').click();
