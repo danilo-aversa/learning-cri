@@ -13,11 +13,11 @@ try{
  await mkdir('qa',{recursive:true});await page.goto('http://127.0.0.1:8765/');
  const button=name=>page.getByRole('button',{name,exact:true});
  await page.getByRole('heading',{name:'Continua a studiare'}).waitFor();
- assert.equal(await page.locator('#release-version').textContent(),'v0.5.89');
+ assert.equal(await page.locator('#release-version').textContent(),'v0.5.90');
  assert.ok(await page.evaluate(()=>!CSS.supports('scrollbar-color','red white')||getComputedStyle(document.documentElement).scrollbarColor.startsWith('rgb(181, 29, 53)')),'native CRI scrollbar color');
  assert.ok(await page.evaluate(()=>getComputedStyle(document.documentElement).scrollbarWidth==='auto'),'native scrollbar sizing retained');
- assert.equal(await page.locator('meta[name=application-version]').getAttribute('content'),'0.5.89');
- assert.ok(await page.locator('script[type=module]').getAttribute('src').then(x=>x.endsWith('?v=0.5.89')));
+ assert.equal(await page.locator('meta[name=application-version]').getAttribute('content'),'0.5.90');
+ assert.ok(await page.locator('script[type=module]').getAttribute('src').then(x=>x.endsWith('?v=0.5.90')));
  const settingsIcon=page.locator('.topbar').getByRole('button',{name:'Impostazioni',exact:true});assert.equal(await settingsIcon.innerText(),'');assert.equal(await settingsIcon.locator('svg').count(),1);assert.equal(await page.locator('#header-profile-label').textContent(),'Area personale');
  const brandEmblem=page.locator('.topbar .brand > img.brand-mark');
  await brandEmblem.waitFor({state:'visible'});
@@ -232,6 +232,19 @@ try{
  for(let i=0;i<6;i++){await page.getByRole('radio').first().check();await button('Conferma').click();if(i<5){assert.equal(await page.locator('.quiz-segment.is-correct,.quiz-segment.is-incorrect').count(),0);assert.equal(await page.locator('.quiz-segment.is-recorded').count(),i+1)}}
  await page.getByRole('heading',{name:'Risultato test',exact:true}).waitFor();
  await page.goto('http://127.0.0.1:8765/#settings');
+ const settingsPage=page.locator('.settings-page');
+ await settingsPage.waitFor();
+ assert.equal(await settingsPage.locator('.settings-group').count(),4);
+ assert.equal(await settingsPage.locator('.settings-select').count(),3);
+ assert.equal(await settingsPage.locator('.settings-switch input[type=checkbox]').count(),5);
+ assert.equal(await settingsPage.locator('.panel').count(),0);
+ assert.ok(await settingsPage.locator('.settings-action.is-danger').isVisible());
+ const motionSwitch=settingsPage.getByLabel('Riduci animazioni',{exact:true});
+ await motionSwitch.focus();assert.ok(await motionSwitch.evaluate(el=>document.activeElement===el));
+ const initialMotion=await motionSwitch.isChecked();
+ await page.keyboard.press('Space');assert.equal(await motionSwitch.isChecked(),!initialMotion);
+ await page.keyboard.press('Space');assert.equal(await motionSwitch.isChecked(),initialMotion);
+ await page.screenshot({path:'qa/settings-clean-desktop.png',fullPage:true});
  await page.getByLabel('Lingua',{exact:true}).selectOption('en');
  await page.getByLabel('Text size',{exact:true}).selectOption('200');
  const strongFocus=page.getByLabel('High-visibility focus indicator',{exact:true});assert.equal(await strongFocus.isChecked(),false);
