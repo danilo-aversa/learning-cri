@@ -12,9 +12,9 @@ try{
  await mkdir('qa',{recursive:true});await page.goto('http://127.0.0.1:8765/');
  const button=name=>page.getByRole('button',{name,exact:true});
  await page.getByRole('heading',{name:'Continua a studiare'}).waitFor();
- assert.equal(await page.locator('#release-version').textContent(),'v0.5.29');
- assert.equal(await page.locator('meta[name=application-version]').getAttribute('content'),'0.5.29');
- assert.ok(await page.locator('script[type=module]').getAttribute('src').then(x=>x.endsWith('?v=0.5.29')));
+ assert.equal(await page.locator('#release-version').textContent(),'v0.5.30');
+ assert.equal(await page.locator('meta[name=application-version]').getAttribute('content'),'0.5.30');
+ assert.ok(await page.locator('script[type=module]').getAttribute('src').then(x=>x.endsWith('?v=0.5.30')));
  await page.screenshot({path:'qa/home-desktop.png',fullPage:true});
  assert.ok(await page.locator('svg.lucide').count()>0,'Lucide icons rendered');
  await page.locator('.home-layout').waitFor();
@@ -528,6 +528,10 @@ await page.getByLabel('Content language',{exact:true}).selectOption('it');await 
  await page.locator('.studio-picker').getByRole('button',{name:'Freeform diagram',exact:true}).click();
  const editorDiagram=page.locator('.diagram-editor').last();
  assert.equal(await editorDiagram.locator('.diagram-node-label').count(),1);
+ assert.equal(await editorDiagram.locator('.diagram-node-tools [data-add-diagram-node].studio-icon-button').count(),6);
+ assert.ok(await editorDiagram.locator('.diagram-editor-toolbar button').evaluateAll(nodes=>nodes.every(el=>el.classList.contains('studio-icon-button')&&el.getAttribute('aria-label')&&el.title)));
+ assert.equal(await editorDiagram.locator('.diagram-connection-form').getAttribute('open'),null);
+ assert.equal(await editorDiagram.locator('.diagram-navigation .studio-icon-button').count(),4);
  await editorDiagram.locator('[data-add-diagram-node="decision"]').click();
  assert.equal(await editorDiagram.locator('.diagram-node-label').count(),2);
  assert.equal(await editorDiagram.locator('.diagram-port').count(),8);

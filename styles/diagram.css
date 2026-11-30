@@ -3,7 +3,7 @@
  --diagram-unit:1rem;
  --diagram-title-font:.875rem;--diagram-body-font:.75rem;--diagram-title-line:1.25rem;--diagram-body-line:1.0625rem;
  --diagram-node-icon:1.5rem;--diagram-node-gap:.3125rem;--diagram-node-inset:.5rem;
- --diagram-grid-dot:var(--control-border);--diagram-grid-dot-size:1px;
+ --diagram-grid-dot:color-mix(in srgb,var(--control-border) 28%,transparent);--diagram-grid-dot-size:1px;--diagram-editor-gap:var(--space-2);--diagram-editor-field-min:13rem;--diagram-tool-glyph-size:var(--icon-size);--diagram-tool-reset-size:var(--font-small);
  --diagram-edge-ink:var(--text-muted);--diagram-edge-width:.11;--diagram-edge-dash:.45 .3;
  --diagram-shape-stroke:.075;--diagram-selection-stroke:.16;--diagram-label-font:.7px;--diagram-label-halo:.22;
  --diagram-terminal-fill:var(--step-selected-bg);--diagram-terminal-ink:var(--step-selected-ink);
@@ -58,10 +58,10 @@ button.diagram-node-label:active{cursor:grabbing}
 .diagram-text-list{list-style:decimal;padding-inline-start:var(--space-5);display:grid;gap:var(--space-2)}
 .diagram-connection-list{list-style:disc;padding-inline-start:var(--space-5)}
 .diagram-notice{color:var(--text);font-size:var(--font-small);background:var(--tint);padding:var(--space-2);border-radius:var(--br-small)}
-.diagram-editor-fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(13rem,100%),1fr));gap:var(--space-3)}
+.diagram-editor-fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(var(--diagram-editor-field-min),100%),1fr));gap:var(--space-3)}
 .diagram-editor-fields .field{min-inline-size:0}
 .diagram-editor-fields :is(input,textarea,select){max-inline-size:100%;min-inline-size:0}
-.diagram-editor-status{min-block-size:var(--target)}
+.diagram-editor-status{min-block-size:1lh;margin:0}
 .diagram-print-svg{display:block;width:100%;height:auto;max-height:var(--diagram-print-height);font-family:var(--font-family);overflow:visible}
 .diagram-print-title{font-size:.875px;font-weight:var(--weight-bold);fill:var(--diagram-ink)}
 .diagram-print-body{font-size:.75px;fill:var(--diagram-ink)}
@@ -84,3 +84,21 @@ button.diagram-node-label:active{cursor:grabbing}
 .diagram-viewport{cursor:grab;direction:ltr}
 .diagram-viewport[data-panning=true],.diagram-viewport[data-panning=true] *{cursor:grabbing!important;user-select:none}
 .diagram-editor .diagram-viewport{touch-action:none}
+
+/* Teaching Studio chrome: shared controls, compact layout, restrained background. */
+.diagram-editor{gap:var(--diagram-editor-gap)}
+.diagram-editor-toolbar{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:var(--space-3)}
+.diagram-editor-toolbar .studio-property-group{gap:var(--space-1)}
+.diagram-navigation .diagram-zoom-value{min-inline-size:auto;font-size:var(--font-small);color:var(--text-muted)}
+.diagram-tool-glyph{font-size:var(--diagram-tool-glyph-size);line-height:1;font-weight:var(--weight-medium)}
+.diagram-navigation button:last-child .diagram-tool-glyph{font-size:var(--diagram-tool-reset-size)}
+.diagram-title-row{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:end;gap:var(--space-2)}
+.diagram-editor-properties.stack{gap:var(--space-3)}
+.diagram-editor-properties .field{font-size:var(--font-small);gap:var(--space-1)}
+.diagram-editor-properties .field :is(input,textarea,select){padding:var(--space-2)}
+.diagram-editor-properties h4.diagram-property-title{font-size:var(--font-small);font-weight:var(--weight-medium);color:var(--text-muted);margin:0}
+.diagram-connection-form{font-size:var(--font-small)}
+.diagram-connection-form summary{cursor:pointer;color:var(--text-muted);padding-block:var(--space-1)}
+.diagram-connection-form[open]>.diagram-editor-fields{margin-block:var(--space-2)}
+.diagram-editor .diagram-viewport{border-color:var(--border);box-shadow:none}
+:root[data-contrast=high]{--diagram-grid-dot:var(--control-border)}

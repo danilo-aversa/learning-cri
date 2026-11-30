@@ -174,3 +174,7 @@ Removes block administration headers and accordion state. All blocks are visible
 
 ## v0.5.29 — Reader-sized authoring canvas
 Removes the Properties inspector and moves step operations to Actions. Validation remains available above the document. Each block has a single type-icon command trigger, also draggable, outside the content flow on desktop. The document shares the Reader width, header and body spacing; narrow and touch layouts move controls below each block. Example and warning text fields grow with content and use transparent Reader typography. Actions were not dispatched or re-enabled.
+
+## v0.5.30 — Minimal Diagram Studio chrome
+
+Diagram authoring reuses the Teaching Studio's circular icon buttons and compact tool styles. Node insertion and auto arrange share a single toolbar with zoom navigation. Grid dots are quieter in regular themes and remain visible in high contrast. Properties use tighter spacing; the optional non-drag connection form is collapsed by default and opens on keyboard activation of a port. Rendering, routing, gestures and draft schema are unchanged.

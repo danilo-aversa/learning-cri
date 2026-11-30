@@ -74,15 +74,15 @@ export function installDiagramPan(viewport,stage){
  for(const event of ["pointerup","pointercancel","lostpointercapture"])viewport.addEventListener(event,stop);
  viewport.addEventListener("keydown",e=>{if(e.key==="Escape"&&pan){e.preventDefault();stop({pointerId:pan.id})}});
 }
-export function createScene({h,icon,tr}){
+export function createScene({h,icon,tr,editorControls=false}){
  const viewport=h("div",{class:"diagram-viewport",tabindex:"0","aria-label":tr("Area dello schema, scorribile. Trascina lo sfondo o usa le barre di scorrimento.","Scrollable diagram area. Drag the background or use the scrollbars.")});
  const sizer=h("div",{class:"diagram-sizer"}),stage=h("div",{class:"diagram-stage"});sizer.append(stage);viewport.append(sizer);installDiagramPan(viewport,stage);
  let zoom=1,g=null;
  const setZoom=n=>{zoom=Math.min(1.5,Math.max(.25,n));if(!g)return;stage.style.transform="scale("+zoom+")";sizer.style.width=rem(g.w*zoom);sizer.style.height=rem(g.h*zoom);zoomLabel.textContent=Math.round(zoom*100)+"%"};
- const button=(label,fn)=>h("button",{type:"button",class:"btn diagram-tool",onClick:fn},label);
+ const button=(label,fn,ico=null,glyph=null)=>h("button",{type:"button",class:editorControls?"btn studio-icon-button":"btn diagram-tool",onClick:fn,"aria-label":label,title:label},editorControls?(ico?icon(ico):h("span",{class:"diagram-tool-glyph","aria-hidden":"true"},glyph||label)):label);
  const zoomLabel=h("span",{class:"diagram-zoom-value",role:"status"},"100%");
  const fit=()=>{if(g){const unit=parseFloat(getComputedStyle(document.documentElement).fontSize)||16;setZoom(Math.min(1,(viewport.clientWidth-4)/(g.w*unit)))}};
- const tools=h("div",{class:"diagram-tools screen-only"},button(tr("Riduci","Zoom out"),()=>setZoom(zoom-.15)),zoomLabel,button(tr("Ingrandisci","Zoom in"),()=>setZoom(zoom+.15)),button(tr("Adatta","Fit"),fit),button("100%",()=>setZoom(1)));
+ const tools=h("div",{class:editorControls?"studio-property-group diagram-navigation screen-only":"diagram-tools screen-only",role:"group","aria-label":tr("Navigazione schema","Diagram navigation")},button(tr("Riduci","Zoom out"),()=>setZoom(zoom-.15),null,"−"),zoomLabel,button(tr("Ingrandisci","Zoom in"),()=>setZoom(zoom+.15),"plus"),button(tr("Adatta","Fit"),fit,"maximize"),button("100%",()=>setZoom(1),null,"100%"));
  const draw=(geometry,{loc,editor=false,selected=null,selectedEdge=null,edgeClick=null,nodeClick=null,nodeKey=null}={})=>{
   g=geometry;stage.style.width=rem(g.w);stage.style.height=rem(g.h);stage.dataset.editor=String(editor);
   const layers=[makeSvg(g,{loc,selected,selectedEdge,edgeClick})];
