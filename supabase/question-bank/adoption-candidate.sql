@@ -24,7 +24,7 @@ begin
  if p_limit is null or p_limit not between 1 and 50 or length(coalesce(p_query,''))>200 then raise exception 'question_bank_invalid_page' using errcode='22023';end if;
  needle:=lower(btrim(coalesce(p_query,'')));
  return coalesce((select jsonb_agg(x.row order by x.id) from (
- select q.id,jsonb_build_object('id',q.id,'revisionId',r.id,'revision',r.revision,'own',q.origin_course_uid=c.id,'prompt',r.content->'prompt','difficulty',r.difficulty,'source',r.source_ref,'groupId',q.group_id) row
+ select q.id,jsonb_build_object('id',q.id,'revisionId',r.id,'revision',r.revision,'own',q.origin_course_uid=c.id,'prompt',r.content->'prompt','difficulty',r.difficulty,'source',jsonb_strip_nulls(jsonb_build_object('reference',r.source_ref->'reference','source',r.source_ref->'source')),'groupId',q.group_id) row
  from cri_question_private.questions q
  join lateral(select rv.* from cri_question_private.question_revisions rv where rv.question_id=q.id and
  ((q.origin_course_uid=c.id) or exists(select 1 from cri_question_private.question_shares s where s.question_id=q.id and s.revision_id=rv.id and s.revoked_at is null))
