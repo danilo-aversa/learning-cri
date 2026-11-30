@@ -1,3 +1,4 @@
+import {parseWikiMeta} from './wiki-core.js?v=wiki1';
 import {parsePilot} from './reader.js?v=0.5.87';
 // Strict local course interchange, schema v1. Imported URLs and executable markup are never accepted.
 const id=x=>typeof x==='string'&&/^[a-zA-Z0-9][a-zA-Z0-9_-]{0,80}$/.test(x)&&!Object.hasOwn(Object.prototype,x)&&x!=='prototype';
@@ -16,6 +17,7 @@ export function parseCoursePackage(raw){
  for(const [key,value] of Object.entries(d.sources)){if(!id(key)||!value||!string(value.file)||!string(value.pages))fail();sources[key]={title:bi(value.title),file:value.file,pages:value.pages}}
  if(!Object.keys(sources).length||Object.keys(sources).length>1000)fail();
  const concepts=list(d.concepts,1000).map(c=>{if(!Object.hasOwn(sources,c.source))fail();return{id:c.id,title:bi(c.title),text:bi(c.text),source:c.source}}),cids=unique(concepts);
+ for(let i=0;i<concepts.length;i++)if(d.concepts[i].wiki!==undefined)concepts[i].wiki=parseWikiMeta(d.concepts[i].wiki,concepts,sources,concepts[i].id);
  const questions=list(d.questions,2000).map(q=>{const options=list(q.options,8).map(bi);if(options.length<2||!Number.isInteger(q.correct)||q.correct<0||q.correct>=options.length||!cids.has(q.concept)||!mids.has(q.moduleId))fail();return{id:q.id,prompt:bi(q.prompt),options,correct:q.correct,concept:q.concept,moduleId:q.moduleId,...(q.explanation?{explanation:bi(q.explanation)}:{})}}),qids=unique(questions);
  const blockIds=new Set();
  const lessons=list(d.lessons,500).map(l=>{
