@@ -1776,3 +1776,8 @@ ol.content-list{list-style-type:decimal}
 .home-view .home-term:hover{background:var(--tint);color:var(--accent)}
 :root[data-contrast=high] .home-view .search-box{border:var(--stroke) solid var(--control-border)}
 @media(max-width:48rem){.home-view .home-layout{grid-template-columns:minmax(0,1fr)}.home-view .study-card,.home-view .resource-card:not(.home-nav-card){padding:var(--mobile-panel-padding)}.home-view .home-tile{padding:var(--mobile-panel-padding)}.home-view .study-card{gap:var(--space-4)}.home-view .study-copy h2{font-size:var(--font-heading)}.home-view .resource-stack{grid-template-rows:auto}.home-view .study-mark{display:grid}}
+
+/* Comparison handles use pointer capture instead of unreliable native drops over textareas. */
+.studio-comparison-grip{touch-action:none;user-select:none;cursor:grab}
+.studio-comparison-grip svg{pointer-events:none}
+.studio-comparison-cell.studio-dragging .studio-comparison-grip{cursor:grabbing}
