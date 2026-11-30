@@ -1,4 +1,4 @@
-import {diagramEditor} from "./diagram-editor.js?v=0.5.37";
+import {diagramEditor} from "./diagram-editor.js?v=0.5.39";
 import {renderComparison} from "./reader-comparison.js?v=0.5.30";
 import {iconNames} from "./icons.js?v=0.5.22";
 import {guardDelete} from "./studio-delete.js?v=0.5.11";

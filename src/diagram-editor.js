@@ -1,5 +1,5 @@
 import {NODE_TYPES,NODE_COLORS,nodeShape,nodeColor,EDGE_TYPES,PORTS,LIMITS,newNode,parseDiagram} from "./diagram-model.js?v=0.5.32";
-import {geometryFor,createScene,translateKind} from "./diagram-view.js?v=0.5.37";
+import {geometryFor,createScene,translateKind} from "./diagram-view.js?v=0.5.39";
 import {port,autoArrange,labelPoint} from "./diagram-engine.js?v=0.5.35";
 import {iconNames,createIcons} from "./icons.js";
 import {guardDelete} from "./studio-delete.js";
@@ -9,7 +9,7 @@ let serial=0;
 function uid(prefix,items){let id;do{id=prefix+"-"+(++serial)}while(items.some(x=>x.id===id));return id}
 export function diagramEditor(block,{h,icon,tr,language,onChange}){
  let data=parseDiagram(block,{draft:true}),selected=data.nodes[0]?.id,selectedEdge=null,geometry,gesture=null,emptyDescription=null,connectionSource=null,layoutTimer=null;
- const scene=createScene({h,icon,tr,editorControls:true}),props=h("div",{class:"diagram-editor-recovery"}),status=h("p",{class:"diagram-editor-status small muted",role:"status","aria-live":"polite"},tr("Scrivi nelle forme. Trascina le maniglie per collegarle. Clic destro per i comandi del nodo.","Type inside shapes. Drag handles to connect. Right-click for node commands."));
+ const scene=createScene({h,icon,tr,editorControls:true}),props=h("div",{class:"diagram-editor-recovery"}),status=h("p",{class:"diagram-editor-status small muted",role:"status","aria-live":"polite"},tr("Clic destro: comandi · Alt + rotellina: zoom · Ctrl + rotellina: scorrimento orizzontale","Right-click: commands · Alt + wheel: zoom · Ctrl + wheel: horizontal scroll"));
  const local=v=>v?.[language]||"",nodeBy=id=>data.nodes.find(n=>n.id===id);
  const say=(it,en)=>{status.textContent=tr(it,en)};
  const button=(label,fn,attrs={},ico=null,only=false)=>h("button",{type:"button",class:only?"btn studio-icon-button":"btn studio-tool",onClick:fn,"aria-label":label,title:label,...attrs},ico?icon(ico):null,only?null:label);
@@ -36,10 +36,10 @@ export function diagramEditor(block,{h,icon,tr,language,onChange}){
   }catch{say("Operazione non valida o schema troppo denso.","Invalid operation or diagram too dense.");return false}
  }
  function edit(fn,message=null,focus=false){const next=copy(data);fn(next);return commit(next,message,focus)}
- function add(kind){
+ function add(kind,position=null){
   if(!geometry){say("Riduci la densità dello schema prima di aggiungere nodi.","Reduce diagram density before adding nodes.");return}
   if(data.nodes.length>=LIMITS.nodes){say("Limite di nodi raggiunto.","Node limit reached.");return}
-  const id=uid("node",data.nodes),anchor=geometry.boxes.find(n=>n.id===selected)||geometry.boxes.at(-1),x=clamp(anchor?.x??2),y=clamp((anchor?.y??0)+(anchor?.h??0)+3);
+  const id=uid("node",data.nodes),anchor=geometry.boxes.find(n=>n.id===selected)||geometry.boxes.at(-1),x=clamp(position?.x??anchor?.x??2),y=clamp(position?.y??((anchor?.y??0)+(anchor?.h??0)+3));
   const old=selected;selected=id;selectedEdge=null;if(!edit(b=>b.nodes.push(newNode(id,kind,x,y)),["Nodo aggiunto.","Node added."]))selected=old;else focusField(id,"title",true);
  }
  function connect(from,to,fromPort,toPort,kind="directed",label={it:"",en:""}){
@@ -123,65 +123,98 @@ export function diagramEditor(block,{h,icon,tr,language,onChange}){
   }
   return [n.icon?icon(n.icon):null,title,desc];
  }
- // One native popover per editor: no permanent controls over any of the four ports.
- const nodeMenu=h("div",{id:"diagram-node-menu-"+(++serial),class:"studio-dropdown diagram-node-menu",popover:"auto","aria-label":tr("Comandi nodo","Node commands"),role:"dialog"});
- let menuNode=null,menuAnchor=null;
- function closeNodeMenu(){if(nodeMenu.matches(":popover-open"))nodeMenu.hidePopover();menuNode=null}
- function positionNodeMenu(){
-  if(!menuAnchor)return;
-  const r=nodeMenu.getBoundingClientRect(),gap=8;
-  nodeMenu.style.left=Math.max(gap,Math.min(menuAnchor.x,innerWidth-r.width-gap))+"px";
-  nodeMenu.style.top=Math.max(gap,Math.min(menuAnchor.y,innerHeight-r.height-gap))+"px";
+ // A single native top-layer popover contains both menu panels.
+ const nodeMenu=h("div",{id:"diagram-menu-"+(++serial),class:"diagram-menu-root",popover:"auto",role:"dialog","aria-label":tr("Comandi schema","Diagram commands")});
+ const mainMenu=h("div",{class:"studio-dropdown diagram-menu-panel diagram-menu-main"}),subMenu=h("div",{class:"studio-dropdown diagram-menu-panel diagram-menu-sub",hidden:""});
+ nodeMenu.append(mainMenu,subMenu);
+ let menuNode=null,subTrigger=null,dismiss=null,insertPosition=null;
+ function closeSub(){subMenu.hidden=true;subMenu.replaceChildren();subTrigger?.setAttribute("aria-expanded","false");subTrigger=null}
+ function resetMenu(){dismiss?.abort();dismiss=null;closeSub();menuNode=null}
+ function closeNodeMenu(){if(nodeMenu.matches(":popover-open"))nodeMenu.hidePopover();resetMenu()}
+ function place(panel,x,y){const gap=8,r=panel.getBoundingClientRect();panel.style.left=Math.max(gap,Math.min(x,innerWidth-r.width-gap))+"px";panel.style.top=Math.max(gap,Math.min(y,innerHeight-r.height-gap))+"px"}
+ function placeSub(trigger){
+  const p=mainMenu.getBoundingClientRect(),r=trigger.getBoundingClientRect(),s=subMenu.getBoundingClientRect(),right=innerWidth-p.right-8,left=p.left-8;
+  if(right>=s.width||left>=s.width)place(subMenu,right>=s.width?p.right-1:p.left-s.width+1,r.top);
+  else place(subMenu,p.left,p.bottom+s.height<=innerHeight-8?p.bottom:Math.max(8,p.top-s.height));
  }
- function renderNodeMenu(page="main"){
-  const n=nodeBy(menuNode);if(!n)return;
-  const id=n.id,patch=fn=>{closeNodeMenu();selected=id;selectedEdge=null;edit(d=>fn(d.nodes.find(x=>x.id===id)));focusNode(id)};
-  const action=(it,en,ico,fn,extra=null,attrs={})=>h("button",{type:"button",class:"studio-menu-item",onClick:fn,...attrs},icon(ico),h("span",{},tr(it,en)),extra);
-  const group=(...children)=>h("div",{class:"studio-menu-group"},children);
-  const back=()=>renderNodeMenu();
-  const backButton=action("Indietro","Back","chevron-left",back);
-  if(page==="color"){
-   nodeMenu.replaceChildren(group(backButton),group(h("div",{class:"diagram-color-palette studio-property-group"},NODE_COLORS.map(color=>{const label=translateKind(color,tr);return h("button",{type:"button",class:"btn studio-icon-button diagram-color-option","data-node-color":color,"aria-label":label,title:label,"aria-pressed":String(color===nodeColor(n)),onClick:()=>patch(x=>x.color=color)},h("span",{class:"diagram-color-swatch","aria-hidden":"true"}))}))));
-  }else if(page==="shape"){
-   nodeMenu.replaceChildren(group(backButton),group(NODE_TYPES.map(kind=>{const label=translateKind(kind,tr);return h("button",{type:"button",class:"studio-menu-item","aria-pressed":String(kind===nodeShape(n)),onClick:()=>patch(x=>{x.color=nodeColor(x);x.kind=kind})},h("span",{class:"diagram-shape-tool","data-shape":kind,"aria-hidden":"true"}),h("span",{},label),kind===nodeShape(n)?icon("check"):null)})));
-  }else if(page==="icon"){
-   const search=h("input",{type:"search","aria-label":tr("Cerca icone","Search icons"),placeholder:tr("Cerca icone","Search icons")});
-   const grid=h("div",{class:"studio-comparison-icon-grid diagram-icon-grid"},["",...[...iconNames].sort()].map(name=>h("button",{type:"button",class:"btn studio-icon-button","data-icon-name":name,"aria-label":name||tr("Nessuna icona","No icon"),title:name||tr("Nessuna icona","No icon"),"aria-pressed":String(name===(n.icon||"")),onClick:()=>patch(x=>{if(name)x.icon=name;else delete x.icon})},icon(name||"x"))));
-   search.addEventListener("input",()=>{const q=search.value.toLowerCase();for(const btn of grid.children)btn.hidden=!!q&&!btn.dataset.iconName.includes(q)});
-   nodeMenu.replaceChildren(group(backButton),h("div",{class:"diagram-icon-content"},search,grid));
-  }else{
-   const next=()=>icon("chevron-right");
-   const remove=guardDelete(()=>{closeNodeMenu();edit(d=>{d.nodes=d.nodes.filter(x=>x.id!==id);d.edges=d.edges.filter(x=>x.from!==id&&x.to!==id)})},tr);
-   nodeMenu.replaceChildren(group(
-    action("Colore","Color","sliders-horizontal",()=>renderNodeMenu("color"),h("span",{class:"diagram-menu-value"},h("span",{class:"diagram-color-swatch","data-node-color":nodeColor(n),"aria-hidden":"true"}),next())),
-    action("Icona","Icon","lightbulb",()=>renderNodeMenu("icon"),h("span",{class:"diagram-menu-value"},n.icon?icon(n.icon):null,next())),
-    action("Forma","Shape","columns-2",()=>renderNodeMenu("shape"),h("span",{class:"diagram-menu-value"},h("span",{class:"diagram-shape-tool","data-shape":nodeShape(n),"aria-hidden":"true"}),next()))),
-    group(action("Modifica descrizione","Edit description","pencil",()=>{closeNodeMenu();emptyDescription=id;selected=id;selectedEdge=null;draw();focusField(id,"text")}),
-    action("Collega con la tastiera","Connect with keyboard","link",()=>{closeNodeMenu();connectionSource={id,side:"right"};selectNode(id);say("Seleziona la maniglia di destinazione con Invio.","Select a destination handle with Enter.");scene.stage.querySelector('[data-port-node="'+id+'"][data-diagram-port="right"]')?.focus()}),
-    action("Elimina nodo","Delete node","trash-2",remove,null,{disabled:data.nodes.length<=1})));
+ function finish(fn){closeNodeMenu();fn()}
+ const group=(...children)=>h("div",{class:"studio-menu-group"},children);
+ function action(it,en,ico,fn,extra=null,attrs={}){
+  const el=h("button",{type:"button",class:"studio-menu-item",onClick:fn,...attrs},ico?icon(ico):null,h("span",{},tr(it,en)),extra);
+  el.addEventListener("pointerenter",()=>{if(!el.hasAttribute("aria-haspopup"))closeSub()});return el
+ }
+ function submenu(it,en,ico,preview,build){
+  const trigger=action(it,en,ico,()=>open(true),h("span",{class:"diagram-menu-value"},preview,icon("chevron-right")),{"aria-haspopup":"dialog","aria-expanded":"false"});
+  function open(focus=false){
+   if(subTrigger!==trigger||subMenu.hidden){closeSub();subTrigger=trigger;trigger.setAttribute("aria-expanded","true");subMenu.replaceChildren(build());subMenu.hidden=false;createIcons(subMenu);placeSub(trigger)}
+   if(focus)subMenu.querySelector("input[type=search],button:not(:disabled)")?.focus({preventScroll:true})
   }
-  createIcons(nodeMenu);if(nodeMenu.matches(":popover-open")){positionNodeMenu();nodeMenu.querySelector("input[type=search],button:not(:disabled)")?.focus({preventScroll:true})}
+  trigger.addEventListener("pointerenter",ev=>{if(ev.pointerType!=="touch")open()});
+  trigger.addEventListener("keydown",ev=>{if(ev.key==="ArrowRight"){ev.preventDefault();open(true)}});
+  return trigger
  }
- function openNodeMenu(id,x,y){
-  if(!nodeBy(id))return;selectNode(id);menuNode=id;menuAnchor={x,y};renderNodeMenu();
-  if(!nodeMenu.matches(":popover-open"))nodeMenu.showPopover();
-  positionNodeMenu();nodeMenu.querySelector("button:not(:disabled)")?.focus({preventScroll:true});
+ function renderNodeMenu(id){
+  const n=nodeBy(id);if(!n)return;
+  const patch=fn=>finish(()=>{selected=id;selectedEdge=null;edit(d=>fn(d.nodes.find(x=>x.id===id)));focusNode(id)});
+  const remove=guardDelete(()=>finish(()=>edit(d=>{d.nodes=d.nodes.filter(x=>x.id!==id);d.edges=d.edges.filter(x=>x.from!==id&&x.to!==id)})),tr);
+  mainMenu.replaceChildren(group(
+   submenu("Colore","Color","sliders-horizontal",h("span",{class:"diagram-color-swatch","data-node-color":nodeColor(n),"aria-hidden":"true"}),()=>h("div",{class:"diagram-color-palette studio-property-group"},NODE_COLORS.map(color=>{const label=translateKind(color,tr);return h("button",{type:"button",class:"btn studio-icon-button diagram-color-option","data-node-color":color,"aria-label":label,title:label,"aria-pressed":String(color===nodeColor(n)),onClick:()=>patch(x=>x.color=color)},h("span",{class:"diagram-color-swatch","aria-hidden":"true"}))}))),
+   submenu("Icona","Icon","lightbulb",n.icon?icon(n.icon):null,()=>{
+    const search=h("input",{type:"search","aria-label":tr("Cerca icone","Search icons"),placeholder:tr("Cerca icone","Search icons")});
+    const grid=h("div",{class:"studio-comparison-icon-grid diagram-icon-grid"},["",...[...iconNames].sort()].map(name=>h("button",{type:"button",class:"btn studio-icon-button","data-icon-name":name,"aria-label":name||tr("Nessuna icona","No icon"),title:name||tr("Nessuna icona","No icon"),"aria-pressed":String(name===(n.icon||"")),onClick:()=>patch(x=>{if(name)x.icon=name;else delete x.icon})},icon(name||"x"))));
+    search.addEventListener("input",()=>{const q=search.value.toLowerCase();for(const btn of grid.children)btn.hidden=!!q&&!btn.dataset.iconName.includes(q)});
+    return h("div",{class:"diagram-icon-content"},search,grid)
+   }),
+   submenu("Forma","Shape","columns-2",h("span",{class:"diagram-shape-tool","data-shape":nodeShape(n),"aria-hidden":"true"}),()=>group(NODE_TYPES.map(kind=>{const label=translateKind(kind,tr);return h("button",{type:"button",class:"studio-menu-item","aria-pressed":String(kind===nodeShape(n)),onClick:()=>patch(x=>{x.color=nodeColor(x);x.kind=kind})},h("span",{class:"diagram-shape-tool","data-shape":kind,"aria-hidden":"true"}),h("span",{},label),kind===nodeShape(n)?icon("check"):null)})))),
+   group(action("Modifica testo","Edit text","pencil",()=>finish(()=>focusField(id,"title"))),
+    action("Modifica descrizione","Edit description","pencil",()=>finish(()=>{emptyDescription=id;selected=id;selectedEdge=null;draw();focusField(id,"text")})),
+    action("Elimina nodo","Delete node","trash-2",remove,null,{disabled:data.nodes.length<=1})));
  }
+ function arrange(){finish(()=>{try{commit(autoArrange(data,language),["Disposizione automatica applicata.","Automatic arrangement applied."])}catch{say("Disposizione automatica non disponibile.","Automatic arrangement unavailable.")}})}
+ function renderWorkspaceMenu(){
+  mainMenu.replaceChildren(group(submenu("Aggiungi forma","Add shape","plus",null,()=>group(NODE_TYPES.map(kind=>h("button",{type:"button",class:"studio-menu-item","data-add-diagram-node":kind,disabled:data.nodes.length>=LIMITS.nodes||!geometry,onClick:()=>{const position=insertPosition;finish(()=>add(kind,position))}},h("span",{class:"diagram-shape-tool","data-shape":kind,"aria-hidden":"true"}),h("span",{},translateKind(kind,tr))))))),
+   group(submenu("Zoom","Zoom","maximize",h("span",{},Math.round(scene.getZoom()*100)+"%"),()=>group(
+    action("Ingrandisci","Zoom in","plus",()=>finish(()=>scene.setZoom(scene.getZoom()+.15))),
+    action("Riduci","Zoom out",null,()=>finish(()=>scene.setZoom(scene.getZoom()-.15))),
+    action("Adatta allo spazio","Fit","maximize",()=>finish(()=>scene.fit())),
+    action("100%","100%",null,()=>finish(()=>scene.setZoom(1))))),
+    action("Disposizione automatica","Auto arrange","workflow",arrange)));
+ }
+ function openMenu(mode,id,x,y,position=null){
+  closeNodeMenu();menuNode=id;insertPosition=position;
+  nodeMenu.classList.toggle("diagram-node-menu",mode==="node");nodeMenu.classList.toggle("diagram-workspace-menu",mode==="workspace");
+  nodeMenu.setAttribute("aria-label",mode==="node"?tr("Comandi nodo","Node commands"):tr("Comandi schema","Diagram commands"));
+  if(mode==="node"){selectNode(id);renderNodeMenu(id)}else{selected=null;selectedEdge=null;scene.setSelection(null,null);closeEdgeTools();renderWorkspaceMenu()}
+  createIcons(nodeMenu);nodeMenu.showPopover();place(mainMenu,x,y);
+  dismiss=new AbortController();const signal=dismiss.signal;
+  document.addEventListener("pointerdown",ev=>{if(!nodeMenu.isConnected||!nodeMenu.contains(ev.target))closeNodeMenu()},{capture:true,signal});
+  document.addEventListener("focusin",ev=>{if(!nodeMenu.contains(ev.target)&&nodeMenu.matches(":popover-open"))closeNodeMenu()},{signal});
+  window.addEventListener("resize",closeNodeMenu,{signal});
+  document.addEventListener("scroll",ev=>{if(!nodeMenu.contains(ev.target))closeNodeMenu()},{capture:true,signal});
+  mainMenu.querySelector("button:not(:disabled)")?.focus({preventScroll:true});
+ }
+ nodeMenu.addEventListener("toggle",()=>{if(!nodeMenu.matches(":popover-open"))resetMenu()});
  nodeMenu.addEventListener("keydown",ev=>{
-  if(ev.key==="Escape"){ev.preventDefault();const id=menuNode;closeNodeMenu();if(id)focusNode(id);return}
+  if(ev.key==="Escape"){ev.preventDefault();const id=menuNode;closeNodeMenu();if(id)focusNode(id);else scene.viewport.focus({preventScroll:true});return}
+  if(ev.key==="ArrowLeft"&&subMenu.contains(ev.target)&&!ev.target.matches("input")){ev.preventDefault();const trigger=subTrigger;closeSub();trigger?.focus();return}
   if(!["ArrowUp","ArrowDown","Home","End"].includes(ev.key)||ev.target.matches("input"))return;
-  const buttons=[...nodeMenu.querySelectorAll("button:not(:disabled):not([hidden])")];if(!buttons.length)return;
+  const panel=subMenu.contains(ev.target)?subMenu:mainMenu,buttons=[...panel.querySelectorAll("button:not(:disabled):not([hidden])")];if(!buttons.length)return;
   ev.preventDefault();const i=buttons.indexOf(document.activeElement);
   buttons[ev.key==="Home"?0:ev.key==="End"?buttons.length-1:(i+(ev.key==="ArrowDown"?1:-1)+buttons.length)%buttons.length].focus();
  });
- scene.stage.addEventListener("contextmenu",ev=>{
-  const box=ev.target.closest("[data-diagram-node]");if(!box)return;
-  ev.preventDefault();ev.stopPropagation();openNodeMenu(box.dataset.diagramNode,ev.clientX,ev.clientY);
+ scene.viewport.addEventListener("contextmenu",ev=>{
+  if(ev.target.closest("[data-diagram-ui]"))return;
+  const box=ev.target.closest("[data-diagram-node]"),handle=ev.target.closest("[data-diagram-port]"),id=box?.dataset.diagramNode||handle?.dataset.portNode;
+  ev.preventDefault();ev.stopPropagation();
+  if(id)openMenu("node",id,ev.clientX,ev.clientY);
+  else if(ev.target.closest("[data-diagram-edge]")){closeNodeMenu();selectEdge(ev.target.closest("[data-diagram-edge]").dataset.diagramEdge)}
+  else openMenu("workspace",null,ev.clientX,ev.clientY,geometry?scene.logical(ev):null);
  });
- scene.stage.addEventListener("keydown",ev=>{
+ scene.viewport.addEventListener("keydown",ev=>{
   if(ev.key!=="ContextMenu"&&!(ev.shiftKey&&ev.key==="F10"))return;
-  const box=ev.target.closest("[data-diagram-node]");if(!box)return;
-  ev.preventDefault();const r=box.getBoundingClientRect();openNodeMenu(box.dataset.diagramNode,r.left+r.width/2,r.top+r.height/2);
+  const box=ev.target.closest("[data-diagram-node]"),handle=ev.target.closest("[data-diagram-port]"),id=box?.dataset.diagramNode||handle?.dataset.portNode;
+  ev.preventDefault();const r=(box||handle||scene.viewport).getBoundingClientRect(),x=r.left+r.width/2,y=r.top+r.height/2;
+  openMenu(id?"node":"workspace",id||null,x,y,geometry?scene.logical({clientX:x,clientY:y}):null);
  });
  function positionEdgeTools(){
   const tools=scene.stage.querySelector(".diagram-edge-tools"),edge=geometry?.edges.find(x=>x.id===selectedEdge);if(!tools||!edge?.points)return;
@@ -196,7 +229,7 @@ export function diagramEditor(block,{h,icon,tr,language,onChange}){
   label.addEventListener("keydown",ev=>{if(ev.key==="Escape"||ev.key==="Enter"&&!ev.isComposing){ev.preventDefault();label.blur();closeEdgeTools();selectedEdge=null;scene.setSelection(null,null);scene.viewport.focus({preventScroll:true})}});
   const options=menuControl(tr("Tipo e maniglie del collegamento","Connection type and ports"),icon("sliders-horizontal"),choose=>{
    const kind=select(tr("Tipo di collegamento","Connection type"),kindOptions(EDGE_TYPES),edge.kind),from=select(tr("Maniglia di partenza","Source port"),kindOptions(PORTS),edge.fromPort),to=select(tr("Maniglia di arrivo","Target port"),kindOptions(PORTS),edge.toPort);
-   for(const input of [kind.input,from.input,to.input])input.addEventListener("change",()=>choose(()=>{edit(d=>{const target=d.edges.find(x=>x.id===id);target.kind=kind.input.value;target.fromPort=from.input.value;target.toPort=to.input.value});showEdgeTools(id)}));
+   for(const input of [kind.input,from.input,to.input])input.addEventListener("change",()=>choose(()=>{edit(d=>{const target=d.edges.find(x=>x.id===id);target.kind=kind.input.value;target.fromPort=from.input.value;target.toPort=to.input.value});closeEdgeTools();selectedEdge=null;scene.setSelection(null,null)}));
    return h("div",{class:"diagram-edge-menu"},kind.el,from.el,to.el);
   });
   const remove=button(tr("Elimina collegamento","Delete connection"),guardDelete(()=>edit(d=>d.edges=d.edges.filter(x=>x.id!==id)),tr),{class:"btn studio-icon-button studio-property-delete"},"trash-2",true);
@@ -259,16 +292,11 @@ export function diagramEditor(block,{h,icon,tr,language,onChange}){
   else{connectionSource={id,side};selectNode(id);say("Seleziona la maniglia di destinazione con Invio.","Select a destination handle with Enter.")}
  });
  scene.stage.addEventListener("keydown",ev=>{if(ev.key==="Escape")connectionSource=null});
- const arrange=button(tr("Disposizione automatica","Auto arrange"),()=>{try{commit(autoArrange(data,language),["Disposizione automatica applicata.","Automatic arrangement applied."])}catch{say("Disposizione automatica non disponibile.","Automatic arrangement unavailable.")}},{},"workflow",true);
- const shapeTools=NODE_TYPES.map(kind=>{const label=tr("Aggiungi","Add")+" "+translateKind(kind,tr);return h("button",{type:"button",class:"btn studio-icon-button","aria-label":label,title:label,"data-add-diagram-node":kind,onClick:()=>add(kind)},h("span",{class:"diagram-shape-tool","data-shape":kind,"aria-hidden":"true"}))});
- const addTools=h("div",{class:"studio-property-group diagram-node-tools",role:"group","aria-label":tr("Aggiungi forma","Add shape")},shapeTools,arrange);
- const nodeCommands=button(tr("Comandi nodo selezionato","Selected node commands"),()=>{
-  if(!selected||!nodeBy(selected)){say("Seleziona un nodo.","Select a node.");return}
-  const r=nodeCommands.getBoundingClientRect();openNodeMenu(selected,r.left,r.bottom+4);
- },{"aria-haspopup":"dialog","aria-controls":nodeMenu.id},"ellipsis",true);
- const toolbar=h("div",{class:"diagram-editor-toolbar"},addTools,h("div",{class:"studio-property-group"},nodeCommands),scene.tools);
+ const menuAccess=button(tr("Apri comandi schema","Open diagram commands"),()=>{
+  const r=menuAccess.getBoundingClientRect(),id=selected&&nodeBy(selected)?selected:null;openMenu(id?"node":"workspace",id,r.left,r.bottom)
+ },{class:"btn studio-icon-button diagram-menu-access","aria-haspopup":"dialog","aria-controls":nodeMenu.id},"ellipsis",true);
  const title=h("input",{type:"text",class:"diagram-inline-diagram-title",maxlength:LIMITS.title,"aria-label":tr("Titolo dello schema","Diagram title"),placeholder:tr("Titolo dello schema","Diagram title"),value:local(data.title)});
  inlineSave(title,d=>local(d.title),(d,value)=>{d.title[language]=value},{layout:false});
  draw();
- return h("div",{class:"diagram-editor"},title,toolbar,scene.viewport,status,props,nodeMenu);
+ return h("div",{class:"diagram-editor"},h("div",{class:"diagram-title-line"},title,menuAccess),scene.viewport,status,props,nodeMenu);
 }

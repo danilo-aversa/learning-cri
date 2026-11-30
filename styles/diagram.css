@@ -149,7 +149,7 @@ button.diagram-node-label:active{cursor:grabbing}
 .diagram-context-menu .diagram-color-option[aria-pressed=true],.diagram-context-menu .studio-icon-button[aria-pressed=true]{background:var(--tint);color:var(--accent);border-color:var(--accent)}
 .diagram-icon-content{display:grid;gap:var(--space-2);min-inline-size:0}
 .diagram-icon-content input{inline-size:100%}
-.diagram-node-menu,.diagram-edge-menu{display:grid;gap:var(--space-1)}
+.diagram-edge-menu{display:grid;gap:var(--space-1)}
 .diagram-edge-tools{position:absolute;transform:translate(-50%,calc(-100% - var(--space-1)));z-index:5;flex-wrap:nowrap;gap:var(--space-1);background:var(--surface);border:var(--stroke) solid var(--border);border-radius:var(--br-standard);padding:var(--space-1);cursor:default}
 .diagram-edge-tools[data-horizontal=false]{transform:translate(var(--space-2),-50%)}
 .diagram-edge-input{inline-size:var(--diagram-edge-input-width);max-inline-size:100%;border:0;border-radius:var(--br-small);background:transparent;padding:var(--space-1);font-size:var(--font-small)}
@@ -174,3 +174,21 @@ button.diagram-node-label:active{cursor:grabbing}
 .diagram-node-menu input[type=search]{inline-size:100%;min-inline-size:0;padding:var(--space-2);background:var(--surface);border:var(--stroke) solid var(--control-border);border-radius:var(--br-small)}
 
 @media print{.diagram-print-svg .diagram-node-shape{fill:var(--white);stroke:var(--print-ink);stroke-width:var(--diagram-shape-stroke)}}
+
+/* Native top-layer menu: the root is transparent and never intercepts the canvas. */
+:root{--diagram-menu-layer:1000}
+.diagram-menu-root:not(:popover-open),.diagram-menu-panel[hidden],.diagram-context-menu:not(:popover-open){display:none!important}
+.diagram-menu-root:popover-open{display:block;position:fixed;inset:0 auto auto 0;width:0;height:0;margin:0;padding:0;border:0;background:transparent;overflow:visible;pointer-events:none;z-index:var(--diagram-menu-layer)}
+.diagram-menu-root::backdrop{background:transparent;pointer-events:none}
+.diagram-menu-root .diagram-menu-panel{position:fixed;inset:auto;margin:0;pointer-events:auto;box-sizing:border-box;z-index:var(--diagram-menu-layer)}
+.diagram-menu-root .diagram-menu-sub{z-index:calc(var(--diagram-menu-layer) + 1)}
+.diagram-menu-panel .studio-menu-item{inline-size:100%}
+.diagram-menu-panel .studio-menu-item[aria-expanded=true]{background:var(--tint);color:var(--accent)}
+.diagram-menu-panel .diagram-color-palette{gap:var(--space-1);padding:var(--space-1);flex-wrap:wrap}
+.diagram-menu-panel input[type=search]{inline-size:100%;min-inline-size:0;padding:var(--space-2);background:var(--surface);border:var(--stroke) solid var(--control-border);border-radius:var(--br-small)}
+.diagram-title-line{display:flex;align-items:center;gap:var(--space-2)}
+.diagram-title-line .diagram-inline-diagram-title{flex:1}
+.diagram-menu-access{position:absolute;inline-size:1px!important;block-size:1px!important;min-inline-size:1px!important;min-block-size:1px!important;padding:0!important;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.diagram-menu-access:focus-visible{position:static;inline-size:var(--target)!important;block-size:var(--target)!important;min-inline-size:var(--target)!important;min-block-size:var(--target)!important;clip-path:none}
+@media (hover:none),(pointer:coarse){.diagram-menu-access{position:static;inline-size:var(--target)!important;block-size:var(--target)!important;min-inline-size:var(--target)!important;min-block-size:var(--target)!important;clip-path:none}}
+@media print{.diagram-menu-root,.diagram-menu-access{display:none!important}}

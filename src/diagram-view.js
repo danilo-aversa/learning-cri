@@ -100,7 +100,18 @@ export function createScene({h,icon,tr,editorControls=false}){
  const viewport=h("div",{class:"diagram-viewport",tabindex:"0","aria-label":tr("Area dello schema, scorribile. Trascina lo sfondo o usa le barre di scorrimento.","Scrollable diagram area. Drag the background or use the scrollbars.")});
  const sizer=h("div",{class:"diagram-sizer"}),stage=h("div",{class:"diagram-stage"});sizer.append(stage);viewport.append(sizer);installDiagramPan(viewport,stage);
  let zoom=1,g=null;
- const setZoom=n=>{zoom=Math.min(1.5,Math.max(.25,n));if(!g)return;stage.style.transform="scale("+zoom+")";sizer.style.width=rem(g.w*zoom);sizer.style.height=rem(g.h*zoom);zoomLabel.textContent=Math.round(zoom*100)+"%"};
+ const setZoom=(n,anchor=null)=>{
+  const previous=zoom;zoom=Math.min(1.5,Math.max(.25,n));if(!g)return;
+  const x=anchor?.x??viewport.clientWidth/2,y=anchor?.y??viewport.clientHeight/2,left=(viewport.scrollLeft+x)*zoom/previous-x,top=(viewport.scrollTop+y)*zoom/previous-y;
+  stage.style.transform="scale("+zoom+")";sizer.style.width=rem(g.w*zoom);sizer.style.height=rem(g.h*zoom);zoomLabel.textContent=Math.round(zoom*100)+"%";viewport.dataset.zoom=String(Math.round(zoom*100));
+  if(previous!==zoom){viewport.scrollLeft=left;viewport.scrollTop=top}
+ };
+ viewport.addEventListener("wheel",ev=>{
+  if(!ev.altKey&&!ev.ctrlKey)return;ev.preventDefault();ev.stopPropagation();
+  const unit=ev.deltaMode===1?parseFloat(getComputedStyle(document.documentElement).fontSize)||16:ev.deltaMode===2?viewport.clientHeight:1,delta=(ev.deltaY||ev.deltaX)*unit;if(!delta)return;
+  if(ev.altKey){const r=viewport.getBoundingClientRect();setZoom(zoom*Math.exp(-delta*.0015),{x:ev.clientX-r.left-viewport.clientLeft,y:ev.clientY-r.top-viewport.clientTop})}
+  else viewport.scrollLeft+=delta
+ },{passive:false});
  const button=(label,fn,ico=null,glyph=null)=>h("button",{type:"button",class:editorControls?"btn studio-icon-button":"btn diagram-tool",onClick:fn,"aria-label":label,title:label},editorControls?(ico?icon(ico):h("span",{class:"diagram-tool-glyph","aria-hidden":"true"},glyph||label)):label);
  const zoomLabel=h("span",{class:"diagram-zoom-value",role:"status"},"100%");
  const fit=()=>{if(g){const unit=parseFloat(getComputedStyle(document.documentElement).fontSize)||16;setZoom(Math.min(1,(viewport.clientWidth-4)/(g.w*unit)))}};
@@ -153,7 +164,7 @@ export function createScene({h,icon,tr,editorControls=false}){
  const logical=e=>{const r=stage.getBoundingClientRect();return {x:g.x+(e.clientX-r.left)*g.w/r.width,y:g.y+(e.clientY-r.top)*g.h/r.height}};
  const ghost=(x,y,w,h)=>{const box=document.createElement("div");box.className="diagram-ghost";box.style.left=rem(x-g.x);box.style.top=rem(y-g.y);box.style.width=rem(w);box.style.height=rem(h);stage.append(box);return box};
  const linkPreview=(a,b)=>{const svg=stage.querySelector(".diagram-lines");let path=svg.querySelector(".diagram-link-preview");if(!path){path=svgEl("path",{class:"diagram-link-preview"});svg.append(path)}path.setAttribute("d","M "+a.x+" "+a.y+" H "+b.x+" V "+b.y);return path};
- return {viewport,stage,tools,draw,reflow,setSelection,fit,setZoom,logical,ghost,linkPreview};
+ return {viewport,stage,tools,draw,reflow,setSelection,fit,setZoom,getZoom:()=>zoom,logical,ghost,linkPreview};
 }
 export function renderDiagram(b,{h,loc,icon,language,printing=false}){
  const tr=(it,en)=>language==="en"?en:it;
