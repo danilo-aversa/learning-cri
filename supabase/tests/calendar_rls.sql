@@ -20,7 +20,7 @@ do $$ begin
  begin insert into public.cri_course_enrollments(edition_id,user_id) values ('c2000000-0000-4000-8000-000000000001','c0000000-0000-4000-8000-000000000003');raise exception 'cross organization allowed';exception when insufficient_privilege then null;end;
  insert into public.cri_calendar_events(edition_id,type,title,event_date,start_time,end_time,lesson_ids) values ('c2000000-0000-4000-8000-000000000001','exam','QA exam','2026-12-13','15:00','16:00',array['l1']);
  begin update public.cri_calendar_events set start_time='15:00:30' where edition_id='c2000000-0000-4000-8000-000000000001';raise exception 'seconds allowed';exception when check_violation then null;end;
- begin update public.cri_calendar_events set lesson_ids=array['bad ref'] where edition_id='c2000000-0000-4000-8000-000000000001';raise exception 'invalid ref allowed';exception when check_violation then null;end;
+ begin update public.cri_calendar_events set lesson_ids=array['bad,ref'] where edition_id='c2000000-0000-4000-8000-000000000001';raise exception 'invalid ref allowed';exception when check_violation then null;end;
  update public.cri_calendar_events set title='QA updated' where edition_id='c2000000-0000-4000-8000-000000000001';
  if (select revision from public.cri_calendar_events where edition_id='c2000000-0000-4000-8000-000000000001')<>2 then raise exception 'revision';end if;
 end $$;

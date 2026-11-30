@@ -284,3 +284,5 @@ Shared calendar candidate: Supabase organization-scoped editions, active learner
 Shared calendar refinements: official times are evaluated in Europe/Rome; ICS includes its timezone component. Home cloud refresh replaces only the calendar section, not the learning controls. Event editor occupies the main workspace and official event creation requires explicit edition selection. Personal archives use compare-and-swap writes.
 
 Calendar acceptance: targeted calendar core and DOM-harness checks, mock SDK transport, and real rollback-only PostgreSQL RLS role checks passed. Browser smoke regression added; full Chromium suite and real signed-in HTTP/browser flow remain unverified. Shared times are Rome times. Classroom opens the existing authorized presenter for a single linked lesson. No new accounts or real enrollments created.
+
+Final DEV RLS regression includes revoked enrollment access, cross-organization enrollment denial and per-element lesson ID validation. Rollback-only synthetic test completed successfully.
