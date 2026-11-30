@@ -73,7 +73,7 @@ try{
  assert.ok((await page.locator('.wiki-sources').textContent()).includes('Art. 1'));
  assert.ok((await page.locator('.wiki-sources').textContent()).includes('Fonte aggiuntiva'));
  assert.ok(await page.locator('.wiki-lessons a').count()>0);
- await page.locator('.wiki-toc-desktop a').first().click();assert.ok(page.url().includes('section=wiki-block-heading-one'));
+ await page.locator('.wiki-toc summary').click();await page.locator('.wiki-toc a').first().click();assert.ok(page.url().includes('section=wiki-block-heading-one'));
  await page.screenshot({path:'qa/wiki-article-desktop.png',fullPage:true});
  await page.locator('.wiki-document .reader-paragraph a').click();
  await page.getByRole('heading',{name:'Previsione',exact:true,level:1}).waitFor();assert.equal(await page.locator('.wiki-document h1').textContent(),'Previsione');
@@ -83,7 +83,7 @@ try{
  await page.getByRole('heading',{name:'Prevenzione',exact:true,level:1}).waitFor();
  await page.setViewportSize({width:320,height:800});
  await page.locator('.wiki-toc-mobile summary').waitFor({state:'visible'});
- assert.equal(await page.locator('.wiki-article-nav').isVisible(),false);
+ assert.equal(await page.locator('.wiki-article-nav').count(),0);
  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=document.documentElement.clientWidth+1),'mobile article has no horizontal page overflow');
  await page.screenshot({path:'qa/wiki-article-mobile.png',fullPage:true});
  await page.goto(origin+'#library');await search().waitFor();

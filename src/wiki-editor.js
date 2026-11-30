@@ -7,14 +7,14 @@ import {createBlock} from './studio-core.js?v=0.5.99';
 import {wikiBlockTypes} from './wiki-core.js?v=wiki2';
 import {wikiTopics,wikiTypes,wikiRelations,parseWikiMeta,wikiArticleRoute} from './wiki-core.js?v=wiki2';
 const clone=x=>JSON.parse(JSON.stringify(x));
-export function renderWikiEditor({h,icon,language,loc,heading,model,article:a,exportPackage,createIcons,source,isNew=false}){
+export function renderWikiEditor({h,icon,language,loc,heading,readerHeader,readerDocument,model,article:a,exportPackage,createIcons,source,isNew=false}){
  const tr=(it,en)=>language()==='en'?en:it;
  // Editing is isolated: never changes the loaded course, lesson progress or public demo.
  let editLang=language(),primary=a.source||'';
  const d={title:clone(a.title),text:clone(a.summary),meta:{type:a.type,topics:[...a.topics],aliases:clone(a.wiki?.aliases??a.aliases),fields:clone(a.fields),relations:a.relations.filter(r=>!r.derived).map(r=>({type:r.type,target:r.target})),citations:clone(a.wiki?.citations??a.citations.filter(c=>!c.derived)),blocks:clone(a.blocks),revision:a.revision,...(a.expanded?{expanded:clone(a.expanded)}:{})}};
  const status=h('p',{class:'wiki-editor-status',role:'status','aria-live':'polite'}),blockList=h('div',{class:'stack compact'}),metaList=h('div',{class:'stack compact'});
  const bi=()=>({it:'',en:''});
- const button=(label,ico,fn)=>h('button',{type:'button',class:'btn',onClick:fn},icon(ico),label);
+ const button=(label,ico,fn)=>h('button',{type:'button',class:'btn'+(ico==='download'?' primary':''),onClick:fn},icon(ico),label);
  const field=(label,el)=>{el.setAttribute('aria-label',label);return h('label',{class:'field'},h('span',{},label),el)};
  const input=(v,change,multi=false)=>{const e=h(multi?'textarea':'input',{...(multi?{rows:3}:{type:'text'}),onInput:e=>change(e.target.value)});e.value=v??'';return e};
  const bilingual=(label,obj,multi=false)=>h('div',{class:'wiki-editor-grid'},...['it','en'].map(l=>field(label+' · '+l.toUpperCase(),input(obj[l],v=>obj[l]=v,multi))));
@@ -52,7 +52,7 @@ export function renderWikiEditor({h,icon,language,loc,heading,model,article:a,ex
  function redrawMeta(){
   const m=d.meta,items=[];
   items.push(field(tr('Fonte principale','Primary source'),select(primary,sourceOpts(),v=>primary=v)));
-  items.push(field(tr('Tipologia','Type'),select(m.type,Object.keys(wikiTypes).map(k=>[k,k]),v=>m.type=v)));
+  items.push(field(tr('Tipologia','Type'),select(m.type,Object.keys(wikiTypes).map(k=>[k,({acronym:tr('Sigla','Acronym'),medical:tr('Sanitario','Medical'),legal:tr('Normativa','Legal'),organization:tr('Organizzazione','Organization'),role:tr('Ruolo','Role'),concept:tr('Concetto','Concept'),'procedure-term':tr('Procedura','Procedure'),event:tr('Evento','Event'),equipment:tr('Attrezzatura','Equipment'),document:tr('Documento','Document')})[k]||k]),v=>m.type=v)));
   items.push(h('fieldset',{},h('legend',{},tr('Argomenti','Topics')),Object.entries(wikiTopics).map(([k,v])=>h('label',{class:'wiki-editor-meta'},h('input',{type:'checkbox',checked:m.topics.includes(k),onChange:e=>{m.topics=e.target.checked?[...m.topics,k]:m.topics.filter(x=>x!==k)}}),loc(v)))));
   items.push(h('div',{class:'wiki-editor-grid'},...['it','en'].map(l=>field(tr('Alias (uno per riga)','Aliases (one per line)')+' · '+l.toUpperCase(),input(m.aliases[l].join('\n'),v=>m.aliases[l]=v.split('\n').map(s=>s.trim()).filter(Boolean),true)))));
   if(m.expanded)items.push(bilingual(tr('Denominazione estesa','Expanded name'),m.expanded),button(tr('Rimuovi denominazione','Remove expanded name'),'x',()=>{delete m.expanded;redrawMeta()}));else items.push(button(tr('Denominazione estesa','Expanded name'),'plus',()=>{m.expanded=bi();redrawMeta()}));
@@ -73,9 +73,9 @@ export function renderWikiEditor({h,icon,language,loc,heading,model,article:a,ex
   if(!['it','en'].every(l=>d.title[l].trim()&&d.text[l].trim()))throw Error(tr('Compila titolo e sintesi in entrambe le lingue.','Complete title and summary in both languages.'));
   exportPackage(a.id,d.title,d.text,meta,primary);status.textContent=tr('Pacchetto esportato. Importalo per consultare la nuova versione.','Package exported. Import it to view the new version.');
  }catch(e){status.textContent=tr('Esportazione non riuscita: ','Export failed: ')+e.message}};
- return h('section',{class:'wiki-editor stack'},heading(isNew?tr('Nuova voce','New entry'):tr('Modifica voce','Edit entry'),isNew?'library':wikiArticleRoute(a.id)),h('p',{class:'muted small'},tr('Bozza locale non pubblicata. L’esportazione crea una nuova versione del pacchetto; il corso caricato rimane invariato.','Unpublished local draft. Export creates a new package version; the loaded course remains unchanged.')),a.conflicts?.length?h('p',{class:'muted small',role:'status'},tr('Metadati discordanti nelle lezioni: verifica tipologia, denominazione e campi prima di esportare.','Conflicting lesson metadata: review type, expanded name and fields before export.')):null,bilingual(tr('Titolo','Title'),d.title),bilingual(tr('Sintesi','Summary'),d.text,true),
-  h('details',{class:'wb-accordion'},h('summary',{},tr('Metadati, relazioni e fonti','Metadata, relations and sources')),metaList),
+ return h('section',{class:'wiki-editor reading stack'},heading(isNew?tr('Nuova voce','New entry'):tr('Modifica voce','Edit entry'),isNew?'library':wikiArticleRoute(a.id)),readerDocument(readerHeader(tr('Contenuto della voce','Entry content')),[h('p',{class:'muted small'},tr('Bozza locale non pubblicata. L’esportazione crea una nuova versione del pacchetto; il corso caricato rimane invariato.','Unpublished local draft. Export creates a new package version; the loaded course remains unchanged.')),a.conflicts?.length?h('p',{class:'muted small',role:'status'},tr('Metadati discordanti nelle lezioni: verifica tipologia, denominazione e campi prima di esportare.','Conflicting lesson metadata: review type, expanded name and fields before export.')):null,bilingual(tr('Titolo','Title'),d.title),bilingual(tr('Sintesi','Summary'),d.text,true),
+  h('details',{class:'wb-accordion'},h('summary',{},tr('Metadati, relazioni e fonti','Metadata, relations and sources'),icon('chevron-down')),h('div',{class:'accordion-content'},metaList)),
   h('div',{class:'wiki-editor-lang'},h('h2',{},tr('Contenuto','Content')),field(tr('Lingua del componente','Component language'),select(editLang,[['it','IT'],['en','EN']],v=>{editLang=v;redrawBlocks()}))),blockList,h('div',{class:'wiki-editor-meta'},button(tr('Paragrafo','Paragraph'),'plus',()=>addBlock('rich')),button(tr('Titolo di sezione','Section heading'),'plus',()=>addBlock('heading')),field(tr('Componente','Component'),addType),button(tr('Aggiungi componente','Add component'),'plus',()=>addBlock(addType.value))),
-  h('p',{class:'muted small'},tr('I blocchi sono validati con lo stesso schema del Reader.','Blocks are validated using the Reader schema.')),
-  button(tr('Esporta pacchetto validato','Export validated package'),'download',save),status);
+  
+  h('div',{class:'actions'},button(tr('Esporta pacchetto validato','Export validated package'),'download',save)),status],{class:'wiki-editor-document'}));
 }
