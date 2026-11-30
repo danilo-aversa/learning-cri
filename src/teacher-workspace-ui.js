@@ -62,7 +62,7 @@ export function createTeacherWorkspaceView({h,btn,heading,stack,actions,icon,ser
     function mountBank(){
       const id=org,token=request,g=++bankGeneration;
       const isCurrent=()=>same(id,token)&&selected==='bank'&&bankGeneration===g;
-      const panel=createQuestionBankPanel({h,btn,icon,actions,language,service,org:id,role:role(),current:isCurrent,refreshIcons,setBusy:value=>{if(isCurrent())busy=value}});
+      const panel=createQuestionBankPanel({h,btn,icon,actions,language,service,org:id,role:role(),current:isCurrent,refreshIcons,setBusy:value=>{if(isCurrent())busy=value},setDirty:value=>{if(isCurrent())dirty=value}});
       redraw(bankContent,panel);
     }
     const tabButtons={};
