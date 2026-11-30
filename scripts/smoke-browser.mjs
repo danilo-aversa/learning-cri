@@ -12,11 +12,11 @@ try{
  await mkdir('qa',{recursive:true});await page.goto('http://127.0.0.1:8765/');
  const button=name=>page.getByRole('button',{name,exact:true});
  await page.getByRole('heading',{name:'Continua a studiare'}).waitFor();
- assert.equal(await page.locator('#release-version').textContent(),'v0.5.50');
+ assert.equal(await page.locator('#release-version').textContent(),'v0.5.51');
  assert.ok(await page.evaluate(()=>!CSS.supports('scrollbar-color','red white')||getComputedStyle(document.documentElement).scrollbarColor.startsWith('rgb(181, 29, 53)')),'native CRI scrollbar color');
  assert.ok(await page.evaluate(()=>getComputedStyle(document.documentElement).scrollbarWidth==='auto'),'native scrollbar sizing retained');
- assert.equal(await page.locator('meta[name=application-version]').getAttribute('content'),'0.5.50');
- assert.ok(await page.locator('script[type=module]').getAttribute('src').then(x=>x.endsWith('?v=0.5.50')));
+ assert.equal(await page.locator('meta[name=application-version]').getAttribute('content'),'0.5.51');
+ assert.ok(await page.locator('script[type=module]').getAttribute('src').then(x=>x.endsWith('?v=0.5.51')));
  await page.screenshot({path:'qa/home-desktop.png',fullPage:true});
  assert.ok(await page.locator('svg.lucide').count()>0,'Lucide icons rendered');
  await page.locator('.home-layout').waitFor();
@@ -94,6 +94,12 @@ try{
  assert.equal(await page.locator('.quiz-didactic-body').evaluate(e=>getComputedStyle(e).borderTopWidth),'0px');
  assert.ok(await page.locator('.quiz-review-topics .quiz-review-topic-row').count()>0);
  assert.equal(await page.locator('.quiz-review-topics .btn').count(),0);
+ const topicStyles=await page.locator('.quiz-topic-row').first().evaluate(e=>{const s=getComputedStyle(e);return [s.paddingInlineStart,s.paddingInlineEnd,s.paddingBlockStart,s.paddingBlockEnd]});
+ const reviewStyles=await page.locator('.quiz-review-topic-row').first().evaluate(e=>{const s=getComputedStyle(e);return [s.paddingInlineStart,s.paddingInlineEnd]});
+ assert.deepEqual(topicStyles,[...reviewStyles,'0px','0px']);
+ assert.ok(await page.locator('.quiz-review-topic').evaluateAll(rows=>rows.every(e=>getComputedStyle(e).borderTopWidth==='0px')));
+ if(await page.locator('.quiz-review-topic').count()>1)assert.notEqual(await page.locator('.quiz-review-topic').nth(1).evaluate(e=>getComputedStyle(e).backgroundColor),await page.locator('.quiz-review-topic').first().evaluate(e=>getComputedStyle(e).backgroundColor));
+ assert.ok(await page.locator('.quiz-review-topic-row').first().evaluate(e=>{const copy=e.querySelector('.quiz-review-topic-copy'),book=e.querySelector('.icon:first-child');return book&&copy&&Math.abs(book.getBoundingClientRect().height-copy.getBoundingClientRect().height)<2}));
  assert.equal(await page.locator('.quiz-didactic-heading').first().evaluate(e=>getComputedStyle(e).fontSize),await summaryToggle.evaluate(e=>getComputedStyle(e).fontSize));
  assert.equal(await page.locator('.quiz-topic-name').first().evaluate(e=>getComputedStyle(e).fontWeight),'400');
  await page.screenshot({path:'qa/quiz-result-polish.png',fullPage:true});
