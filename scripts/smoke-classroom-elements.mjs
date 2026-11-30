@@ -39,7 +39,42 @@ try{
   const realProse={layout:'text',title:bi('1966–1982: nasce il coordinamento'),block:{type:'rich',content:{it:[{text:"Il caso Vermicino (Alfredino Rampi caduto in un pozzo) mostra anch’esso la necessità di coordinamento. La slide 9 riporta 1980: data da verificare, non usata nelle domande."}]}}};
   const required=[...componentTypes,'flowchart','classification','text','concept'];
   const missing=required.filter(type=>!samples.some(b=>b.type===type)||!PROJECTION_ELEMENT_TYPES.includes(type));
-  const stats=[],failures=[],htmls={},root=document.getElementById('root'),planSignatures=new Map();
+  const stats=[],failures=[],htmls={},root=document.getElementById('root'),planSignatures=new Map(),graphicAudit=[];
+  await document.fonts.ready;
+  // Actual text rectangles (not parent-box approximations), color contrast and body
+  // boundaries in both answer states. SVG topology is checked independently.
+  function audit(el,key){
+   const mount=h('div',{class:'live-slide-measure'},el);document.body.append(mount);
+   try{
+    const b=el.getBoundingClientRect(),body=el.querySelector('.live-slide-body').getBoundingClientRect(),head=el.querySelector('.live-slide-heading'),footer=el.querySelector('.live-slide-footer'),errors=[],rects=[];
+    const rgb=s=>{const m=s.match(/[\d.]+/g);return m?m.map(Number):[]};
+    const luminance=c=>c.slice(0,3).map(v=>{v/=255;return v<=.04045?v/12.92:((v+.055)/1.055)**2.4}).reduce((n,v,i)=>n+v*[.2126,.7152,.0722][i],0);
+    const bg=(e,r)=>{for(let p=e;p;p=p.parentElement){const cs=getComputedStyle(p),c=rgb(cs.backgroundColor);if(c.length===3||c.length===4&&c[3]>=.99)return c;if(p===el){if(el.dataset.tone==='cover'){if(e.closest('.live-slide-footer')&&e===footer.lastElementChild&&el.dataset.presentationTheme!=='essential')return [169,29,53];return el.dataset.presentationTheme==='night'?[23,28,37]:[255,255,255]}break}}return [255,255,255]};
+    const walk=document.createTreeWalker(el,NodeFilter.SHOW_TEXT);let n;
+    while(n=walk.nextNode()){
+     if(!n.nodeValue.trim())continue;const e=n.parentElement;if(!e||e.closest('svg'))continue;
+     const css=getComputedStyle(e),range=document.createRange();range.selectNodeContents(n);
+     const rr=[...range.getClientRects()].filter(r=>r.width>1&&r.height>1);
+     if(!rr.length)continue;
+     const where=e.closest('.live-slide-body')?body:b;
+     for(const r of rr){
+      if(r.left<where.left-2||r.right>where.right+2||r.top<where.top-3||r.bottom>where.bottom+3)errors.push('text outside '+e.tagName+'.'+e.className+': '+n.nodeValue.slice(0,45));
+      rects.push({r,e,txt:n.nodeValue.slice(0,45)});
+     }
+     const f=rgb(css.color),back=bg(e,rr[0]);if(f.length>=3&&back.length>=3){
+      const a=luminance(f),z=luminance(back),ratio=(Math.max(a,z)+.05)/(Math.min(a,z)+.05),size=parseFloat(css.fontSize)*Number(el.dataset.fit||1),weight=parseInt(css.fontWeight),floor=size>=24||size>=18.67&&weight>=700?3:4.5;
+      if(ratio+.02<floor)errors.push('contrast '+ratio.toFixed(2)+' '+e.tagName+'.'+e.className+': '+n.nodeValue.slice(0,45));
+     }
+    }
+    for(let i=0;i<rects.length;i++)for(let j=i+1;j<rects.length;j++){const a=rects[i],z=rects[j];if(a.e===z.e||a.e.contains(z.e)||z.e.contains(a.e))continue;const w=Math.min(a.r.right,z.r.right)-Math.max(a.r.left,z.r.left),hh=Math.min(a.r.bottom,z.r.bottom)-Math.max(a.r.top,z.r.top);if(w>4&&hh>Math.min(a.r.height,z.r.height)*.35)errors.push('text collision '+a.txt+' / '+z.txt)}
+    if(head){const title=head.querySelector('h2').getBoundingClientRect(),kicker=head.querySelector('.live-slide-kicker').getBoundingClientRect();if(title.top-kicker.bottom<12||body.top-head.getBoundingClientRect().bottom<24)errors.push('header spacing')}
+    if(body.bottom>footer.getBoundingClientRect().top-18)errors.push('body/footer spacing');
+    const track=el.querySelector('.live-e-timeline-track[data-axis=horizontal]');if(track){const dots=[...track.querySelectorAll('.live-e-timeline-dot')].map(e=>e.getBoundingClientRect());if(dots.some(r=>Math.abs(r.top-dots[0].top)>1))errors.push('timeline node alignment')}
+    if(errors.length)graphicAudit.push({key,errors:[...new Set(errors)].slice(0,12)});
+    return rects.length;
+   }finally{mount.remove()}
+  }
+  let auditedTextRects=0;
   for(const language of ['it','en'])for(const {id:theme} of PRESENTATION_THEMES){
    const loc=x=>typeof x==='string'?x:x?.[language]||'',ctx={h,loc,t:x=>x.replace('block_',''),language,richSegment:s=>s.bold?h('strong',{},s.text):s.text,sourceLabel:id=>'Fonte '+id,concept:()=>({title:bi('Concept'),text:bi('Concept text')}),engine:PRESENTATION_ENGINE,theme,icon:name=>h('i',{class:'icon','data-lucide':name,'aria-hidden':'true'})};
    const make=(f,show)=>{const el=renderPresentationSlide([f],0,show,bi('Lezione demo'),ctx);createIcons(el);measureSlide(el);return el};
@@ -62,6 +97,7 @@ try{
       if(b.type==='flashcards'&&el.querySelector('.live-v2-flashcard p'))throw Error('flashcard answer leaked');
       if(b.type==='completion'&&el.querySelector('[data-solved=true]'))throw Error('completion answer leaked');
       if(b.type==='matching'&&el.querySelector('[data-revealed=true]'))throw Error('matching answer leaked');
+      auditedTextRects+=audit(el,language+'/'+theme+'/'+sample+'/hidden');auditedTextRects+=audit(revealed,language+'/'+theme+'/'+sample+'/revealed');
       const fit=Math.min(Number(el.dataset.fit),Number(revealed.dataset.fit));
       if(!Number.isFinite(fit)||fit<MIN_CONTENT_SCALE)throw Error('readability fit '+fit);
       stats.push({language,theme,sample,fit,diagnostic:!!f.dense});
@@ -76,19 +112,20 @@ try{
     if(historyFrames.length!==1)throw Error('regression timeline should fit as four milestones');
     for(const [id,f] of [['history-regression',historyFrames[0]],['quiz-regression',realQuestion],['prose-regression',realProse]]){
      const el=realMake(f);if(Number(el.dataset.fit)<MIN_CONTENT_SCALE)throw Error(id+' fit '+el.dataset.fit);
-     htmls[theme+'-'+id]=sanitizeSlide(el.outerHTML);
+     auditedTextRects+=audit(el,theme+'/'+id);htmls[theme+'-'+id]=sanitizeSlide(el.outerHTML);
     }
     htmls[theme+'-history-vertical-regression']=sanitizeSlide(realMake({...historyFrames[0],variant:'vertical',block:{...history,items:history.items.slice(0,2)}}).outerHTML);
    }
    const q={q:{prompt:bi('Domanda?'),options:[bi('A'),bi('B')],correct:1},title:bi('Verifica'),layout:'question'};
    if(make(q,false).querySelector('[data-correct=true]')||!make(q,true).querySelector('[data-correct=true]'))failures.push({language,sample:'question',error:'reveal'});
+   auditedTextRects+=audit(make(q,false),theme+'/question/hidden');auditedTextRects+=audit(make(q,true),theme+'/question/revealed');
    if(language==='it'){htmls[theme+'-question']=sanitizeSlide(make(q,false).outerHTML);htmls[theme+'-cover']=sanitizeSlide(make({layout:'cover',title:bi('Lezione demo')},false).outerHTML)}
   }
   window.__projectionHtmls=htmls;
   window.__mountEditorial=id=>{root.replaceChildren();const host=h('div',{class:'live-preview'});host.style.width='1280px';root.append(host);makePreviewFrame(host,htmls[id],location.href)};
-  return {required,missing,stats,failures,samples:Object.keys(htmls)};
+  return {required,missing,stats,failures,graphicAudit,auditedTextRects,samples:Object.keys(htmls)};
  });
- assert.deepEqual(result.missing,[]);assert.deepEqual(result.failures,[]);assert.deepEqual(errors,[]);
+ assert.deepEqual(result.missing,[]);assert.deepEqual(result.failures,[]);console.log('CLASSROOM TEXT AUDIT',JSON.stringify({rects:result.auditedTextRects,failures:result.graphicAudit}));assert.deepEqual(result.graphicAudit,[]);assert.deepEqual(errors,[]);
  await mkdir('qa/classroom-editorial',{recursive:true});
  for(const id of result.samples){
   await page.evaluate(id=>window.__mountEditorial(id),id);
@@ -118,6 +155,11 @@ try{
    console.log('CLASSROOM HYGIENE PASS',id,JSON.stringify({headerGap:actual.headerGap,bodyGap:actual.bodyGap,fit:actual.fit,axis:actual.axis}));
   }
   await page.screenshot({path:'qa/classroom-editorial/'+id+'.png'});
+  // Small actual screenshot for visual review of regression cases in CI evidence.
+  if(id.startsWith('editorial-')&&['editorial-history-regression','editorial-quiz-regression','editorial-prose-regression'].includes(id)){
+   const host=page.locator('.live-preview');await host.evaluate(e=>{e.style.width='640px'});await page.waitForTimeout(100);
+   const img=await host.screenshot({type:'jpeg',quality:55});console.log('CLASSROOM_VISUAL '+id+' '+img.toString('base64'));
+  }
  }
  const dense=result.stats.filter(x=>x.diagnostic);
  console.log('CLASSROOM ELEMENTS PASS',JSON.stringify({registered:result.required.length-4,legacy:4,themes:3,variants:result.samples.length,rendered:result.stats.length,minFit:Math.min(...result.stats.map(s=>s.fit)),dense}));
