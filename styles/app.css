@@ -1488,6 +1488,6 @@ ol.content-list{list-style-type:decimal}
   transition:block-size var(--accordion-motion-duration,260ms) var(--motion-ease,ease-out),content-visibility var(--accordion-motion-duration,260ms) allow-discrete,overflow 0s var(--accordion-motion-duration,260ms) allow-discrete;
  }
  :root[data-motion=reduce] details::details-content{transition:none}
- @media(prefers-reduced-motion:reduce){details::details-content{transition:none}}
- @media print{details::details-content{transition:none}}
+ @media(prefers-reduced-motion:reduce){details::details-content,details[open]::details-content{transition:none}}
+ @media print{details::details-content,details[open]::details-content{transition:none}}
 }
