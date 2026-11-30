@@ -17,14 +17,15 @@ import {renderVisual,renderReaderImage} from "./reader-visual.js?v=classroom2";
 import {readerGalleryGroups,gallerySampleId} from "./reader-visual-demo.js?v=0.5.96";
 import {demo} from './demo.js?v=0.5.66';import {validate,score,moveBlock,initialState,normalizeState,shuffled,stableOrder} from './core.js?v=0.5.66';import {translate,direction} from './i18n.js?v=0.5.81';
 import {parseCoursePackage,questionOrder} from './course-package.js?v=classroom2';
-import {createIcons} from './icons.js?v=0.5.105';
+import {createIcons,hasIcon} from './icons.js?v=0.5.105';
+import {decorateCommand} from './command-buttons.js?v=commandpill2';
 import {stepTypes,termTypes,newSession,sessionFor,canVisit,answer,advance,finalScore} from './reader.js?v=classroom2';
 import {createStudio} from './studio.js?v=qb3';
 import {beginStudioDocument,createStudioDraftSession,previewStudioDocument} from './teacher-studio-session.js?v=classroom2';
 import {pilotFor,compilePreview} from './studio-core.js?v=classroom2';
 import {writeSnapshot} from './storage.js?v=0.5.66';
 import {readPreferenceHandoff,clearPreferenceHandoff} from './supabase-preferences.js';
-import {createLiveCloud} from './live-cloud-ui.js?v=classroom-no-back1';
+import {createLiveCloud} from './live-cloud-ui.js?v=commandpill2';
 import {planLiveFrames,measureSlide,makePreviewFrame} from './live-cloud-slides.js?v=classroom2';
 import {loadLiveSdk} from './live-cloud-api.js?v=0.5.74';
 import {createPortalClient} from './supabase-auth-client.js';
@@ -83,7 +84,7 @@ function bootstrap({demo,validate,score,moveBlock,initialState,normalizeState,sh
      else el.setAttribute(k,String(v));
    }
    for(const c of children.flat(Infinity)){if(c!==null&&c!==undefined&&c!==false)el.append(c instanceof Node?c:document.createTextNode(String(c)))}
-   return el;
+   return decorateCommand(el,{hasIcon,makeIcon:name=>{const i=document.createElement('i');i.setAttribute('data-lucide',name);i.setAttribute('aria-hidden','true');i.className='icon';return i}});
  }
  const icon=n=>h("i",{"data-lucide":n,"aria-hidden":"true",class:"icon"});
  const btn=(label,fn,primary=false,ico=null,attrs={})=>h("button",{type:"button",class:"btn inline-flex items-center "+(primary?"primary":""),onClick:fn,...attrs},ico?icon(ico):null,label);
