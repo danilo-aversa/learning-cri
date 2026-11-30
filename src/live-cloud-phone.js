@@ -1,4 +1,5 @@
-import {phoneRequest,liveToken,liveTokenPattern,timerText,fetchPreview} from './live-cloud-api.js';
+import {createLaserLink,LASER_INTERVAL} from './live-cloud-laser.js?v=0.5.69';
+import {phoneRequest,liveToken,liveTokenPattern,timerText,fetchPreview,phoneLaserSignal} from './live-cloud-api.js?v=0.5.69';
 import {makePreviewFrame,previewKey} from './live-cloud-slides.js';
 const $=id=>document.getElementById(id);
 const labels={it:{connecting:'Collegamento…',pending:'In attesa di approvazione dal computer.',approved:'Smartphone collegato.',disconnected:'Sessione terminata. Scansiona un nuovo QR.',error:'Connessione interrotta. Riconnessione…',invalid:'QR scaduto, non valido o già utilizzato. Richiedine uno nuovo.',previous:'Precedente',next:'Continua',reveal:'Risposta',blank:'Schermo nero',timer:'Timer',resetTimer:'Azzera timer',laser:'Puntatore',instructions:'Tocca o trascina per puntare. Nascondi per spegnerlo.',disconnect:'Disconnetti',hidePointer:'Nascondi',tools:'Strumenti',holdHint:'Tieni premuto per l’anteprima.',loadingPreview:'Caricamento anteprima…',noPreview:'Anteprima non disponibile',blankPreview:'Proiezione oscurata'},en:{connecting:'Connecting…',pending:'Waiting for computer approval.',approved:'Phone connected.',disconnected:'Session ended. Scan a new QR.',error:'Connection interrupted. Reconnecting…',invalid:'QR expired, invalid or already used. Request a new one.',previous:'Previous',next:'Next',reveal:'Answer',blank:'Blank screen',timer:'Timer',resetTimer:'Reset timer',laser:'Pointer',instructions:'Tap or drag to point. Hide to switch it off.',disconnect:'Disconnect',hidePointer:'Hide',tools:'Tools',holdHint:'Hold for a preview.',loadingPreview:'Loading preview…',noPreview:'Preview unavailable',blankPreview:'Projection blanked'}};
@@ -6,10 +7,12 @@ let lang=navigator.language?.startsWith('en')?'en':'it',status='connecting',stat
 let preview=null,loadedKey=null,loadingKey=null,previewCleanup=null,holdCleanup=null,renderedKey=null,hold=null;
 const key='learning-cri-live-phone-v1',buttons=[...document.querySelectorAll('[data-command]')],pad=$('laser-pad');
 function tr(k){return labels[lang][k]||k}
-function translate(){document.documentElement.lang=lang;for(const e of document.querySelectorAll('[data-label]'))e.textContent=tr(e.dataset.label);$('lang').textContent=lang==='it'?'English':'Italiano';pad.setAttribute('aria-label',tr('laser'));$('status').textContent=tr(status);renderPreview(true)}
-function message(k){if(status===k&&$('status').textContent===tr(k))return;status=k;$('status').textContent=tr(k)}
+function translate(){document.documentElement.lang=lang;for(const e of document.querySelectorAll('[data-label]'))e.textContent=tr(e.dataset.label);$('lang').textContent=lang==='it'?'English':'Italiano';pad.setAttribute('aria-label',tr('laser'));message(status);renderPreview(true)}
+function message(k){const label=tr(k)+(k==='approved'?(laserLink.ready()?' · WebRTC':lang==='it'?' · Compatibilità HTTP':' · HTTP fallback'):'');if(status===k&&$('status').textContent===label)return;status=k;$('status').textContent=label}
 function remember(v){try{if(v)sessionStorage.setItem(key,v);else sessionStorage.removeItem(key)}catch{}}
 function active(){return state?.phone==='approved'&&!stopped&&!offline}
+const laserLink=createLaserLink({role:'phone',signal:(a,g,s)=>phoneLaserSignal(token,a,g,s)});
+const directTimer=setInterval(()=>{if(active()){laserLink.send({on:pointerOn&&!document.hidden,x,y});message('approved')}},LASER_INTERVAL);
 function clearHold(){if(!hold)return;clearTimeout(hold.timer);holdCleanup?.();holdCleanup=null;$('hold-tooltip').hidden=true;$('hold-preview').replaceChildren();hold=null}
 function renderPreview(force=false){
  const k=previewKey(state),show=active()&&!state.blank&&loadedKey===k&&preview?.current;
@@ -30,11 +33,11 @@ function draw(){
  $('pad-dot').hidden=!pointerOn||!ready;renderPreview();
 }
 function resetPointer(sendHide=false){pointerOn=false;pointerDirty=false;gesture=null;pointerHide=sendHide;$('pad-dot').hidden=true}
-function stop(k){stopped=true;clearTimeout(pollTimer);token=null;remember(null);state=null;pending=null;blankIntent=null;resetPointer();clearHold();preview=null;loadedKey=null;offline=true;message(k);draw()}
+function stop(k){laserLink.close();clearInterval(directTimer);stopped=true;clearTimeout(pollTimer);token=null;remember(null);state=null;pending=null;blankIntent=null;resetPointer();clearHold();preview=null;loadedKey=null;offline=true;message(k);draw()}
 function accept(s){
  const old=previewKey(state),oldBlank=state?.blank;state=s;offline=false;
  if(old!==previewKey(state)||oldBlank!==s.blank){resetPointer();clearHold();if(old!==previewKey(state)){preview=null;loadedKey=null}}
- message(s.phone==='approved'?'approved':'pending');draw();void updatePreview();
+ laserLink.update(s);void laserLink.sync();message(s.phone==='approved'?'approved':'pending');draw();void updatePreview();
 }
 async function updatePreview(){
  const k=previewKey(state);if(!active()||!k||loadedKey===k||loadingKey)return;
@@ -50,20 +53,20 @@ async function pump(){
  let a='state',data={};
  if(active()&&pending){({a,data}=pending);pending=null}
  else if(active()&&pointerHide){a='hide';pointerHide=false}
- else if(active()&&pointerOn&&!state.blank&&performance.now()-pointerAt>=(pointerDirty?220:650)){a='pointer';data={x,y};pointerDirty=false;pointerAt=performance.now()}
+ else if(active()&&!laserLink.ready()&&pointerOn&&!state.blank&&performance.now()-pointerAt>=(pointerDirty?220:650)){a='pointer';data={x,y};pointerDirty=false;pointerAt=performance.now()}
  if(a==='blank'&&state.blank===blankIntent){blankIntent=null;a='state'}
  busy=true;
  try{const result=await phoneRequest(a,token,a==='state'?{}:{revision:state.revision,...data});if(stopped)return;if(a==='blank')blankIntent=null;accept(result)}
  catch(e){if(stopped)return;if(a==='blank')blankIntent=null;if(e.status===401||e.status===403){stop('disconnected');return}
   // A stale revision can result from a simultaneous presenter command; refresh without flashing.
-  if(e.status!==409&&e.status!==400){offline=true;blankIntent=null;resetPointer();clearHold();message('error')}draw()
+  if(e.status!==409&&e.status!==400){offline=true;laserLink.close();blankIntent=null;resetPointer();clearHold();message('error')}draw()
  }
  finally{busy=false}
- schedule(pending||pointerHide?0:pointerOn?Math.max(30,(pointerDirty?220:650)-(performance.now()-pointerAt)):700);
+ schedule(pending||pointerHide?0:pointerOn&&!laserLink.ready()?Math.max(30,(pointerDirty?220:650)-(performance.now()-pointerAt)):700);
 }
 function send(a){if(!active())return;if(pending?.a==='blank'&&a!=='blank')return;if(a==='next'||a==='previous'||a==='blank')resetPointer();pending={a,data:{}};schedule(0)}
-function showPointer(nx,ny){if(!active()||state.blank||loadedKey!==previewKey(state)||!preview?.current)return;x=Math.max(0,Math.min(1,nx));y=Math.max(0,Math.min(1,ny));pointerOn=true;pointerDirty=true;pointerHide=false;const dot=$('pad-dot');dot.hidden=false;dot.style.left=x*100+'%';dot.style.top=y*100+'%';$('hide-pointer').disabled=false;if(!busy)schedule(Math.max(0,220-(performance.now()-pointerAt)))}
-function hide(){resetPointer(true);draw();schedule(0)}
+function showPointer(nx,ny){if(!active()||state.blank||loadedKey!==previewKey(state)||!preview?.current)return;x=Math.max(0,Math.min(1,nx));y=Math.max(0,Math.min(1,ny));pointerOn=true;pointerDirty=true;pointerHide=false;const dot=$('pad-dot');dot.hidden=false;dot.style.left=x*100+'%';dot.style.top=y*100+'%';$('hide-pointer').disabled=false;if(laserLink.ready()){laserLink.send({on:true,x,y})}else if(!busy)schedule(Math.max(0,220-(performance.now()-pointerAt)))}
+function hide(){resetPointer(true);laserLink.send({on:false,x,y});draw();schedule(0)}
 function position(e){const r=pad.getBoundingClientRect();showPointer((e.clientX-r.left)/r.width,(e.clientY-r.top)/r.height)}
 pad.addEventListener('pointerdown',e=>{if(pad.dataset.disabled==='true')return;gesture=e.pointerId;pad.setPointerCapture(e.pointerId);position(e)});
 pad.addEventListener('pointermove',e=>{if(gesture===e.pointerId)position(e)});
@@ -88,7 +91,8 @@ for(const b of buttons){
 }
 $('lang').addEventListener('click',()=>{lang=lang==='it'?'en':'it';translate()});
 $('disconnect').addEventListener('click',async()=>{if(!token)return;const t=token;stop('disconnected');try{await phoneRequest('disconnect',t)}catch{}});
-document.addEventListener('visibilitychange',()=>{if(document.hidden){resetPointer(true);clearHold();schedule(0)}});
+document.addEventListener('visibilitychange',()=>{if(document.hidden){resetPointer(true);laserLink.send({on:false,x,y});clearHold();schedule(0)}});
+window.addEventListener('pagehide',()=>{laserLink.close();clearInterval(directTimer)});
 setInterval(()=>{if(state)$('timer').textContent=timerText(state)},500);
 async function init(){
  translate();const pair=location.hash.slice(1);
