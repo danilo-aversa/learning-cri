@@ -1,11 +1,12 @@
 // S17: ephemeral authoritative classroom state. No learning progress or account data.
 export function newLiveState(){return {revision:0,session:null}}
 const error=code=>{throw Object.assign(new Error(code),{code})};
-export function startLive(db,{id,lessonId,count,courseId,courseVersion,language},now=Date.now()){
- if(typeof courseId!=='string'||!courseId||courseId.length>100||!Number.isInteger(courseVersion)||courseVersion<1||!['it','en'].includes(language))error('invalid-course');
+export function startLive(db,{id,lessonId,count,courseId,courseVersion,language,fingerprint},now=Date.now()){
+ if(typeof fingerprint!=='string'||!/^[a-f0-9]{16}$/.test(fingerprint))error('invalid-fingerprint');
+ if(typeof courseId!=='string'||!courseId||courseId.length>100||!Number.isSafeInteger(courseVersion)||courseVersion<1||!['it','en'].includes(language))error('invalid-course');
  if(typeof id!=='string'||!id||typeof lessonId!=='string'||!/^[A-Za-z0-9_-]{1,100}$/.test(lessonId)||!Number.isInteger(count)||count<1||count>1000)error('invalid-session');
  if(db.session)error('session-exists');
- db.session={id,lessonId,count,courseId,courseVersion,language,index:0,revealed:false,blank:false,timerStarted:null,timerElapsed:0,pointer:null,startedAt:now};
+ db.session={id,lessonId,count,courseId,courseVersion,language,fingerprint,index:0,revealed:false,blank:false,timerStarted:null,timerElapsed:0,pointer:null,startedAt:now};
  db.revision++;return snapshot(db,now);
 }
 export function snapshot(db,now=Date.now()){
@@ -25,7 +26,7 @@ export function command(db,c,now=Date.now()){
  case 'timer':if(s.timerStarted===null)s.timerStarted=now;else{s.timerElapsed+=Math.max(0,now-s.timerStarted);s.timerStarted=null}break;
  case 'reset-timer':s.timerElapsed=0;s.timerStarted=null;break;
  case 'pointer':if(s.blank||c.index!==s.index||!Number.isFinite(c.x)||!Number.isFinite(c.y)||c.x<0||c.x>1||c.y<0||c.y>1)error('invalid-pointer');s.pointer={x:c.x,y:c.y,until:now+1200};return snapshot(db,now);
- case 'pointer-hide':s.pointer=null;return snapshot(db,now);
+ case 'pointer-hide':if(c.index!==s.index)error('invalid-pointer');s.pointer=null;return snapshot(db,now);
  case 'end':db.session=null;db.revision++;return snapshot(db,now);
  default:error('invalid-command');
  }
