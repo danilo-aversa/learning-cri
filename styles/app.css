@@ -1037,22 +1037,26 @@ ol.content-list{list-style-type:decimal}
 .quiz-close:hover{background:var(--quiz-close-hover)}
 .quiz-close .icon{inline-size:var(--icon-large);block-size:var(--icon-large)}
 .quiz-progress-meta{display:flex;align-items:center;justify-content:space-between;gap:var(--space-3);padding-inline-end:var(--space-5)}
-.quiz-segments{display:flex;align-items:center;gap:var(--quiz-segment-gap);min-block-size:var(--quiz-segment-active-height);min-inline-size:0;flex-wrap:wrap}
-.quiz-segment{display:grid;place-items:center;flex:1 0 var(--quiz-segment-min);min-inline-size:0;block-size:var(--quiz-segment-height);border-radius:var(--br-pill);background:var(--quiz-segment-idle);color:var(--quiz-segment-ink);border:var(--stroke) solid transparent;line-height:1}
-.quiz-segment.is-current{flex-grow:var(--quiz-segment-active-grow);block-size:var(--quiz-segment-active-height)}
-.quiz-segment.is-current:not(.is-correct):not(.is-incorrect):not(.is-recorded):not(.is-skipped){background:var(--quiz-segment-current);color:var(--quiz-segment-current-ink);animation:reader-warning-beat var(--quiz-segment-beat) ease-in-out infinite}
-.quiz-segment.is-correct{background:var(--quiz-segment-correct)}
-.quiz-segment.is-incorrect{background:var(--quiz-segment-incorrect)}
-.quiz-segment.is-skipped{background:var(--quiz-segment-skipped);color:var(--surface)}
-.quiz-segment.is-recorded{background:var(--quiz-segment-recorded);color:var(--surface)}
-.quiz-segment-mark{font-size:var(--quiz-segment-mark-size);font-weight:var(--weight-bold)}
+
+.quiz-segments{display:flex;align-items:center;gap:var(--quiz-segment-gap);min-block-size:var(--quiz-segment-hit-height);min-inline-size:0;flex-wrap:wrap}
+.quiz-segment{appearance:none;display:flex;align-items:center;flex:1 0 var(--quiz-segment-min);min-inline-size:var(--quiz-segment-min);min-block-size:var(--quiz-segment-hit-height);border:0;padding:0;background:transparent;border-radius:var(--br-standard);cursor:pointer}
+.quiz-segment-fill{display:block;inline-size:100%;block-size:var(--quiz-segment-height);border-radius:var(--br-pill);background:var(--quiz-segment-idle);border:var(--stroke) solid transparent;transition:background var(--motion),block-size var(--motion)}
+.quiz-segment.is-current{flex-grow:var(--quiz-segment-active-grow);flex-basis:calc(var(--quiz-segment-min) * var(--quiz-segment-active-grow))}
+.quiz-segment.is-current .quiz-segment-fill{block-size:var(--quiz-segment-active-height);box-shadow:var(--quiz-segment-current-shadow)}
+.quiz-segment.is-current:not(.is-correct):not(.is-incorrect):not(.is-recorded):not(.is-skipped) .quiz-segment-fill{background:var(--quiz-segment-current);border-color:var(--quiz-segment-current-edge);animation:reader-warning-beat var(--quiz-segment-beat) ease-in-out infinite}
+.quiz-segment.is-correct .quiz-segment-fill{background:var(--quiz-segment-correct)}
+.quiz-segment.is-incorrect .quiz-segment-fill{background:var(--quiz-segment-incorrect)}
+.quiz-segment.is-skipped .quiz-segment-fill{background:var(--quiz-segment-skipped)}
+.quiz-segment.is-recorded .quiz-segment-fill{background:var(--quiz-segment-recorded)}
+.quiz-segment:not(:disabled):hover .quiz-segment-fill{border-color:var(--control-border);box-shadow:var(--quiz-segment-current-shadow)}
+.quiz-segment:disabled{opacity:1;cursor:default}
 .quiz-action-row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--quiz-control-gap)}
 .quiz-action-row>.btn{justify-content:center;min-inline-size:0;inline-size:100%;white-space:normal;text-align:center;overflow-wrap:anywhere}
 #assessment-hint:empty{display:none}
-:root[data-contrast=high] .quiz-segment{border-color:var(--text)}
-:root[data-motion=reduce] .quiz-segment{animation:none!important}
-@media(prefers-reduced-motion:reduce){.quiz-segment{animation:none!important}}
-@media(forced-colors:active){.quiz-segment{border-color:ButtonText}.quiz-segment.is-current{outline:var(--stroke) solid Highlight}.quiz-close{border:var(--stroke) solid ButtonText}}
+:root[data-contrast=high] .quiz-segment-fill{border-color:var(--text)}
+:root[data-motion=reduce] .quiz-segment-fill{animation:none!important}
+@media(prefers-reduced-motion:reduce){.quiz-segment-fill{animation:none!important}}
+@media(forced-colors:active){.quiz-segment-fill{border-color:ButtonText}.quiz-segment.is-current{outline:var(--stroke) solid Highlight}.quiz-close{border:var(--stroke) solid ButtonText}}
 
 /* Shared raised surface for all custom dropdowns, including diagram cascades. */
 .studio-dropdown,.studio-contextual{box-shadow:var(--dropdown-shadow);overscroll-behavior:contain}
