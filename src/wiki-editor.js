@@ -1,6 +1,6 @@
 import {richEditor} from './studio-rich.js?v=0.5.105';
 import {visualEditor} from './studio-visual.js?v=wiki-picker1';
-import {createSearchPicker} from './wiki-picker.js?v=1';
+import {createSearchPicker} from './wiki-picker.js?v=2';
 import {diagramEditor} from './diagram-editor.js?v=0.5.59';
 import {visualTypes} from './reader-visual-schema.js?v=0.5.87';
 import {termTypes} from './reader.js?v=0.5.87';
@@ -22,7 +22,7 @@ export function renderWikiEditor({h,icon,language,loc,heading,readerHeader,reade
  const blockName=type=>({rich:tr('Testo','Text'),heading:tr('Titolo','Heading'),list:tr('Elenco','List'),table:tr('Tabella','Table'),image:tr('Immagine','Image'),diagram:tr('Schema','Diagram'),timeline:tr('Linea del tempo','Timeline'),hierarchy:tr('Organigramma','Organisation chart'),flowchart:tr('Percorso decisionale','Decision path'),'site-plan':tr('Planimetria esplorabile','Explorable site plan'),formula:tr('Formula interattiva','Interactive formula'),'bar-chart':tr('Grafico quantitativo','Quantitative chart'),gallery:tr('Galleria','Gallery'),reference:tr('Riferimento documentale','Document reference'),flashcards:tr('Schede di ripasso','Flashcards'),checklist:tr('Checklist','Checklist')})[type]||t('block_'+type);
  const field=(label,el)=>{el.setAttribute('aria-label',label);return h('label',{class:'field'},h('span',{},label),el)};
  const input=(v,change,multi=false)=>{const e=h(multi?'textarea':'input',{...(multi?{rows:3}:{type:'text'}),onInput:e=>change(e.target.value)});e.value=v??'';return e};
- const localized=(label,obj,multi=false)=>{const lang=editLang;return field(label+' · '+lang.toUpperCase(),input(obj[lang],v=>obj[lang]=v,multi))};
+ const localized=(label,obj,multi=false)=>{const lang=editLang;const el=input(obj[lang],v=>obj[lang]=v,multi),wrap=field(label,el);el.setAttribute('aria-label',label+' · '+lang.toUpperCase());return wrap};
  const select=(value,options,change)=>{const s=h('select',{onChange:e=>change(e.target.value)},options.map(([v,n])=>h('option',{value:v},n)));s.value=value;return s};
  const areaJson=(obj,change)=>{const e=h('textarea',{rows:7,spellcheck:'false','aria-label':tr('Dati strutturati JSON','Structured JSON data'),onInput:e=>change(e.target.value)});e.value=JSON.stringify(obj,null,2);return e};
  const rawBlocks=new Map(),historyByBlock=new Map();
@@ -88,9 +88,9 @@ export function renderWikiEditor({h,icon,language,loc,heading,readerHeader,reade
  const save=async()=>{if(saving)return;saving=true;saveButton.disabled=true;try{
   const blocks=d.meta.blocks.map(b=>rawBlocks.has(b.id)?JSON.parse(rawBlocks.get(b.id)):b);
   if(blocks.some((b,i)=>b?.id!==d.meta.blocks[i].id))throw Error(tr('Non modificare gli ID dei blocchi.','Do not change block IDs.'));
-  if(!Object.hasOwn(model.course.sources,primary))throw Error(tr('Seleziona la fonte principale.','Select the primary source.'));
+  if(!Object.hasOwn(model.course.sources,primary)){mainMeta.querySelector('[aria-label="'+tr('Fonte principale','Primary source')+'"]')?.focus();throw Error(tr('Seleziona la fonte principale.','Select the primary source.'))}
   const concepts=isNew?[...model.course.concepts,{id:a.id}]:model.course.concepts;
-  const missing=contentLanguages.find(l=>!d.title[l]?.trim()||!d.text[l]?.trim());if(missing){setLanguage(missing);throw Error(tr('Compila titolo e sintesi: ','Complete title and summary: ')+missing.toUpperCase())}
+  const missing=contentLanguages.find(l=>!d.title[l]?.trim()||!d.text[l]?.trim());if(missing){setLanguage(missing);intro.querySelector(d.title[missing]?.trim()?'textarea':'input')?.focus();throw Error(tr('Compila titolo e sintesi: ','Complete title and summary: ')+missing.toUpperCase())}
   const meta=parseWikiMeta({...d.meta,blocks,revision:a.revision+1,updatedAt:new Date().toISOString()},concepts,model.course.sources,a.id);
   if(cloudSave){await cloudSave(a.id,d.title,d.text,meta,primary,model.course);status.textContent=tr('Bozza salvata.','Draft saved.')}else{exportPackage(a.id,d.title,d.text,meta,primary);status.textContent=tr('Pacchetto esportato. Importalo per consultare la nuova versione.','Package exported. Import it to view the new version.')}
  }catch(e){status.textContent=(cloudSave?tr('Salvataggio non riuscito: ','Save failed: '):tr('Esportazione non riuscita: ','Export failed: '))+e.message}finally{saving=false;saveButton.disabled=false}};
