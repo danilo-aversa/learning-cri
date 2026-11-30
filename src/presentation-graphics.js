@@ -18,7 +18,7 @@ export function renderProjectionGraphic(b,ctx,frame={}){
  const entry=(n,cls='')=>h('div',{class:'live-e-node '+cls},h('strong',{},L(n.title)),L(n.text)?h('p',{},L(n.text)):null);
  const totalText=x=>L(x.title).length+L(x.text).length+L(x.date).length;
  if(b.type==='timeline'){
-  const horizontal=b.items.length<=4&&b.items.every(x=>totalText(x)<=125)&&frame.variant!=='vertical';
+  const horizontal=b.items.length<=4&&b.items.every(x=>totalText(x)<=180&&L(x.date).split(/\s+/u).every(w=>w.length<=18))&&frame.variant!=='vertical';
   return wrap('timeline',h('ol',{class:'live-e-timeline-track','data-axis':horizontal?'horizontal':'vertical','data-count':b.items.length},b.items.map((x,i)=>h('li',{},h('div',{class:'live-e-date'},L(x.date)),h('span',{class:'live-e-timeline-dot','aria-hidden':'true'},x.icon&&icon?icon(x.icon):null),h('div',{class:'live-e-timeline-entry'},h('strong',{},L(x.title)),h('p',{},L(x.text)))))));
  }
  if(b.type==='hierarchy'){

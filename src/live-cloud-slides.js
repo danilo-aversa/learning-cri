@@ -181,7 +181,7 @@ export function sanitizeSlide(markup,doc=globalThis.document){
 export function previewKey(s){return s&&s.phone==='approved'?s.index+'/'+Boolean(s.revealed):null}
 export function previewDocument(markup,base,doc=globalThis.document){
  const root=new URL('.',base),origin=root.origin;
- const style=['tokens.css','app.css','diagram.css','live-cloud.css','presentation-themes.css'].map(n=>'<link rel="stylesheet" href="'+new URL('styles/'+n+'?v=themes1',root).href+'">').join('');
+ const style=['tokens.css','app.css','diagram.css','live-cloud.css','presentation-themes.css'].map(n=>'<link rel="stylesheet" href="'+new URL('styles/'+n+'?v=hygiene1',root).href+'">').join('');
  const csp="default-src 'none'; script-src 'none'; style-src "+origin+" 'unsafe-inline'; img-src data:; font-src "+origin+"; object-src 'none'; base-uri 'none'; form-action 'none'";
  return '<!doctype html><html class="live-preview-document"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="'+csp+'">'+style+'</head><body class="live-preview-body">'+sanitizeSlide(markup,doc)+'</body></html>';
 }

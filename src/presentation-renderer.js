@@ -1,5 +1,5 @@
-import {normalizePresentationTheme} from './presentation-themes.js?v=themes1';
-import {GRAPHIC_TYPES,renderProjectionGraphic} from './presentation-graphics.js?v=themes1';
+import {normalizePresentationTheme} from './presentation-themes.js?v=hygiene1';
+import {GRAPHIC_TYPES,renderProjectionGraphic} from './presentation-graphics.js?v=hygiene1';
 // Explicit, testable coverage of the authoring registry, plus historical compatibility.
 export const PROJECTION_ELEMENT_TYPES=Object.freeze(['rich','heading','list','table','reference','checklist','key-points','comparison','example','warning','recap','flashcards','sequence','timeline','hierarchy','diagram','site-plan','image','gallery','bar-chart','formula','matching','ordering','completion','flowchart','classification','text','concept','question']);
 export function renderPresentationSlide(frames,index,revealed,lessonTitle,ctx){
@@ -76,7 +76,8 @@ export function renderPresentationSlide(frames,index,revealed,lessonTitle,ctx){
   return h('div',{class:'live-e-element','data-projection-element':frame.block.type},component(frame));
  }
  const cover=f.layout==='cover',lesson=L(lessonTitle),topic=L(f.title)||lesson,exercise=f.q||f.layout==='exercise';
- return h('article',{class:'live-slide live-slide-v2 live-editorial','data-engine':engine,'data-presentation-theme':normalizePresentationTheme(ctx.theme),'data-layout':f.layout||'content','data-tone':exercise?'exercise':cover?'cover':'lesson'},
+ const prose=!f.blocks&&f.block?.type==='rich'?(f.block.content?.[language]||f.block.content?.it||[]).map(s=>s.text??s.label??'').join(''):!f.blocks&&f.block?.type==='text'?L(f.block.text):'';
+ return h('article',{class:'live-slide live-slide-v2 live-editorial','data-engine':engine,'data-presentation-theme':normalizePresentationTheme(ctx.theme),'data-layout':f.layout||'content','data-density':prose&&prose.length<=320?'short':'normal','data-tone':exercise?'exercise':cover?'cover':'lesson'},
   cover?h('header',{class:'live-v2-cover-header'},h('span',{},'Learning CRI')):h('header',{class:'live-slide-heading'},h('span',{class:'live-slide-kicker'},lesson),h('h2',{},topic),f.total>1?h('span',{class:'live-slide-part'},f.part+' / '+f.total):null),
   h('div',{class:'live-slide-body'},h('div',{class:'live-slide-inner'},body(f))),
   h('footer',{class:'live-slide-footer'},h('span',{},'Learning CRI'),h('span',{},String(index+1).padStart(2,'0')+' / '+String(frames.length).padStart(2,'0'))));

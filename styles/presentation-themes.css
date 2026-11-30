@@ -48,3 +48,11 @@
 .live-theme-preview-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--space-3)}
 .live-theme-preview-grid>.live-preview{width:100%;aspect-ratio:16/9}
 @media(max-width:48rem){.live-theme-preview-grid{grid-template-columns:1fr}}
+
+/* All lesson and exercise slides inherit the selected theme. Answer states remain semantic. */
+.live-editorial:is([data-presentation-theme=editorial],[data-presentation-theme=essential]) :is(.live-v2-flashcard p,.live-e-gap[data-solved=true],.live-e-class-groups h4,.live-match-grid[data-revealed=true] .live-e-exercise-index){color:#17643C}
+.live-editorial:is([data-presentation-theme=editorial],[data-presentation-theme=essential]) .live-e-class-groups section{border-color:#17643C}
+.live-editorial:is([data-presentation-theme=editorial],[data-presentation-theme=essential]) :is(.live-v2-correct,.live-v2-options>li[data-correct=true]){background:#E3F3E9;color:#164D30;border-color:#228445}
+.live-editorial:is([data-presentation-theme=editorial],[data-presentation-theme=essential]) .live-v2-options>li[data-correct=true] .live-v2-option-letter{color:#164D30}
+.live-editorial[data-presentation-theme=night][data-tone=exercise]{background:#171C25;--e-paper:#171C25;--e-line:#4A5363}
+.live-editorial[data-presentation-theme=essential][data-tone=exercise]{box-shadow:none}
