@@ -309,7 +309,7 @@ try{
  await page.screenshot({path:'qa/home-dark.png',fullPage:true});
  await page.setViewportSize({width:320,height:800});
  await page.goto('http://127.0.0.1:8765/#home');
- await page.getByRole('heading',{name:'Continue learning'}).waitFor();
+ await page.getByRole('heading',{name:'Your learning path',exact:true}).waitFor();
  assert.equal(await page.locator('html').getAttribute('lang'),'en');
  assert.equal(await page.locator('html').getAttribute('data-contrast'),'high');
  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth+1),'320px / 200% zoom must reflow');
