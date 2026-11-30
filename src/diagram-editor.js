@@ -1,5 +1,5 @@
 import {NODE_TYPES,EDGE_TYPES,PORTS,LIMITS,newNode,parseDiagram} from "./diagram-model.js";
-import {geometryFor,createScene,translateKind} from "./diagram-view.js";
+import {geometryFor,createScene,translateKind} from "./diagram-view.js?v=0.5.27";
 import {port,autoArrange} from "./diagram-engine.js";
 import {iconNames} from "./icons.js";
 import {guardDelete} from "./studio-delete.js";

@@ -42,9 +42,41 @@ function makeMeasure(){
  return (s,size,bold)=>{ctx.font=(bold?"700 ":"400 ")+size+"px "+family;return ctx.measureText(s).width};
 }
 export function geometryFor(b,language){try{return diagramGeometry(b,language,makeMeasure())}catch{return diagramGeometry(b,language)}}
+// Pan uses the existing scroll container, so scrollbars, keyboard navigation and zoom stay in sync.
+export function installDiagramPan(viewport,stage){
+ let pan=null;
+ const stop=e=>{
+  if(!pan||e.pointerId!==pan.id)return;
+  const id=pan.id;pan=null;delete viewport.dataset.panning;
+  if(viewport.hasPointerCapture(id))viewport.releasePointerCapture(id);
+ };
+ viewport.addEventListener("pointerdown",e=>{
+  if(pan||!e.isPrimary||e.button!==0||e.defaultPrevented)return;
+  const editor=stage.dataset.editor==="true";
+  // Preserve native touch scrolling in the Reader; the editor stage owns touch gestures.
+  if(e.pointerType==="touch"&&!editor)return;
+  if(e.target.closest("button,input,textarea,select,a,[contenteditable=true],[data-diagram-edge],[data-diagram-port]"))return;
+  if(editor&&e.target.closest("[data-diagram-node]"))return;
+  const rect=viewport.getBoundingClientRect();
+  const x=e.clientX-rect.left-viewport.clientLeft,y=e.clientY-rect.top-viewport.clientTop;
+  if(x<0||y<0||x>=viewport.clientWidth||y>=viewport.clientHeight)return; // native scrollbars
+  if(viewport.scrollWidth<=viewport.clientWidth&&viewport.scrollHeight<=viewport.clientHeight)return;
+  e.preventDefault();
+  viewport.focus({preventScroll:true});
+  pan={id:e.pointerId,x:e.clientX,y:e.clientY,left:viewport.scrollLeft,top:viewport.scrollTop};
+  viewport.setPointerCapture(e.pointerId);viewport.dataset.panning="true";
+ });
+ viewport.addEventListener("pointermove",e=>{
+  if(!pan||e.pointerId!==pan.id)return;
+  viewport.scrollLeft=pan.left+pan.x-e.clientX;
+  viewport.scrollTop=pan.top+pan.y-e.clientY;
+ });
+ for(const event of ["pointerup","pointercancel","lostpointercapture"])viewport.addEventListener(event,stop);
+ viewport.addEventListener("keydown",e=>{if(e.key==="Escape"&&pan){e.preventDefault();stop({pointerId:pan.id})}});
+}
 export function createScene({h,icon,tr}){
- const viewport=h("div",{class:"diagram-viewport",tabindex:"0","aria-label":tr("Area dello schema, scorribile","Scrollable diagram area")});
- const sizer=h("div",{class:"diagram-sizer"}),stage=h("div",{class:"diagram-stage"});sizer.append(stage);viewport.append(sizer);
+ const viewport=h("div",{class:"diagram-viewport",tabindex:"0","aria-label":tr("Area dello schema, scorribile. Trascina lo sfondo o usa le barre di scorrimento.","Scrollable diagram area. Drag the background or use the scrollbars.")});
+ const sizer=h("div",{class:"diagram-sizer"}),stage=h("div",{class:"diagram-stage"});sizer.append(stage);viewport.append(sizer);installDiagramPan(viewport,stage);
  let zoom=1,g=null;
  const setZoom=n=>{zoom=Math.min(1.5,Math.max(.25,n));if(!g)return;stage.style.transform="scale("+zoom+")";sizer.style.width=rem(g.w*zoom);sizer.style.height=rem(g.h*zoom);zoomLabel.textContent=Math.round(zoom*100)+"%"};
  const button=(label,fn)=>h("button",{type:"button",class:"btn diagram-tool",onClick:fn},label);

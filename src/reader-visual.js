@@ -1,4 +1,4 @@
-import {renderDiagram} from "./diagram-view.js";
+import {renderDiagram} from "./diagram-view.js?v=0.5.27";
 import {createIcons} from "./icons.js?v=0.5.15";
 import {calculateFormula} from "./reader-visual-schema.js?v=0.5.15";
 export function renderVisual(b,{h,loc,icon,language,sourceDisclosure,printing=false}){

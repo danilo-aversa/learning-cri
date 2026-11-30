@@ -79,3 +79,8 @@ button.diagram-node-label:active{cursor:grabbing}
 }
 
 .diagram-field-action{display:flex;align-items:end}.diagram-editor-properties{min-inline-size:0}.diagram-editor-properties h4{font-weight:var(--weight-bold)}
+
+/* Hand panning is separate from node/port gestures; keep native Reader touch scroll. */
+.diagram-viewport{cursor:grab;direction:ltr}
+.diagram-viewport[data-panning=true],.diagram-viewport[data-panning=true] *{cursor:grabbing!important;user-select:none}
+.diagram-editor .diagram-viewport{touch-action:none}
