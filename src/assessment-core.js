@@ -144,11 +144,24 @@ export function submit(s,value,{lang='it',confidence=null,now=Date.now(),timeout
  return true;
 }
 export function allowedErrors(s){return Math.floor(s.items.length*s.config.errorPercent/100)}
-export function move(s,index,now=Date.now()){
- if(s.status!=='active'||!int(index,0,s.items.length-1))return false;
- if(index!==s.index+1&&!s.config.revisit)return false;
+// Visiting a question is distinct from changing a graded answer.
+export function canMove(s,index){
+ if(s.status!=='active'||!int(index,0,s.items.length-1)||index===s.index)return false;
  if(!s.answers[s.index]&&!s.config.skip)return false;
+ if(index===s.index+1)return true;
+ if(!s.config.skip)return false;
+ if(s.config.mode==='adaptive'||s.config.stopOnErrors)return !!s.answers[index]||s.skipped?.[index]!==undefined;
+ return true;
+}
+export function move(s,index,now=Date.now()){
+ if(!canMove(s,index))return false;
+ if(!s.answers[s.index])markSkipped(s,now);
  closeClock(s,now);s.index=index;s.openedAt=now;return true;
+}
+// Prefer the next unanswered question and wrap around before finishing.
+export function nextUnanswered(s){
+ for(let offset=1;offset<s.items.length;offset++){const i=(s.index+offset)%s.items.length;if(!s.answers[i]&&canMove(s,i))return i}
+ return null;
 }
 // Explicit skips remain revisitable until a response is submitted.
 export function markSkipped(s,now=Date.now()){
@@ -195,8 +208,9 @@ export function questionAnalytics(sessions){
 export function adaptNext(s,credit){
  const i=s.index+1;if(i>=s.items.length||s.config.mode!=='adaptive')return false;
  const current=s.items[s.index],target=Math.max(s.config.min,Math.min(s.config.max,current.difficulty+(credit===1?1:-1)));
+ if(s.answers[i]||Object.hasOwn(s.drafts,i)||Object.hasOwn(s.elapsed,i)||s.skipped?.[i]!==undefined)return false;
  let best=i,rank=-Infinity;
- for(let j=i;j<s.items.length;j++){if(s.answers[j]||s.drafts[j]||s.elapsed[j])continue;const q=s.items[j],v=(q.objective===current.objective&&credit!==1?3:0)-Math.abs(q.difficulty-target);if(v>rank){rank=v;best=j}}
+ for(let j=i;j<s.items.length;j++){if(s.answers[j]||Object.hasOwn(s.drafts,j)||Object.hasOwn(s.elapsed,j)||s.skipped?.[j]!==undefined)continue;const q=s.items[j],v=(q.objective===current.objective&&credit!==1?3:0)-Math.abs(q.difficulty-target);if(v>rank){rank=v;best=j}}
  if(best!==i){[s.items[i],s.items[best]]=[s.items[best],s.items[i]];return true}return false;
 }
 export function legacyObservation(course,question,index,{lessonId='',mode='training',at=Date.now(),id,lang='it',order}={}){
