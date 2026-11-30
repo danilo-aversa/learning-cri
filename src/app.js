@@ -1,7 +1,7 @@
 import {createCalendarCloud} from './calendar-cloud.js?v=6';
 import {createCalendar} from './calendar-ui.js?v=10';
-import {createWikiUI} from './wiki-ui.js?v=wiki6';
-import {createWikiCloudUI} from './wiki-cloud-ui.js?v=1';
+import {createWikiUI} from './wiki-ui.js?v=wiki7';
+import {createWikiCloudUI} from './wiki-cloud-ui.js?v=2';
 import {wikiArticleRoute,boundedWikiQuery,WIKI_QUERY_LIMIT} from './wiki-core.js?v=wiki2';
 import {createClassroom,privateClassroomEnabled} from "./classroom-ui.js?v=0.5.66";
 import {createAssessment} from "./assessment-ui.js?v=0.5.99";
@@ -24,7 +24,7 @@ import {loadLiveSdk} from './live-cloud-api.js?v=0.5.74';
 import {createPortalClient} from './supabase-auth-client.js';
 import {createAccountService} from './supabase-auth-service.js?v=0.5.79';
 import {personalGreeting} from './personal-greeting.js?v=0.5.79';
-const RELEASE = '0.5.110';
+const RELEASE = '0.5.111';
 const cloudAccountEnabled=document.querySelector('meta[name=cloud-auth]')?.content==='enabled';
 function bootstrap({demo,validate,score,moveBlock,initialState,normalizeState,shuffled,translate,direction}){
  const root=document.getElementById("app"), publicDemo=demo, packageKey="learning-cri-local-course-v1";
@@ -692,7 +692,7 @@ function bootstrap({demo,validate,score,moveBlock,initialState,normalizeState,sh
     const blob=new Blob([json],{type:"application/json"});if(blob.size>2000000)throw Error("Package exceeds the local import size limit");
     const url=URL.createObjectURL(blob),a=h("a",{href:url,download:pkg.id+"-v"+pkg.version+"-wiki.json"});document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);
    }});
- const wikiCloud=createWikiCloudUI({enabled:cloudAccountEnabled,h,icon,t,loc,heading,readerHeader,readerDocument,readerStage,searchBox,language:()=>state.language,activeBlock,richSegment,source,sourceDisclosure,createIcons,refresh:()=>render(false),goto});
+ const wikiCloud=createWikiCloudUI({enabled:cloudAccountEnabled,h,icon,t,loc,heading,readerHeader,readerDocument,readerStage,searchBox,language:()=>state.language,activeBlock,richSegment,source,sourceDisclosure,createIcons,localCourse:()=>demo,practice:id=>assessment.reviewTopic(id),refresh:()=>render(false),goto});
  // Dedicated projection adapter: split long visual blocks, preserve the authored Reader.
    const local=(it,en)=>state.language==="en"?en:it;
    const items=(values,offset=0)=>h("ol",{class:"live-sequence-cards"},values.map((v,i)=>h("li",{},h("span",{class:"live-sequence-number"},offset+i+1),h("div",{},v))));

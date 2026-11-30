@@ -32,7 +32,7 @@ export function catalogueFromRows(org,entries,revisions,{publishedOnly=true}={})
  const refs=[...chosen.keys()].map(k=>({id:byId.get(k).entry_key}));
  for(const [entryId,r] of chosen){const e=byId.get(entryId);try{
   const p=normalizeCloudPayload(r.payload,refs,e.entry_key,r.revision),map=new Map(),reserved=new Set(Object.keys(sources));
-  for(const [k,v] of Object.entries(p.sources)){let next=k;if(Object.hasOwn(sources,k)&&JSON.stringify(sources[k])!==JSON.stringify(v)){let n=0;do{next='s-'+entryId+'-'+(++n)}while(reserved.has(next))}reserved.add(next);map.set(k,next)}
+  for(const [k,v] of Object.entries(p.sources)){let next=k;if(reserved.has(k)&&(!Object.hasOwn(sources,k)||JSON.stringify(sources[k])!==JSON.stringify(v))){let n=0;do{next='s-'+entryId+'-'+(++n)}while(reserved.has(next)||Object.hasOwn(p.sources,next))}reserved.add(next);map.set(k,next)}
   const remap=k=>map.get(k)||k,meta=clone(p.wiki);
   for(const c of meta.citations)c.sourceId=remap(c.sourceId);
   for(const b of meta.blocks){if(['image','reference'].includes(b.type))b.source=remap(b.source);if(b.type==='gallery')for(const x of b.items)x.source=remap(x.source)}
@@ -44,9 +44,9 @@ export function catalogueFromRows(org,entries,revisions,{publishedOnly=true}={})
 }
 async function paged(make){const out=[];for(let i=0;i<10000;i+=200){const q=make(),rows=result(await q.range(i,i+199))||[];out.push(...rows);if(rows.length<200)return out}throw Error('wiki-capacity')}
 export function createWikiCloud({clientFactory=async()=>createPortalClient(await loadLiveSdk())}={}){
- async function use(fn,expected){const c=await clientFactory();try{const r=await c.auth.getUser();if(r.error?.name==='AuthSessionMissingError'||(!r.error&&!r.data?.user))return {signedOut:true};const u=r.data?.user;if(r.error||!u||u.is_anonymous||!u.email_confirmed_at)throw Error('login');if(expected&&expected!==u.id)throw Error('account-changed');return await fn(c,u.id)}finally{await c.auth.stopAutoRefresh?.()}}
+ async function use(fn,expected){const c=await clientFactory();try{const r=await c.auth.getUser();if(r.error?.name==='AuthSessionMissingError'||(!r.error&&!r.data?.user))return {signedOut:true};const u=r.data?.user;if(r.error||!u||u.is_anonymous||!u.email_confirmed_at)throw Error('login');if(expected&&expected!==u.id)throw Error('account-changed');const value=await fn(c,u.id);const after=await c.auth.getUser();if(after.error||after.data?.user?.id!==u.id||after.data.user.is_anonymous)throw Error('account-changed');return value}finally{await c.auth.stopAutoRefresh?.()}}
  const organizations=()=>use(async(c,userId)=>{const members=await paged(()=>c.from('cri_memberships').select('organization_id,role').eq('user_id',userId).eq('active',true).order('organization_id'));const orgs=await paged(()=>c.from('cri_organizations').select('id,name').order('id'));return{userId,organizations:orgs.filter(o=>members.some(m=>m.organization_id===o.id)).map(o=>({...o,roles:members.filter(m=>m.organization_id===o.id).map(m=>m.role)}))}});
- async function read(org){if(!uuid(org))throw Error('wiki-organization');return use(async(c,userId)=>{
+ async function read(org,course=null){if(!uuid(org))throw Error('wiki-organization');return use(async(c,userId)=>{
   const members=result(await c.from('cri_memberships').select('role').eq('user_id',userId).eq('organization_id',org).eq('active',true))||[];
   if(!members.length)throw Error('wiki-forbidden');
   const roles=members.map(x=>x.role),staff=roles.some(r=>['teacher','admin','reviewer'].includes(r));
@@ -56,11 +56,14 @@ export function createWikiCloud({clientFactory=async()=>createPortalClient(await
   const ids=[...new Set([...pub.values(),...(staff?edit.values():[])])],revisions=[];
   for(let i=0;i<ids.length;i+=40){const data=result(await c.from('cri_wiki_revisions').select('id,entry_id,organization_id,revision,status,updated_at,payload').eq('organization_id',org).in('id',ids.slice(i,i+40)))||[];revisions.push(...data)}
   const bookmarks=await paged(()=>c.from('cri_wiki_bookmarks').select('entry_id').eq('user_id',userId).eq('organization_id',org).order('entry_id'));
-  return{userId,org,roles,published:catalogueFromRows(org,entries,revisions),editorial:staff?catalogueFromRows(org,entries,revisions,{publishedOnly:false}):null,bookmarks:bookmarks.map(b=>b.entry_id)};
+  const courses=roles.some(r=>['teacher','admin'].includes(r))?await paged(()=>c.from('cri_course_versions').select('course_id,course_version,title,status').eq('organization_id',org).order('course_id').order('course_version')):[];
+  const refs=course&&id(course.id)&&Number.isSafeInteger(course.version)?await paged(()=>c.from('cri_wiki_course_refs').select('concept_id,entry_id,pinned_revision_id').eq('organization_id',org).eq('course_id',course.id).eq('course_version',course.version).order('concept_id')):[];
+  return{userId,org,roles,published:catalogueFromRows(org,entries,revisions),editorial:staff?catalogueFromRows(org,entries,revisions,{publishedOnly:false}):null,bookmarks:bookmarks.map(b=>b.entry_id),courses,refs};
  })}
  async function mutate(expected,fn){const r=await use(fn,expected);if(r?.signedOut)throw Error('login');return r}
  const createDraft=(snapshot,key,expected,payload)=>mutate(snapshot.userId,async c=>result(await c.rpc('cri_wiki_create_draft',{p_organization:snapshot.org,p_entry_key:key,p_expected_revision:expected,p_payload:payload})));
  const update=(snapshot,row,changes)=>mutate(snapshot.userId,async c=>{const rows=result(await c.from('cri_wiki_revisions').update(changes).eq('id',row.id).eq('organization_id',snapshot.org).eq('status',row.status).eq('updated_at',row.updated_at).select('id'));if(rows?.length!==1)throw Error('wiki-conflict');return true});
  const bookmark=(snapshot,entry,enabled)=>mutate(snapshot.userId,async c=>{if(enabled)result(await c.from('cri_wiki_bookmarks').insert({entry_id:entry.id,organization_id:snapshot.org}));else result(await c.from('cri_wiki_bookmarks').delete().eq('entry_id',entry.id).eq('organization_id',snapshot.org).eq('user_id',snapshot.userId));return true});
- return{organizations,read,createDraft,update,bookmark};
+ const importCourse=(snapshot,course)=>mutate(snapshot.userId,async c=>result(await c.rpc('cri_wiki_import_course',{p_organization:snapshot.org,p_course:course.course_id,p_version:course.course_version})));
+ return{organizations,read,createDraft,update,bookmark,importCourse};
 }
