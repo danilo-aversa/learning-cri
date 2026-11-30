@@ -12,11 +12,11 @@ try{
  await mkdir('qa',{recursive:true});await page.goto('http://127.0.0.1:8765/');
  const button=name=>page.getByRole('button',{name,exact:true});
  await page.getByRole('heading',{name:'Continua a studiare'}).waitFor();
- assert.equal(await page.locator('#release-version').textContent(),'v0.5.73');
+ assert.equal(await page.locator('#release-version').textContent(),'v0.5.75');
  assert.ok(await page.evaluate(()=>!CSS.supports('scrollbar-color','red white')||getComputedStyle(document.documentElement).scrollbarColor.startsWith('rgb(181, 29, 53)')),'native CRI scrollbar color');
  assert.ok(await page.evaluate(()=>getComputedStyle(document.documentElement).scrollbarWidth==='auto'),'native scrollbar sizing retained');
- assert.equal(await page.locator('meta[name=application-version]').getAttribute('content'),'0.5.73');
- assert.ok(await page.locator('script[type=module]').getAttribute('src').then(x=>x.endsWith('?v=0.5.73')));
+ assert.equal(await page.locator('meta[name=application-version]').getAttribute('content'),'0.5.75');
+ assert.ok(await page.locator('script[type=module]').getAttribute('src').then(x=>x.endsWith('?v=0.5.75')));
  await page.screenshot({path:'qa/home-desktop.png',fullPage:true});
  // Exercise the common native details rule, without a component-specific wrapper.
  const accordionMotion=await page.evaluate(async()=>{
@@ -785,6 +785,24 @@ await page.getByLabel('Content language',{exact:true}).selectOption('it');await 
  await order.getByRole('button',{name:'Check',exact:true}).click();
  assert.equal(await order.locator('.visual-status').getAttribute('data-outcome'),'success');
  await page.screenshot({path:'qa/reader-components-desktop.png',fullPage:true});
+ // Inspect the same component category in the three Gallery modes.
+ await page.setViewportSize({width:1280,height:900});
+ const modePicker=page.locator('.gallery-view-modes');
+ await modePicker.getByRole('button',{name:'Mobile',exact:true}).click();
+ await page.waitForFunction(()=>document.querySelector('.reader-gallery-page')?.dataset.previewMode==='mobile');
+ assert.ok(await gallery.locator('.reader-step').evaluate(el=>el.getBoundingClientRect().width<=390.5));
+ assert.equal(await gallery.locator('[data-visual="matching"] .visual-match-row').first().evaluate(el=>getComputedStyle(el).gridTemplateColumns.split(' ').length),1);
+ await page.screenshot({path:'qa/gallery-mobile-preview.png',fullPage:true});
+ await modePicker.getByRole('button',{name:'Presentation',exact:true}).click();
+ const slideHost=gallery.locator('.gallery-presentation-frame').first();
+ await slideHost.locator('iframe').waitFor();
+ assert.ok(await slideHost.evaluate(el=>Math.abs(el.clientWidth/el.clientHeight-16/9)<.02));
+ assert.deepEqual(await slideHost.locator('iframe').evaluate(el=>[el.offsetWidth,el.offsetHeight]),[1280,720]);
+ await page.screenshot({path:'qa/gallery-presentation-preview.png',fullPage:true});
+ await modePicker.getByRole('button',{name:'Desktop',exact:true}).click();
+ assert.equal(await gallery.locator('iframe').count(),0);
+ assert.ok(await gallery.locator('[data-visual="matching"]').isVisible());
+
  await page.emulateMedia({media:'print'});
  assert.equal(await page.locator('.reader-gallery-page .print-only [data-gallery-group]').count(),5);
  assert.equal(await page.locator('.reader-gallery-page .print-only [data-sample]').count(),30);

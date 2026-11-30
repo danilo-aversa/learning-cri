@@ -13,9 +13,9 @@ import {createStudio} from './studio.js?v=0.5.69';
 import {pilotFor,compilePreview} from './studio-core.js?v=0.5.69';
 import {writeSnapshot} from './storage.js?v=0.5.66';
 import {readPreferenceHandoff,clearPreferenceHandoff} from './supabase-preferences.js';
-import {createLiveCloud} from './live-cloud-ui.js?v=0.5.74';
-import {planLiveFrames} from './live-cloud-slides.js';
-const RELEASE = '0.5.74';
+import {createLiveCloud} from './live-cloud-ui.js?v=0.5.75';
+import {planLiveFrames,measureSlide,makePreviewFrame} from './live-cloud-slides.js?v=0.5.75';
+const RELEASE = '0.5.75';
 const cloudAccountEnabled=document.querySelector('meta[name=cloud-auth]')?.content==='enabled';
 function bootstrap({demo,validate,score,moveBlock,initialState,normalizeState,shuffled,translate,direction}){
  const root=document.getElementById("app"), publicDemo=demo, packageKey="learning-cri-local-course-v1";
@@ -492,6 +492,7 @@ function bootstrap({demo,validate,score,moveBlock,initialState,normalizeState,sh
    const exit=btn(t("exit"),()=>{if(document.fullscreenElement)document.exitFullscreen?.();goto("lesson/"+id)});
    return h("article",{class:"presentation reading stack"},heading(loc(l.title),"lesson/"+id),h("section",{class:"panel projection-stage stack"},body),h("p",{class:"muted"},(presentIndex+1)+" / "+frames.length),actions(back,next,full,exit));
  }
+ let galleryPreviewMode='desktop';
  function readerGallery(routeId){
    const en=state.language==="en",label=(it,eng)=>en?eng:it,groups=readerGalleryGroups();
    const [requested,returnId]=String(routeId||"").split("~");
@@ -502,11 +503,29 @@ function bootstrap({demo,validate,score,moveBlock,initialState,normalizeState,sh
    const count=n=>n+" "+label(n===1?"componente":"componenti",n===1?"component":"components");
    const icons={content:"file-text",learning:"book-open",structure:"workflow",media:"presentation",practice:"clipboard-check"};
    const renderSample=(b,printing=false)=>activeBlock(b,x=>h("p",{class:"reader-paragraph"},x.content[state.language].map(s=>s.text!==undefined?richSegment(s,printing):s.label)),printing);
+   let previewCleanups=[],previewRevision=0;
+   const pendingSlides=new WeakMap();
+   const disposePreviews=()=>{previewRevision++;for(const dispose of previewCleanups)dispose();previewCleanups=[]};
+   const mountPreviews=()=>{disposePreviews();const ticket=previewRevision;requestAnimationFrame(()=>{
+     if(ticket!==previewRevision||!view.isConnected||galleryPreviewMode!=="presentation")return;
+     for(const host of body.querySelectorAll(".gallery-presentation-frame")){
+       const spec=pendingSlides.get(host);if(!spec)continue;
+       const el=projectionFrame(spec.frames,spec.index,false,spec.title);createIcons(el);measureSlide(el);
+       previewCleanups.push(makePreviewFrame(host,el.outerHTML,location.href));
+     }
+   })};
+   function presentationSample(b,g){
+     const frames=planLiveFrames({title:g.title,blocks:[]},{steps:[{title:b.title,blocks:[b]}]},()=>null);
+     return h("div",{class:"gallery-presentation-sample"},frames.map((f,index)=>{
+       const host=h("div",{class:"live-preview gallery-presentation-frame",role:"img","aria-label":loc(b.title)+" · "+(index+1)+"/"+frames.length});
+       pendingSlides.set(host,{frames,index,title:g.title});return host;
+     }));
+   }
    const selfTitled=b=>visualTypes.has(b.type)||["key-points","comparison","example","warning","recap"].includes(b.type);
    const renderGroup=(g,printing=false)=>{
      const specimens=g.samples.map(b=>h("section",{class:"visual-gallery-section gallery-specimen",id:printing?null:"visual-sample-"+gallerySampleId(b),"data-sample":gallerySampleId(b)},
-       selfTitled(b)?null:h("header",{class:"gallery-specimen-header"},h("h3",{},loc(b.title))),
-       h("div",{class:"gallery-specimen-preview"},renderSample(b,printing))));
+       selfTitled(b)||(!printing&&galleryPreviewMode==='presentation')?null:h("header",{class:"gallery-specimen-header"},h("h3",{},loc(b.title))),
+       h("div",{class:"gallery-specimen-preview"},!printing&&galleryPreviewMode==="presentation"?presentationSample(b,g):renderSample(b,printing))));
      if(!printing)return readerDocument(readerHeader(loc(g.title),null,null,"gallery-group-"+g.id),specimens,{class:"gallery-group","data-gallery-group":g.id});
      return h("section",{class:"gallery-group","data-gallery-group":g.id},
        h("header",{class:"gallery-group-header"},h("div",{class:"gallery-category-title"},h("h2",{},loc(g.title)),h("span",{class:"small muted"},count(g.samples.length))),h("p",{class:"muted small"},loc(g.description))),
@@ -514,8 +533,10 @@ function bootstrap({demo,validate,score,moveBlock,initialState,normalizeState,sh
    };
    const categories=h("nav",{class:"step-strip gallery-category-nav screen-only","aria-label":label("Categorie della galleria","Gallery categories")},h("div",{class:"step-track"},groups.map(g=>h("div",{class:"step-slot"},h("button",{type:"button",class:"step-tile completed"+(g.id===active.id?" current":""),"data-gallery-category":g.id,"aria-current":g.id===active.id?"page":null,"aria-label":loc(g.title),title:loc(g.title),onClick:()=>{if(g.id!==requestedCategory)goto(routeFor(g.id))}},icon(icons[g.id]))))));
    const panel=renderGroup(active),body=panel.querySelector(".reader-step-content"),header=panel.querySelector(".reader-step-header-content");
-   const view=h("article",{class:"reading stack lesson-view reader2 reader-gallery-page"},heading(label("Galleria componenti","Component gallery"),back),
-     categories,readerStage(panel,null,null,"gallery-catalog screen-only"),
+   const modes=[["desktop","monitor","Desktop"],["mobile","smartphone","Mobile"],["presentation","presentation","Presentation"]];
+   const modePicker=h("div",{class:"gallery-view-modes screen-only",role:"group","aria-label":label("Visualizzazione","View mode")},modes.map(([id,glyph,name])=>h("button",{type:"button",class:"btn gallery-view-mode","data-view-mode":id,"aria-pressed":String(id===galleryPreviewMode),onClick:()=>setMode(id)},icon(glyph),name)));
+   const view=h("article",{class:"reading stack lesson-view reader2 reader-gallery-page","data-preview-mode":galleryPreviewMode},heading(label("Galleria componenti","Component gallery"),back),
+     modePicker,categories,readerStage(panel,null,null,"gallery-catalog screen-only"),
      h("div",{class:"lesson-document gallery-catalog stack print-only"},groups.map(g=>renderGroup(g,true))));
    const targets=[header,body];let revision=0,animations=[];
    function cancelAnimations(){for(const animation of animations)animation.cancel();animations=[]}
@@ -525,6 +546,21 @@ function bootstrap({demo,validate,score,moveBlock,initialState,normalizeState,sh
        const current=button.dataset.galleryCategory===id;button.classList.toggle("current",current);
        if(current)button.setAttribute("aria-current","page");else button.removeAttribute("aria-current");
      }
+   }
+   function replaceGroup(next){
+     disposePreviews();const replacement=renderGroup(next);
+     unmountSequences();
+     header.replaceChildren(...replacement.querySelector(".reader-step-header-content").childNodes);
+     body.replaceChildren(...replacement.querySelector(".reader-step-content").childNodes);
+     panel.dataset.galleryGroup=next.id;shownCategory=next.id;
+     createIcons(panel);unmountSequences=mountSequences(root);mountPreviews();
+   }
+   function setMode(id){
+     if(id===galleryPreviewMode||!modes.some(m=>m[0]===id))return;
+     revision++;cancelAnimations();body.inert=false;galleryPreviewMode=id;
+     view.dataset.previewMode=id;
+     for(const button of modePicker.querySelectorAll("[data-view-mode]"))button.setAttribute("aria-pressed",String(button.dataset.viewMode===id));
+     replaceGroup(groups.find(g=>g.id===requestedCategory)||groups[0]);
    }
    async function navigate(id){
      const next=groups.find(g=>g.id===id)||groups[0];
@@ -542,31 +578,23 @@ function bootstrap({demo,validate,score,moveBlock,initialState,normalizeState,sh
          await Promise.all(animations.map(a=>a.finished.catch(()=>{})));
        }
        if(ticket!==revision||!view.isConnected)return;
-       const replacement=renderGroup(next);
-       unmountSequences();
-       header.replaceChildren(...replacement.querySelector(".reader-step-header-content").childNodes);
-       body.replaceChildren(...replacement.querySelector(".reader-step-content").childNodes);
-       panel.dataset.galleryGroup=next.id;shownCategory=next.id;
-       createIcons(panel);unmountSequences=mountSequences(root);
+       replaceGroup(next);
      }
      if(ticket!==revision||!view.isConnected)return;
      cancelAnimations();body.inert=false;
      if(duration)animations=targets.map((el,i)=>el.animate([{opacity:changed?0:opacity[i]},{opacity:1}],{duration,easing:"ease-out"}));
    }
-   galleryNavigation={view,returnId:returnId||"",navigate,dispose:()=>{revision++;cancelAnimations();body.inert=false}};
+   galleryNavigation={view,returnId:returnId||"",navigate,dispose:()=>{revision++;cancelAnimations();disposePreviews();body.inert=false}};
+   mountPreviews();
    return view;
  }
  let previousRoute=null,unmountSequences=()=>{},galleryNavigation=null;
  const assessment=createAssessment({h,btn,panel,stack,actions,heading,goto,icon,ring,readerHeader,readerNavButton,questionChoice,questionPresentation,feedbackPresentation,sourceDisclosure,course:()=>demo,language:()=>state.language,refresh:()=>render(false)});
  // Dedicated projection adapter: split long visual blocks, preserve the authored Reader.
- function cloudLesson(id){
-   const l=lBy(id);if(!l||studioSandbox)return null;
-   const frames=planLiveFrames(l,pilotFor(demo,id),qBy);
-   if(!frames.length||frames.length>1000)return null;
    const local=(it,en)=>state.language==="en"?en:it;
    const items=(values,offset=0)=>h("ol",{class:"live-sequence-cards"},values.map((v,i)=>h("li",{},h("span",{class:"live-sequence-number"},offset+i+1),h("div",{},v))));
    const inline=b=>h("p",{class:"reader-paragraph"},(b.content?.[state.language]||b.content?.it||[]).map(seg=>seg.text!==undefined?richSegment(seg,true):seg.label));
-   function frame(index,revealed){
+   function projectionFrame(frames,index,revealed,lessonTitle){
      const f=frames[index];if(!f)return h("div",{});
      const b=f.block;let body;
      if(f.q){const q=f.q;body=stack(h("h3",{class:"live-question"},loc(q.prompt)),h("ol",{class:"live-options"},q.options.map(o=>h("li",{},loc(o)))),revealed?h("p",{class:"live-answer"},t("answer")+": "+loc(q.options[q.correct])):null)}
@@ -577,8 +605,14 @@ function bootstrap({demo,validate,score,moveBlock,initialState,normalizeState,sh
      else if(b.type==="ordering"){body=stack(h("h3",{},loc(b.title)),items((revealed?b.items:[...b.items].reverse()).map(x=>loc(x.text)),f.offset))}
      else if(["classification","flashcards","completion","checklist"].includes(b.type))body=renderVisual(b,{h,loc,icon,language:state.language,sourceDisclosure,printing:true,projection:true,revealed});
      else body=f.legacy?renderBlock(b,true):activeBlock(b,inline,true);
-     return h("article",{class:"live-slide"},h("header",{class:"live-slide-heading"},h("span",{class:"live-slide-kicker"},loc(l.title)),h("h2",{},loc(f.title)),f.total>1?h("span",{class:"live-slide-part"},f.part+" / "+f.total):null),h("div",{class:"live-slide-body"},h("div",{class:"live-slide-inner"},body)),h("footer",{class:"live-slide-footer"},h("span",{},"Learning CRI"),h("span",{},(index+1)+" / "+frames.length)));
+     return h("article",{class:"live-slide"},h("header",{class:"live-slide-heading"},h("span",{class:"live-slide-kicker"},loc(lessonTitle)),h("h2",{},loc(f.title)),f.total>1?h("span",{class:"live-slide-part"},f.part+" / "+f.total):null),h("div",{class:"live-slide-body"},h("div",{class:"live-slide-inner"},body)),h("footer",{class:"live-slide-footer"},h("span",{},"Learning CRI"),h("span",{},(index+1)+" / "+frames.length)));
    }
+
+ function cloudLesson(id){
+   const l=lBy(id);if(!l||studioSandbox)return null;
+   const frames=planLiveFrames(l,pilotFor(demo,id),qBy);
+   if(!frames.length||frames.length>1000)return null;
+   const frame=(index,revealed)=>projectionFrame(frames,index,revealed,l.title);
    return {id,title:loc(l.title),count:frames.length,frame};
  }
  const live=createLiveCloud({h,btn,stack,actions,heading,goto,language:()=>state.language,lesson:cloudLesson,mountContent:mountSequences,refreshIcons:target=>createIcons(target)});

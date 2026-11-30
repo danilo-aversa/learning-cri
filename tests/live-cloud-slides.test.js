@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {planLiveFrames,previewKey,LIVE_WIDTH,LIVE_HEIGHT} from '../src/live-cloud-slides.js';
+import {planLiveFrames,previewKey,canvasPlacement,contentPlacement,LIVE_WIDTH,LIVE_HEIGHT} from '../src/live-cloud-slides.js';
 test('eleven long sequence steps paginate to three per slide without modifying source',()=>{
  const source={type:'sequence',items:Array.from({length:11},(_,i)=>'event '+i)};
  const lesson={title:'Lesson',blocks:[]},pilot={steps:[{title:'History',blocks:[source]}]};
@@ -18,4 +18,20 @@ test('legacy sequences and preview key do not use revision ticks',()=>{
  const frames=planLiveFrames({title:'Legacy',blocks:[{type:'sequence',refs:['a','b','c','d']}]},null,()=>null);
  assert.deepEqual(frames.map(f=>f.block.refs),[['a','b','c'],['d']]);assert.ok(frames.every(f=>f.legacy));
  assert.equal(previewKey({phone:'pending',index:0}),null);assert.equal(previewKey({phone:'approved',index:0,revealed:false,revision:1}),previewKey({phone:'approved',index:0,revealed:false,revision:99}));assert.notEqual(previewKey({phone:'approved',index:0,revealed:true}),previewKey({phone:'approved',index:0,revealed:false}));
+});
+
+test('widescreen canvas fits standard, ultrawide, portrait and 4:3 viewports without distortion',()=>{
+ for(const [w,h] of [[1920,1080],[1366,768],[1024,768],[2560,1080],[390,844],[320,568]]){
+  const p=canvasPlacement(w,h);
+  assert.ok(p.width<=w+1e-8&&p.height<=h+1e-8);assert.ok(Math.abs(p.width/p.height-16/9)<1e-10);
+  assert.ok(Math.abs(p.x*2+p.width-w)<1e-8);assert.ok(Math.abs(p.y*2+p.height-h)<1e-8);
+ }
+ assert.equal(canvasPlacement(1920,1080).scale,1.5);
+ assert.equal(canvasPlacement(0,0).scale,0);
+});
+test('slide content fits both dimensions and is centered without minimum-scale clipping',()=>{
+ assert.deepEqual(contentPlacement(1000,500,1000,1000),{scale:.5,x:250});
+ assert.deepEqual(contentPlacement(1000,500,2000,500),{scale:.5,x:0});
+ assert.deepEqual(contentPlacement(1000,500,1000,200),{scale:1,x:0});
+ const p=contentPlacement(1000,500,1000,10000);assert.equal(p.scale,.05);
 });

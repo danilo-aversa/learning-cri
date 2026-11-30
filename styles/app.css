@@ -1491,3 +1491,58 @@ ol.content-list{list-style-type:decimal}
  @media(prefers-reduced-motion:reduce){details::details-content,details[open]::details-content{transition:none}}
  @media print{details::details-content,details[open]::details-content{transition:none}}
 }
+
+/* Responsive component contract: respond to the usable document width, not the device name.
+   The same rules apply to the real Reader and narrow previews in the Gallery/Studio. */
+@media screen{
+ .reader-step-content,.studio-block-body{container-type:inline-size;container-name:lesson-content}
+ .reader-step-content>*,.studio-block-body>*,.reader-visual,.visual-detail,.visual-match-list,.practice-component,.visual-flow-current{min-inline-size:0;max-inline-size:100%}
+ .reader-visual :is(h3,h4,p,li,dt,dd,figcaption,.visual-bar-label,.visual-zone-label,.visual-detail,.visual-match-row span),.practice-gap,.reader-chart-legend{overflow-wrap:anywhere}
+ .visual-match-row select,.practice-gap select,.visual-variable input{max-inline-size:100%;min-inline-size:0}
+ .reader-chart-legend li>span:nth-child(2){min-inline-size:0;overflow-wrap:anywhere}
+ .reader-chart-legend li strong{white-space:normal;text-align:end;overflow-wrap:anywhere;min-inline-size:0}
+ .visual-org-tree .visual-org-node{inline-size:clamp(var(--visual-org-node-min),22cqi,var(--visual-org-node-max))}
+ .reader-table-wrap,.visual-plan-scroll,.visual-org-scroll{overscroll-behavior-inline:contain}
+ .visual-image img{max-inline-size:100%}
+ .image-hotspot-map img{max-block-size:none}
+ .practice-gap select{flex:0 1 auto}
+ .practice-card-nav{flex-wrap:wrap}
+ .visual-order-list .visual-order-text{flex:1 1 0}
+ .visual-flow-branches .btn{white-space:normal;overflow-wrap:anywhere}
+ @container lesson-content (max-width:34rem){
+  .visual-match-row:not(.studio-visual-match){grid-template-columns:minmax(0,1fr)}
+  .block-comparison>.reader-comparison[data-layout=pair]{grid-template-columns:minmax(0,1fr)}
+  .block-comparison>.reader-comparison[data-layout=pair] .comparison-divider{min-block-size:var(--comparison-symbol-size)}
+  .block-comparison>.reader-comparison[data-layout=pair] .comparison-divider::before{inset-inline:0;inset-block-start:50%;inset-block-end:auto;border-inline-start:0;border-block-start:var(--stroke) solid var(--comparison-divider-line)}
+  .visual-zone-label{display:none}
+  .visual-zone{padding:var(--space-1)}
+  .visual-order-tools,.visual-image-affordance{opacity:1}
+  .visual-variable input,.visual-match-row select,.practice-gap select{min-block-size:44px}
+  .reader-chart-legend li{flex-wrap:wrap}
+  .practice-gap-editor>.studio-visual-field{min-inline-size:0;flex-basis:100%}
+  .studio-visual-match{grid-template-columns:minmax(0,1fr)}
+  .studio-inline-list-row{flex-wrap:wrap}
+  .studio-inline-list-row>.studio-inline-item{flex-basis:100%}
+  .studio-inline-controls{margin-inline-start:auto}
+  .studio-visual-branch{align-items:stretch}
+  .practice-card-nav .btn{min-block-size:44px}
+ }
+ @container lesson-content (max-width:24rem){
+  .reader-visual:not(.diagram-reader){gap:var(--space-3)}
+  .visual-flow-question{gap:var(--space-2)}
+  .practice-gap select{flex-basis:100%}
+  .visual-variables,.visual-gallery{grid-template-columns:minmax(0,1fr)}
+  .visual-actions{flex-wrap:wrap}
+  .visual-order-list>li{align-items:start}
+  .visual-order-tools{gap:0}
+ }
+}
+.gallery-view-modes{display:flex;justify-content:center;align-items:center;gap:var(--space-1);flex-wrap:wrap}
+.gallery-view-mode.btn{justify-content:center;gap:var(--space-1);min-inline-size:0;white-space:normal;background:transparent;color:var(--text-muted);border-color:transparent;box-shadow:none;padding-inline:var(--space-2)}
+.gallery-view-mode.btn[aria-pressed=true]{color:var(--accent);background:var(--tint);border-color:var(--border)}
+.gallery-view-mode .icon{flex:none}
+.reader-gallery-page[data-preview-mode=mobile] .gallery-catalog.screen-only>.reader-step{inline-size:min(100%,390px);justify-self:center}
+.reader-gallery-page[data-preview-mode=mobile] .gallery-catalog.screen-only .reader-step-content,.reader-gallery-page[data-preview-mode=mobile] .gallery-catalog.screen-only .reader-step-header-content{padding:var(--mobile-panel-padding)}
+.gallery-presentation-sample{display:grid;gap:var(--space-3);min-inline-size:0}
+.gallery-presentation-frame{inline-size:100%;aspect-ratio:16/9;border-radius:var(--br-standard);outline:var(--stroke) solid var(--border)}
+@media(max-width:23rem){.gallery-view-mode.btn{padding-inline:var(--space-1);font-size:var(--font-small)}.gallery-view-mode .icon{display:none}}

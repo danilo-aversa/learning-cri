@@ -2,7 +2,7 @@ import {paintInk} from './live-cloud-ink.js?v=0.5.74';
 import {createLaserLink,createLaserPainter} from './live-cloud-laser.js?v=0.5.74';
 import {teacherClient,teacherRequest,liveToken,timerText,publishPreview,teacherLaserSignal} from './live-cloud-api.js?v=0.5.74';
 import {qrElement} from './live-cloud-qr.js';
-import {sanitizeSlide,makePreviewFrame,previewKey,LIVE_WIDTH,LIVE_HEIGHT} from './live-cloud-slides.js';
+import {sanitizeSlide,makePreviewFrame,previewKey,measureSlide,LIVE_WIDTH,LIVE_HEIGHT} from './live-cloud-slides.js?v=0.5.75';
 export function createLiveCloud({h,btn,stack,actions,heading,goto,language,lesson,mountContent=()=>()=>{},refreshIcons=()=>{},transport={teacherClient,teacherRequest,liveToken,timerText,qrElement,publishPreview,teacherLaserSignal},platform=globalThis,slides={sanitizeSlide,makePreviewFrame,previewKey}}){
  const {teacherClient,teacherRequest,liveToken,timerText,qrElement,publishPreview,teacherLaserSignal}=transport;
  const {window,location}=platform;
@@ -16,7 +16,7 @@ export function createLiveCloud({h,btn,stack,actions,heading,goto,language,lesso
    screen=window.open('about:blank','_blank','popup');if(!screen)return null;
    const d=screen.document;d.title='Learning CRI — Classroom';d.documentElement.lang=language();
    for(const name of ['tokens.css','app.css','diagram.css','live-cloud.css']){
-    const l=d.createElement('link');l.rel='stylesheet';l.href=new URL('./styles/'+name+'?v=0.5.74',location.href).href;d.head.append(l);
+    const l=d.createElement('link');l.rel='stylesheet';l.href=new URL('./styles/'+name+'?v=0.5.75',location.href).href;d.head.append(l);
    }
    d.body.className='live-screen-body';
    const stage=d.createElement('main');stage.className='live-screen-stage';
@@ -34,13 +34,7 @@ export function createLiveCloud({h,btn,stack,actions,heading,goto,language,lesso
   const key=index+'/'+!!reveal;
   if(c.cache.has(key))return c.cache.get(key);
   const el=c.lesson.frame(index,!!reveal);refreshIcons(el);
-  // Measure at a canonical canvas size, not the current phone/monitor viewport.
-  const doc=el.ownerDocument;
-  if(doc?.body){const measure=doc.createElement('div');measure.className='live-slide-measure';measure.append(el);doc.body.append(measure);
-   try{const body=el.querySelector('.live-slide-body'),inner=el.querySelector('.live-slide-inner');
-    if(body&&inner){const fit=Math.min(1,body.clientHeight/Math.max(1,inner.scrollHeight),body.clientWidth/Math.max(1,inner.scrollWidth));inner.style.setProperty('--live-fit',String(Math.max(.12,fit)));if(fit<.65)el.dataset.dense='true'}
-   }finally{measure.remove()}
-  }
+  const doc=el.ownerDocument;measureSlide(el);
   const markup=slides.sanitizeSlide(el.outerHTML,doc);c.cache.set(key,markup);if(c.cache.size>18)c.cache.delete(c.cache.keys().next().value);return markup;
  }
  function drawScreen(c,force=false){
