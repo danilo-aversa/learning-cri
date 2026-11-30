@@ -1,12 +1,12 @@
 import {createHomeworkCloud} from './homework-cloud.js?v=personal2';
-import {createHomeworkCloudUI} from './homework-cloud-ui.js?v=personal2';
+import {createHomeworkCloudUI} from './homework-cloud-ui.js?v=teacherpolish1';
 import {createHomework} from './homework-ui.js?v=homework-dev8';
 import {createCourseCloud} from './course-cloud.js?v=teacherarea1';
-import {createPersonalCourseView} from './course-personal-ui.js?v=stepper1';
-import {createTeacherOverview,createTeacherNavigation} from './teacher-area-ui.js?v=stepper1';
+import {createPersonalCourseView} from './course-personal-ui.js?v=teacherpolish1';
+import {createTeacherOverview,createTeacherNavigation} from './teacher-area-ui.js?v=teacherpolish1';
 import {createCategoryStepper} from './category-stepper.js?v=1';
 import {createCalendarCloud} from './calendar-cloud.js?v=teacherarea2';
-import {createCalendar} from './calendar-ui.js?v=teacherarea2';
+import {createCalendar} from './calendar-ui.js?v=teacherpolish1';
 import {createWikiUI} from './wiki-ui.js?v=navpill1';
 import {createWikiCloudUI} from './wiki-cloud-ui.js?v=navpill1';
 import {wikiArticleRoute,boundedWikiQuery,WIKI_QUERY_LIMIT} from './wiki-core.js?v=wiki3';
@@ -19,7 +19,7 @@ import {renderVisual,renderReaderImage} from "./reader-visual.js?v=classroom2";
 import {readerGalleryGroups,gallerySampleId} from "./reader-visual-demo.js?v=0.5.96";
 import {demo} from './demo.js?v=0.5.66';import {validate,score,moveBlock,initialState,normalizeState,shuffled,stableOrder} from './core.js?v=0.5.66';import {translate,direction} from './i18n.js?v=0.5.81';
 import {parseCoursePackage,questionOrder} from './course-package.js?v=classroom2';
-import {createIcons,hasIcon} from './icons.js?v=0.5.105';
+import {createIcons,hasIcon} from './icons.js?v=teacherpolish1';
 import {decorateCommand} from './command-buttons.js?v=commandpill2';
 import {stepTypes,termTypes,newSession,sessionFor,canVisit,answer,advance,finalScore} from './reader.js?v=classroom2';
 import {createStudio} from './studio.js?v=navpill1';
@@ -37,7 +37,7 @@ import {createAccountService} from './supabase-auth-service.js?v=0.5.79';
 import {personalGreeting} from './personal-greeting.js?v=0.5.79';
 import {createTeacherWorkspace} from './teacher-workspace-service.js?v=teacherarea1';
 import {createTeacherWorkspaceView} from './teacher-workspace-ui.js?v=teacherarea1';
-const RELEASE = '0.5.119';
+const RELEASE = '0.5.120';
 const cloudAccountEnabled=document.querySelector('meta[name=cloud-auth]')?.content==='enabled';
 const homeworkCloudEnabled=cloudAccountEnabled&&document.querySelector('meta[name=homework-cloud]')?.content==='enabled';
 function bootstrap({demo,validate,score,moveBlock,initialState,normalizeState,shuffled,translate,direction}){
@@ -206,7 +206,7 @@ function bootstrap({demo,validate,score,moveBlock,initialState,normalizeState,sh
  function cloudCourses(teacherMode=false){
    if(!courseCloud)return stack(heading(tr('I miei corsi','My courses'),'home'));
    const ticket=++cloudGeneration;let view;
-   view=createPersonalCourseView({h,btn,stack,actions,heading,sectionHead,icon,language:()=>state.language,loc,service:courseCloud,
+   view=createPersonalCourseView({h,btn,stack,actions,heading,sectionHead,readerHeader,readerDocument,icon,language:()=>state.language,loc,service:courseCloud,
      onOpen:(row,edition,user)=>activateCloudCourse(row,edition,user,view),onEdit:openTeacherCourse,teacherMode,initialCourseId:teacherMode?teacherSelected?.id:null,initialTab:teacherMode?teacherSelected?.tab:null,onCourseSelected:teacherMode?(id,tab)=>{teacherSelected=id?{id,tab}:null}:null,onGoTeacher:c=>{if(!canCloseCloud())return;restoreCloud();teacherSelected=c?{id:c.id,tab:'program'}:null;teacherTrail='courses';goto('teacher/courses')},onVersions:(c,user)=>{teacherReviewScope={user,org:c.organization_id,courseId:c.course_id};goto('teacher/versions')},onQuestions:teacherQuestions,onHomework:homeworkCloudEnabled?(c,v,e,u)=>activateCloudCourse(v,e,u,view,null,'homework-cloud-studio'):null,onCalendar:(c,v,e,u)=>activateCloudCourse(v,e,u,view,null,'calendar'),onRefresh:()=>render(false),canNavigate:canCloseCloud,refreshIcons:createIcons,current:v=>v.isConnected&&ticket===cloudGeneration});
    return view;
  }
@@ -820,9 +820,9 @@ function bootstrap({demo,validate,score,moveBlock,initialState,normalizeState,sh
  const live=createLiveCloud({h,btn,stack,actions,heading,goto,language:()=>state.language,lesson:cloudLesson,themePreferences:presentationPreferences,mountContent:mountSequences,refreshIcons:target=>createIcons(target)});
  const classroom=createClassroom({h,btn,panel,stack,actions,heading,goto,course:()=>demo,language:()=>state.language,refresh:()=>render(false)});
  const homework=createHomework({h,btn,stack,panel,actions,heading,goto,icon,readerHeader,readerDocument,readerStage,readerNavButton,course:()=>demo,language:()=>state.language,refresh:()=>render(false),loc,createIcons,storage:cloudAccountEnabled?{getItem:()=>null,setItem:()=>{throw Error('cloud-only')}}:localStorage});
- const homeworkCloud=createHomeworkCloudUI({h,btn,stack,panel,actions,heading,goto,readerHeader,readerDocument,readerStage,readerNavButton,course:()=>cloudActive?{...demo,cloudOrganization:cloudActive.organization,cloudEdition:cloudActive.edition}:{id:null,version:null},language:()=>state.language,refresh:()=>render(false),api:createHomeworkCloud(),controls:homework,enabled:()=>homeworkCloudEnabled,confirm:s=>window.confirm(s)});
+ const homeworkCloud=createHomeworkCloudUI({h,btn,stack,panel,actions,heading,goto,icon,readerHeader,readerDocument,readerStage,readerNavButton,course:()=>cloudActive?{...demo,cloudOrganization:cloudActive.organization,cloudEdition:cloudActive.edition}:{id:null,version:null},language:()=>state.language,refresh:()=>render(false),api:createHomeworkCloud(),controls:homework,enabled:()=>homeworkCloudEnabled,confirm:s=>window.confirm(s)});
  const teacherCalendarService=cloudAccountEnabled?createCalendarCloud():null;
- const calendar=createCalendar({h,btn,icon,heading,goto,course:()=>({...demo,cloudOrganization:cloudActive?.organization||null,cloudEdition:cloudActive?.edition||null,cloudAll:!!courseCloud&&!cloudActive&&!isLocal(),cloudStaffOnly:location.hash==='#teacher/calendar'}),language:()=>state.language,completed:completedCount,refresh:(focusKey=null)=>{const p=(location.hash.slice(1)||'home').split('/')[0];if(p==='calendar'||location.hash==='#teacher/calendar'){const active=document.activeElement,wasCalendar=!!active?.closest('.calendar-page'),key=focusKey||active?.dataset?.calendarFocus,id=wasCalendar?active.id:null,range=wasCalendar&&typeof active.selectionStart==='number'?[active.selectionStart,active.selectionEnd]:null;render(false);const target=key?[...root.querySelectorAll('[data-calendar-focus]')].find(el=>el.dataset.calendarFocus===key):id?document.getElementById(id):null;if(target){target.focus({preventScroll:true});if(range&&typeof target.setSelectionRange==='function')try{target.setSelectionRange(...range)}catch{}}else if(wasCalendar){const next=root.querySelector('.calendar-editor input:not([type=checkbox]):not(:disabled),.calendar-detail button:not(:disabled),.calendar-day[tabindex="0"]');next?.focus({preventScroll:true})}}else if(p==='home'){const old=root.querySelector('.calendar-home');if(old){const next=calendar.home();old.replaceWith(next);createIcons(next)}}},cloud:cloudAccountEnabled?createCalendarCloud({homeworkEnabled:homeworkCloudEnabled}):null,launchClassroom:cloudAccountEnabled?id=>{if(cloudLesson(id))live.launch(id)}:null,canLaunchClassroom:id=>!!cloudLesson(id),openEdition:openCalendarEdition,manageEdition:id=>openCalendarEdition(id,null,'calendar'),storage:courseStorage,refreshIcons:createIcons});
+ const calendar=createCalendar({h,btn,icon,heading,goto,readerHeader,readerDocument,teacherMode:()=>teacherAllowed&&(location.hash==='#teacher/calendar'||teacherTrail==='calendar'||teacherTrail==='courses'&&!!cloudActive?.staff),course:()=>({...demo,cloudOrganization:cloudActive?.organization||null,cloudEdition:cloudActive?.edition||null,cloudAll:!!courseCloud&&!cloudActive&&!isLocal(),cloudStaffOnly:location.hash==='#teacher/calendar'}),language:()=>state.language,completed:completedCount,refresh:(focusKey=null)=>{const p=(location.hash.slice(1)||'home').split('/')[0];if(p==='calendar'||location.hash==='#teacher/calendar'){const active=document.activeElement,wasCalendar=!!active?.closest('.calendar-page'),key=focusKey||active?.dataset?.calendarFocus,id=wasCalendar?active.id:null,range=wasCalendar&&typeof active.selectionStart==='number'?[active.selectionStart,active.selectionEnd]:null;render(false);const target=key?[...root.querySelectorAll('[data-calendar-focus]')].find(el=>el.dataset.calendarFocus===key):id?document.getElementById(id):null;if(target){target.focus({preventScroll:true});if(range&&typeof target.setSelectionRange==='function')try{target.setSelectionRange(...range)}catch{}}else if(wasCalendar){const next=root.querySelector('.calendar-editor input:not([type=checkbox]):not(:disabled),.calendar-detail button:not(:disabled),.calendar-day[tabindex="0"]');next?.focus({preventScroll:true})}}else if(p==='home'){const old=root.querySelector('.calendar-home');if(old){const next=calendar.home();old.replaceWith(next);createIcons(next)}}},cloud:cloudAccountEnabled?createCalendarCloud({homeworkEnabled:homeworkCloudEnabled}):null,launchClassroom:cloudAccountEnabled?id=>{if(cloudLesson(id))live.launch(id)}:null,canLaunchClassroom:id=>!!cloudLesson(id),openEdition:openCalendarEdition,manageEdition:id=>openCalendarEdition(id,null,'calendar'),storage:courseStorage,refreshIcons:createIcons});
  async function openTeacherCourse(c,user){
    if(!canCloseCloud())return;const ticket=++cloudGeneration;
    try{const service=createTeacherWorkspace({clientFactory:teacherClient}),access=await service.access();if(access.user!==user||ticket!==cloudGeneration)return;let draft=c.draft;
@@ -943,7 +943,7 @@ function bootstrap({demo,validate,score,moveBlock,initialState,normalizeState,sh
  function teacherRoute(section){
    if(!cloudAccountEnabled)return stack(heading(tr('Area docente','Teacher workspace'),'home'),h('p',{class:'muted'},tr('L’Area docente richiede un account cloud.','The teacher workspace requires a cloud account.')));
    teacherTrail=section==='calendar'?'calendar':section==='reviews'?'overview':'courses';
-   if(!section||section==='overview'){teacherTrail='overview';return createTeacherOverview({h,btn,stack,actions,heading,icon,language:()=>state.language,accessService:createTeacherWorkspace({clientFactory:teacherClient}),courseService:courseCloud,calendarService:teacherCalendarService,homeworkEnabled:homeworkCloudEnabled,loc,onNavigate:teacherNavigate,onOpenEvent:openCalendarEdition,onReviews:()=>goto('teacher/reviews'),current:v=>v.isConnected&&['#teacher','#teacher/overview'].includes(location.hash),refreshIcons:createIcons})}
+   if(!section||section==='overview'){teacherTrail='overview';return createTeacherOverview({h,btn,stack,actions,heading,icon,readerHeader,readerDocument,language:()=>state.language,accessService:createTeacherWorkspace({clientFactory:teacherClient}),courseService:courseCloud,calendarService:teacherCalendarService,homeworkEnabled:homeworkCloudEnabled,loc,onNavigate:teacherNavigate,onOpenEvent:openCalendarEdition,onReviews:()=>goto('teacher/reviews'),current:v=>v.isConnected&&['#teacher','#teacher/overview'].includes(location.hash),refreshIcons:createIcons})}
    if(!teacherAllowed)return stack(heading(tr('Area docente','Teacher workspace'),'home'),h('p',{role:'status',class:'muted'},teacherAccessKnown?tr('Accedi con un account docente autorizzato.','Sign in with an authorized teacher account.'):tr('Verifica accesso…','Checking access…')),teacherAccessKnown?h('a',{href:'./account.html',class:'btn'},tr('Account','Account')):null);
    if(section==='courses')return cloudCourses(true);
    if(section==='calendar')return calendar.render();

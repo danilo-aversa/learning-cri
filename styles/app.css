@@ -2131,3 +2131,14 @@ ol.content-list{list-style-type:decimal}
 .teacher-dashboard .reader-step-content>.list-row{flex-wrap:wrap;gap:var(--space-3)}
 .teacher-dashboard .reader-step-content>.list-row>.btn{max-inline-size:100%}
 .teacher-dashboard .reader-step-content>.list-row>.symbol{border-radius:var(--br-pill)}
+
+/* Teacher workspaces share Reader document sections and the existing list rows. */
+.teacher-reader-section .teacher-action-row{flex-wrap:wrap}
+.teacher-reader-section .teacher-action-row>.symbol{border-radius:var(--br-pill)}
+.teacher-reader-section .teacher-action-row>.teacher-overview-copy{flex:1;min-inline-size:0;overflow-wrap:anywhere}
+.teacher-task-list>.teacher-action-row{display:grid;grid-template-columns:auto minmax(0,1fr) minmax(12rem,14rem);gap:var(--space-3);align-items:center}
+.teacher-task-list>.teacher-action-row>.btn{inline-size:100%;min-inline-size:0;justify-content:center;white-space:normal;text-align:center}
+.teacher-reader-section .teacher-course-filters .search-box{min-inline-size:0}
+.teacher-reader-section .teacher-course-filters .teacher-tabs{border:0;padding:0}
+.teacher-calendar-document .calendar-surface,.teacher-calendar-document .calendar-editor{padding:0;border:0;background:transparent;box-shadow:none}
+@media(max-width:48rem){.teacher-task-list>.teacher-action-row{grid-template-columns:auto minmax(0,1fr)}.teacher-task-list>.teacher-action-row>.btn{grid-column:1/-1}.teacher-reader-section .teacher-action-row>.teacher-overview-copy{flex-basis:10rem}}
