@@ -1,8 +1,8 @@
 import {createCourseCloud} from './course-cloud.js?v=2';
 import {createCalendarCloud} from './calendar-cloud.js?v=6';
 import {createCalendar} from './calendar-ui.js?v=10';
-import {createWikiUI} from './wiki-ui.js?v=wiki7';
-import {createWikiCloudUI} from './wiki-cloud-ui.js?v=2';
+import {createWikiUI} from './wiki-ui.js?v=wiki8';
+import {createWikiCloudUI} from './wiki-cloud-ui.js?v=3';
 import {wikiArticleRoute,boundedWikiQuery,WIKI_QUERY_LIMIT} from './wiki-core.js?v=wiki2';
 import {createClassroom,privateClassroomEnabled} from "./classroom-ui.js?v=0.5.66";
 import {createAssessment} from "./assessment-ui.js?v=0.5.112";
@@ -19,13 +19,13 @@ import {createStudio} from './studio.js?v=wiki-cloud1';
 import {pilotFor,compilePreview} from './studio-core.js?v=0.5.99';
 import {writeSnapshot} from './storage.js?v=0.5.66';
 import {readPreferenceHandoff,clearPreferenceHandoff} from './supabase-preferences.js';
-import {createLiveCloud} from './live-cloud-ui.js?v=0.5.113';
+import {createLiveCloud} from './live-cloud-ui.js?v=0.5.114';
 import {planLiveFrames,measureSlide,makePreviewFrame} from './live-cloud-slides.js?v=0.5.75';
 import {loadLiveSdk} from './live-cloud-api.js?v=0.5.74';
 import {createPortalClient} from './supabase-auth-client.js';
 import {createAccountService} from './supabase-auth-service.js?v=0.5.79';
 import {personalGreeting} from './personal-greeting.js?v=0.5.79';
-const RELEASE = '0.5.113';
+const RELEASE = '0.5.114';
 const cloudAccountEnabled=document.querySelector('meta[name=cloud-auth]')?.content==='enabled';
 function bootstrap({demo,validate,score,moveBlock,initialState,normalizeState,shuffled,translate,direction}){
  const root=document.getElementById("app"), publicDemo=demo, packageKey="learning-cri-local-course-v1";
