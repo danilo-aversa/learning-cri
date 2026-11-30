@@ -234,3 +234,7 @@ SVG connectors no longer receive rectangular HTML focus outlines or shadows, inc
 ## v0.5.45 — Fit diagrams on initial display
 
 Reader and Studio scenes start with the existing Fit-to-space zoom once their viewport has a measurable width, capped at 100%. Initial fitting waits for mounted layout, including hidden sections. Manual zoom and subsequent editing retain the current zoom rather than resetting it. Browser smoke now explicitly checks the initial fit and switches to 100% before pan tests.
+
+## v0.5.47 — Native CRI scrollbars
+
+Browser-native scrollbars inherit institutional red and theme-aware track colors through CSS scrollbar-color, with a WebKit pseudo-element fallback. Native dimensions, scrolling, keyboard and touch behavior remain unchanged. High contrast and forced colors prioritize system colors. No custom scrollbar markup or JavaScript is used.

@@ -310,3 +310,7 @@
  --quiz-result-metric-font:var(--font-heading);--quiz-result-min-column:7rem;
  --quiz-result-topic-gap:var(--space-2);--quiz-result-scroll-margin:var(--space-8);
 }
+
+/* Native scrollbar palette; dimensions remain browser-controlled. */
+:root{--scrollbar-thumb:var(--red);--scrollbar-thumb-hover:var(--red-deep);--scrollbar-track:var(--canvas);--scrollbar-radius:var(--br-pill)}
+:root[data-theme=dark]{--scrollbar-thumb:var(--red-light);--scrollbar-thumb-hover:var(--night-accent);--scrollbar-track:var(--canvas)}

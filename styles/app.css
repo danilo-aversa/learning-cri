@@ -1105,3 +1105,19 @@ ol.content-list{list-style-type:decimal}
 :root[data-contrast=high] .quiz-topic-track{outline:var(--stroke) solid var(--text)}
 @media(forced-colors:active){.quiz-topic-track{outline:var(--stroke) solid ButtonText}.quiz-topic-fill{forced-color-adjust:none}}
 @media print{.quiz-result-links,.quiz-result-actions,.quiz-didactic>summary{display:none}}
+
+/* Native scrollbars throughout the application, including nested scrolling panels. */
+@media screen and (forced-colors:none){
+ :root{scrollbar-color:var(--scrollbar-thumb) var(--scrollbar-track)}
+ @supports not (scrollbar-color: red white){
+  ::-webkit-scrollbar-track,::-webkit-scrollbar-corner{background:var(--scrollbar-track)}
+  ::-webkit-scrollbar-thumb{background:var(--scrollbar-thumb);border-radius:var(--scrollbar-radius)}
+  ::-webkit-scrollbar-thumb:hover,::-webkit-scrollbar-thumb:active{background:var(--scrollbar-thumb-hover)}
+ }
+ :root[data-contrast=high]{scrollbar-color:auto}
+ @supports not (scrollbar-color: red white){
+  :root[data-contrast=high] ::-webkit-scrollbar-thumb,:root[data-contrast=high]::-webkit-scrollbar-thumb{background:ButtonText}
+  :root[data-contrast=high] ::-webkit-scrollbar-track,:root[data-contrast=high]::-webkit-scrollbar-track,:root[data-contrast=high] ::-webkit-scrollbar-corner,:root[data-contrast=high]::-webkit-scrollbar-corner{background:Canvas}
+ }
+}
+@media screen and (forced-colors:active){:root{scrollbar-color:auto}}
