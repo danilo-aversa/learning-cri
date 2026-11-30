@@ -1,5 +1,5 @@
-import {createCalendarCloud} from './calendar-cloud.js?v=2';
-import {createCalendar} from './calendar-ui.js?v=4';
+import {createCalendarCloud} from './calendar-cloud.js?v=3';
+import {createCalendar} from './calendar-ui.js?v=5';
 import {createWikiUI} from './wiki-ui.js?v=wiki1';
 import {wikiArticleRoute} from './wiki-core.js?v=wiki1';
 import {createClassroom,privateClassroomEnabled} from "./classroom-ui.js?v=0.5.66";
@@ -11,7 +11,7 @@ import {renderVisual,renderReaderImage} from "./reader-visual.js?v=0.5.97";
 import {readerGalleryGroups,gallerySampleId} from "./reader-visual-demo.js?v=0.5.96";
 import {demo} from './demo.js?v=0.5.66';import {validate,score,moveBlock,initialState,normalizeState,shuffled,stableOrder} from './core.js?v=0.5.66';import {translate,direction} from './i18n.js?v=0.5.81';
 import {parseCoursePackage,questionOrder} from './course-package.js?v=0.5.99';
-import {createIcons} from './icons.js?v=0.5.104';
+import {createIcons} from './icons.js?v=0.5.105';
 import {stepTypes,termTypes,newSession,sessionFor,canVisit,answer,advance,finalScore} from './reader.js?v=0.5.87';
 import {createStudio} from './studio.js?v=0.5.103';
 import {pilotFor,compilePreview} from './studio-core.js?v=0.5.99';
@@ -23,7 +23,7 @@ import {loadLiveSdk} from './live-cloud-api.js?v=0.5.74';
 import {createPortalClient} from './supabase-auth-client.js';
 import {createAccountService} from './supabase-auth-service.js?v=0.5.79';
 import {personalGreeting} from './personal-greeting.js?v=0.5.79';
-const RELEASE = '0.5.104';
+const RELEASE = '0.5.105';
 const cloudAccountEnabled=document.querySelector('meta[name=cloud-auth]')?.content==='enabled';
 function bootstrap({demo,validate,score,moveBlock,initialState,normalizeState,shuffled,translate,direction}){
  const root=document.getElementById("app"), publicDemo=demo, packageKey="learning-cri-local-course-v1";
@@ -746,6 +746,7 @@ function bootstrap({demo,validate,score,moveBlock,initialState,normalizeState,sh
    const routes={home,courses,course,lesson,calendar:calendar.render,"reader-gallery":studio.hub,"studio-gallery":readerGallery,"print-lesson":printLesson,library,practice,quiz,result,profile,settings,manual,studio:studio.hub,editor:studio.editor,draft:studio.editor,"studio-preview":previewStudio,present:presentation,import:importCourse};
    const assessmentPage=["practice-level","assessment","assessment-bank","assessment-run","assessment-result","assessment-report","assessment-history","assessment-mastery","assessment-analytics","assessment-class"].includes(page);
    if(page!=='library')wiki.unmount();
+   if(routeChanged&&page!=='calendar')calendar.leave();
    if(!assessmentPage)assessment.unmount();
    if(page!=="classroom")classroom.unmount();
    if(page!=="live"||!cloudAccountEnabled)live.unmount();

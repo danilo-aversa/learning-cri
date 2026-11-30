@@ -1826,3 +1826,6 @@ ol.content-list{list-style-type:decimal}
 :root[data-large-text=true] .calendar-workspace,:root[data-large-text=true] .calendar-home-events{grid-template-columns:minmax(0,1fr)}
 
 .calendar-source-bar{display:flex;align-items:end;gap:var(--space-3);flex-wrap:wrap}.calendar-source-bar>.field{flex:1;min-width:min(100%,14rem)}.calendar-source-bar>p{flex-basis:100%}.calendar-source-bar .actions{align-items:center}
+
+/* Calendar QA: explicit form labels, wrapping, and narrow-screen control sizing. */
+.calendar-editor .field{min-inline-size:0}.calendar-editor .field>label{font-weight:var(--weight-medium)}.calendar-editor :is(input:not([type=checkbox]),select,textarea),.calendar-source-bar select{inline-size:100%;min-inline-size:0;max-inline-size:100%}.calendar-event-copy,.calendar-detail,.calendar-exam,.calendar-lesson-options label{overflow-wrap:anywhere}.calendar-date-tile{flex:none}.calendar-event-row>svg{flex:none}.calendar-home .calendar-home-events{min-inline-size:0}.calendar-source-bar .actions{min-inline-size:0}.calendar-day{min-inline-size:0}.calendar-month,.calendar-agenda{min-inline-size:0}@media(max-width:25rem){.calendar-month{padding:var(--space-2)}.calendar-grid{gap:1px}.calendar-day{padding:0}.calendar-weekday{font-size:.72em}.calendar-month-nav h2{font-size:var(--font-body)}}

@@ -6,3 +6,6 @@ test('persistent data, conflict and corrupt input',()=>{const m=new Map(),storag
 test('ICS escaping, recurrence and exam pace',()=>{const ics=exportIcs([event],new Date('2026-11-30T12:00:00Z'));assert.ok(ics.includes('RRULE:FREQ=WEEKLY;COUNT=2'));assert.ok(ics.includes('DESCRIPTION:a\\,b\\; c'));assert.equal(examPace([event],25,new Date(2026,10,30)).perDay,2);assert.equal(examPace([event],2,new Date(2026,11,13,9)).perDay,null)});
 
 test('official Rome time and timezone-aware calendar export',()=>{const e={...event,source:'official'};assert.deepEqual(romeClock(new Date('2026-07-01T22:30:00Z')),{date:'2026-07-02',time:'00:30'});assert.ok(exportIcs([e]).includes('DTSTART;TZID=Europe/Rome:20261213T150000'));assert.ok(exportIcs([e]).includes('BEGIN:VTIMEZONE'));assert.throws(()=>validateEvent({...event,id:'bad\r\nUID:evil'}))});
+
+test('distant events are not hidden by a one-year cutoff',()=>{assert.equal(upcoming([{...event,date:'2030-01-01',repeat:1}],new Date(2026,10,30))[0].date,'2030-01-01')});
+test('recurrences are bounded and IDs cannot impersonate object properties',()=>{assert.throws(()=>validateEvent({...event,lessons:['constructor']}));assert.throws(()=>validateEvent({...event,title:'a\u0000b'}));assert.deepEqual(upcoming([{...event,date:'2026-12-01',repeat:52}],new Date(2027,0,1),2).map(e=>e.date),['2027-01-05','2027-01-12'])});
