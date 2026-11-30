@@ -39,7 +39,7 @@ try{
   assert.ok(await page.locator('.wiki-filter-details').evaluate(el=>Math.abs(el.getBoundingClientRect().width-el.closest('.wiki-controls').getBoundingClientRect().width)<1),'Filters must span the Reader content width');
   assert.deepEqual(await tileStyle('.wiki-tabs .step-tile.current'),expectedTile,'Wiki uses the Gallery active circle');
   assert.equal(await page.locator('.wiki-tabs .step-link').count(),0);
-  assert.equal(await page.locator('.wiki-categories,.wiki-article-nav').count(),0);
+  assert.equal(await page.locator('.wiki-categories,.wiki-article-nav,.wiki-alphabet,.wiki-letter').count(),0);
   assert.equal(await page.locator('.wiki-index .lesson-document').count(),1);
   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=document.documentElement.clientWidth+1),'Wiki index must reflow at '+width);
   await page.screenshot({path:'qa/wiki-atelier-catalogue-'+width+'.png',fullPage:true});
@@ -73,6 +73,8 @@ try{
  assert.equal(await search().getAttribute('maxlength'),'256');
  await page.goto(origin+'#library?source=missing&type=constructor&topic=unknown');
  await page.waitForFunction(()=>document.querySelectorAll('.wiki-result').length===5);
+ await page.goto(origin+'#library?letter=P');await page.waitForFunction(()=>!location.hash.includes('letter=')&&document.querySelectorAll('.wiki-result').length===5);
+ assert.equal(await page.locator('.wiki-alphabet,.wiki-letter').count(),0);
  await page.goto(origin+'#library/article/%E0%A4%A');
  await page.getByText('Voce non disponibile nel corso caricato.',{exact:true}).waitFor();
  console.log('PASS legacy catalogue, typo search, direct article, history, persistent bookmarks, malformed and bounded routes');
@@ -80,6 +82,10 @@ try{
  await page.goto(origin+'#library');await page.reload();
  await page.getByRole('heading',{name:'Enciclopedia',exact:true}).waitFor();
  await search().fill('ABC');assert.equal(await page.locator('.wiki-result').first().getAttribute('data-wiki-id'),'prevent');
+ const semanticIcon=page.locator('[data-wiki-id="prevent"] .wiki-type-icon.term-legal');await semanticIcon.waitFor();
+ const matchesReader=()=>semanticIcon.evaluate(el=>{const sample=document.createElement('span');sample.className='term-category term-legal';document.body.append(sample);const a=getComputedStyle(el),b=getComputedStyle(sample);const result=a.color===b.color&&a.backgroundColor===b.backgroundColor;sample.remove();return result});
+ assert.ok(await matchesReader(),'Wiki legal icon uses the Reader legal palette');
+ await page.evaluate(()=>document.documentElement.dataset.theme='dark');assert.ok(await matchesReader(),'Wiki legal icon uses the dark Reader palette');await page.evaluate(()=>document.documentElement.dataset.theme='light');
  await search().fill('CRI');assert.equal(await page.locator('.wiki-result').first().getAttribute('data-wiki-id'),'prevent');
  await search().fill('prevnezione');assert.equal(await page.locator('.wiki-result').first().getAttribute('data-wiki-id'),'prevent');
  await search().fill('vulnerabilita');assert.equal(await page.locator('.wiki-result').count(),1);
