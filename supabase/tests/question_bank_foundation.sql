@@ -149,4 +149,57 @@ do $$ begin
  if (select count(*) from cri_question_private.question_shares where question_id=current_setting('qbqa.shared_question')::uuid)<>2 then raise exception 'QB old share audit lost';end if;
  if (select status from cri_question_private.question_share_requests where id=current_setting('qbqa.share_request')::uuid)<>'approved' then raise exception 'QB approval history missing';end if;
 end $$;
+-- Shared practice server: overlapping exact text and explicit equivalence
+-- produce one transitive cluster, and no secret is returned before finish.
+do $$ declare r cri_question_private.question_revisions;q uuid;rid uuid;g uuid;i int;payload jsonb;begin
+ select * into r from cri_question_private.question_revisions where id=current_setting('qbqa.b_revision')::uuid;
+ insert into cri_question_private.question_groups(course_type,label,created_by) values('opem','QB QA equivalent','fa000000-0000-4000-8000-000000000003') returning id into g;
+ update cri_question_private.questions set group_id=g where id=r.question_id;
+ for i in 1..2 loop
+  insert into cri_question_private.questions(course_type,origin_course_uid,custodian_id,author_id,purpose,group_id)
+  values('opem','fa200000-0000-4000-8000-000000000002','fa000000-0000-4000-8000-000000000002','fa000000-0000-4000-8000-000000000002','practice',case when i=2 then g else null end) returning id into q;
+  payload:=jsonb_set(r.content,'{id}',to_jsonb('qa-variant-'||i));
+  if i=2 then payload:=jsonb_set(payload,'{prompt}','{"it":"Formulazione equivalente","en":"Equivalent wording"}');end if;
+  insert into cri_question_private.question_revisions(question_id,course_type,revision,format,content,objective_id,source_ref)
+  values(q,'opem',1,'legacy-single',payload,r.objective_id,r.source_ref) returning id into rid;
+  insert into cri_question_private.question_solutions(revision_id,answer_key) values(rid,'{"correct":0,"explanation":{"it":"QA","en":"QA"}}');
+  insert into cri_question_private.question_shares(question_id,revision_id,authorized_by,approved_by) values(q,rid,'fa000000-0000-4000-8000-000000000002','fa000000-0000-4000-8000-000000000003');
+ end loop;
+end $$;
+set local role authenticated;
+select set_config('request.jwt.claims','{"sub":"fa000000-0000-4000-8000-000000000004","role":"authenticated","is_anonymous":false}',true);
+do $$ declare a jsonb;aid uuid;correct_index int;begin
+ begin perform public.cri_qb_start_practice('fa400000-0000-4000-8000-000000000002','fa500000-0000-4000-8000-000000000001','training',10);raise exception 'QB unauthorized edition attempt';exception when insufficient_privilege then null;end;
+ a:=public.cri_qb_start_practice('fa400000-0000-4000-8000-000000000001','fa500000-0000-4000-8000-000000000001','training',10);
+ aid:=(a->>'id')::uuid;
+ if a->>'itemCount'<>'1' or a->>'shortfall'<>'9' or a->>'status'<>'active' or jsonb_array_length(a->'items')<>1 then raise exception 'QB dedup server selection: %',a;end if;
+ if a ? 'correctCount' or a->'items'->0 ?| array['correct','correctIndex','isCorrect','explanation','answer_key'] then raise exception 'QB answer leaked before finish';end if;
+ if public.cri_qb_start_practice('fa400000-0000-4000-8000-000000000001','fa500000-0000-4000-8000-000000000001','training',10) is distinct from a then raise exception 'QB start retry not idempotent';end if;
+ begin perform public.cri_qb_start_practice('fa400000-0000-4000-8000-000000000001','fa500000-0000-4000-8000-000000000001','exam',10);raise exception 'QB mismatched retry accepted';exception when serialization_failure then null;end;
+ begin perform public.cri_qb_start_practice('fa400000-0000-4000-8000-000000000001','fa500000-0000-4000-8000-000000000002','training',10);raise exception 'QB parallel attempt accepted';exception when object_not_in_prerequisite_state then null;end;
+ begin perform public.cri_qb_answer_practice(aid,1,7);raise exception 'QB invalid choice accepted';exception when invalid_parameter_value then null;end;
+ select ord-1 into strict correct_index from jsonb_array_elements(a->'items'->0->'options') with ordinality x(value,ord) where value->>'it'='A';
+ if not public.cri_qb_answer_practice(aid,1,correct_index) then raise exception 'QB answer not recorded';end if;
+ a:=public.cri_qb_attempt(aid);
+ if (a->'items'->0->>'selectedIndex')::int<>correct_index or a->'items'->0 ? 'isCorrect' then raise exception 'QB answer state or early grading';end if;
+ perform set_config('qbqa.attempt',aid::text,true);
+end $$;
+select set_config('request.jwt.claims','{"sub":"fa000000-0000-4000-8000-000000000001","role":"authenticated","is_anonymous":false}',true);
+do $$ begin
+ begin perform public.cri_qb_attempt(current_setting('qbqa.attempt')::uuid);raise exception 'QB other user attempt leak';exception when insufficient_privilege then null;end;
+ begin perform public.cri_qb_finish_practice(current_setting('qbqa.attempt')::uuid);raise exception 'QB other user finish';exception when insufficient_privilege then null;end;
+end $$;
+reset role;
+-- Revocation only affects future attempts, not the pinned revision in progress.
+update cri_question_private.question_shares set revoked_at=now() where question_id in (select id from cri_question_private.questions where origin_course_uid='fa200000-0000-4000-8000-000000000002') and revoked_at is null;
+set local role authenticated;
+select set_config('request.jwt.claims','{"sub":"fa000000-0000-4000-8000-000000000004","role":"authenticated","is_anonymous":false}',true);
+do $$ declare a jsonb;aid uuid:=current_setting('qbqa.attempt')::uuid;begin
+ a:=public.cri_qb_finish_practice(aid);
+ if a->>'status'<>'finished' or a->>'correctCount'<>'1' or a->'items'->0->>'isCorrect'<>'true' then raise exception 'QB server grading failed: %',a;end if;
+ if public.cri_qb_finish_practice(aid) is distinct from a then raise exception 'QB finish retry mismatch';end if;
+ begin perform public.cri_qb_answer_practice(aid,1,0);raise exception 'QB finished answer changed';exception when object_not_in_prerequisite_state then null;end;
+ begin perform public.cri_qb_start_practice('fa400000-0000-4000-8000-000000000001','fa500000-0000-4000-8000-000000000002','exam',10);raise exception 'QB revoked items selected';exception when invalid_parameter_value then null;end;
+end $$;
+reset role;
 rollback;
