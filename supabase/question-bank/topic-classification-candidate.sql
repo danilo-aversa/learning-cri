@@ -1,7 +1,7 @@
 -- QB-12: revision-bound topic classification. No automatic national taxonomy.
 begin;
 alter table cri_question_private.question_topics add column origin_course_uid uuid references public.cri_courses(id),add column created_by uuid references auth.users(id),add column normalized_key text;
-alter table cri_question_private.question_topics add check((origin_course_uid is null and created_by is null and normalized_key is null) or (origin_course_uid is not null and created_by is not null and normalized_key ~ '^[0-9a-f]{64}$'));
+alter table cri_question_private.question_topics add check((origin_course_uid is null and created_by is null and normalized_key is null) or (origin_course_uid is not null and created_by is not null and normalized_key is not null and normalized_key ~ '^[0-9a-f]{64}$'));
 create unique index qb_course_topic_exact on cri_question_private.question_topics(origin_course_uid,course_type,normalized_key) where origin_course_uid is not null;
 create trigger qb_topic_immutable before update or delete on cri_question_private.question_topics for each row execute function cri_question_private.immutable_row();
 create trigger qb_topic_link_immutable before update or delete on cri_question_private.question_topic_links for each row execute function cri_question_private.immutable_row();
@@ -76,7 +76,7 @@ begin
   select array(select distinct unnest(p_topic_ids)) into tag_ids;
   if exists(select 1 from unnest(tag_ids) x where not exists(
    select 1 from cri_question_private.question_topics t where t.id=x and t.course_type=c.type_code and (t.origin_course_uid is null or t.origin_course_uid=c.id or exists(
-    select 1 from cri_question_private.question_topic_links l join cri_question_private.practice_candidates(c.type_code) pc on pc.revision_id=l.revision_id where l.topic_id=t.id))
+    select 1 from cri_question_private.question_topic_links l join cri_question_private.practice_candidates(c.type_code) pc on pc.revision_id=l.revision_id where l.topic_id=t.id) or exists(select 1 from cri_question_private.question_topic_links l join cri_question_private.question_revisions rv on rv.id=l.revision_id join cri_question_private.questions q on q.id=rv.question_id where l.topic_id=t.id and q.origin_course_uid=c.id))
   )) then raise exception 'question_invalid_topics' using errcode='22023';end if;
   for tag in select value from jsonb_array_elements(p_new_topics) loop
    if not coalesce(cri_question_private.valid_bilingual(tag,200),false) then raise exception 'question_invalid_topics' using errcode='22023';end if;
