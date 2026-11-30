@@ -1,3 +1,5 @@
+import {prepareCourseRelease} from './course-release.js?v=tw1';
+import {assembleCourse} from './course-cloud.js?v=2';
 // Shared teacher access and draft transport. Never trust a cached role for a mutation.
 export class TeacherWorkspaceError extends Error {
   constructor(code){super(code);this.code=code;}
@@ -9,11 +11,12 @@ const validRev=value=>Number.isSafeInteger(value)&&value>=1&&value<2147483647;
 const result=(response, fallback='request-failed')=>{
   if(!response||response.error){
     const code=response?.error?.code;
-    fail(code==='23505'||code==='40001'?'revision-conflict':code==='42501'?'forbidden':code==='42P01'||code==='PGRST205'?'schema-unavailable':fallback);
+    fail(code==='23505'||code==='40001'?'revision-conflict':code==='42501'?'forbidden':code==='55000'?'draft-under-review':code==='23514'?'invalid-draft':code==='42P01'||code==='PGRST205'?'schema-unavailable':fallback);
   }
   return response.data;
 };
 const columns='id,organization_id,course_id,base_version_id,revision,payload,updated_at,created_by';
+const reviewColumns='id,draft_id,organization_id,course_id,draft_revision,publication_scope,author_id,submitted_by,submitted_at,status,reviewed_by,reviewed_at,review_note,published_by,published_at,release_id';
 const releaseColumns='id,organization_id,course_id,course_version,title,description,status,unit_count';
 function draftPayload(courseId,value){
   if(!courseKey(courseId)||!value||typeof value!=='object'||Array.isArray(value)||value.id!==courseId||value.schemaVersion!==1)fail('invalid-draft');
@@ -42,8 +45,8 @@ export function createTeacherWorkspace({clientFactory}){
     if(!Array.isArray(rows)||rows.length>200)fail('membership-capacity');
     const map=new Map();
     for(const m of rows){
-      if(m.active!==true||!uuid(m.organization_id)||!['admin','teacher'].includes(m.role))continue;
-      if(!map.has(m.organization_id)||m.role==='admin')map.set(m.organization_id,m.role);
+      if(m.active!==true||!uuid(m.organization_id)||!['admin','teacher','reviewer'].includes(m.role))continue;
+      if(!map.has(m.organization_id)||m.role==='admin'||m.role==='teacher'&&map.get(m.organization_id)==='reviewer')map.set(m.organization_id,m.role);
     }
     return map;
   }
@@ -78,7 +81,7 @@ export function createTeacherWorkspace({clientFactory}){
       checkGeneration(g);
       const data=await fn(c,user,role);
       if(await identity(c)!==user)fail('account-changed');
-      if(!(await memberships(c,user)).has(org))fail('forbidden');
+      if((await memberships(c,user)).get(org)!==role)fail('forbidden');
       checkGeneration(g);return data;
     });
   }
@@ -89,11 +92,12 @@ export function createTeacherWorkspace({clientFactory}){
   }
   function listDrafts(org,offset=0){
     if(!Number.isSafeInteger(offset)||offset<0||offset>10000)fail('invalid-page');
-    return scoped(org,async c=>pageRows(result(await c.from('cri_course_drafts').select('id,organization_id,course_id,base_version_id,revision,updated_at,created_by,title:payload->title').eq('organization_id',org).order('course_id').range(offset,offset+49)),50));
+    return scoped(org,async(c,user,role)=>{if(role==='reviewer')fail('forbidden');return pageRows(result(await c.from('cri_course_drafts').select('id,organization_id,course_id,base_version_id,revision,updated_at,created_by,title:payload->title').eq('organization_id',org).order('course_id').range(offset,offset+49)),50)});
   }
   function loadDraft(org,id){
     if(!uuid(id))fail('invalid-draft');
-    return scoped(org,async c=>{
+    return scoped(org,async(c,user,role)=>{
+      if(role==='reviewer')fail('forbidden');
       const row=result(await c.from('cri_course_drafts').select(columns).eq('organization_id',org).eq('id',id).maybeSingle());
       if(!row)fail('draft-unavailable');
       return row;
@@ -103,7 +107,7 @@ export function createTeacherWorkspace({clientFactory}){
     if(baseVersionId!==null&&!uuid(baseVersionId))fail('invalid-version');
     const clean=draftPayload(courseId,payload);
     return scoped(org,async(c,user,role)=>{
-      if(baseVersionId!==null&&role!=='admin')fail('forbidden');
+      if(role==='reviewer'||baseVersionId!==null&&role!=='admin')fail('forbidden');
       const rows=result(await c.rpc('cri_teacher_create_draft',{p_expected_user:user,p_org:org,p_course_id:courseId,p_base_version:baseVersionId,p_payload:clean}));
       const row=Array.isArray(rows)&&rows.length===1?rows[0]:null;
       if(!row)fail('draft-unavailable');
@@ -113,12 +117,72 @@ export function createTeacherWorkspace({clientFactory}){
   function saveDraft(org,id,courseId,expected,payload){
     if(!uuid(id)||!validRev(expected))fail('invalid-revision');
     const clean=draftPayload(courseId,payload);
-    return scoped(org,async(c,user)=>{
+    return scoped(org,async(c,user,role)=>{
+      if(role==='reviewer')fail('forbidden');
       const rows=result(await c.rpc('cri_teacher_save_draft',{p_expected_user:user,p_org:org,p_id:id,p_course_id:courseId,p_expected_revision:expected,p_payload:clean}));
       const row=Array.isArray(rows)&&rows.length===1?rows[0]:null;
       if(!row)fail('revision-conflict');
       return row;
     });
   }
-  return Object.freeze({access,invalidate,listVersions,listDrafts,loadDraft,createDraft,saveDraft});
+  function listReviews(org,offset=0){
+    if(!Number.isSafeInteger(offset)||offset<0||offset>10000)fail('invalid-page');
+    return scoped(org,async c=>pageRows(result(await c.from('cri_course_reviews').select(reviewColumns+',title:payload->title').eq('organization_id',org).order('submitted_at',{ascending:false}).order('id').range(offset,offset+49)),50));
+  }
+  function loadReview(org,id){
+    if(!uuid(id))fail('invalid-review');
+    return scoped(org,async c=>{
+      const row=result(await c.from('cri_course_reviews').select(reviewColumns+',payload').eq('organization_id',org).eq('id',id).maybeSingle());
+      if(!row)fail('review-unavailable');
+      return row;
+    });
+  }
+  function submitReview(org,id,revision,confirmPracticeRights){
+    if(!uuid(id)||!validRev(revision)||confirmPracticeRights!==true)fail('invalid-review');
+    return scoped(org,async(c,user,role)=>{
+      if(role==='reviewer')fail('forbidden');
+      const draft=result(await c.from('cri_course_drafts').select(columns).eq('organization_id',org).eq('id',id).maybeSingle());
+      if(!draft||draft.revision!==revision)fail('revision-conflict');
+      prepareCourseRelease(draft.payload,'practice-only');
+      const rows=result(await c.rpc('cri_teacher_submit_review',{p_expected_user:user,p_org:org,p_draft:id,p_revision:revision,p_scope:'practice-only'}));
+      if(!Array.isArray(rows)||rows.length!==1)fail('review-unavailable');
+      return rows[0];
+    });
+  }
+  function decideReview(org,id,status,note=''){
+    if(!uuid(id)||!['approved','rejected','withdrawn'].includes(status)||typeof note!=='string'||note.length>2000)fail('invalid-review');
+    return scoped(org,async(c,user,role)=>{
+      if(status!=='withdrawn'&&!['admin','reviewer'].includes(role))fail('forbidden');
+      const rows=result(await c.rpc('cri_teacher_decide_review',{p_expected_user:user,p_org:org,p_review:id,p_status:status,p_note:note}));
+      if(!Array.isArray(rows)||rows.length!==1)fail('review-unavailable');
+      return rows[0];
+    });
+  }
+  function adoptVersion(org,versionId){
+    if(!uuid(versionId))fail('invalid-version');
+    return scoped(org,async(c,user,role)=>{
+      if(role!=='admin')fail('forbidden');
+      const find=async()=>result(await c.from('cri_course_versions').select(releaseColumns+',modules').eq('organization_id',org).eq('id',versionId).maybeSingle());
+      const v=await find();
+      if(!v||!['draft','published'].includes(v.status)||!Number.isInteger(v.unit_count)||v.unit_count<1||v.unit_count>500)fail('invalid-version');
+      const units=[];
+      for(let offset=0;offset<v.unit_count;offset+=50){
+        const rows=result(await c.from('cri_course_units').select('version_id,position,lesson_id,lesson,reader,concepts,questions,sources').eq('version_id',versionId).order('position').range(offset,Math.min(offset+49,v.unit_count-1)));
+        if(!Array.isArray(rows))fail('invalid-version');units.push(...rows);
+      }
+      const checked=await find();
+      if(!checked||JSON.stringify(checked)!==JSON.stringify(v))fail('revision-conflict');
+      const payload=assembleCourse(v,units);
+      const rows=result(await c.rpc('cri_teacher_create_draft',{p_expected_user:user,p_org:org,p_course_id:v.course_id,p_base_version:versionId,p_payload:payload}));
+      if(!Array.isArray(rows)||rows.length!==1)fail('draft-unavailable');
+      return rows[0];
+    });
+  }
+  // Recover a historical snapshot as a NEW working revision; history never mutates.
+  async function restoreReview(org,draftId,expected,reviewId){
+    const snapshot=await loadReview(org,reviewId);
+    if(snapshot.draft_id!==draftId||snapshot.status!=='published')fail('invalid-review');
+    return saveDraft(org,draftId,snapshot.course_id,expected,snapshot.payload);
+  }
+  return Object.freeze({access,invalidate,listVersions,listDrafts,loadDraft,createDraft,saveDraft,listReviews,loadReview,submitReview,decideReview,adoptVersion,restoreReview});
 }
