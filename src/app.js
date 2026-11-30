@@ -678,7 +678,7 @@ function bootstrap({demo,validate,score,moveBlock,initialState,normalizeState,sh
    const back=btn(t("back"),()=>move(-1),false,"arrow-left",{disabled:presentIndex===0});
    const next=btn(t("next"),()=>move(1),true,"arrow-right",{disabled:presentIndex===frames.length-1});
    const reveal=frame.q||["matching","ordering","classification","flashcards","completion"].includes(frame.block?.type)?btn(tr("Mostra / nascondi risposta","Reveal / hide answer"),()=>{localSlideRevealed=!localSlideRevealed;draw()},false,"eye"):null;
-   const full=btn(t("present"),()=>{if(document.fullscreenElement)document.exitFullscreen?.();else host.requestFullscreen?.().catch(()=>{})},false,"maximize");
+   const full=btn(t("present"),()=>{if(document.fullscreenElement)document.exitFullscreen?.();else document.documentElement.requestFullscreen?.().catch(()=>{})},false,"maximize");
    const exit=btn(t("exit"),()=>{if(document.fullscreenElement)document.exitFullscreen?.();goto("lesson/"+id)});
    return h("article",{class:"presentation reading stack"},heading(loc(l.title),"lesson/"+id),host,h("p",{class:"muted"},(presentIndex+1)+" / "+frames.length+" · Classroom "+PRESENTATION_ENGINE),actions(back,reveal,next,full,exit));
  }
@@ -796,7 +796,7 @@ function bootstrap({demo,validate,score,moveBlock,initialState,normalizeState,sh
      const projectionSource=id=>{const s=demo.sources?.[id];if(!s)return '';return [loc(s.title),s.file&&!loc(s.title).includes(s.file)?s.file:null,s.pages&&!loc(s.title).includes(s.pages)?s.pages:null].filter(Boolean).join(' · ')};
      const staticSource=id=>projectionSource(id)?h('p',{class:'live-v2-source-label'},projectionSource(id)):null;
      const visual=(b,show)=>b.type==='image'?renderReaderImage(b,{h,loc,icon,language:state.language,sourceDisclosure:staticSource,printing:true}):renderVisual(b,{h,loc,icon,language:state.language,sourceDisclosure:staticSource,printing:true,projection:true,revealed:show});
-     return renderPresentationSlide(frames,index,revealed,lessonTitle,{h,loc,t,language:state.language,richSegment,renderVisual:visual,renderLegacy:b=>renderBlock(b,true),sourceLabel:projectionSource,concept:cBy,engine:PRESENTATION_ENGINE});
+     return renderPresentationSlide(frames,index,revealed,lessonTitle,{h,loc,t,language:state.language,richSegment,renderVisual:visual,renderLegacy:b=>renderBlock(b,true),sourceLabel:projectionSource,concept:cBy,engine:PRESENTATION_ENGINE,icon});
    }
 
  const classroomPlans=new WeakMap();

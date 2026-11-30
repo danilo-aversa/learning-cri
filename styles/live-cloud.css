@@ -332,3 +332,5 @@ html.live-preview-document{font-size:100%!important;background:var(--white);colo
 .live-engine-status{font-size:var(--font-small);color:var(--text-muted);margin:0}
 .local-presentation-frame{width:100%;max-width:100%;aspect-ratio:16/9}
 .local-presentation-frame:fullscreen{width:100vw;height:100dvh;max-width:none;aspect-ratio:auto;background:#000;border-radius:0}
+
+.live-v2-comparison-card h4{display:flex;align-items:flex-start;gap:8px}.live-v2-comparison-card h4 .icon{width:26px;height:26px;flex:none;color:var(--red)}

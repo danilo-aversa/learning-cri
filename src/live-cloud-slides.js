@@ -84,12 +84,12 @@ export function planLiveFrames(lesson,pilot,questionBy,{language='it',fits=null,
   function append(block,offset,depth=0){
    const f={...make(block,title,legacy,step,offset),original:b,...(heading?{headingSourceId:heading.id??null}:{})};
    if(fit(f)){parts.push(f);return}
-   if(depth<24&&key&&block[key]?.length>1&&b.type!=='gallery'){
+   if(depth<12&&key&&block[key]?.length>1&&b.type!=='gallery'){
     const mid=Math.ceil(block[key].length/2);
     append({...block,[key]:block[key].slice(0,mid)},offset,depth+1);
     append({...block,[key]:block[key].slice(mid)},offset+mid,depth+1);return;
    }
-   const text=depth<24&&splitText(block);
+   const text=depth<12&&parts.length<63&&splitText(block);
    if(text){append(text[0],offset,depth+1);append(text[1],offset+1,depth+1);return}
    f.dense=true;diagnostics.push({code:'dense-content',stepId:f.stepId,sourceId:f.sourceId,type:b.type});parts.push(f);
   }
