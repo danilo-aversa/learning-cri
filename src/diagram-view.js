@@ -59,7 +59,7 @@ export function installDiagramPan(viewport,stage){
   const editor=stage.dataset.editor==="true";
   // Preserve native touch scrolling in the Reader; the editor stage owns touch gestures.
   if(e.pointerType==="touch"&&!editor)return;
-  if(e.target.closest("button,input,textarea,select,a,[contenteditable=true],[data-diagram-edge],[data-diagram-port]"))return;
+  if(e.target.closest("button,input,textarea,select,a,summary,[popover],[contenteditable=true],[data-diagram-edge],[data-diagram-port],[data-diagram-ui]"))return;
   if(editor&&e.target.closest("[data-diagram-node]"))return;
   const rect=viewport.getBoundingClientRect();
   const x=e.clientX-rect.left-viewport.clientLeft,y=e.clientY-rect.top-viewport.clientTop;
@@ -87,24 +87,55 @@ export function createScene({h,icon,tr,editorControls=false}){
  const zoomLabel=h("span",{class:"diagram-zoom-value",role:"status"},"100%");
  const fit=()=>{if(g){const unit=parseFloat(getComputedStyle(document.documentElement).fontSize)||16;setZoom(Math.min(1,(viewport.clientWidth-4)/(g.w*unit)))}};
  const tools=h("div",{class:editorControls?"studio-property-group diagram-navigation screen-only":"diagram-tools screen-only",role:"group","aria-label":tr("Navigazione schema","Diagram navigation")},button(tr("Riduci","Zoom out"),()=>setZoom(zoom-.15),null,"−"),zoomLabel,button(tr("Ingrandisci","Zoom in"),()=>setZoom(zoom+.15),"plus"),button(tr("Adatta","Fit"),fit,"maximize"),button("100%",()=>setZoom(1),null,"100%"));
- const draw=(geometry,{loc,editor=false,selected=null,selectedEdge=null,edgeClick=null,nodeClick=null,nodeKey=null}={})=>{
-  g=geometry;stage.style.width=rem(g.w);stage.style.height=rem(g.h);stage.dataset.editor=String(editor);
-  const layers=[makeSvg(g,{loc,selected,selectedEdge,edgeClick})];
+ let options={};
+ function sizeStage(geometry){
+  g=geometry;stage.style.width=rem(g.w);stage.style.height=rem(g.h);stage.dataset.editor=String(!!options.editor);setZoom(zoom);
+ }
+ function placeNode(box,b){
+  if(nodeShape(b)==="diamond"||nodeShape(b)==="ellipse")box.style.setProperty("--diagram-shape-inset",rem(b.w*(nodeShape(b)==="diamond"?.25:.15)));
+  else box.style.removeProperty("--diagram-shape-inset");
+  box.style.left=rem(b.x-g.x);box.style.top=rem(b.y-g.y);box.style.width=rem(b.w);box.style.height=rem(b.h);
+  for(const field of box.querySelectorAll("textarea[data-node-field]")){
+   const lines=field.dataset.nodeField==="title"?b.titleLines:b.textLines;
+   field.style.blockSize="calc("+Math.max(1,lines.length)+" * var(--diagram-"+(field.dataset.nodeField==="title"?"title":"body")+"-line))";
+  }
+ }
+ function placePort(handle,b){const p=port(b,handle.dataset.diagramPort);handle.style.left=rem(p.x-g.x);handle.style.top=rem(p.y-g.y)}
+ function edgeLayer(){return makeSvg(g,{loc:options.loc,selected:options.selected,selectedEdge:options.selectedEdge,edgeClick:options.edgeClick})}
+ const draw=(geometry,settings={})=>{
+  options=settings;const {loc,editor=false,selected=null,nodeClick=null,nodeKey=null,nodeContent=null}=options;
+  sizeStage(geometry);
+  const layers=[edgeLayer()];
   for(const b of g.boxes){
-   const content=[b.icon?icon(b.icon):null,h("strong",{class:"diagram-node-title"},b.titleLines.map(line=>h("span",{},line))),b.textLines.length?h("span",{class:"diagram-node-description"},b.textLines.map(line=>h("span",{},line))):null];
-   const box=h(editor?"button":"div",{type:editor?"button":null,class:"diagram-node-label","data-node-kind":nodeShape(b),"data-node-color":nodeColor(b),"data-diagram-node":b.id,"aria-label":editor?loc(b.title)+" · "+translateKind(nodeShape(b),tr):null,"aria-pressed":editor?String(selected===b.id):null,onClick:editor?()=>nodeClick?.(b.id):null,onKeyDown:editor?e=>nodeKey?.(e,b.id):null},content);
-   if(nodeShape(b)==="diamond"||nodeShape(b)==="ellipse")box.style.setProperty("--diagram-shape-inset",rem(b.w*(nodeShape(b)==="diamond"?.25:.15)));box.style.left=rem(b.x-g.x);box.style.top=rem(b.y-g.y);box.style.width=rem(b.w);box.style.height=rem(b.h);layers.push(box);
+   const content=editor&&nodeContent?nodeContent(b):[b.icon?icon(b.icon):null,h("strong",{class:"diagram-node-title"},b.titleLines.map(line=>h("span",{},line))),b.textLines.length?h("span",{class:"diagram-node-description"},b.textLines.map(line=>h("span",{},line))):null];
+   const box=h("div",{class:"diagram-node-label","data-node-kind":nodeShape(b),"data-node-color":nodeColor(b),"data-diagram-node":b.id,"data-selected":String(selected===b.id),role:editor?"group":null,tabindex:editor?"0":null,"aria-label":editor?loc(b.title)+" · "+translateKind(nodeShape(b),tr):null,onClick:editor?ev=>{if(ev.target===ev.currentTarget)nodeClick?.(b.id)}:null,onKeyDown:editor?ev=>{if(ev.target===ev.currentTarget)nodeKey?.(ev,b.id)}:null},content);
+   placeNode(box,b);layers.push(box);
    if(editor)for(const side of PORTS){
-    const p=port(b,side),handle=h("button",{type:"button",class:"diagram-port","data-diagram-port":side,"data-port-node":b.id,"aria-label":tr("Collega","Connect")+" "+loc(b.title)+" · "+translateKind(side,tr)});
-    handle.style.left=rem(p.x-g.x);handle.style.top=rem(p.y-g.y);layers.push(handle);
+    const handle=h("button",{type:"button",class:"diagram-port","data-diagram-port":side,"data-port-node":b.id,"aria-label":tr("Collega","Connect")+" "+loc(b.title)+" · "+translateKind(side,tr)});
+    placePort(handle,b);layers.push(handle);
    }
   }
-  stage.replaceChildren(...layers);createIcons(stage);setZoom(zoom);
+  stage.replaceChildren(...layers);createIcons(stage);
  };
+ // Keep the focused textarea, its caret, composition state and open popovers intact
+ // while recomputing the layout and replacing only the connector/shape SVG.
+ function reflow(geometry,selection={}){
+  Object.assign(options,selection);sizeStage(geometry);
+  const svg=stage.querySelector(".diagram-lines");if(svg)svg.replaceWith(edgeLayer());
+  const byId=new Map(g.boxes.map(b=>[b.id,b]));
+  for(const box of stage.querySelectorAll("[data-diagram-node]")){const b=byId.get(box.dataset.diagramNode);if(!b)continue;placeNode(box,b);box.dataset.selected=String(options.selected===b.id);box.setAttribute("aria-label",options.loc(b.title)+" · "+translateKind(nodeShape(b),tr))}
+  for(const handle of stage.querySelectorAll("[data-diagram-port]")){const b=byId.get(handle.dataset.portNode);if(b)placePort(handle,b)}
+ }
+ function setSelection(selected,selectedEdge){
+  Object.assign(options,{selected,selectedEdge});
+  for(const box of stage.querySelectorAll("[data-diagram-node]"))box.dataset.selected=String(box.dataset.diagramNode===selected);
+  for(const shape of stage.querySelectorAll("[data-shape-id]"))shape.dataset.selected=String(shape.dataset.shapeId===selected);
+  for(const group of stage.querySelectorAll("[data-edge-kind]"))group.dataset.selected=String(group.querySelector("[data-diagram-edge]")?.dataset.diagramEdge===selectedEdge);
+ }
  const logical=e=>{const r=stage.getBoundingClientRect();return {x:g.x+(e.clientX-r.left)*g.w/r.width,y:g.y+(e.clientY-r.top)*g.h/r.height}};
  const ghost=(x,y,w,h)=>{const box=document.createElement("div");box.className="diagram-ghost";box.style.left=rem(x-g.x);box.style.top=rem(y-g.y);box.style.width=rem(w);box.style.height=rem(h);stage.append(box);return box};
  const linkPreview=(a,b)=>{const svg=stage.querySelector(".diagram-lines");let path=svg.querySelector(".diagram-link-preview");if(!path){path=svgEl("path",{class:"diagram-link-preview"});svg.append(path)}path.setAttribute("d","M "+a.x+" "+a.y+" H "+b.x+" V "+b.y);return path};
- return {viewport,stage,tools,draw,fit,setZoom,logical,ghost,linkPreview};
+ return {viewport,stage,tools,draw,reflow,setSelection,fit,setZoom,logical,ghost,linkPreview};
 }
 export function renderDiagram(b,{h,loc,icon,language,printing=false}){
  const tr=(it,en)=>language==="en"?en:it;

@@ -188,3 +188,7 @@ Rectangle, diamond and ellipse are independent of six semantic palette choices. 
 
 ## v0.5.33 — Expandable block commands
 Block icons expand on hover, keyboard focus or an open command menu, displaying the localized section type. The icon remains anchored and the document width does not change. Near the viewport edge the label expands inward instead of overflowing. Actions were not dispatched or re-enabled.
+
+## v0.5.34 — Direct diagram authoring
+
+Edit node titles and optional descriptions inside shapes. Contextual circular controls beside each selected node open the color palette, icon catalogue, shape selector and additional actions. Text persists immediately, grouped into one undo entry per focus session; the layout updates without replacing focused fields. Arrow labels are edited in a contextual field on the connection. Keyboard port activation still permits linking without dragging. Normal diagram property forms and Apply buttons have been removed.

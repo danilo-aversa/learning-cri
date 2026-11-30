@@ -1,4 +1,4 @@
-import {diagramEditor} from "./diagram-editor.js?v=0.5.33";
+import {diagramEditor} from "./diagram-editor.js?v=0.5.34";
 import {renderComparison} from "./reader-comparison.js?v=0.5.30";
 import {iconNames} from "./icons.js?v=0.5.22";
 import {guardDelete} from "./studio-delete.js?v=0.5.11";
@@ -206,7 +206,7 @@ export function createStudio(ctx){
    trigger.addEventListener('focus',alignLabel);
    menu.addEventListener('beforetoggle',e=>{if(e.newState==='open')alignLabel()});
    let content;
-   if(b.type==='diagram'){content=diagramEditor(b,{h,icon,tr,language:lang,onChange:next=>mutate(()=>Object.assign(b,next),false)})}else if(visualTypes.has(b.type)){content=stack(h('strong',{},str(b.title)||b.type),h('p',{class:'small muted'},tr('Componente Reader conservato. Per modificarne i dati sono necessari i controlli di authoring dedicati.','Reader component preserved. Dedicated authoring controls are required to edit its data.')))}else if(b.type==='rich'||b.type==='heading'){
+   if(b.type==='diagram'){content=diagramEditor(b,{h,icon,tr,language:lang,onChange:(next,{continuation=false}={})=>{if(getCourse()!==c||drafts()[id]!==d)return;if(continuation){Object.assign(b,next);persist(d)}else mutate(()=>Object.assign(b,next),false)}})}else if(visualTypes.has(b.type)){content=stack(h('strong',{},str(b.title)||b.type),h('p',{class:'small muted'},tr('Componente Reader conservato. Per modificarne i dati sono necessari i controlli di authoring dedicati.','Reader component preserved. Dedicated authoring controls are required to edit its data.')))}else if(b.type==='rich'||b.type==='heading'){
     b.content[lang]??=[{text:''}];
     let captured=false;
     content=richEditor({h,icon,tr,lang,segments:()=>b.content[lang],terms:()=>d.terms,resources,termTypes,label:b.type==='heading'?tr('Titolo','Heading'):tr('Testo','Text'),
