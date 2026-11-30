@@ -4,7 +4,7 @@ import {createBlock,createDraft,parseDraft,diagnose,compileDraft,blockTypes} fro
 import {componentTypes,dedicatedVisualTypes} from "../src/component-registry.js";
 import {visualSamples} from "../src/reader-visual-demo.js";
 test("registry covers every Reader specimen and Studio factory",()=>{
- assert.equal(componentTypes.length,21);assert.equal(new Set(componentTypes).size,21);
+ assert.equal(componentTypes.length,26);assert.equal(new Set(componentTypes).size,26);
  assert.deepEqual(new Set(blockTypes),new Set(visualSamples().map(b=>b.type)));
  for(const type of componentTypes)assert.equal(createBlock(type).type,type);
 });
@@ -18,7 +18,7 @@ test("each new visual editor starts with a recoverable incomplete draft",()=>{
 test("completed gallery visual samples compile without changing their type",()=>{
  const d=createDraft(demo,demo.lessons[0]);d.steps.at(-1).questions=["q2","q3","q4"];
  const blocks=visualSamples().filter(x=>dedicatedVisualTypes.includes(x.type)).map(x=>({...createBlock(x.type),...x}));
- for(const b of blocks)if(b.type==="gallery")b.items.forEach(x=>x.source="system");
+ for(const b of blocks){if(b.type==="gallery")b.items.forEach(x=>x.source="system");if(b.type==="reference")b.source="system"}
  d.steps[0].blocks.push(...blocks);const p=compileDraft(demo,d);
  assert.deepEqual(p.readerLessons.l1.steps[0].blocks.slice(-blocks.length).map(x=>x.type),blocks.map(x=>x.type));
 });

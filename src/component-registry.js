@@ -1,13 +1,13 @@
 // The authoring picker and gallery share stable identities and categories.
 export const componentGroups=[
- {id:"content",it:"Contenuto e formattazione",en:"Content and formatting",icon:"file-text",types:["rich","heading","list","table"]},
+ {id:"content",it:"Contenuto e formattazione",en:"Content and formatting",icon:"file-text",types:["rich","heading","list","table","reference"]},
  {id:"learning",it:"Supporti allo studio",en:"Study aids",icon:"book-open",types:["key-points","comparison","example","warning","recap"]},
  {id:"structure",it:"Schemi e diagrammi",en:"Structures and diagrams",icon:"workflow",types:["sequence","timeline","hierarchy","flowchart","diagram","site-plan"]},
  {id:"media",it:"Immagini e dati",en:"Images and data",icon:"image",types:["image","gallery","bar-chart","formula"]},
- {id:"practice",it:"Esercizi interattivi",en:"Interactive exercises",icon:"clipboard-check",types:["matching","ordering"]}
+ {id:"practice",it:"Esercizi interattivi",en:"Interactive exercises",icon:"clipboard-check",types:["matching","ordering","classification","flashcards","checklist","completion"]}
 ];
 export const componentTypes=componentGroups.flatMap(g=>g.types);
-export const dedicatedVisualTypes=componentTypes.filter(t=>["timeline","hierarchy","flowchart","site-plan","formula","bar-chart","gallery","matching","ordering"].includes(t));
+export const dedicatedVisualTypes=componentTypes.filter(t=>["timeline","hierarchy","flowchart","site-plan","formula","bar-chart","gallery","matching","ordering","reference","classification","flashcards","checklist","completion"].includes(t));
 export function newVisualBlock(type,{uid,bi}){
  const title=bi(),entry=()=>({id:uid("node"),title:bi(),text:bi()}),item=()=>({id:uid("item"),text:bi()});
  const base={type,title};
@@ -20,5 +20,10 @@ export function newVisualBlock(type,{uid,bi}){
  if(type==="gallery")return {...base,items:[{src:"",alt:bi(),caption:bi(),source:""}]};
  if(type==="matching")return {...base,pairs:[1,2].map(()=>({id:uid("pair"),prompt:bi(),answer:bi()})),feedback:bi("Corretto!","Correct!")};
  if(type==="ordering")return {...base,items:[item(),item()],feedback:bi("Corretto!","Correct!")};
+ if(type==="reference")return {...base,text:bi(),source:""};
+ if(type==="classification")return {...base,groups:[1,2].map(()=>({id:uid("group"),title:bi(),items:[item()]})),feedback:bi("Corretto!","Correct!")};
+ if(type==="flashcards")return {...base,items:[{id:uid("card"),front:bi(),back:bi()}]};
+ if(type==="checklist")return {...base,items:[item()]};
+ if(type==="completion")return {...base,items:[{id:uid("gap"),before:bi(),after:bi(),options:[bi(),bi()],correct:0}],feedback:bi("Corretto!","Correct!")};
  throw Error("Unknown visual component");
 }

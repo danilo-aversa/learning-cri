@@ -1404,3 +1404,26 @@ ol.content-list{list-style-type:decimal}
 .studio-visual-plan .visual-zone{min-width:0;display:grid;align-content:center}
 .studio-visual-match{grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto}
 @media(max-width:600px){.studio-visual-match{grid-template-columns:1fr}.studio-visual-branch{align-items:stretch}.studio-visual-options{gap:var(--space-1)}}
+
+/* Practice and documentary references share the existing visual tokens. */
+.practice-component{min-width:0}
+.practice-reference{margin:0;padding:var(--space-3);border-inline-start:2px solid var(--accent);background:var(--canvas);border-radius:var(--br-small)}
+.practice-reference p{margin:0}
+.practice-checklist,.practice-groups,.practice-group{display:grid;gap:var(--space-2);min-width:0}
+.practice-check-row,.practice-edit-row{display:flex;align-items:center;gap:var(--space-2);min-width:0}
+.practice-check-row input{accent-color:var(--accent);width:1.15rem;height:1.15rem;flex:none}
+.practice-check-row:has(input:checked) span{text-decoration:line-through;color:var(--text-muted)}
+.practice-edit-row>.studio-visual-field{flex:1}
+.practice-progress{display:flex;align-items:center;gap:var(--space-2)}
+.practice-progress-track{display:block;flex:1;height:.35rem;border-radius:999px;background:var(--border);overflow:hidden}
+.practice-progress-fill{display:block;height:100%;background:var(--accent);border-radius:999px}
+.practice-flashcard{display:grid;place-items:center;gap:var(--space-3);text-align:center;min-height:10rem;padding:var(--space-4);width:100%;background:var(--canvas);color:var(--text);border:1px solid var(--border);border-radius:var(--br-large);font:inherit;cursor:pointer}
+.practice-flashcard strong{font-size:1.3em}
+.practice-card-nav{display:flex;align-items:center;justify-content:space-between;margin-block-start:var(--space-3);gap:var(--space-2)}
+.practice-flashcard-edit,.practice-groups{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,12rem),1fr));gap:var(--space-2)}
+.practice-flashcard-edit>.studio-visual-tools{grid-column:1/-1}
+.practice-flashcard-side,.practice-group{padding:var(--space-3);border-radius:var(--br-standard);background:var(--canvas);min-width:0}
+.practice-gap,.practice-gap-editor{display:flex;gap:var(--space-2);align-items:center;flex-wrap:wrap}
+.practice-gap-editor>.studio-visual-field{flex:1;min-width:8rem}
+.practice-gap select{max-width:100%;width:auto}
+.practice-answer-field{background:var(--tint)!important}

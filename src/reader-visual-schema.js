@@ -1,7 +1,7 @@
 import {parseDiagram} from "./diagram-model.js?v=0.5.59";
 import {hasIcon} from "./icons.js?v=0.5.15";
 // Reader visual components: data-only, bounded, bilingual; no HTML, SVG or executable expressions.
-export const visualTypes=new Set(["timeline","hierarchy","flowchart","site-plan","formula","bar-chart","gallery","matching","ordering","diagram"]);
+export const visualTypes=new Set(["timeline","hierarchy","flowchart","site-plan","formula","bar-chart","gallery","matching","ordering","diagram","reference","classification","flashcards","checklist","completion"]);
 export function parseVisual(b,{bi,list,id,fail,draft=false}){
  if(b.type==="diagram")return parseDiagram(b,{draft});
  const title=bi(b.title),type=b.type,base={type,title};
@@ -18,6 +18,20 @@ export function parseVisual(b,{bi,list,id,fail,draft=false}){
  if(type==="bar-chart")return{...base,unit:bi(b.unit),items:list(b.items,16).map(x=>({label:bi(x.label),value:finite(x.value)}))};
  if(type==="gallery")return{...base,items:list(b.items,8).map(image)};
  if(type==="matching"){const pairs=unique(list(b.pairs,8).map(x=>({id:ident(x.id),prompt:bi(x.prompt),answer:bi(x.answer)})));if(pairs.length<2)fail();return{...base,pairs,feedback:bi(b.feedback)}}
+ if(type==="reference")return {...base,text:bi(b.text),source:draft&&b.source===""?"":ident(b.source)};
+ if(type==="classification"){
+  const groups=unique(list(b.groups,6).map(g=>({id:ident(g.id),title:bi(g.title),items:unique(list(g.items,12).map(x=>({id:ident(x.id),text:bi(x.text)})))})));
+  if(groups.length<2||groups.reduce((n,g)=>n+g.items.length,0)>24)fail();
+  unique(groups.flatMap(g=>g.items));
+  return {...base,groups,feedback:bi(b.feedback)};
+ }
+ if(type==="flashcards")return {...base,items:unique(list(b.items,20).map(x=>({id:ident(x.id),front:bi(x.front),back:bi(x.back)})))};
+ if(type==="checklist")return {...base,items:unique(list(b.items,20).map(x=>({id:ident(x.id),text:bi(x.text)})))};
+ if(type==="completion"){
+  const fragment=x=>{if(!x||typeof x.it!=="string"||typeof x.en!=="string"||x.it.length>12000||x.en.length>12000)fail();return {it:x.it,en:x.en}};
+  const items=unique(list(b.items,12).map(x=>{const before=fragment(x.before),after=fragment(x.after),options=list(x.options,6).map(bi);if(options.length<2||!Number.isInteger(x.correct)||x.correct<0||x.correct>=options.length)fail();if(!draft){for(const lang of ["it","en"]){if(!before[lang].trim()&&!after[lang].trim())fail();if(new Set(options.map(o=>o[lang].trim().toLocaleLowerCase())).size!==options.length)fail()}}return {id:ident(x.id),before,after,options,correct:x.correct}}));
+  return {...base,items,feedback:bi(b.feedback)};
+ }
  if(type==="ordering"){const items=unique(list(b.items,10).map(x=>({id:ident(x.id),text:bi(x.text)})));if(items.length<2)fail();return{...base,items,feedback:bi(b.feedback)}}
  fail();
 }

@@ -350,7 +350,7 @@ function bootstrap({demo,validate,score,moveBlock,initialState,normalizeState,sh
  function lessonPaper(l){
    const pilot=pilotFor(demo,l.id);
    if(!pilot)return l.blocks.map(b=>renderBlock(b,true));
-   const referenced=new Set(),imageSources=new Set();for(const s of pilot.steps)for(const b of s.blocks||[]){if(b.type==="image")imageSources.add(b.source);if(b.type==="gallery")for(const x of b.items)imageSources.add(x.source)}
+   const referenced=new Set(),imageSources=new Set();for(const s of pilot.steps)for(const b of s.blocks||[]){if(["image","reference"].includes(b.type))imageSources.add(b.source);if(b.type==="gallery")for(const x of b.items)imageSources.add(x.source)}
    const printedInline=b=>h("p",{class:"reader-paragraph"},b.content[state.language].map(seg=>{if(seg.text!==undefined)return richSegment(seg,true);referenced.add(seg.ref);return seg.label}));
    const printedQuestion=ref=>{const q=qBy(ref);if(q)referenced.add(q.concept);return renderBlock({type:"question",ref},true)};
    const sections=pilot.steps.map(x=>h("section",{class:"print-section stack","data-print-step":x.id},h("h2",{},loc(x.title)),x.blocks?x.blocks.map(b=>activeBlock(b,printedInline,true)):(x.questions||[x.question]).map(printedQuestion),x.recovery?h("div",{class:"stack compact"},h("h3",{},t("recovery")),h("p",{},loc(x.recovery.text)),printedQuestion(x.recovery.question)):null));
@@ -591,6 +591,7 @@ function bootstrap({demo,validate,score,moveBlock,initialState,normalizeState,sh
      else if(b.type==="flowchart"){body=items(b.nodes.map(n=>h("div",{},h("strong",{},loc(n.title)),h("p",{},loc(n.text)),n.next.length?h("p",{class:"live-date"},n.next.map(e=>loc(e.label)+" → "+loc(f.original.nodes.find(x=>x.id===e.to)?.title)).join(" · ")):null)),f.offset)}
      else if(b.type==="matching"){body=stack(h("h3",{},loc(b.title)),h("div",{class:"live-match-grid"},h("div",{},b.pairs.map(x=>h("p",{},loc(x.prompt)))),h("div",{},[...b.pairs].reverse().map(x=>h("p",{},loc(x.answer))))),revealed?h("div",{class:"live-answer"},b.pairs.map(x=>h("p",{},loc(x.prompt)+" → "+loc(x.answer)))):null)}
      else if(b.type==="ordering"){body=stack(h("h3",{},loc(b.title)),items((revealed?b.items:[...b.items].reverse()).map(x=>loc(x.text)),f.offset))}
+     else if(["classification","flashcards","completion","checklist"].includes(b.type))body=renderVisual(b,{h,loc,icon,language:state.language,sourceDisclosure,printing:true,projection:true,revealed});
      else body=f.legacy?renderBlock(b,true):activeBlock(b,inline,true);
      return h("article",{class:"live-slide"},h("header",{class:"live-slide-heading"},h("span",{class:"live-slide-kicker"},loc(l.title)),h("h2",{},loc(f.title)),f.total>1?h("span",{class:"live-slide-part"},f.part+" / "+f.total):null),h("div",{class:"live-slide-body"},h("div",{class:"live-slide-inner"},body)),h("footer",{class:"live-slide-footer"},h("span",{},"Learning CRI"),h("span",{},(index+1)+" / "+frames.length)));
    }

@@ -593,7 +593,7 @@ await page.getByLabel('Content language',{exact:true}).selectOption('it');await 
  };
  for(const width of [1920,1280,768,320])await checkGalleryGeometry(width);
  await page.setViewportSize({width:1280,height:800});
- assert.equal(await gallery.locator('.visual-gallery-section').count(),5);
+ assert.equal(await gallery.locator('.visual-gallery-section').count(),6);
  assert.equal(await gallery.locator('[data-gallery-group]').count(),1);
  for(const id of ['rich','heading','list-unordered','list-ordered','table'])assert.equal(await gallery.locator('[data-sample="'+id+'"]').count(),1);
  assert.equal(await gallery.locator('[data-sample="rich"] .reader-paragraph strong').count(),1);
@@ -753,7 +753,7 @@ await page.getByLabel('Content language',{exact:true}).selectOption('it');await 
  await page.screenshot({path:'qa/reader-components-desktop.png',fullPage:true});
  await page.emulateMedia({media:'print'});
  assert.equal(await page.locator('.reader-gallery-page .print-only [data-gallery-group]').count(),5);
- assert.equal(await page.locator('.reader-gallery-page .print-only [data-sample]').count(),22);
+ assert.equal(await page.locator('.reader-gallery-page .print-only [data-sample]').count(),27);
  const printGallery=page.locator('.reader-gallery-page .gallery-catalog.print-only');
  assert.equal(await printGallery.locator('.diagram-print-svg .diagram-edge').count(),8);
  assert.equal(await printGallery.locator('.diagram-print-svg linearGradient').count(),0);
