@@ -19,7 +19,7 @@ export function planLiveFrames(lesson,pilot,questionBy){
 }
 // Preview markup is inert. Permit only structural text/graphics and local data images.
 // Both publisher and receiver sanitize, and the receiving iframe is sandboxed without scripts.
-const HTML=new Set('article section div span p h1 h2 h3 h4 h5 h6 strong b em i u s small ol ul li dl dt dd table thead tbody tr th td figure figcaption img output br hr blockquote details summary'.split(' '));
+const HTML=new Set('article header footer section div span p h1 h2 h3 h4 h5 h6 strong b em i u s small ol ul li dl dt dd table thead tbody tr th td figure figcaption img output br hr blockquote details summary'.split(' '));
 const SVG=new Set('svg g path rect circle ellipse line polyline polygon text tspan defs marker lineargradient radialgradient stop clippath title desc'.split(' '));
 const ATTR=new Set('class role title lang dir colspan rowspan scope alt width height viewbox preserveaspectratio d x y x1 y1 x2 y2 cx cy r rx ry points transform fill stroke stroke-width stroke-linecap stroke-linejoin stroke-dasharray opacity text-anchor dominant-baseline font-size font-weight marker-end marker-start markerwidth markerheight markerunits refx refy orient offset stop-color stop-opacity clip-path id open'.split(' '));
 const STYLE=new Set('grid-column grid-row grid-template-columns grid-template-rows inline-size block-size width height max-width max-height min-width min-height font-size font-weight text-align transform transform-origin color background-color fill stroke stroke-width --live-fit --diagram-paint'.split(' '));
