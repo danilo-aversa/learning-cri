@@ -76,7 +76,7 @@
  --step-done:var(--accent);--step-done-ink:var(--on-accent);--step-active:var(--tint);
  --reader-rail-size:var(--target);--reader-rail-gap:var(--space-3);--reader-wide:58rem;
  --reader-nav-label-width:9rem;--reader-nav-shadow:var(--surface-shadow);--reader-nav-z:5;
- --accordion-padding:var(--space-4);--accordion-gap:var(--space-3);--step-connector-gap:var(--space-5);
+ --accordion-padding:var(--space-4);--accordion-gap:var(--space-3);--accordion-motion-duration:260ms;--step-connector-gap:var(--space-5);
 }
 :root[data-theme=dark]{--popover-glass:var(--popover-glass-dark)}
 :root[data-contrast=high]{--popover-glass:var(--surface);--popover-blur:0px;--reader-nav-shadow:none;--step-idle:var(--surface)}
@@ -369,3 +369,6 @@
 :root{--chart-blue:var(--block-symbol-example);--chart-amber:var(--block-symbol-warning);--chart-green:var(--success);--chart-purple:var(--block-symbol-comparison);--chart-neutral:var(--text-muted)}
 
 :root[data-theme=dark]{--quiz-answer-glow-strength:13%}
+
+:root[data-motion=reduce]{--accordion-motion-duration:0ms}
+@media(prefers-reduced-motion:reduce){:root{--accordion-motion-duration:0ms}}
