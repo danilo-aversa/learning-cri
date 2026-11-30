@@ -4,7 +4,7 @@ import {parseCoursePackage} from '../src/course-package.js';
 import {prepareCourseRelease} from '../src/course-release.js';
 import {bi,createStep,createBlock} from '../src/studio-core.js';
 import {blankCourseDraft,removeCourseModule} from '../src/teacher-course-draft.js';
-import {beginStudioDocument,splitStudioPayload,stageStudioDocument,applyStudioDocument,previewStudioDocument,createStudioDraftSession} from '../src/teacher-studio-session.js';
+import {beginStudioDocument,discardStudioDocument,splitStudioPayload,stageStudioDocument,applyStudioDocument,previewStudioDocument,createStudioDraftSession} from '../src/teacher-studio-session.js';
 const b=s=>bi(s,s),clone=x=>JSON.parse(JSON.stringify(x));
 function fixture(){
  const course={schemaVersion:1,id:'qa-studio',version:7,title:b('Synthetic'),description:b('Synthetic'),modules:[{id:'m1',title:b('First')}],sources:{s1:{title:b('Source'),file:'fixture',pages:'1'}},concepts:[{id:'c1',title:b('Concept'),text:b('Synthetic concept'),source:'s1'}],questions:[{id:'q1',prompt:b('Question?'),options:[b('A'),b('B')],correct:0,concept:'c1',moduleId:'m1'}],lessons:[{id:'l1',version:3,moduleId:'m1',title:b('Lesson'),blocks:[{id:'l1-b',type:'concept',ref:'c1'}]}],readerLessons:{l1:{schemaVersion:2,lessonId:'l1',terms:{},steps:[{id:'l1-theory',type:'theory',title:b('Theory'),blocks:[{id:'l1-rich',type:'rich',content:{it:[{text:'Synthetic'}],en:[{text:'Synthetic'}]}}]},{id:'l1-final',type:'final',title:b('Final'),questions:['q1']}]}}};
@@ -118,4 +118,17 @@ test('apply uses CAS and removes only private authoring work',async()=>{
  assert.equal(x.calls[1].rev,9);assert.equal(Object.hasOwn(x.calls[1].next,'studioWork'),false);
  assert.equal(x.calls[1].next.lessons[0].version,4);assert.equal(x.calls[1].next.version,7);assert.equal(x.session.status().applied,true);assert.equal(x.session.dirty(),false);
  await assert.rejects(x.session.commit(),{code:'studio-busy'});
+});
+
+test('discard removes only the matching pending authoring document',()=>{
+ const course=fixture(),{document}=beginStudioDocument(course,{lessonId:'l1'}),p=stageStudioDocument(course,document);
+ assert.throws(()=>discardStudioDocument(p,'other'),{code:'unfinished-lesson'});
+ assert.deepEqual(clone(discardStudioDocument(p,document.id)),clone(course));
+ assert.equal(Object.hasOwn(p,'studioWork'),true);
+});
+test('in-flight save refuses another editor change',async()=>{
+ const x=session(fixture(),{lessonId:'l1'}),s=x.session;let finish;
+ x.service.saveDraft=(org,id,courseId,rev,payload)=>new Promise(resolve=>{finish=()=>resolve({...x.row,revision:rev+1,payload})});
+ const p=s.commit();assert.equal(s.change({...s.read(),title:b('Late')}),false);
+ finish();await p;assert.equal(s.dirty(),false);
 });
