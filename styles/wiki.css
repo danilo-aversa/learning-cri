@@ -104,3 +104,10 @@
 .wiki-editor .studio-visual-editor{max-inline-size:100%}
 
 .wiki-editor-image{max-inline-size:100%;max-block-size:18rem;object-fit:contain;align-self:start}
+
+/* Unbroken identifiers and imported titles must never widen the page. */
+.wiki-document,.wiki-result-body,.wiki-categories,.wiki-article-nav,.wiki-editor{overflow-wrap:anywhere}
+.wiki-index-navigation{flex-wrap:wrap}.wiki-index-navigation .wiki-tabs{min-inline-size:0}
+.wiki-article-search input,.wiki-editor select,.wiki-editor input{min-inline-size:0;max-inline-size:100%}
+.wiki-toc a:focus-visible,.wiki-result:focus-visible,.wiki-letter:focus-visible{outline:var(--focus-width) solid var(--focus-ring);outline-offset:var(--focus-offset)}
+@media (pointer:coarse){.wiki-letter{min-inline-size:var(--target);min-block-size:var(--target)}}

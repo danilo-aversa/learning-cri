@@ -1,7 +1,7 @@
 import {createCalendarCloud} from './calendar-cloud.js?v=2';
 import {createCalendar} from './calendar-ui.js?v=4';
-import {createWikiUI} from './wiki-ui.js?v=wiki1';
-import {wikiArticleRoute} from './wiki-core.js?v=wiki1';
+import {createWikiUI} from './wiki-ui.js?v=wiki2';
+import {wikiArticleRoute} from './wiki-core.js?v=wiki2';
 import {createClassroom,privateClassroomEnabled} from "./classroom-ui.js?v=0.5.66";
 import {createAssessment} from "./assessment-ui.js?v=0.5.99";
 import {renderComparison} from "./reader-comparison.js?v=0.5.66";
@@ -13,7 +13,7 @@ import {demo} from './demo.js?v=0.5.66';import {validate,score,moveBlock,initial
 import {parseCoursePackage,questionOrder} from './course-package.js?v=0.5.99';
 import {createIcons} from './icons.js?v=0.5.104';
 import {stepTypes,termTypes,newSession,sessionFor,canVisit,answer,advance,finalScore} from './reader.js?v=0.5.87';
-import {createStudio} from './studio.js?v=0.5.103';
+import {createStudio} from './studio.js?v=0.5.105';
 import {pilotFor,compilePreview} from './studio-core.js?v=0.5.99';
 import {writeSnapshot} from './storage.js?v=0.5.66';
 import {readPreferenceHandoff,clearPreferenceHandoff} from './supabase-preferences.js';
@@ -23,7 +23,7 @@ import {loadLiveSdk} from './live-cloud-api.js?v=0.5.74';
 import {createPortalClient} from './supabase-auth-client.js';
 import {createAccountService} from './supabase-auth-service.js?v=0.5.79';
 import {personalGreeting} from './personal-greeting.js?v=0.5.79';
-const RELEASE = '0.5.104';
+const RELEASE = '0.5.105';
 const cloudAccountEnabled=document.querySelector('meta[name=cloud-auth]')?.content==='enabled';
 function bootstrap({demo,validate,score,moveBlock,initialState,normalizeState,shuffled,translate,direction}){
  const root=document.getElementById("app"), publicDemo=demo, packageKey="learning-cri-local-course-v1";
@@ -290,7 +290,7 @@ function bootstrap({demo,validate,score,moveBlock,initialState,normalizeState,sh
      return h("p",{class:"reader-paragraph"},block.content[state.language].map(seg=>seg.text!==undefined?richSegment(seg,print):print?seg.label:term(seg)));
    }
    function term(seg){
-     const c=cBy(seg.ref),localMeta=p.terms[seg.ref],canonical=c.wiki;
+     const c=cBy(seg.ref),localMeta=p.terms[seg.ref];if(!c||!localMeta)return seg.label;const canonical=c.wiki;
      const meta=canonical?{...localMeta,category:Object.hasOwn(termTypes,canonical.type)?canonical.type:localMeta.category,expanded:canonical.expanded||localMeta.expanded,fields:canonical.fields?.length?canonical.fields:localMeta.fields}:localMeta;
      const trigger=h("button",{type:"button",class:"term-pill term-"+meta.category,"data-concept":c.id,"aria-label":seg.label+" — "+t("term_"+meta.category),"aria-haspopup":"dialog","aria-expanded":String(conceptCards.has(c.id)),onClick:()=>openTerm(c,meta,trigger)},icon(termTypes[meta.category]),seg.label);
      let timer;trigger.addEventListener("pointerenter",e=>{if(e.pointerType==="mouse")timer=setTimeout(()=>{if(trigger.isConnected)openTerm(c,meta,trigger,false)},timeToken("--term-open-delay"))});trigger.addEventListener("pointerleave",()=>clearTimeout(timer));return trigger;

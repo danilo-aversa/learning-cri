@@ -1,6 +1,7 @@
-import {wikiTopics} from './wiki-core.js?v=wiki1';
-export const normalize=s=>String(s??'').normalize('NFD').replace(/\p{M}/gu,'').toLocaleLowerCase().replace(/[^\p{L}\p{N}]+/gu,' ').trim();
+import {wikiTopics,boundedWikiQuery} from './wiki-core.js?v=wiki2';
+export const normalize=s=>String(s??'').normalize('NFD').replace(/\p{M}/gu,'').toLowerCase().replace(/(^|[^\p{L}\p{N}])(\p{L}(?:\s*\.\s*\p{L})+)\.?(?=$|[^\p{L}\p{N}])/gu,(_,prefix,letters)=>prefix+letters.replace(/[.\s]/g,'')).replace(/[^\p{L}\p{N}]+/gu,' ').trim();
 const tokens=s=>normalize(s).split(/\s+/).filter(Boolean);
+const queryTokens=q=>[...new Set(tokens(boundedWikiQuery(q)))].slice(0,24);
 function texts(x,lang){
  if(!x||typeof x!=='object')return '';
  if(typeof x[lang]==='string')return x[lang];
@@ -12,6 +13,7 @@ function texts(x,lang){
 }
 function close(a,b){
  if(a.length<4||b.length<3||Math.abs(a.length-b.length)>1)return false;
+ if(a.length===b.length){let first=-1,last=-1,count=0;for(let i=0;i<a.length;i++)if(a[i]!==b[i]){if(first<0)first=i;last=i;count++}if(count===2&&last===first+1&&a[first]===b[last]&&a[last]===b[first])return true}
  let i=0,j=0,n=0;while(i<a.length&&j<b.length){if(a[i]===b[j]){i++;j++;continue}if(++n>1)return false;if(a.length>b.length)i++;else if(b.length>a.length)j++;else{i++;j++}}return n+(a.length-i)+(b.length-j)<=1;
 }
 export function createWikiSearch(model,lang){
@@ -21,7 +23,7 @@ export function createWikiSearch(model,lang){
   return{a,title,aliases,summary,body,topics,words:[...new Set(tokens(title+' '+aliases.join(' ')))]};
  });
  return function search({q='',type='',topic='',module='',source='',letter='',sort='',ids=null}={}){
-  const query=normalize(q),terms=tokens(query),allowed=ids?new Set(ids):null;
+  const query=normalize(boundedWikiQuery(q)),terms=queryTokens(q),allowed=ids?new Set(ids):null;
   const result=[];
   for(const d of docs){
    const {a}=d;if(allowed&&!allowed.has(a.id)||type&&a.type!==type||topic&&!a.topics.includes(topic)||module&&!a.modules.has(module)||source&&!a.citations.some(c=>c.sourceId===source)||letter&&letter!=='#'&&d.title[0]!==normalize(letter)||letter==='#'&&/^[a-z]/.test(d.title))continue;
@@ -36,11 +38,12 @@ export function createWikiSearch(model,lang){
 
 // Return relevant body context when a match is not present in the short definition.
 export function wikiExcerpt(a,lang,q){
- const loc=v=>v?.[lang]??v?.it??'',summary=loc(a.summary),terms=tokens(q);
- if(!terms.length||terms.some(w=>normalize(summary).includes(w)))return summary;
+ const loc=v=>v?.[lang]??v?.it??'',summary=loc(a.summary),terms=queryTokens(q);
+ const clip=s=>s.length>420?s.slice(0,417).trimEnd()+'…':s;
+ if(!terms.length||terms.some(w=>normalize(summary).includes(w)))return clip(summary);
  const body=(texts(a.blocks,lang)+' '+texts(a.fields,lang)).replace(/\s+/g,' ').trim();
- if(!body)return summary;
+ if(!body)return clip(summary);
  const words=body.split(' '),i=words.findIndex(w=>terms.some(t=>normalize(w).includes(t)));
- if(i<0)return summary;const start=Math.max(0,i-8),end=Math.min(words.length,i+22);
- return (start?'… ':'')+words.slice(start,end).join(' ')+(end<words.length?' …':'');
+ if(i<0)return clip(summary);const start=Math.max(0,i-8),end=Math.min(words.length,i+22);
+ return clip((start?'… ':'')+words.slice(start,end).join(' ')+(end<words.length?' …':''));
 }

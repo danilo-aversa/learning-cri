@@ -18,7 +18,7 @@ const inverse={related:'related',partOf:'contains',contains:'partOf',distinctFro
 const fail=()=>{throw Error('Invalid wiki metadata')};
 const id=x=>typeof x==='string'&&/^[a-zA-Z0-9][a-zA-Z0-9_-]{0,80}$/.test(x)&&!Object.hasOwn(Object.prototype,x)&&x!=='prototype';
 const str=(x,max=12000)=>typeof x==='string'&&x.trim().length>0&&x.length<=max?x:fail();
-const bi=x=>({it:str(x?.it),en:str(x?.en)});
+const bi=x=>{if(!x||typeof x!=='object'||Array.isArray(x))fail();return{it:str(x.it),en:str(x.en)}};
 const arr=(x,max,fn)=>{if(!Array.isArray(x)||x.length>max)fail();return x.map(fn)};
 const unique=(xs,key=x=>x)=>{if(new Set(xs.map(key)).size!==xs.length)fail();return xs};
 export const wikiBlockTypes=new Set(['rich','heading','list','table','image','reference','key-points','comparison','example','warning','recap','sequence','timeline','hierarchy','diagram','flowchart','site-plan','gallery','bar-chart','formula','checklist','flashcards']);
@@ -29,6 +29,7 @@ export function parseWikiMeta(raw,concepts,sources,self){
  const type=raw.type??'concept';if(typeof type!=='string'||!Object.hasOwn(wikiTypes,type))fail();
  const revision=raw.revision??1;if(!Number.isSafeInteger(revision)||revision<1)fail();
  const topics=unique(arr(raw.topics??[],30,x=>typeof x==='string'&&Object.hasOwn(wikiTopics,x)?x:fail()));
+ if(raw.aliases!=null&&(typeof raw.aliases!=='object'||Array.isArray(raw.aliases)))fail();
  const aliases={it:unique(arr(raw.aliases?.it??[],40,x=>str(x,160))),en:unique(arr(raw.aliases?.en??[],40,x=>str(x,160)))};
  const fields=arr(raw.fields??[],30,f=>({label:bi(f?.label),value:bi(f?.value)}));
  const relations=unique(arr(raw.relations??[],100,r=>{if(!r||typeof r.type!=='string'||!Object.hasOwn(wikiRelations,r.type)||!cs.has(r.target)||r.target===self)fail();return{type:r.type,target:r.target}}),r=>r.type+'/'+r.target);
@@ -37,31 +38,38 @@ export function parseWikiMeta(raw,concepts,sources,self){
  unique(blocks,b=>b.id);
  // Use exactly the Reader's content validator, without requiring an actual lesson or quiz.
  // A synthetic envelope is discarded after validation; never inserted into course data.
- const terms=Object.fromEntries(concepts.map(c=>[c.id,{category:'concept',fields:[]}]));
- const normalized=[];
+ const normalized=[],reserved=new Set(blocks.map(b=>b.id));
  for(let i=0;i<blocks.length;i+=40){
-  const reserved=new Set(blocks.map(b=>b.id));let a='wiki-validation-body',z='wiki-validation-end';while(reserved.has(a))a+='x';while(reserved.has(z))z+='x';
-  const p=parsePilot({schemaVersion:2,lessonId:'wiki-validation',terms,steps:[{id:a,type:'theory',title:{it:'Voce',en:'Entry'},blocks:blocks.slice(i,i+40)},{id:z,type:'final',title:{it:'Fine',en:'End'},questions:['wiki-validation-q']}]},concepts,[{id:'wiki-validation-q'}],[{id:'wiki-validation'}]);
+  const chunk=blocks.slice(i,i+40),terms=Object.create(null);
+  for(const b of chunk)if(['rich','heading'].includes(b.type))for(const lang of ['it','en'])if(Array.isArray(b.content?.[lang]))for(const s of b.content[lang])if(s&&typeof s.ref==='string'&&cs.has(s.ref))terms[s.ref]={category:'concept',fields:[]};
+ let a='wiki-validation-body',z='wiki-validation-end';while(reserved.has(a))a+='x';while(reserved.has(z))z+='x';
+  const p=parsePilot({schemaVersion:2,lessonId:'wiki-validation',terms,steps:[{id:a,type:'theory',title:{it:'Voce',en:'Entry'},blocks:chunk},{id:z,type:'final',title:{it:'Fine',en:'End'},questions:['wiki-validation-q']}]},concepts,[{id:'wiki-validation-q'}],[{id:'wiki-validation'}]);
   for(const b of p.steps[0].blocks){if(['rich','heading'].includes(b.type)&&!['it','en'].every(l=>b.content[l].some(s=>s.text?.trim()||s.label?.trim())))fail();if(['image','reference'].includes(b.type)&&!sourceOK(b.source))fail();if(b.type==='gallery'&&b.items.some(x=>!sourceOK(x.source)))fail();normalized.push(b)}
  }
- const updatedAt=raw.updatedAt;if(updatedAt!==undefined&&(typeof updatedAt!=='string'||!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/.test(updatedAt)||!Number.isFinite(Date.parse(updatedAt))))fail();
- return{type,revision,topics,aliases,fields,relations,citations,blocks:normalized,...(raw.expanded?{expanded:bi(raw.expanded)}:{}),...(updatedAt?{updatedAt}:{})};
+ const updatedAt=raw.updatedAt;if(updatedAt!==undefined&&(typeof updatedAt!=='string'||!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/.test(updatedAt)||!Number.isFinite(Date.parse(updatedAt))||new Date(updatedAt).toISOString()!==updatedAt))fail();
+ return{type,revision,topics,aliases,fields,relations,citations,blocks:normalized,...(raw.expanded!==undefined?{expanded:bi(raw.expanded)}:{}),...(updatedAt?{updatedAt}:{})};
 }
 export function normalizeWikiPreferences(raw,ids){
  const valid=x=>typeof x==='string'&&ids.has(x);
  return{bookmarks:[...new Set((Array.isArray(raw?.bookmarks)?raw.bookmarks:[]).filter(valid))],recent:[...new Set((Array.isArray(raw?.recent)?raw.recent:[]).filter(valid))].slice(0,50)};
 }
 export const wikiArticleRoute=id=>'library/article/'+encodeURIComponent(id);
+export const WIKI_QUERY_LIMIT=256;
+export const boundedWikiQuery=q=>String(q??'').slice(0,WIKI_QUERY_LIMIT);
 export function parseWikiRoute(route){
- const raw=String(route||'').replace(/^#/,'');const [path,query='']=raw.split(/\?(.*)/s),params=new URLSearchParams(query),parts=path.split('/');
+ const raw=String(route||'').replace(/^#/,'').slice(0,8192),cut=raw.indexOf('?'),path=cut<0?raw:raw.slice(0,cut),incoming=new URLSearchParams(cut<0?'':raw.slice(cut+1)),parts=path.split('/'),params=new URLSearchParams();
  const decode=s=>{try{return decodeURIComponent(s||'')}catch{return ''}};
- if(parts[0]!=='library')return{view:'index',params};
- if(parts[1]==='article'&&parts.length===3)return{view:'article',id:decode(parts[2]),params};
- if(parts[1]==='new'&&parts.length===2)return{view:'new',params};
- if(parts[1]==='edit'&&parts.length===3)return{view:'edit',id:decode(parts[2]),params};
- if(parts.length===2&&['bookmarks','recent'].includes(parts[1]))return{view:parts[1],params};
- if(parts.length===2&&parts[1])params.set('q',decode(parts[1]));
- return{view:'index',params};
+ const result=(view,articleId)=>({view,...(articleId!==undefined?{id:articleId}:{}),params});
+ if(parts[0]!=='library')return result('index');
+ if(parts[1]==='article'&&parts.length===3){const section=incoming.get('section');if(section&&/^wiki-(?:block-[a-zA-Z0-9][a-zA-Z0-9_-]{0,80}|related|sources)$/.test(section))params.set('section',section);const a=decode(parts[2]);return result('article',id(a)?a:'')}
+ if(parts[1]==='edit'&&parts.length===3){const a=decode(parts[2]);return result('edit',id(a)?a:'')}
+ if(parts[1]==='new'&&parts.length===2)return result('new');
+ const view=parts.length===2&&['bookmarks','recent'].includes(parts[1])?parts[1]:'index';
+ const q=boundedWikiQuery(parts.length===2&&parts[1]&&view==='index'?decode(parts[1]):incoming.get('q'));
+ if(q)params.set('q',q);
+ const valid={topic:v=>Object.hasOwn(wikiTopics,v),type:v=>Object.hasOwn(wikiTypes,v),module:id,source:id,letter:v=>/^[A-Z#]$/.test(v),sort:v=>['az','za','relevance','updated',...(view==='recent'?['recent']:[])].includes(v)};
+ for(const [k,check] of Object.entries(valid)){const v=incoming.get(k);if(v&&check(v))params.set(k,v)}
+ return result(view);
 }
 const equal=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
 export function buildWiki(course){
@@ -89,7 +97,10 @@ export function buildWiki(course){
   if(course.id==='pc-demo')a.topics=['civil-protection'];
   if(a.wiki){Object.assign(a,a.wiki);a.relations=a.relations.map(r=>({...r}));a.conflicts=[]}
   if(a.expanded)for(const lang of ['it','en'])a.aliases={...a.aliases,[lang]:[...new Set([...a.aliases[lang],a.expanded[lang]])]};
-  if(a.source&&!a.citations.some(c=>c.sourceId===a.source))a.citations=[{sourceId:a.source},...a.citations];
+  a.citations=a.citations.map(c=>({...c}));
+  const cite=(sourceId,first=false)=>{if(typeof sourceId!=='string'||!Object.hasOwn(course.sources||{},sourceId)||a.citations.some(c=>c.sourceId===sourceId))return;const item={sourceId,derived:true};if(first)a.citations.unshift(item);else a.citations.push(item)};
+  cite(a.source,true);for(const b of a.blocks){if(['image','reference'].includes(b.type))cite(b.source);if(b.type==='gallery')for(const item of b.items)cite(item.source)}
+
  }
  for(const a of byId.values()){
   for(const r of a.relations.filter(r=>!r.derived)){const target=byId.get(r.target);if(target){target.backlinks.add(a.id);const kind=inverse[r.type];if(kind&&!target.relations.some(x=>x.type===kind&&x.target===a.id))target.relations=[...target.relations,{type:kind,target:a.id,derived:true}]}}
