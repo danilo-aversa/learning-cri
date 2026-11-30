@@ -1781,3 +1781,29 @@ ol.content-list{list-style-type:decimal}
 .studio-comparison-grip{touch-action:none;user-select:none;cursor:grab}
 .studio-comparison-grip svg{pointer-events:none}
 .studio-comparison-cell.studio-dragging .studio-comparison-grip{cursor:grabbing}
+
+
+/* S19 Homework: shared visual vocabulary; no nested card treatments. */
+.homework-field{display:flex;flex-direction:column;gap:.35rem;min-width:0}
+.homework-field input,.homework-field textarea,.homework-field select,.homework-row input:not([type=checkbox]):not([type=radio]),.homework-row select,.homework-exercise textarea{max-width:100%;width:100%;min-width:0}
+.homework-field textarea,.homework-exercise textarea{resize:vertical;min-block-size:3rem}
+.homework-check{display:flex;align-items:center;gap:.5rem}
+.homework-inline{display:flex;align-items:center;gap:1rem;flex-wrap:wrap}
+.homework-inline .homework-field{max-width:12rem}
+.homework-row{gap:.65rem;flex-wrap:wrap;min-width:0;align-items:center}
+.homework-row>.actions{margin-inline-start:auto}
+.homework-row>input:not([type=radio]):not([type=checkbox]),.homework-row>select{flex:1;min-width:7rem}
+.homework-editor-block,.homework-exercise{padding-block:1rem;border-block-start:1px solid currentColor;border-color:color-mix(in srgb,currentColor 15%,transparent);min-width:0}
+.homework-exercise h3{margin:0;white-space:pre-wrap;overflow-wrap:anywhere}
+.homework-text{white-space:pre-wrap;overflow-wrap:anywhere}
+.homework-error{white-space:pre-wrap;overflow-wrap:anywhere;color:var(--danger,#b91c1c)}
+.homework-stepper{display:flex;gap:.55rem;align-items:center;justify-content:center;flex-wrap:wrap}
+.homework-step{border:0;border-radius:50%;inline-size:2.25rem;block-size:2.25rem;display:grid;place-items:center;background:var(--surface,#eee);color:inherit;box-shadow:0 0 3px #0005;font-weight:600}
+.homework-step.current{background:var(--accent,#c92339);color:white}
+.homework-step:focus-visible{outline:2px solid currentColor;outline-offset:3px}
+.homework-answers{border:0;padding:0;min-inline-size:0}
+.homework-order-row{display:flex;align-items:center;gap:.5rem;min-width:0}
+.homework-order-row>span{flex:1;overflow-wrap:anywhere}
+.homework-order-row>.actions{flex-wrap:nowrap}
+@media(max-width:480px){.homework-row>.actions{margin-inline-start:0}.homework-row{align-items:flex-start}}
+@media print{.homework-stepper,.homework-order-row .actions{display:none!important}}
