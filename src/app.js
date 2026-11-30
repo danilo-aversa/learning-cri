@@ -1,18 +1,18 @@
-import {createClassroom,privateClassroomEnabled} from "./classroom-ui.js?v=0.5.47";
-import {createAssessment} from "./assessment-ui.js?v=0.5.47";
-import {renderComparison} from "./reader-comparison.js?v=0.5.47";
-import {renderSequence,mountSequences} from "./reader-sequence.js?v=0.5.47";
-import {visualTypes} from "./reader-visual-schema.js?v=0.5.47";
-import {renderVisual,renderReaderImage} from "./reader-visual.js?v=0.5.47";
-import {readerGalleryGroups,gallerySampleId} from "./reader-visual-demo.js?v=0.5.47";
-import {demo} from './demo.js?v=0.5.47';import {validate,score,moveBlock,initialState,normalizeState,shuffled,stableOrder} from './core.js?v=0.5.47';import {translate,direction} from './i18n.js?v=0.5.47';
-import {parseCoursePackage,questionOrder} from './course-package.js?v=0.5.47';
-import {createIcons} from './icons.js?v=0.5.47';
-import {stepTypes,termTypes,newSession,sessionFor,canVisit,answer,advance,finalScore} from './reader.js?v=0.5.47';
-import {createStudio} from './studio.js?v=0.5.47';
-import {pilotFor,compilePreview} from './studio-core.js?v=0.5.47';
-import {writeSnapshot} from './storage.js?v=0.5.47';
-const RELEASE = '0.5.47';
+import {createClassroom,privateClassroomEnabled} from "./classroom-ui.js?v=0.5.48";
+import {createAssessment} from "./assessment-ui.js?v=0.5.48";
+import {renderComparison} from "./reader-comparison.js?v=0.5.48";
+import {renderSequence,mountSequences} from "./reader-sequence.js?v=0.5.48";
+import {visualTypes} from "./reader-visual-schema.js?v=0.5.48";
+import {renderVisual,renderReaderImage} from "./reader-visual.js?v=0.5.48";
+import {readerGalleryGroups,gallerySampleId} from "./reader-visual-demo.js?v=0.5.48";
+import {demo} from './demo.js?v=0.5.48';import {validate,score,moveBlock,initialState,normalizeState,shuffled,stableOrder} from './core.js?v=0.5.48';import {translate,direction} from './i18n.js?v=0.5.48';
+import {parseCoursePackage,questionOrder} from './course-package.js?v=0.5.48';
+import {createIcons} from './icons.js?v=0.5.48';
+import {stepTypes,termTypes,newSession,sessionFor,canVisit,answer,advance,finalScore} from './reader.js?v=0.5.48';
+import {createStudio} from './studio.js?v=0.5.48';
+import {pilotFor,compilePreview} from './studio-core.js?v=0.5.48';
+import {writeSnapshot} from './storage.js?v=0.5.48';
+const RELEASE = '0.5.48';
 function bootstrap({demo,validate,score,moveBlock,initialState,normalizeState,shuffled,translate,direction}){
  const root=document.getElementById("app"), publicDemo=demo, packageKey="learning-cri-local-course-v1";
  const demoKey="learning-cri-v01";
@@ -498,7 +498,7 @@ function bootstrap({demo,validate,score,moveBlock,initialState,normalizeState,sh
      h("div",{class:"lesson-document gallery-catalog stack print-only"},groups.map(g=>renderGroup(g,true))));
  }
  let previousRoute=null,unmountSequences=()=>{};
- const assessment=createAssessment({h,btn,panel,stack,actions,heading,goto,icon,ring,questionChoice,questionPresentation,feedbackPresentation,course:()=>demo,language:()=>state.language,refresh:()=>render(false)});
+ const assessment=createAssessment({h,btn,panel,stack,actions,heading,goto,icon,ring,readerHeader,questionChoice,questionPresentation,feedbackPresentation,course:()=>demo,language:()=>state.language,refresh:()=>render(false)});
  const classroom=createClassroom({h,btn,panel,stack,actions,heading,goto,course:()=>demo,language:()=>state.language,refresh:()=>render(false)});
  function render(focus=false,fadeReader=false){
    const oldStep=root.querySelector(".reader-step")?.dataset.readerStep;
