@@ -73,6 +73,33 @@ try{
  const adopted=await page.evaluate(()=>__qb.studioState.studioDrafts[__qb.lesson].questions[0]);
  assert.equal(adopted.concept,'c1');assert.equal(adopted.moduleId,'m1');assert.equal(adopted.correct,1);assert.match(adopted.id,/^qb-adopt-/);
  assert.equal(await page.getByRole('button',{name:'Duplica per modificare',exact:true}).count(),1);
+ // Actual Homework Builder controls and cloud author workspace, mock transport.
+ await page.evaluate(async()=>{
+  const {createHomework}=await import('/src/homework-ui.js'),{createHomeworkCloudUI}=await import('/src/homework-cloud-ui.js');
+  const {h,btn,icon,stack,actions,bi,calls,question,revision,uuid}=__qb;
+  const panel=(...c)=>h('section',{class:'panel'},c),heading=name=>h('h1',{},name),edition=uuid(20),adoption=uuid(21),id='qb-hw-'+adoption,userId=uuid(22);
+  const localCourse={id:'demo',version:1,modules:[]};
+  const common={h,btn,icon,stack,actions,panel,heading,goto:()=>{},language:()=> 'it',loc:v=>v?.it||'',confirm:()=>true,createIcons:()=>{}};
+  let cloud;const refresh=()=>document.getElementById('qa').replaceChildren(cloud.newDocument(edition));
+  const controls=createHomework({...common,course:()=>localCourse,refresh});
+  const ack=data=>({userId,data});
+  const block={id,type:'single',prompt:'Domanda compito QA',required:true,points:1,options:[{id:id+'-o1',text:'A'},{id:id+'-o2',text:'B'}],correct:[id+'-o2']};
+  const api={identity:async()=>ack(true),editions:async()=>ack([{id:edition,courseId:'qa-personal'}]),bankCatalog:async()=>ack([{id:question,revisionId:revision,revision:1,own:true,prompt:bi('Domanda compito QA')}]),adoptBankQuestion:async(ed,doc,key,q,r,lang)=>{calls.push(['hw-adopt',ed,doc,key,q,r,lang]);return ack({adoptionId:adoption,questionId:q,revisionId:r,revision:1,language:lang,block})},createDocument:async(ed,d)=>{calls.push(['hw-save',ed,d]);return ack({id:uuid(23),revision:1,state:'DRAFT'})}};
+  cloud=createHomeworkCloudUI({...common,course:()=>({id:null,version:null}),refresh,api,controls,enabled:()=>true});refresh();
+ });
+ await page.getByLabel('Titolo',{exact:true}).fill('Compito QA');
+ await page.getByLabel('Titolo sezione',{exact:true}).fill('Sezione QA');
+ await page.getByRole('button',{name:'Cerca',exact:true}).click();
+ await page.getByRole('button',{name:'Seleziona',exact:true}).click();
+ await page.getByRole('button',{name:'Adotta revisione',exact:true}).click();
+ await page.getByText('Domanda adottata. Salva la bozza.',{exact:true}).waitFor();
+ assert.equal(await page.getByLabel('Consegna / testo',{exact:true}).count(),0,'pinned prompt must not be editable');
+ await page.getByLabel('Punti',{exact:true}).fill('3');
+ await page.getByLabel('Punti',{exact:true}).blur();
+ await page.getByRole('button',{name:'Salva bozza',exact:true}).click();
+ await page.waitForFunction(()=>__qb.calls.some(c=>c[0]==='hw-save'));
+ const hwSaved=await page.evaluate(()=>__qb.calls.find(c=>c[0]==='hw-save')[2]);
+ assert.equal(hwSaved.courseId,'qa-personal');assert.equal(hwSaved.steps[0].blocks[0].points,3);assert.equal(hwSaved.steps[0].blocks[0].correct[0],hwSaved.steps[0].blocks[0].options[1].id);
  assert.deepEqual(errors,[]);
- console.log('PASS Question Bank authoring, duplicate search, equivalence and exact Lesson Studio adoption in Chromium (mock service; SQL security separately tested)');
+ console.log('PASS Question Bank authoring, duplicate search, equivalence exact Lesson Studio adoption and pinned Homework Builder in Chromium (mock service; SQL security separately tested)');
 }finally{await browser?.close();await new Promise(r=>server.close(r))}
