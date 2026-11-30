@@ -201,3 +201,7 @@ The shared layout now calculates a single bilingual content envelope, a bounded 
 ## Quiz and assessment feature branch
 
 The assessment candidate adds a local quiz engine, authoring, mastery and classroom analytics plus an optional private Node classroom pilot. See [Assessment subsystem](docs/ASSESSMENT.md) for functionality, setup, test commands, security boundaries and outstanding validation. The public Pages build remains offline and does not enable the private service.
+
+## v0.5.36 — Diagram node context menu
+
+Node commands are now in a native context popover styled like the Studio Actions dropdown, opened by right-click or Shift+F10/ContextMenu; the toolbar provides a selected-node command button for touch and keyboard. Color, icon, shape, description and deletion remain available. No permanent node-side controls cover the ports, and ports are stacked above selected nodes. The browser smoke now exercises the context menu and a right-port connection.

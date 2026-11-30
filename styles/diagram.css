@@ -138,9 +138,6 @@ button.diagram-node-label:active{cursor:grabbing}
 .diagram-inline-text::placeholder{color:inherit;opacity:var(--disabled-opacity)}
 .diagram-inline-diagram-title{inline-size:100%;min-inline-size:0;border:0;border-radius:var(--br-small);padding:var(--space-1);font:inherit;font-weight:var(--weight-bold);background:transparent;color:inherit}
 .diagram-inline-diagram-title:hover{background:var(--tint)}
-.diagram-node-context{position:absolute;inset-inline-start:100%;inset-block-start:0;display:grid;gap:var(--diagram-context-gap);padding-inline-start:var(--diagram-context-offset);opacity:0;pointer-events:none;z-index:4}
-.diagram-node-label:is(:hover,:focus-within,[data-selected=true]) .diagram-node-context,.diagram-node-context:has(:popover-open){opacity:1;pointer-events:auto}
-.diagram-node-context .diagram-context-trigger{inline-size:var(--diagram-context-size);min-inline-size:var(--diagram-context-size);block-size:var(--diagram-context-size);min-block-size:var(--diagram-context-size);border-radius:var(--br-pill);background:var(--surface);border-color:var(--border);box-shadow:none}
 .diagram-context-control{display:flex;align-items:center;justify-content:center;min-inline-size:0}
 .diagram-context-menu{z-index:10;direction:ltr}
 .diagram-context-menu .diagram-color-option[aria-pressed=true],.diagram-context-menu .studio-icon-button[aria-pressed=true]{background:var(--tint);color:var(--accent);border-color:var(--accent)}
@@ -153,7 +150,6 @@ button.diagram-node-label:active{cursor:grabbing}
 .diagram-edge-tools .studio-icon-button{inline-size:var(--diagram-context-size);min-inline-size:var(--diagram-context-size);block-size:var(--diagram-context-size);min-block-size:var(--diagram-context-size)}
 .diagram-editor-recovery:empty{display:none}
 .diagram-unrouted-tools{position:static;transform:none;flex-wrap:wrap}
-@media (hover:none){.diagram-node-label[data-selected=true] .diagram-node-context{opacity:1;pointer-events:auto}}
 @media print{.diagram-node-context,.diagram-edge-tools{display:none!important}}
 
 /* One measured content width and typography for editable and read-only diagrams. */
@@ -162,3 +158,11 @@ button.diagram-node-label:active{cursor:grabbing}
 .diagram-node-label .diagram-node-title{font-size:var(--diagram-title-font);line-height:var(--diagram-title-line);font-weight:var(--weight-bold)}
 .diagram-node-label .diagram-node-description{font-size:var(--diagram-body-font);line-height:var(--diagram-body-line);font-weight:var(--weight-normal)}
 .diagram-node-label textarea.diagram-inline-text{box-sizing:border-box;padding:0;border:0;margin:0;font-family:var(--font-family);min-block-size:0;max-block-size:none;overflow-y:auto;overflow-x:hidden;field-sizing:fixed}
+
+/* Context commands live outside the canvas; every port wins hit testing over selected nodes. */
+.diagram-stage[data-editor=true] .diagram-port{z-index:6}
+.diagram-node-menu .studio-menu-item{inline-size:100%}
+.diagram-node-menu .studio-menu-item[aria-pressed=true]{color:var(--accent);background:var(--tint)}
+.diagram-menu-value{display:flex;align-items:center;gap:var(--space-2);margin-inline-start:auto;flex:none}
+.diagram-node-menu .diagram-color-palette{gap:var(--space-1);padding:var(--space-1)}
+.diagram-node-menu input[type=search]{inline-size:100%;min-inline-size:0;padding:var(--space-2);background:var(--surface);border:var(--stroke) solid var(--control-border);border-radius:var(--br-small)}
