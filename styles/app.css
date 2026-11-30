@@ -1550,3 +1550,14 @@ ol.content-list{list-style-type:decimal}
 .gallery-specimen :is(.gallery-specimen-header>h3,.reader-visual>.visual-title,.block-title){font-size:var(--font-large);font-weight:var(--weight-display);line-height:var(--leading-heading);margin:0}
 .reader-visual.diagram-reader>.visual-title{color:var(--text);margin:0;font-size:var(--font-large);font-weight:var(--weight-display);line-height:var(--leading-heading)}
 @media print{.reader-visual.diagram-reader>.visual-title{color:var(--print-ink)}}
+
+/* Experimental status is metadata, not part of the authored title. */
+.visual-title-row{display:flex;align-items:center;justify-content:space-between;gap:var(--space-2);flex-wrap:wrap;min-inline-size:0}
+.visual-title-row>.visual-title{color:var(--text);margin:0;font-size:var(--font-large);font-weight:var(--weight-display);line-height:var(--leading-heading)}
+.component-status-pill{margin-inline-start:auto;flex:none;border-radius:var(--br-pill);padding:var(--space-1) var(--space-3);background:var(--tint);color:var(--accent);font-size:var(--font-small);font-weight:var(--weight-medium);line-height:var(--leading-heading)}
+.visual-plan-accordion>.quiz-answer-toggle{grid-template-columns:minmax(0,1fr) auto}
+.visual-plan-accordion .visual-plan-legend{gap:var(--space-2)}
+.visual-plan-accordion .visual-plan-legend>li{padding-block-end:var(--space-2);border-block-end:var(--stroke) solid var(--border)}
+.visual-plan-accordion .visual-plan-legend>li:last-child{padding-block-end:0;border:0}
+.visual-plan-accordion .visual-plan-legend p{margin:var(--space-1) 0 0}
+@media print{.component-status-pill{display:none!important}}

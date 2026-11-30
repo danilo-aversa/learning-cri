@@ -2,7 +2,7 @@ import {renderHotspotImage} from "./image-hotspots.js";
 import {renderChartGraphic} from "./reader-chart.js";
 import {practiceOrder} from "./reader-practice.js";
 import {renderPractice} from "./reader-practice.js";
-import {renderDiagram} from "./diagram-view.js?v=0.5.81";
+import {renderDiagram} from "./diagram-view.js?v=0.5.83";
 import {createIcons} from "./icons.js?v=0.5.15";
 import {calculateFormula} from "./reader-visual-schema.js?v=0.5.69";
 export function renderVisual(b,{h,loc,icon,language,sourceDisclosure,printing=false,projection=false,revealed=false}){
@@ -10,7 +10,7 @@ export function renderVisual(b,{h,loc,icon,language,sourceDisclosure,printing=fa
  if(b.type==="diagram")return renderDiagram(b,{h,loc,icon,language,printing});
  const tr=(it,en)=>language==="en"?en:it, number=n=>new Intl.NumberFormat(language==="en"?"en":"it",{maximumFractionDigits:4}).format(n);
  const button=(label,fn,ico,attrs={})=>h("button",{type:"button",class:"btn visual-button",onClick:fn,...attrs},ico?icon(ico):null,label);
- const section=(content,cls="")=>h("section",{class:"reader-visual "+cls,"data-visual":b.type},h("h3",{class:"visual-title"},loc(b.title)),content);
+ const section=(content,cls="")=>h("section",{class:"reader-visual "+cls,"data-visual":b.type},b.type==="site-plan"&&!printing?h("div",{class:"visual-title-row"},h("h3",{class:"visual-title"},loc(b.title)),h("span",{class:"component-status-pill"},tr("Sperimentale","Experimental"))):h("h3",{class:"visual-title"},loc(b.title)),content);
  const details=x=>h("div",{class:"visual-detail"},h("strong",{},loc(x.title)),h("p",{},loc(x.text)));
  const status=()=>h("p",{class:"visual-status",role:"status","aria-live":"polite"});
  if(b.type==="timeline")return section(h("ol",{class:"visual-timeline"},b.items.map(x=>h("li",{},h("span",{class:"visual-timeline-marker","aria-hidden":"true"},icon(x.icon||"history")),h("span",{class:"visual-date"},loc(x.date)),h("strong",{class:"visual-timeline-heading"},loc(x.title)),h("p",{class:"visual-timeline-description"},loc(x.text))))));
@@ -41,7 +41,7 @@ export function renderVisual(b,{h,loc,icon,language,sourceDisclosure,printing=fa
   const legend=h("ol",{class:"visual-plan-legend"},b.zones.map((z,i)=>h("li",{},h("strong",{},(i+1)+". "+loc(z.title)),h("p",{},loc(z.text)))));
   const info=h("div",{class:"visual-detail visual-plan-info","aria-live":"polite",hidden:true});
   const buttons=[];const grid=h("div",{class:"visual-plan-grid",role:"group","aria-label":loc(b.title)},b.zones.map((z,i)=>{const el=printing?h("div",{class:"visual-zone"},h("span",{class:"visual-zone-number"},i+1),h("span",{class:"visual-zone-label"},loc(z.title))):h("button",{type:"button",class:"visual-zone","aria-pressed":"false","aria-label":(i+1)+". "+loc(z.title),onClick:()=>{const wasSelected=el.getAttribute("aria-pressed")==="true";buttons.forEach(x=>x.setAttribute("aria-pressed",String(!wasSelected&&x===el)));info.hidden=wasSelected;if(!wasSelected)info.replaceChildren(details(z));else info.replaceChildren()}},h("span",{class:"visual-zone-number"},i+1),h("span",{class:"visual-zone-label"},loc(z.title)));el.style.gridColumn=z.col+" / span "+z.w;el.style.gridRow=z.row+" / span "+z.h;buttons.push(el);return el}));grid.style.gridTemplateColumns="repeat("+b.cols+",minmax(var(--visual-plan-min-column),1fr))";grid.style.gridTemplateRows="repeat("+b.rows+",minmax(var(--visual-plan-cell),auto))";
-  return section([h("p",{class:"muted small"},loc(b.caption)),h("div",{class:"visual-plan-scroll",tabindex:printing?null:"0",role:"region","aria-label":loc(b.title)},grid),printing?null:info,printing?legend:h("details",{class:"visual-disclosure"},h("summary",{},tr("Elenco delle aree","Area index")),legend)]);
+  return section([h("p",{class:"muted small"},loc(b.caption)),h("div",{class:"visual-plan-scroll",tabindex:printing?null:"0",role:"region","aria-label":loc(b.title)},grid),printing?null:info,printing?legend:h("details",{class:"quiz-answer-card visual-plan-accordion"},h("summary",{class:"quiz-answer-toggle"},h("span",{class:"quiz-answer-prompt"},tr("Elenco delle aree","Area index")),icon("chevron-down")),h("div",{class:"quiz-answer-body"},legend))]);
  }
  if(b.type==="formula"){
   const values=b.variables.map(x=>x.value),result=h("output",{class:"visual-formula-result","aria-live":"polite"}),symbol={multiply:"×",sum:"+",divide:"÷",subtract:"−",percent:"×"}[b.operation];

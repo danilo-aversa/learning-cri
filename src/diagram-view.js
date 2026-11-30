@@ -188,9 +188,20 @@ export function renderDiagram(b,{h,loc,icon,language,printing=false}){
    b.edges.filter(e=>e.from===n.id).length?h("ul",{class:"diagram-connection-list"},b.edges.filter(e=>e.from===n.id).map(e=>h("li",{},translateKind(e.kind,tr)+" · "+loc(byId.get(e.to).title)+(loc(e.label)?" ("+loc(e.label)+")":"")))):null))));
  let g;try{g=geometryFor(b,language)}catch{return h("section",{class:"reader-visual diagram-reader","data-visual":"diagram"},h("h3",{class:"visual-title"},loc(b.title)),h("p",{class:"diagram-notice"},tr("Schema troppo denso per la visualizzazione grafica. Consulta gli elementi e i collegamenti.","Diagram too dense for graphical display. See the nodes and connections.")),alternative)}
  const unrouted=g.edges.filter(e=>!e.points).length,scene=printing?null:createScene({h,icon,tr,editorControls:true});
- if(scene)scene.draw(g,{loc});
+ if(scene){
+  scene.draw(g,{loc});
+  const label=tr("Schema come testo","Diagram as text");
+  const open=h("button",{type:"button",class:"btn studio-icon-button diagram-transcript-tool","aria-label":label,title:label,"aria-haspopup":"dialog",onClick:()=>{
+   const close=h("button",{type:"button",class:"btn studio-icon-button","aria-label":tr("Chiudi","Close"),title:tr("Chiudi","Close"),onClick:()=>dialog.close()},icon("x"));
+   const dialog=h("dialog",{class:"visual-image-dialog diagram-transcript-dialog","aria-label":label},
+    h("div",{class:"visual-dialog-head"},h("strong",{},label),close),alternative);
+   dialog.addEventListener("close",()=>{dialog.remove();open.focus({preventScroll:true})},{once:true});
+   document.body.append(dialog);createIcons(dialog);dialog.showModal();close.focus();
+  }},icon("file-text"));
+  scene.tools.append(open);
+ }
  const print=printing?makeSvg(g,{loc,printing:true}):null;
  return h("section",{class:"reader-visual diagram-reader","data-visual":"diagram"},h("h3",{class:"visual-title"},loc(b.title)),
   unrouted?h("p",{role:"status",class:"diagram-notice"},tr("Alcuni collegamenti non hanno un percorso disponibile; consulta l’elenco.","Some connections could not be routed; see the list.")):null,
-  printing?h("div",{class:"diagram-print-content"},print,alternative):h("div",{class:"diagram-reader-screen"},h("div",{class:"diagram-reader-canvas"},scene.viewport,scene.tools),h("details",{class:"diagram-transcript"},h("summary",{},tr("Leggi lo schema come testo","Read diagram as text")),alternative)));
+  printing?h("div",{class:"diagram-print-content"},print,alternative):h("div",{class:"diagram-reader-screen"},h("div",{class:"diagram-reader-canvas"},scene.viewport,scene.tools)));
 }

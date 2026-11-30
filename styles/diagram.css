@@ -60,7 +60,6 @@ button.diagram-node-label:active{cursor:grabbing}
 .diagram-port:hover::before,.diagram-port:focus-visible::before{background:var(--focus-ring)}
 .diagram-ghost{position:absolute;border:var(--focus-width) dashed var(--focus-ring);border-radius:var(--br-small);pointer-events:none}
 .diagram-link-preview{fill:none;stroke:var(--focus-ring);stroke-width:var(--diagram-edge-width);stroke-dasharray:var(--diagram-edge-dash)}
-.diagram-transcript summary{cursor:pointer;color:var(--accent);font-weight:var(--weight-medium)}
 .diagram-text-list{list-style:decimal;padding-inline-start:var(--space-5);display:grid;gap:var(--space-2)}
 .diagram-connection-list{list-style:disc;padding-inline-start:var(--space-5)}
 .diagram-notice{color:var(--text);font-size:var(--font-small);background:var(--tint);padding:var(--space-2);border-radius:var(--br-small)}
@@ -224,3 +223,12 @@ button.diagram-node-label:active{cursor:grabbing}
 @media(hover:none),(pointer:coarse){.diagram-reader-canvas>.diagram-navigation{opacity:1;pointer-events:auto}}
 @media(prefers-reduced-motion:reduce){.diagram-reader-canvas>.diagram-navigation{transition:none}}
 :root[data-motion=reduce] .diagram-reader-canvas>.diagram-navigation{transition:none}
+
+/* The Reader diagram belongs to the lesson, not a second card or framed workspace. */
+.reader-visual.diagram-reader{padding:0;border:0;border-radius:0;background:transparent;gap:var(--space-4)}
+.diagram-reader-canvas>.diagram-viewport{border:0;border-radius:0;background:transparent}
+.diagram-transcript-dialog{inline-size:min(40rem,calc(100vw - var(--space-8)));max-block-size:calc(100dvh - var(--space-8))}
+.diagram-transcript-dialog .visual-dialog-head{position:sticky;inset-block-start:0;background:var(--visual-surface);z-index:1}
+.diagram-transcript-dialog .diagram-alternative{overflow-wrap:anywhere}
+.diagram-transcript-dialog .diagram-text-list{margin:0}
+.diagram-transcript-dialog .diagram-connection-list{margin-block:var(--space-1)}
