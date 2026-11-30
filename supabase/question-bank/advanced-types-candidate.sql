@@ -37,7 +37,7 @@ begin
  if jsonb_typeof(p) is distinct from 'object' or octet_length(p::text)>100000 or not coalesce(cri_question_private.valid_bilingual(p->'prompt',4000),false) or not coalesce(cri_question_private.valid_bilingual(p->'explanation',8000),false) then return false;end if;
  kind:=p->>'type';
  if kind='completion' then
-  if (p-'type'-'prompt'-'explanation'-'accepted')<>'{}'::jsonb or jsonb_typeof(p->'accepted') is distinct from 'object' or (p->'accepted'-'it'-'en')<>'{}'::jsonb then return false;end if;
+  if (p-'type'-'prompt'-'explanation'-'accepted')<>'{}'::jsonb or jsonb_typeof(p->'accepted') is distinct from 'object' or ((p->'accepted')-'it'-'en')<>'{}'::jsonb then return false;end if;
   foreach lang in array array['it','en'] loop
    arr:=p->'accepted'->lang;
    if jsonb_typeof(arr) is distinct from 'array' then return false;end if;
