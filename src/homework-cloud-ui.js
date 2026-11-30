@@ -1,5 +1,5 @@
 // S19 cloud candidate. Deliberately gated; no persistent browser cache or fallback.
-import {createCloudWorkspace} from './homework-cloud.js?v=homework-dev5';
+import {createCloudWorkspace} from './homework-cloud.js?v=homework-dev9';
 import {exercises,missing,parseDocument,parseDraft,createDocument,learnerDocument,clone} from './homework-core.js?v=homework-dev4';
 export function createHomeworkCloudUI(ctx){
  const {h,btn,stack,panel,actions,heading,goto,readerHeader,readerDocument,readerStage,readerNavButton,course,language,refresh,api,controls,enabled}=ctx;
@@ -85,12 +85,16 @@ export function createHomeworkCloudUI(ctx){
   });
  }
  function studio(){
-  const key='homework-cloud-studio',fetch=async u=>({editions:await get(api.editions(course(),u),u),documents:await get(api.documents(course(),u),u)});if(enabled())enter(key,fetch);
+  const key='homework-cloud-studio',fetch=async u=>({editions:await get(api.editions(course(),u),u),documents:await get(api.documents(course(),u),u),admins:await get(api.adminEditions(course(),u),u)});if(enabled())enter(key,fetch);
   return shell(tr('Teaching Studio — Compiti cloud','Teaching Studio — Cloud homework'),'studio',fetch,()=>{
    const docs=model.documents.map(d=>row(h('strong',{},d.title),h('small',{class:'muted'},d.state),button(tr('Apri','Open'),()=>guardedGo('homework-cloud-document/'+d.id))));
    const editions=model.editions.map(e=>row(h('strong',{},e.title),button(tr('Apri','Open'),()=>guardedGo('homework-cloud-edition/'+e.id))));
-   return stack(panel(h('h2',{},tr('Documenti','Documents')),docs,button(tr('Editor locale (demo)','Local editor (demo)'),()=>guardedGo('homework-studio'),false,'pencil')),panel(h('h2',{},tr('Edizioni autorizzate','Authorized editions')),editions));
+   return stack(panel(h('h2',{},tr('Documenti','Documents')),docs,button(tr('Editor locale (demo)','Local editor (demo)'),()=>guardedGo('homework-studio'),false,'pencil')),panel(h('h2',{},tr('Edizioni autorizzate','Authorized editions')),editions),model.admins.length?panel(h('h2',{},tr('Abilitazioni docenti','Teacher permissions')),model.admins.map(e=>row(h('strong',{},e.title),button(tr('Gestisci','Manage'),()=>guardedGo('homework-cloud-admin/'+e.id))))):null);
   });
+ }
+ function admin(id){
+  const key='homework-cloud-admin/'+id,fetch=u=>get(api.staffCandidates(id,u),u);if(enabled())enter(key,fetch);
+  return shell(tr('Abilitazioni docenti','Teacher permissions'),'homework-cloud-studio',fetch,()=>panel(model.length?model.map(t=>row(stack(h('strong',{},t.displayName),h('small',{class:'muted'},t.active?tr('Abilitato','Enabled'):tr('Non abilitato','Not enabled'))),button(t.active?tr('Revoca','Revoke'):tr('Abilita','Enable'),()=>{if(ctx.confirm(tr('Confermare la modifica dei permessi?','Confirm permission change?')))void mutate(u=>api.setStaff(id,t.userId,!t.active,u),()=>{void load(key,fetch)})},false,t.active?'user-minus':'user-plus'))):h('p',{},tr('Nessun docente disponibile.','No teachers available.'))));
  }
  function authorEditor(id,edition=null){
   if(!author){
@@ -143,9 +147,10 @@ export function createHomeworkCloudUI(ctx){
   });
  }
  function edition(id){
-  const key='homework-cloud-edition/'+id,fetch=async u=>({versions:await get(api.versions(id,u),u),assignments:await get(api.assignments(id,u),u)});if(enabled())enter(key,fetch);
+  const key='homework-cloud-edition/'+id,fetch=async u=>({versions:await get(api.versions(id,u),u),assignments:await get(api.assignments(id,u),u),options:await get(api.assignmentOptions(id,u),u)});if(enabled())enter(key,fetch);
   return shell(tr('Edizione — Compiti','Edition — Homework'),'homework-cloud-studio',fetch,()=>{
-   const file=input({type:'file',accept:'.json,application/json'}),version=choice(model.versions.map(v=>[v.id,v.title+' · v'+v.version])),due=input({type:'datetime-local'}),late=input({type:'checkbox'});
+   const file=input({type:'file',accept:'.json,application/json'}),version=choice(model.versions.map(v=>[v.id,v.title+' · v'+v.version])),due=input({type:'datetime-local'}),available=input({type:'datetime-local'}),late=input({type:'checkbox'}),event=choice([['',tr('Nessun incontro','No session')],...model.options.events.map(e=>[e.id,e.date+' · '+e.title])]);
+   const chosen=new Set(model.options.roster.map(r=>r.id));
    async function upload(){
     if(!file.files?.[0]||file.files[0].size>500000)return;
     const token=generation,k=route;
@@ -153,13 +158,18 @@ export function createHomeworkCloudUI(ctx){
     catch(e){if(valid(token,k)){error=e;refresh()}}
    }
    function assign(){
-    if(!assignmentRequest){const dt=due.value?new Date(due.value):null;if(dt&&!Number.isFinite(dt.getTime()))return;assignmentRequest={version:version.value,policy:{due:dt?.toISOString()??null,allowLate:late.checked,request:globalThis.crypto.randomUUID()}}}
+    if(!assignmentRequest){
+     const dt=due.value?new Date(due.value):null,start=available.value?new Date(available.value):null;
+     if(!version.value||!chosen.size||dt&&!Number.isFinite(dt.getTime())||start&&!Number.isFinite(start.getTime())||dt&&start&&dt<=start){error=Error('22023');refresh();return}
+     if(!ctx.confirm(tr('Assegnare il compito ai corsisti selezionati?','Assign homework to selected learners?')))return;
+     assignmentRequest={version:version.value,policy:{event:event.value||null,recipients:[...chosen].sort(),available:start?.toISOString()??null,due:dt?.toISOString()??null,allowLate:late.checked,request:globalThis.crypto.randomUUID()}}
+    }
     const p=assignmentRequest;void mutate(u=>api.assign(id,p.version,p.policy,u),()=>{assignmentRequest=null;void load(key,fetch)});
    }
    const list=model.assignments.map(a=>row(stack(h('strong',{},a.title),h('small',{class:'muted'},a.submittedCount+' / '+a.recipientCount)),button(tr('Apri','Open'),()=>guardedGo('homework-cloud-assignment/'+a.id))));
    const importPanel=panel(actions(button(tr('Nuovo compito','New homework'),()=>guardedGo('homework-cloud-new/'+id),true,'plus')),h('h2',{},tr('Importa documento validato','Import validated document')),field(tr('JSON esportato dal Builder','JSON exported from Builder'),file),button(tr('Importa','Import'),upload,true,'upload'));
-   const form=assignmentRequest?h('p',{class:'homework-text'},tr('Richiesta non confermata: ','Unconfirmed request: ')+(model.versions.find(v=>v.id===assignmentRequest.version)?.title||'—')+' · '+date(assignmentRequest.policy.due)):stack(field(tr('Versione pubblicata','Published version'),version),field(tr('Scadenza (fuso del dispositivo)','Deadline (device timezone)'),due),h('label',{class:'homework-check'},late,tr('Consenti ritardo','Allow late')));
-   const assignPanel=panel(h('h2',{},tr('Assegna alla classe','Assign to class')),form,button(assignmentRequest?tr('Riprova assegnazione','Retry assignment'):tr('Assegna','Assign'),assign,true,'clipboard-check',!model.versions.length&&!assignmentRequest));
+   const form=assignmentRequest?h('p',{class:'homework-text'},tr('Richiesta non confermata: ','Unconfirmed request: ')+(model.versions.find(v=>v.id===assignmentRequest.version)?.title||'—')+' · '+date(assignmentRequest.policy.due)):stack(field(tr('Versione pubblicata','Published version'),version),field(tr('Incontro collegato','Linked session'),event),field(tr('Disponibile da (fuso del dispositivo)','Available from (device timezone)'),available),field(tr('Scadenza (fuso del dispositivo)','Deadline (device timezone)'),due),h('fieldset',{class:'stack compact'},h('legend',{},tr('Destinatari','Recipients')),model.options.roster.length?model.options.roster.map(r=>h('label',{class:'homework-check'},input({type:'checkbox',checked:true,onChange:e=>e.target.checked?chosen.add(r.id):chosen.delete(r.id)}),r.displayName)):h('p',{},tr('Nessun corsista iscritto.','No enrolled learners.'))),h('label',{class:'homework-check'},late,tr('Consenti ritardo','Allow late')));
+   const assignPanel=panel(h('h2',{},tr('Assegna alla classe','Assign to class')),form,button(assignmentRequest?tr('Riprova assegnazione','Retry assignment'):tr('Assegna','Assign'),assign,true,'clipboard-check',(!model.versions.length||!model.options.roster.length)&&!assignmentRequest));
    return stack(importPanel,assignPanel,panel(h('h2',{},tr('Assegnazioni','Assignments')),list));
   });
  }
@@ -191,5 +201,5 @@ export function createHomeworkCloudUI(ctx){
    return stack(main,revision);
   });
  }
- return {learnerList,learnerRun,studio,documentPage,newDocument,edition,assignment,review,unmount:clear,pending,canLeave,revalidate,conceal};
+ return {learnerList,learnerRun,studio,admin,documentPage,newDocument,edition,assignment,review,unmount:clear,pending,canLeave,revalidate,conceal};
 }
