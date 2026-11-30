@@ -1,5 +1,5 @@
 // Only ephemeral laser coordinates use WebRTC. All classroom commands remain authoritative RPCs.
-export const LASER_INTERVAL=33.34, LASER_HEARTBEAT=650, LASER_TIMEOUT=2500;
+export const LASER_INTERVAL=33, LASER_HEARTBEAT=650, LASER_TIMEOUT=2500;
 const AUTH_TIMEOUT=2500, RETRY=12000, CONNECT_TIMEOUT=18000, SIGNAL_LIMIT=32768;
 const LABEL='cri-laser-v1';
 const validRevision=r=>Number.isSafeInteger(r)&&r>=1;
@@ -112,7 +112,7 @@ export function createLaserLink({role,signal,onChange=()=>{},now=()=>performance
   const visible=!!p?.on&&!state.blank&&Number.isFinite(p.x)&&Number.isFinite(p.y)&&p.x>=0&&p.x<=1&&p.y>=0&&p.y<=1;
   const payload={r:state.revision,on:visible,x:visible?p.x:0,y:visible?p.y:0};
   const key=JSON.stringify(payload),elapsed=now()-lastTx;
-  if(elapsed<LASER_INTERVAL||key===lastPayload&&elapsed<LASER_HEARTBEAT)return false;
+  if(elapsed<31||key===lastPayload&&elapsed<LASER_HEARTBEAT)return false;
   if(!safeSend({t:'p',n:sent+1,...payload}))return false;
   sent++;lastPayload=key;lastTx=now();return true;
  }
