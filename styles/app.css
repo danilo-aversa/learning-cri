@@ -1142,3 +1142,8 @@ ol.content-list{list-style-type:decimal}
 .quiz-review-lesson{font-size:var(--font-small)}
 .quiz-review-lesson>span{flex:1;min-inline-size:0;overflow-wrap:anywhere}
 @media print{.quiz-review-topic-row,.quiz-review-lesson{min-block-size:0}}
+
+/* Disclosure labels are controls, not selectable text. Keep their bodies selectable. */
+.quiz-didactic>summary,.quiz-didactic>summary *,.quiz-review-topic-details>summary,.quiz-review-topic-details>summary *{
+ -webkit-user-select:none;user-select:none
+}
