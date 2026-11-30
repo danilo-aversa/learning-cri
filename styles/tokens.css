@@ -332,3 +332,5 @@
  --quiz-answer-surface:var(--surface);--quiz-answer-edge:var(--border);
 }
 :root[data-contrast=high]{--quiz-answer-neutral-bg:var(--surface);--quiz-answer-neutral-ink:var(--text);--quiz-answer-edge:var(--text)}
+
+:root{--quiz-outcome-nav-gap:var(--space-3)}
