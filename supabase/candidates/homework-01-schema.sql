@@ -67,7 +67,10 @@ create table cri_homework_private.recipients (
  assignment_id uuid not null references cri_homework_private.assignments(id) on delete restrict,
  learner_id uuid not null references auth.users(id) on delete restrict,
  due_override timestamptz,
- state text not null default 'ASSIGNED' check(state in ('ASSIGNED','IN_PROGRESS','SUBMITTED','REVOKED')),
+ cycle integer not null default 1 check(cycle between 1 and 1000),
+ revision_reason text check(length(revision_reason)<=12000),
+ reopened_at timestamptz,
+ state text not null default 'ASSIGNED' check(state in ('ASSIGNED','IN_PROGRESS','SUBMITTED','IN_REVIEW','GRADED','RETURNED_FOR_REVISION','REVOKED')),
  revision integer not null default 0 check(revision>=0),
  responses jsonb not null default '{}' check(jsonb_typeof(responses)='object' and octet_length(responses::text)<=500000),
  last_save_op uuid,
@@ -80,7 +83,7 @@ create table cri_homework_private.recipients (
 create index hw_recipients_learner on cri_homework_private.recipients(learner_id,assignment_id);
 create table cri_homework_private.submissions (
  id uuid primary key default gen_random_uuid(),
- recipient_id uuid not null unique references cri_homework_private.recipients(id) on delete restrict,
+ recipient_id uuid not null references cri_homework_private.recipients(id) on delete restrict,
  version_id uuid not null references cri_homework_private.versions(id) on delete restrict,
  op_id uuid not null,
  expected_revision integer not null,
@@ -88,7 +91,9 @@ create table cri_homework_private.submissions (
  policy_snapshot jsonb not null,
  language text not null check(language in ('it','en')),
  submitted_at timestamptz not null,
- late boolean not null
+ late boolean not null,
+ cycle integer not null check(cycle between 1 and 1000),
+ unique(recipient_id,cycle),unique(recipient_id,op_id)
 );
 create table cri_homework_private.audit (
  id bigint generated always as identity primary key,
