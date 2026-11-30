@@ -12,11 +12,11 @@ try{
  await mkdir('qa',{recursive:true});await page.goto('http://127.0.0.1:8765/');
  const button=name=>page.getByRole('button',{name,exact:true});
  await page.getByRole('heading',{name:'Continua a studiare'}).waitFor();
- assert.equal(await page.locator('#release-version').textContent(),'v0.5.84');
+ assert.equal(await page.locator('#release-version').textContent(),'v0.5.85');
  assert.ok(await page.evaluate(()=>!CSS.supports('scrollbar-color','red white')||getComputedStyle(document.documentElement).scrollbarColor.startsWith('rgb(181, 29, 53)')),'native CRI scrollbar color');
  assert.ok(await page.evaluate(()=>getComputedStyle(document.documentElement).scrollbarWidth==='auto'),'native scrollbar sizing retained');
- assert.equal(await page.locator('meta[name=application-version]').getAttribute('content'),'0.5.84');
- assert.ok(await page.locator('script[type=module]').getAttribute('src').then(x=>x.endsWith('?v=0.5.84')));
+ assert.equal(await page.locator('meta[name=application-version]').getAttribute('content'),'0.5.85');
+ assert.ok(await page.locator('script[type=module]').getAttribute('src').then(x=>x.endsWith('?v=0.5.85')));
  const settingsIcon=page.locator('.topbar').getByRole('button',{name:'Impostazioni',exact:true});assert.equal(await settingsIcon.innerText(),'');assert.equal(await settingsIcon.locator('svg').count(),1);assert.equal(await page.locator('#header-profile-label').textContent(),'Area personale');
  await page.screenshot({path:'qa/home-desktop.png',fullPage:true});
  // Exercise the common native details rule, without a component-specific wrapper.
@@ -777,6 +777,12 @@ await page.getByLabel('Content language',{exact:true}).selectOption('it');await 
  assert.equal(await plan.locator('.component-status-pill').textContent(),'Experimental');
  const areas=plan.locator('.visual-plan-accordion');
  assert.equal(await areas.getAttribute('open'),null);
+ await areas.locator('summary').hover();
+ assert.ok(await areas.evaluate(el=>{
+  const card=el.getBoundingClientRect(),header=el.querySelector('summary').getBoundingClientRect(),s=getComputedStyle(el);
+  const close=(a,b)=>Math.abs(a-b)<1.1;
+  return close(header.top,card.top+parseFloat(s.borderTopWidth))&&close(header.bottom,card.bottom-parseFloat(s.borderBottomWidth))&&close(header.left,card.left+parseFloat(s.borderLeftWidth))&&close(header.right,card.right-parseFloat(s.borderRightWidth))&&parseFloat(s.paddingTop)===0&&parseFloat(s.paddingBottom)===0;
+ }),'collapsed area index hover fills the card interior');
  await areas.locator('summary').click();
  assert.equal(await areas.locator('.visual-plan-legend>li').count(),5);
  assert.equal(await areas.locator('.visual-plan-legend').isVisible(),true);
