@@ -289,3 +289,36 @@ console.log('PASS real HTTP Homework authoring, review, assignment, private resp
  await qb(learner,'finish_practice',{p_attempt:recovered.id});
  await qb(learner,'start_filtered_practice',{p_edition:edition,p_request:uuid(),p_mode:'training',p_count:5,p_filters:{minDifficulty:5,maxDifficulty:5,includeUnclassified:false}},400);
  console.log('PASS real HTTP topic privacy/review, approved facets, filtered attempts, idempotency, shortfall and targeted recovery');
+
+ // End-to-end mixed formats through real Auth/PostgREST, not client-side grading.
+ const typedLabels=['multiple','boolean','matching','ordering','completion'];
+ const typedReceipts={};const bi=v=>({it:v,en:v});const opts=[bi('A'),bi('B'),bi('C')];
+ for(const type of typedLabels){
+  const payload={type,prompt:bi('HTTP QA '+type),explanation:bi('QA'),
+   ...(type==='multiple'?{options:opts,correct:[0,2]}:type==='boolean'?{options:[{it:'Vero',en:'True'},{it:'Falso',en:'False'}],correct:1}:type==='matching'?{options:opts,left:[bi('X'),bi('Y'),bi('Z')],correct:[1,2,0]}:type==='ordering'?{options:opts,correct:[2,1,0]}:{accepted:{it:['Croce Rossa','CRI'],en:['Red Cross']}})};
+  const args={p_course:registry.id,p_question:null,p_expected:null,p_payload:payload,p_objective:null,p_objective_title:bi('QA typed '+type),p_source:'Fixture QA',p_difficulty:3,p_topic_ids:[],p_new_topics:[]};
+  await qb(teacher,'save_classified_question',{...args,p_payload:{...payload,solution:'secret'}},400);
+  const rec=await qb(teacher,'save_classified_question',args);typedReceipts[type]=rec;
+  const request=await qb(teacher,'request_share',{p_question:rec.id,p_revision:rec.revisionId,p_confirm_rights:true});
+  await qb(reviewer,'review_share',{p_request:request,p_decision:'approved',p_note:'QA typed'});
+ }
+ const typedParams={p_edition:edition,p_request:uuid(),p_mode:'exam',p_count:5,p_filters:{types:typedLabels}};
+ let mixed=await qb(learner,'start_filtered_practice',typedParams);
+ assert.equal(mixed.itemCount,5);assert.equal(mixed.shortfall,0);
+ assert.deepEqual(await qb(learner,'start_filtered_practice',typedParams),mixed);
+ await qb(peer,'answer_typed_practice',{p_attempt:mixed.id,p_position:1,p_response:0},403);
+ for(const q of mixed.items){
+  assert.ok(!('correctResponse' in q)&&!('accepted' in q)&&!('isCorrect' in q)&&!('explanation' in q));assert.equal(q.revisionId,typedReceipts[q.type].revisionId);
+  assert.equal(q.response,null);
+  await qb(learner,'answer_practice',{p_attempt:mixed.id,p_position:q.position,p_selected:0},400);
+  let response;
+  if(q.type==='completion')response={language:'it',text:'  CROCE   ROSSA '};
+  else if(q.type==='boolean')response=q.options.findIndex(x=>x.it==='Falso');
+  else {const ix=s=>q.options.findIndex(x=>x.it===s);response=q.type==='multiple'?[ix('C'),ix('A')]:q.type==='matching'?[ix('B'),ix('C'),ix('A')]:[ix('C'),ix('B'),ix('A')]}
+  await qb(learner,'answer_typed_practice',{p_attempt:mixed.id,p_position:q.position,p_response:{bad:'payload'}},400);
+  assert.equal(await qb(learner,'answer_typed_practice',{p_attempt:mixed.id,p_position:q.position,p_response:response}),true);
+ }
+ mixed=await qb(learner,'attempt',{p_attempt:mixed.id});assert.ok(mixed.items.every(q=>q.response!==null&&!('correctResponse' in q)));
+ mixed=await qb(learner,'finish_practice',{p_attempt:mixed.id});assert.equal(mixed.correctCount,5);assert.ok(mixed.items.every(q=>q.isCorrect&&'correctResponse' in q));
+ assert.deepEqual(await qb(learner,'latest_practice',{p_edition:edition}),mixed);
+ console.log('PASS real HTTP five advanced question types, shuffled answers, mixed simulation, strict responses and exact server grading');
