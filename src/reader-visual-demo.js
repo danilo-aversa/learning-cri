@@ -1,3 +1,4 @@
+import {componentGroups} from "./component-registry.js";
 import {diagramSample} from "./diagram-model.js?v=0.5.59";
 import {parsePilot} from "./reader.js?v=0.5.59";
 // Original synthetic examples only. No CRI material or institutional procedure.
@@ -35,13 +36,7 @@ export function visualSamples(){const samples=rawSamples(),title=bi("Galleria","
 
 /** Stable specimen identifiers also distinguish rendering variants of the same block. */
 export function gallerySampleId(b){return b.type==="list"?(b.ordered?"list-ordered":"list-unordered"):b.type}
-const galleryCategories=[
- {id:"content",title:bi("Contenuto e formattazione","Content and formatting"),description:bi("Testo, titoli, elenchi e tabelle.","Text, headings, lists and tables."),ids:["rich","heading","list-unordered","list-ordered","table"]},
- {id:"learning",title:bi("Supporti allo studio","Study aids"),description:bi("Concetti chiave, confronti, esempi, avvisi e riepiloghi.","Key points, comparisons, examples, warnings and recaps."),ids:["key-points","comparison","example","warning","recap"]},
- {id:"structure",title:bi("Schemi e diagrammi","Structures and diagrams"),description:bi("Sequenze, cronologie, gerarchie, percorsi e spazi.","Sequences, timelines, hierarchies, paths and spaces."),ids:["sequence","timeline","hierarchy","flowchart","diagram","site-plan"]},
- {id:"media",title:bi("Immagini e dati","Images and data"),description:bi("Contenuti visivi, grafici e calcoli interattivi.","Visual content, charts and interactive calculations."),ids:["image","gallery","bar-chart","formula"]},
- {id:"practice",title:bi("Esercizi interattivi","Interactive exercises"),description:bi("Associazioni e ordinamento con verifica immediata.","Matching and ordering with immediate feedback."),ids:["matching","ordering"]}
-];
+const galleryCategories=componentGroups.map(g=>({id:g.id,title:bi(g.it,g.en),description:bi(g.it,g.en),ids:g.types.flatMap(type=>type==="list"?["list-unordered","list-ordered"]:[type])}));
 export function readerGalleryGroups(){
  const samples=visualSamples(),byId=new Map(samples.map(b=>[gallerySampleId(b),b]));
  const ids=galleryCategories.flatMap(group=>group.ids);

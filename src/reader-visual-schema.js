@@ -2,14 +2,14 @@ import {parseDiagram} from "./diagram-model.js?v=0.5.59";
 import {hasIcon} from "./icons.js?v=0.5.15";
 // Reader visual components: data-only, bounded, bilingual; no HTML, SVG or executable expressions.
 export const visualTypes=new Set(["timeline","hierarchy","flowchart","site-plan","formula","bar-chart","gallery","matching","ordering","diagram"]);
-export function parseVisual(b,{bi,list,id,fail}){
- if(b.type==="diagram")return parseDiagram(b);
+export function parseVisual(b,{bi,list,id,fail,draft=false}){
+ if(b.type==="diagram")return parseDiagram(b,{draft});
  const title=bi(b.title),type=b.type,base={type,title};
  const ident=x=>{if(!id(x))fail();return x};
  const unique=(items,key="id")=>{if(new Set(items.map(x=>x[key])).size!==items.length)fail();return items};
  const finite=(x,min=0,max=1000000)=>{if(typeof x!=="number"||!Number.isFinite(x)||x<min||x>max)fail();return x};
  const entry=x=>({id:ident(x.id),title:bi(x.title),text:bi(x.text)});
- const image=x=>{if(typeof x.src!=="string"||x.src.length>350000||!new RegExp("^data:image/(?:png|jpeg|webp);base64,[A-Za-z0-9+/]+={0,2}$").test(x.src))fail();return{src:x.src,alt:bi(x.alt),caption:bi(x.caption),source:ident(x.source)}};
+ const image=x=>{if(!(draft&&x.src==="")&&(typeof x.src!=="string"||x.src.length>350000||!new RegExp("^data:image/(?:png|jpeg|webp);base64,[A-Za-z0-9+/]+={0,2}$").test(x.src)))fail();return{src:x.src,alt:bi(x.alt),caption:bi(x.caption),source:draft&&x.source===""?"":ident(x.source)}};
  if(type==="timeline")return{...base,items:list(b.items,20).map(x=>{if(x.icon!==undefined&&!hasIcon(x.icon))fail();return{date:bi(x.date),title:bi(x.title),text:bi(x.text),...(x.icon!==undefined?{icon:x.icon}:{})}})};
  if(type==="hierarchy"){let count=0;function node(x,depth){if(depth>5||++count>60)fail();return{...entry(x),children:x.children===undefined||Array.isArray(x.children)&&!x.children.length?[]:list(x.children,12).map(y=>node(y,depth+1))}}const root=node(b.root,1),all=[];function walk(n){all.push(n);n.children.forEach(walk)}walk(root);unique(all);return{...base,root}}
  if(type==="flowchart"){const nodes=unique(list(b.nodes,20).map(x=>({...entry(x),next:x.next===undefined||Array.isArray(x.next)&&!x.next.length?[]:list(x.next,6).map(y=>({label:bi(y.label),to:ident(y.to)}))})));const ids=new Set(nodes.map(x=>x.id));if(!ids.has(b.start)||nodes.some(x=>x.next.some(y=>!ids.has(y.to))))fail();const seen=new Set(),pending=[b.start];while(pending.length){const k=pending.pop();if(seen.has(k))continue;seen.add(k);pending.push(...nodes.find(x=>x.id===k).next.map(x=>x.to))}if(seen.size!==nodes.length)fail();return{...base,start:b.start,nodes}}
