@@ -77,3 +77,85 @@ export function renameCourseLesson(d,id,locale,value){
  if(match.length!==1)fail('lesson-unavailable');
  return {...d,lessons:d.lessons.map(l=>l.id===id?{...l,title:{...l.title,[locale]:value}}:l)};
 }
+
+/* Insert at a target edge, preserving identifiers and all other module slots. */
+function insertAtEdge(items,id,target,after){
+ const from=items.findIndex(x=>x.id===id),to=items.findIndex(x=>x.id===target);
+ if(from<0||to<0)fail('invalid-move');
+ if(from===to)return items;
+ const result=items.slice(),[item]=result.splice(from,1);
+ const edge=result.findIndex(x=>x.id===target)+(after?1:0);
+ result.splice(edge,0,item);
+ return result.every((x,i)=>x===items[i])?items:result;
+}
+export function reorderCourseItem(d,kind,id,target,after=false){
+ if(typeof after!=='boolean')fail('invalid-move');
+ if(kind==='module'){
+  const modules=rows(d),next=insertAtEdge(modules,id,target,after);
+  return next===modules?d:{...d,modules:next};
+ }
+ if(kind!=='lesson'||!Array.isArray(d?.lessons)||d.lessons.length>500)fail('invalid-move');
+ const source=d.lessons.find(l=>l.id===id),destination=d.lessons.find(l=>l.id===target);
+ if(!source||!destination||source.moduleId!==destination.moduleId)fail('invalid-move');
+ const moduleIds=new Set(rows(d).map(m=>m.id)),ids=new Set();
+ for(const l of d.lessons){if(!key(l?.id)||ids.has(l.id)||!moduleIds.has(l.moduleId))fail('invalid-lessons');ids.add(l.id)}
+ const group=d.lessons.filter(l=>l.moduleId===source.moduleId),next=insertAtEdge(group,id,target,after);
+ if(next===group)return d;
+ let i=0;return {...d,lessons:d.lessons.map(l=>l.moduleId===source.moduleId?next[i++]:l)};
+}
+// Count stored learning content once, in the chosen locale; never count IDs, URLs or base64.
+export function courseModuleRecap(d,moduleId,locale){
+ const result={lessons:0,steps:0,words:0,diagrams:0,images:0,tables:0,other:0,legacy:0};
+ if(!['it','en'].includes(locale))return result;
+ const diagrams=new Set(['diagram','flowchart','hierarchy','timeline','sequence','site-plan']);
+ const simple=new Set(['rich','heading','text','list','key-points','recap','concept','question']);
+ const count=s=>typeof s==='string'?(s.match(/[\p{L}\p{N}]+(?:['’\-][\p{L}\p{N}]+)*/gu)||[]).length:0;
+ const words=v=>{
+  if(!v||typeof v!=='object')return 0;
+  if(Object.hasOwn(v,'it')&&Object.hasOwn(v,'en')){
+   const local=v[locale];
+   if(typeof local==='string')return count(local);
+   if(Array.isArray(local))return count(local.map(x=>typeof x==='string'?x:x?.text??x?.label??'').join(' '));
+   return 0;
+  }
+  if(Array.isArray(v))return v.reduce((n,x)=>n+words(x),0);
+  return Object.values(v).reduce((n,x)=>n+words(x),0);
+ };
+ const questions=new Map((d.questions||[]).map(q=>[q.id,q]));
+ const concepts=new Map((d.concepts||[]).map(c=>[c.id,c]));
+ const qWords=id=>words(questions.get(id));
+ const overlays=new Map((d.readerPilots||[]).map(x=>[x.lessonId,x]));
+ if(d.readerPilot)overlays.set(d.readerPilot.lessonId,d.readerPilot);
+ for(const [id,overlay] of Object.entries(d.readerLessons||{}))overlays.set(id,overlay);
+ const block=b=>{
+  result.words+=words(b);
+  if(diagrams.has(b.type))result.diagrams++;
+  else if(b.type==='image')result.images++;
+  else if(b.type==='gallery')result.images+=(b.items||[]).length;
+  else if(b.type==='table')result.tables++;
+  else if(!simple.has(b.type))result.other++;
+ };
+ for(const l of d.lessons||[]){
+  if(l.moduleId!==moduleId)continue;
+  result.lessons++;result.words+=words(l.title);
+  const overlay=overlays.get(l.id);
+  if(Array.isArray(overlay?.steps)){
+   result.steps+=overlay.steps.length;
+   for(const step of overlay.steps){
+    result.words+=words(step.title);
+    for(const b of step.blocks||[])block(b);
+    if(step.type==='checkpoint'){result.words+=qWords(step.question)+words(step.recovery?.text)+qWords(step.recovery?.question)}
+    if(step.type==='final')for(const q of step.questions||[])result.words+=qWords(q);
+   }
+  }else{
+   result.legacy++;
+   for(const b of l.blocks||[]){
+    block(b);
+    if(b.type==='concept')result.words+=words(concepts.get(b.ref));
+    if(b.type==='question')result.words+=qWords(b.ref);
+    if(b.type==='sequence')for(const id of b.refs||[])result.words+=words(concepts.get(id));
+   }
+  }
+ }
+ return result;
+}
