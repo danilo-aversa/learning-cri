@@ -34,12 +34,12 @@ try{
   for(const language of ['it','en'])for(const {id:theme} of PRESENTATION_THEMES){
    const loc=x=>typeof x==='string'?x:x?.[language]||'',ctx={h,loc,t:x=>x.replace('block_',''),language,richSegment:s=>s.bold?h('strong',{},s.text):s.text,sourceLabel:id=>'Fonte '+id,concept:()=>({title:bi('Concept'),text:bi('Concept text')}),engine:PRESENTATION_ENGINE,theme,icon:name=>h('i',{class:'icon','data-lucide':name,'aria-hidden':'true'})};
    const make=(f,show)=>{const el=renderPresentationSlide([f],0,show,bi('Lezione demo'),ctx);createIcons(el);measureSlide(el);return el};
-   for(const b of samples){
+   for(const [sampleIndex,b] of samples.entries()){
     const sample=gallerySampleId(b);
     try{
      const frames=planLiveFrames({title:bi('Lezione demo')},{steps:[{id:'s',title:bi('Argomento dimostrativo'),blocks:[b]}]},()=>null,{language,fits:f=>Number(make(f,true).dataset.fit)>=MIN_CONTENT_SCALE});
      if(!frames.length)throw Error('empty plan');
-     const signature=JSON.stringify(frames),key=language+'/'+sample;
+     const signature=JSON.stringify(frames),key=language+'/'+sampleIndex+'/'+sample;
      if(theme==='editorial')planSignatures.set(key,signature);else if(planSignatures.get(key)!==signature)throw Error('theme changed semantic plan');
      for(const f of frames){
       const el=make(f,false),revealed=make(f,true),sanitized=sanitizeSlide(el.outerHTML);
