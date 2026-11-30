@@ -80,3 +80,11 @@ test('Auth delegates passwords, recovery and local sign-out to official SDK',asy
  assert.deepEqual(f.calls,[['login',{email:'qa@invalid.example',password:' pass '}],['reset','qa@invalid.example',{redirectTo:'https://example.test/account.html'}],['getUser'],['password',{password:'longpassword123'}],['logout',{scope:'local'}]]);
  await assert.rejects(f.service.changePassword('short'),{code:'password-length'});assert.equal('signup' in f.service,false);
 });
+
+test('portal greeting fetches only the verified account display name',async()=>{
+ const active=fixture({responses:{cri_profiles:ok({display_name:'  Mario Rossi  '})}});
+ assert.equal(await active.service.displayName(),'Mario Rossi');
+ assert.deepEqual(active.calls,[['getUser'],['rpc','cri_account_access'],['cri_profiles',['select','display_name'],['eq','user_id','a'],['maybeSingle']]]);
+ for(const config of [{authUser:null},{allowed:false}]){const f=fixture(config);assert.equal(await f.service.displayName(),'');assert.ok(!f.calls.some(c=>c[0]==='cri_profiles'))}
+ assert.equal(await fixture().service.displayName(),'');
+});
