@@ -10,7 +10,7 @@ create table cri_question_private.question_share_requests(
  note text not null default '' check(length(note)<=2000),
  share_id uuid unique references cri_question_private.question_shares(id),
  foreign key(revision_id,question_id) references cri_question_private.question_revisions(id,question_id),
- check((status='submitted')=(decided_by is null and decided_at is null)),
+ check((status='submitted' and decided_by is null and decided_at is null) or (status<>'submitted' and decided_by is not null and decided_at is not null)),
  check((status='approved')=(share_id is not null))
 );
 create unique index question_share_request_active on cri_question_private.question_share_requests(question_id) where status='submitted';
