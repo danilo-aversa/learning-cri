@@ -1,6 +1,8 @@
 // Uses the existing Teacher Workspace components and auth-scoped service.
 export function createQuestionBankPanel({h,btn,icon,actions,language,service,org,role,current,refreshIcons,setBusy,setDirty=()=>{},courseUid=null,reviewOnly=false,showReviewQueue=true}){
  const tr=(it,en)=>language()==='en'?en:it,loc=v=>typeof v==='string'?v:v?.[language()]||v?.it||'';
+ const types=['single','multiple','boolean','matching','ordering','completion'];
+ const typeLabel=type=>({single:tr('Scelta singola','Single choice'),multiple:tr('Scelta multipla','Multiple choice'),boolean:tr('Vero / falso','True / false'),matching:tr('Associazioni','Matching'),ordering:tr('Ordinamento','Ordering'),completion:tr('Completamento','Completion')})[type];
  const root=h('div',{class:'stack compact'}),courses=h('div',{class:'stack compact'}),list=h('div',{class:'teacher-list'}),queue=h('div',{class:'teacher-list'});
  let selected=null,request=0,reviewRequest=0,locked=false,cursors=[null],reviewCursors=[null],metadata=null,formDirty=false;
  const editor=h('div',{class:'stack compact'});
@@ -15,7 +17,8 @@ export function createQuestionBankPanel({h,btn,icon,actions,language,service,org
  function questionDetails(row){
   const payload=row.payload||{},options=Array.isArray(payload.options)?payload.options:[];
   const correct=payload.correct;
-  return h('div',{class:'stack compact'},h('ol',{class:'content-list'},options.map((o,i)=>h('li',{},loc(o.label||o),typeof correct==='number'&&i===correct||Array.isArray(correct)&&correct.includes(o.id)?h('strong',{class:'small'},' · '+tr('Corretta','Correct')):null))),
+  const type=payload.type||'single',items=type==='matching'?(payload.left||[]).map((l,i)=>loc(l)+' → '+loc(options[correct?.[i]])):type==='ordering'?(correct||[]).map(i=>loc(options[i])):type==='completion'?(payload.accepted?.[language()]||payload.accepted?.it||[]):options.map((o,i)=>[loc(o.label||o),typeof correct==='number'&&i===correct||Array.isArray(correct)&&correct.includes(i)?h('strong',{class:'small'},' · '+tr('Corretta','Correct')):null]);
+  return h('div',{class:'stack compact'},h('p',{class:'small muted'},typeLabel(type)||type),h('ol',{class:'content-list'},items.map(v=>h('li',{},v))),
    payload.explanation?h('p',{class:'small'},loc(payload.explanation)):null,
    row.source?.reference?h('p',{class:'small muted'},tr('Fonte: ','Source: ')+row.source.reference):row.source?.source?h('p',{class:'small muted'},tr('Fonte: ','Source: ')+loc(row.source.source.title)):null,
    row.source?.concept?h('p',{class:'small muted'},tr('Obiettivo: ','Objective: ')+loc(row.source.concept.title)):null,
@@ -36,15 +39,15 @@ export function createQuestionBankPanel({h,btn,icon,actions,language,service,org
   const feedback=h('div',{role:'status'}),visibility=row.visibility==='reserved'?tr('Riservata','Reserved'):row.sharedRevisionId?tr('Condivisa','Shared'):row.pendingRequestId?tr('In revisione','In review'):tr('Privata','Private');
   const reload=()=>loadQuestions(),control=row.canAuthorize?(row.pendingRequestId?btn(tr('Ritira richiesta','Withdraw request'),()=>{if(confirm(tr('Ritirare la richiesta di condivisione?','Withdraw this sharing request?')))mutate(()=>service.decideQuestionShare(org,row.pendingRequestId,'withdrawn'),reload,feedback)},false,'x'):
     row.sharedRevisionId?btn(tr('Revoca condivisione','Revoke sharing'),()=>{if(confirm(tr('Escludere questa revisione dai nuovi quiz condivisi?','Exclude this revision from new shared quizzes?')))mutate(()=>service.revokeQuestionShare(org,row.id,row.sharedRevisionId),reload,feedback)},false,'lock'):
-    row.format==='legacy-single'?btn(tr('Proponi condivisione','Propose sharing'),()=>{if(confirm(tr('Confermi di avere il diritto di condividere questa domanda e che è materiale di esercitazione, non una domanda riservata?','Confirm that you have permission to share this practice question and that it is not confidential assessment material.')))mutate(()=>service.requestQuestionShare(org,row.id,row.revisionId,true),reload,feedback)},false,'globe'):null):null;
+    ['legacy-single','assessment-v1'].includes(row.format)?btn(tr('Proponi condivisione','Propose sharing'),()=>{if(confirm(tr('Confermi di avere il diritto di condividere questa domanda e che è materiale di esercitazione, non una domanda riservata?','Confirm that you have permission to share this practice question and that it is not confidential assessment material.')))mutate(()=>service.requestQuestionShare(org,row.id,row.revisionId,true),reload,feedback)},false,'globe'):null):null;
   return h('details',{class:'panel stack compact'},h('summary',{},h('strong',{},textFor(row)),h('span',{class:'small muted'},' · '+visibility+' · '+tr('Rev. ','Rev. ')+row.revision)),questionDetails(row),
     row.sharedRevisionId&&row.sharedRevisionId!==row.revisionId?notice(tr('È condivisa una revisione precedente.','An older revision is shared.')):null,
-    actions(row.format==='legacy-single'&&row.visibility!=='reserved'?btn(tr('Modifica','Edit'),()=>openEditor(row),false,'pencil',{disabled:!!row.pendingRequestId}):null,selected?.owner&&row.visibility!=='reserved'?btn(tr('Equivalenza','Equivalence'),()=>openGroup(row),false,'git-merge'):null,control),feedback);
+    actions(['legacy-single','assessment-v1'].includes(row.format)&&row.visibility!=='reserved'?btn(tr('Modifica','Edit'),()=>openEditor(row),false,'pencil',{disabled:!!row.pendingRequestId}):null,selected?.owner&&row.visibility!=='reserved'?btn(tr('Equivalenza','Equivalence'),()=>openGroup(row),false,'git-merge'):null,control),feedback);
  }
  function openEditor(row=null){
   if(locked||!current()||!metadata||!selected||!discard())return;
   markDirty(false);
-  const existing=row?.payload||{},feedback=h('div',{role:'status'}),suggestions=h('div',{class:'stack compact'}),optionArea=h('div',{class:'stack compact'});
+  const existing=row?.payload||{};let kind=existing.type||'single';const feedback=h('div',{role:'status'}),suggestions=h('div',{class:'stack compact'}),optionArea=h('div',{class:'stack compact'});
   const field=(label,value='',max=4000,multiline=false)=>{const input=h(multiline?'textarea':'input',{maxlength:max,rows:multiline?3:null,type:multiline?null:'text',onInput:()=>{markDirty(true);replace(suggestions)}});input.value=value;return {input,node:h('label',{class:'field'},h('span',{},label),input)}};
   const bilingual=(label,value={},max=4000,multiline=true)=>{const it=field(label+' (IT)',value?.it||'',max,multiline),en=field(label+' (EN)',value?.en||'',max,multiline);return {nodes:[it.node,en.node],read:()=>({it:it.input.value.trim(),en:en.input.value.trim()})}};
   const prompt=bilingual(tr('Domanda','Question'),existing.prompt),explanation=bilingual(tr('Spiegazione','Explanation'),existing.explanation,8000);
@@ -76,14 +79,57 @@ export function createQuestionBankPanel({h,btn,icon,actions,language,service,org
   }
   topicsArea.append(h('h3',{},tr('Argomenti','Topics')),notice(tr('Puoi riutilizzare argomenti del tuo corso o già approvati nella banca condivisa. I nuovi argomenti restano privati fino all’approvazione della revisione.','Reuse topics from your course or already approved in the shared bank. New topics remain private until the revision is approved.')),tagSelected,tagSearch,tagMatches,h('div',{class:'two-grid'},h('label',{class:'field'},tr('Nuovo argomento (IT)','New topic (IT)'),newTagIt),h('label',{class:'field'},tr('Nuovo argomento (EN)','New topic (EN)'),newTagEn)),btn(tr('Aggiungi argomento','Add topic'),addTag,false,'plus'),tagProblem);
   drawTags();
-  let options=Array.isArray(existing.options)&&existing.options.length>=2?existing.options.map(o=>({it:o.it,en:o.en})):[{it:'',en:''},{it:'',en:''}];
-  let correct=Number.isInteger(existing.correct)?existing.correct:0,optionFields=[];
-  const readOptions=()=>optionFields.map(f=>f.read());
+  const blank=()=>({it:'',en:''});
+  let options=Array.isArray(existing.options)&&existing.options.length>=2?existing.options.map(o=>({it:o.it,en:o.en})):[blank(),blank()];
+  let left=Array.isArray(existing.left)?existing.left.map(o=>({...o})):[],correct=Number.isInteger(existing.correct)?existing.correct:0,multiple=Array.isArray(existing.correct)?[...existing.correct]:[],optionFields=[],leftFields=[],acceptedFields=null;
+  if(kind==='matching'&&Array.isArray(existing.correct))options=existing.correct.map(i=>({...existing.options[i]}));
+  if(kind==='ordering'&&Array.isArray(existing.correct))options=existing.correct.map(i=>({...existing.options[i]}));
+  const readOptions=()=>optionFields.map(f=>f.read()),readLeft=()=>leftFields.map(f=>f.read());
+  const choice=h('select',{'aria-label':tr('Tipo di domanda','Question type'),disabled:!!row,onChange:e=>{
+   if(e.target.value===kind)return;
+   if(!confirm(tr('Cambiare tipologia azzera le risposte configurate. Continuare?','Changing type resets the configured answers. Continue?'))){choice.value=kind;return}
+   kind=e.target.value;options=Array.from({length:kind==='multiple'?3:2},blank);left=Array.from({length:2},blank);correct=0;multiple=[];acceptedFields=null;markDirty(true);drawOptions();
+  }},types.map(type=>h('option',{value:type,selected:kind===type},typeLabel(type))));
+  const removeOption=i=>{options=readOptions();if(kind==='matching'){left=readLeft();left.splice(i,1)}options.splice(i,1);if(correct===i)correct=0;else if(correct>i)correct--;multiple=multiple.filter(n=>n!==i).map(n=>n>i?n-1:n);markDirty(true);drawOptions()};
+  const addOption=()=>{options=readOptions();options.push(blank());if(kind==='matching'){left=readLeft();left.push(blank())}markDirty(true);drawOptions()};
   function drawOptions(){
-   optionFields=options.map((o,i)=>bilingual(tr('Risposta ','Option ')+(i+1),o,2000,false));
-   replace(optionArea,optionFields.map((f,i)=>h('div',{class:'panel stack compact'},h('div',{class:'list-row'},h('strong',{},tr('Risposta ','Option ')+(i+1)),btn(tr('Rimuovi','Remove'),()=>{options=readOptions();options.splice(i,1);if(correct===i)correct=0;else if(correct>i)correct--;markDirty(true);drawOptions()},false,'trash-2',{disabled:options.length<=2})),f.nodes,h('label',{class:'choice'},h('input',{type:'radio',name:'qb-correct',checked:correct===i,onChange:()=>{correct=i;markDirty(true)}}),tr('Risposta corretta','Correct answer')))),btn(tr('Aggiungi risposta','Add option'),()=>{options=readOptions();options.push({it:'',en:''});markDirty(true);drawOptions()},false,'plus',{disabled:options.length>=8}));
+   optionFields=[];leftFields=[];
+   if(kind==='completion'){
+    const variants=acceptedFields?{it:acceptedFields.it.value,en:acceptedFields.en.value}:{it:kind===existing.type?(existing.accepted?.it||[]).join('\n'):'',en:kind===existing.type?(existing.accepted?.en||[]).join('\n'):''};
+    const fieldFor=(lang,label)=>h('textarea',{rows:4,maxlength:5500,'aria-label':label,value:variants[lang],onInput:()=>markDirty(true)});
+    acceptedFields={it:fieldFor('it',tr('Varianti accettate (IT)','Accepted variants (IT)')),en:fieldFor('en',tr('Varianti accettate (EN)','Accepted variants (EN)'))};
+    replace(optionArea,notice(tr('Una risposta testuale. Inserisci una variante accettata per riga in ciascuna lingua. Maiuscole e spazi non influiscono; accenti e punteggiatura sì.','One text answer. Enter an accepted variant per line in each language. Case and whitespace are ignored; accents and punctuation matter.')),h('label',{class:'field'},tr('Varianti accettate (IT)','Accepted variants (IT)'),acceptedFields.it),h('label',{class:'field'},tr('Varianti accettate (EN)','Accepted variants (EN)'),acceptedFields.en));return;
+   }
+   if(kind==='boolean'){
+    replace(optionArea,[tr('Vero','True'),tr('Falso','False')].map((label,i)=>h('label',{class:'choice'},h('input',{type:'radio',name:'qb-correct',checked:correct===i,onChange:()=>{correct=i;markDirty(true)}}),label)));return;
+   }
+   if(kind==='matching'&&left.length!==options.length)left=options.map(blank);
+   optionFields=options.map((o,i)=>bilingual(kind==='matching'?tr('Abbinamento ','Match ')+(i+1):kind==='ordering'?tr('Elemento ','Item ')+(i+1):tr('Risposta ','Option ')+(i+1),o,2000,false));
+   if(kind==='matching')leftFields=left.map((o,i)=>bilingual(tr('Termine ','Term ')+(i+1),o,2000,false));
+   const min=kind==='multiple'?3:2;
+   const move=(i,delta)=>{options=readOptions();const j=i+delta;[options[i],options[j]]=[options[j],options[i]];markDirty(true);drawOptions()};
+   const hint=kind==='multiple'?tr('Seleziona almeno due risposte corrette e almeno una errata.','Select at least two correct answers and one incorrect answer.'):kind==='matching'?tr('Ogni riga costituisce una coppia corretta. Il server mescolerà la colonna destra.','Each row is a correct pair. The server shuffles the right column.'):kind==='ordering'?tr('Disponi gli elementi nell’ordine corretto. Il server li mescolerà.','Arrange items in correct order. The server shuffles them.'):null;
+   replace(optionArea,hint?notice(hint):null,optionFields.map((f,i)=>h('div',{class:'panel stack compact'},h('div',{class:'list-row'},h('strong',{},(kind==='matching'?tr('Coppia ','Pair '):kind==='ordering'?tr('Posizione ','Position '):tr('Risposta ','Option '))+(i+1)),actions(kind==='ordering'?btn(tr('Sposta su','Move up'),()=>move(i,-1),false,'chevron-up',{disabled:i===0}):null,kind==='ordering'?btn(tr('Sposta giù','Move down'),()=>move(i,1),false,'chevron-down',{disabled:i===options.length-1}):null,btn(tr('Rimuovi','Remove'),()=>removeOption(i),false,'trash-2',{disabled:options.length<=min}))),kind==='matching'?leftFields[i].nodes:null,f.nodes,kind==='single'||kind==='multiple'?h('label',{class:'choice'},h('input',{type:kind==='single'?'radio':'checkbox',name:kind==='single'?'qb-correct':null,checked:kind==='single'?correct===i:multiple.includes(i),onChange:e=>{if(kind==='single')correct=i;else multiple=e.target.checked?[...multiple,i]:multiple.filter(n=>n!==i);markDirty(true)}}),tr('Risposta corretta','Correct answer')):null)),btn(kind==='matching'?tr('Aggiungi coppia','Add pair'):kind==='ordering'?tr('Aggiungi elemento','Add item'):tr('Aggiungi risposta','Add option'),addOption,false,'plus',{disabled:options.length>=8}));
   }
   drawOptions();
+  function readPayload(){
+   const base={prompt:prompt.read(),explanation:explanation.read()};
+   if(kind==='single')return {...base,options:readOptions(),correct};
+   if(kind==='boolean')return {...base,type:kind,options:[{it:'Vero',en:'True'},{it:'Falso',en:'False'}],correct};
+   if(kind==='completion'){
+    const accepted=Object.fromEntries(['it','en'].map(lang=>[lang,acceptedFields[lang].value.split(/\r?\n/).map(x=>x.trim()).filter(Boolean)]));
+    return {...base,type:kind,accepted};
+   }
+   const opts=readOptions(),solution=kind==='multiple'?[...multiple].sort((a,b)=>a-b):opts.map((_,i)=>i);
+   return {...base,type:kind,options:opts,correct:solution,...(kind==='matching'?{left:readLeft()}:{})};
+  }
+  function validFormat(payload){
+   if(kind==='completion')return ['it','en'].every(lang=>payload.accepted[lang].length>=1&&payload.accepted[lang].length<=10&&payload.accepted[lang].every(x=>x.length<=500));
+   if(!payload.options.every(validBi))return false;
+   if(kind==='matching'&&!payload.left.every(validBi))return false;
+   if(kind==='multiple'&&(payload.correct.length<2||payload.correct.length>=payload.options.length))return false;
+   return true;
+  }
   const validBi=v=>!!v.it&&!!v.en;
   async function checkDuplicates(){
    if(locked||!current())return;const p=prompt.read();
@@ -94,12 +140,12 @@ export function createQuestionBankPanel({h,btn,icon,actions,language,service,org
    finally{locked=false;if(current())setBusy(false)}
   }
   async function save(){
-   const payload={prompt:prompt.read(),options:readOptions(),correct,explanation:explanation.read()},obj=objective.value==='new'?null:objective.value,objTitle=obj?null:objectiveTitle.read();
-   if(!validBi(payload.prompt)||!validBi(payload.explanation)||!payload.options.every(validBi)||!obj&&!validBi(objTitle)||!row&&!source.input.value.trim()){replace(feedback,notice(tr('Completa domanda, risposte, spiegazione, obiettivo e fonte.','Complete the question, options, explanation, objective and source.'),true));return}
+   const payload=readPayload(),obj=objective.value==='new'?null:objective.value,objTitle=obj?null:objectiveTitle.read();
+   if(!validBi(payload.prompt)||!validBi(payload.explanation)||!validFormat(payload)||!obj&&!validBi(objTitle)||!row&&!source.input.value.trim()){replace(feedback,notice(tr('Completa domanda, risposte, spiegazione, obiettivo e fonte.','Complete the question, options, explanation, objective and source.'),true));return}
    const value={question:row?.id||null,expected:row?.revisionId||null,payload,objective:obj,objectiveTitle:objTitle,source:source.input.value.trim()||null,difficulty:difficulty.value?Number(difficulty.value):null,topics:[...topicIds],newTopics:[...newTopics]};
    await mutate(()=>service.saveQuestion(org,selected.id,value),async()=>{markDirty(false);replace(editor);cursors=[null];await loadQuestions()},feedback);
   }
-  replace(editor,h('section',{class:'panel stack'},h('h3',{},row?tr('Nuova revisione della domanda','New question revision'):tr('Nuova domanda','New question')),row?notice(tr('Le revisioni pubblicate non saranno modificate.','Published revisions will not change.')):null,prompt.nodes,btn(tr('Verifica duplicati','Check duplicates'),checkDuplicates,false,'search'),suggestions,optionArea,explanation.nodes,h('label',{class:'field'},tr('Obiettivo didattico','Learning objective'),objective),objectiveNew,h('label',{class:'field'},tr('Difficoltà','Difficulty'),difficulty),topicsArea,source.node,row?.source&&!row.source.reference?notice(tr('Lascia vuoto per mantenere la fonte originale.','Leave blank to retain the original source.')):null,feedback,actions(btn(tr('Salva revisione','Save revision'),save,true,'save'),btn(tr('Annulla','Cancel'),closeEditor,false,'x'))));
+  replace(editor,h('section',{class:'panel stack'},h('h3',{},row?tr('Nuova revisione della domanda','New question revision'):tr('Nuova domanda','New question')),row?notice(tr('Le revisioni pubblicate non saranno modificate.','Published revisions will not change.')):null,h('label',{class:'field'},tr('Tipo di domanda','Question type'),choice),prompt.nodes,btn(tr('Verifica duplicati','Check duplicates'),checkDuplicates,false,'search'),suggestions,optionArea,explanation.nodes,h('label',{class:'field'},tr('Obiettivo didattico','Learning objective'),objective),objectiveNew,h('label',{class:'field'},tr('Difficoltà','Difficulty'),difficulty),topicsArea,source.node,row?.source&&!row.source.reference?notice(tr('Lascia vuoto per mantenere la fonte originale.','Leave blank to retain the original source.')):null,feedback,actions(btn(tr('Salva revisione','Save revision'),save,true,'save'),btn(tr('Annulla','Cancel'),closeEditor,false,'x'))));
  }
  function openGroup(row){
   if(locked||!current()||!metadata||!selected?.owner||!discard())return;
