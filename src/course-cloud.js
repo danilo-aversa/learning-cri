@@ -61,6 +61,8 @@ export function createCourseCloud({clientFactory=async()=>createPortalClient(awa
  const setType=(user,course,type)=>rpc(user,'cri_course_set_type',{p_course:course,p_type:type});
  const archive=(user,course,value)=>rpc(user,'cri_course_archive',{p_course:course,p_archive:value});
  const roster=(user,edition)=>rpc(user,'cri_calendar_roster',{p_edition:edition});
+ const editionMetrics=user=>rpc(user,'cri_teacher_edition_metrics',{p_edition:null});
+ const editionResults=(user,edition)=>rpc(user,'cri_teacher_edition_results',{p_edition:edition});
  const removeEnrollment=(user,edition,target)=>asUser(user,async c=>{const rows=result(await c.from('cri_course_enrollments').delete().eq('edition_id',edition).eq('user_id',target).select('user_id'));if(rows?.length!==1)throw Error('enrollment-conflict');return true});
  const createEdition=(user,course,version,title)=>asUser(user,async c=>{const rows=result(await c.from('cri_course_editions').insert({organization_id:course.organization_id,course_id:course.course_id,course_version:version.course_version,title:title.trim()}).select('id'));if(rows?.length!==1)throw Error('edition-conflict');return rows[0].id});
  async function createDraft(user,organization,title,type='other',sourceVersion=null){return asUser(user,async(c,current)=>{
@@ -72,5 +74,5 @@ export function createCourseCloud({clientFactory=async()=>createPortalClient(awa
    const registry=result(await c.from('cri_courses').select('id').eq('organization_id',organization).eq('course_id',courseId).maybeSingle());
    if(registry&&type!=='other')result(await c.rpc('cri_course_set_type',{p_course:registry.id,p_type:type}));return rows[0];
  })}
- return {list,load,verify,saveProgress,invite,accept,revoke,removeCollaborator,setType,archive,roster,removeEnrollment,createEdition,createDraft};
+ return {list,load,verify,saveProgress,invite,accept,revoke,removeCollaborator,setType,archive,roster,editionMetrics,editionResults,removeEnrollment,createEdition,createDraft};
 }

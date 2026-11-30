@@ -33,9 +33,9 @@ try{
   const question=frames.find(f=>f.q);
   return {count:frames.length,engine:PRESENTATION_ENGINE,cover:frames[0].layout,composed:composed?.layout,sourceOrder:composed?.sourceIndexes,hidden,hasAnswer:make(question,false).querySelector('[data-correct=true]')!==null,revealed:make(question,true).querySelector('[data-correct=true]')!==null,minFit:Math.min(...all.map(x=>Number(x.dataset.fit))),diagnostics:frames.diagnostics.length,sourceMarkup:el.outerHTML};
  });
- assert.equal(result.engine,'2.1');assert.equal(result.cover,'cover');assert.equal(result.composed,'text-points');assert.deepEqual(result.sourceOrder,[0,1]);assert.equal(result.hidden,false);assert.equal(result.hasAnswer,false);assert.equal(result.revealed,true);assert.equal(result.count,4);assert.equal(result.diagnostics,0);assert.ok(result.minFit>=.94);
- const iframe=page.frameLocator('iframe.live-mini-frame');await iframe.locator('.live-slide-v2[data-engine="2.1"]').waitFor();await iframe.locator('.live-v2-compose[data-compose="text-points"]').waitFor();
+ assert.equal(result.engine,'2.2');assert.equal(result.cover,'cover');assert.equal(result.composed,'text-points');assert.deepEqual(result.sourceOrder,[0,1]);assert.equal(result.hidden,false);assert.equal(result.hasAnswer,false);assert.equal(result.revealed,true);assert.equal(result.count,4);assert.equal(result.diagnostics,0);assert.ok(result.minFit>=.94);
+ const iframe=page.frameLocator('iframe.live-mini-frame');await iframe.locator('.live-slide-v2[data-engine="2.2"]').waitFor();await iframe.locator('.live-v2-compose[data-compose="text-points"]').waitFor();
  const computed=await iframe.locator('.live-v2-compose').evaluate(e=>({display:getComputedStyle(e).display,columns:getComputedStyle(e).gridTemplateColumns.split(' ').length,body:getComputedStyle(e.closest('.live-slide')).fontSize}));
  assert.equal(computed.display,'grid');assert.equal(computed.columns,2);assert.equal(computed.body,'30px');assert.deepEqual(errors,[]);
- console.log('Classroom 2.1 browser smoke PASS',JSON.stringify({count:result.count,composition:result.composed,minFit:result.minFit,columns:computed.columns}));
+ console.log('Classroom 2.2 browser smoke PASS',JSON.stringify({count:result.count,composition:result.composed,minFit:result.minFit,columns:computed.columns}));
 }finally{await browser?.close();await new Promise(r=>server.close(r))}

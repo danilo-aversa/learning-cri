@@ -2116,3 +2116,18 @@ ol.content-list{list-style-type:decimal}
 .studio-projection-toggle input:checked{background:var(--accent);border-color:var(--accent)}
 .studio-projection-toggle input:checked:before{inset-inline-start:15px;background:white}
 .studio-projection-toggle>span{display:inline-flex;align-items:center;gap:4px}.studio-block-tools .studio-projection-label{display:none}.studio-projection-question{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+
+
+/* Teacher workspace: activity-first navigation and course-scoped tools. */
+.teacher-course-filters{gap:var(--space-2)}
+.teacher-course-filters input,.teacher-course-detail input[type=search]{inline-size:100%;min-inline-size:0}
+.teacher-course-detail>.teacher-section{padding:var(--space-3) 0}
+.teacher-course-detail .list-row{flex-wrap:wrap}
+.teacher-course-detail .teacher-section>.actions{flex-wrap:wrap}
+
+
+/* Teacher sections use the shared gallery Stepper; no parallel card design. */
+.teacher-overview-copy{flex:1;min-inline-size:0;overflow-wrap:anywhere}
+.teacher-dashboard .reader-step-content>.list-row{flex-wrap:wrap;gap:var(--space-3)}
+.teacher-dashboard .reader-step-content>.list-row>.btn{max-inline-size:100%}
+.teacher-dashboard .reader-step-content>.list-row>.symbol{border-radius:var(--br-pill)}

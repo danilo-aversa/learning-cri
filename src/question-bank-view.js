@@ -1,5 +1,5 @@
 // Uses the existing Teacher Workspace components and auth-scoped service.
-export function createQuestionBankPanel({h,btn,icon,actions,language,service,org,role,current,refreshIcons,setBusy,setDirty=()=>{}}){
+export function createQuestionBankPanel({h,btn,icon,actions,language,service,org,role,current,refreshIcons,setBusy,setDirty=()=>{},courseUid=null,reviewOnly=false,showReviewQueue=true}){
  const tr=(it,en)=>language()==='en'?en:it,loc=v=>typeof v==='string'?v:v?.[language()]||v?.it||'';
  const root=h('div',{class:'stack compact'}),courses=h('div',{class:'stack compact'}),list=h('div',{class:'teacher-list'}),queue=h('div',{class:'teacher-list'});
  let selected=null,request=0,reviewRequest=0,locked=false,cursors=[null],reviewCursors=[null],metadata=null,formDirty=false;
@@ -10,7 +10,7 @@ export function createQuestionBankPanel({h,btn,icon,actions,language,service,org
  const notice=(v,error=false)=>h('p',{class:'small muted',role:error?'alert':'status'},v);
  const error=e=>e?.code==='forbidden'?tr('Accesso non autorizzato.','Access denied.'):e?.code==='revision-conflict'?tr('La revisione è cambiata. Ricarica la banca.','The revision changed. Reload the bank.'):tr('Operazione non riuscita. Riprova.','Operation failed. Retry.');
  const replace=(el,...nodes)=>{if(current()){el.replaceChildren(...nodes.flat(Infinity).filter(x=>x!=null&&x!==false));refreshIcons(root)}};
- const editable=role==='admin'||role==='teacher',reviewer=role==='admin'||role==='reviewer';
+ const editable=!reviewOnly&&(role==='admin'||role==='teacher'),reviewer=showReviewQueue&&(role==='admin'||role==='reviewer');
  const textFor=row=>loc(row.payload?.prompt)||tr('Domanda senza titolo','Untitled question');
  function questionDetails(row){
   const payload=row.payload||{},options=Array.isArray(payload.options)?payload.options:[];
@@ -104,10 +104,10 @@ export function createQuestionBankPanel({h,btn,icon,actions,language,service,org
    const versions=await service.listVersions(org,0).catch(()=>[]);if(!current())return;
    const drafts=await service.listDrafts(org,0).catch(()=>[]);if(!current())return;
    const names=new Map();for(const v of versions)if(!names.has(v.course_id))names.set(v.course_id,loc(v.title));for(const d of drafts)if(!names.has(d.course_id))names.set(d.course_id,loc(d.title));
-   const records=rows.map(c=>({...c,label:names.get(c.courseId)||c.courseId}));
+   const records=rows.filter(c=>courseUid===null||c.id===courseUid).map(c=>({...c,label:names.get(c.courseId)||c.courseId}));
    const buttons=records.map(c=>btn(c.label+' · '+c.type,()=>{if(locked||!current()||!discard())return;markDirty(false);replace(editor);selected=c;metadata=null;cursors=[null];loadQuestions()},false,'book-open'));
    const search=h('input',{type:'search',class:'search-input',placeholder:tr('Cerca un corso','Search a course'),'aria-label':tr('Cerca un corso','Search a course'),onInput:e=>{const v=e.target.value.trim().toLocaleLowerCase();buttons.forEach((b,i)=>b.hidden=!(records[i].label+' '+records[i].type).toLocaleLowerCase().includes(v))}});
-   replace(courses,records.length?search:null,records.length?h('div',{class:'actions flex flex-wrap'},buttons):notice(tr('Nessun corso personale attivo.','No active personal courses.')));
+   replace(courses,records.length&&!courseUid?search:null,records.length?courseUid?null:h('div',{class:'actions flex flex-wrap'},buttons):notice(tr('Nessun corso personale attivo.','No active personal courses.')));
    if(records.length===1){selected=records[0];cursors=[null];loadQuestions()}
   }catch(e){if(current())replace(courses,notice(error(e),true),btn(tr('Riprova','Retry'),loadCourses))}
  }
@@ -122,7 +122,7 @@ export function createQuestionBankPanel({h,btn,icon,actions,language,service,org
   try{const rows=await service.questionShareQueue(org,reviewCursors.at(-1));if(current()&&token===reviewRequest)replace(queue,rows.length?rows.map(reviewCard):notice(tr('Nessuna richiesta da revisionare.','No requests to review.')),pageButtons(rows,reviewCursors,loadQueue))}
   catch(e){if(current()&&token===reviewRequest)replace(queue,notice(error(e),true),btn(tr('Riprova','Retry'),loadQueue))}
  }
- root.append(...[editable?h('section',{class:'stack compact'},h('h3',{},tr('Le domande dei miei corsi','Questions from my courses')),notice(tr('Seleziona un corso. Le revisioni e le soluzioni sono custodite nell’archivio cloud.','Select a course. Revisions and solutions are held in the cloud archive.')),courses,editor,list):null,
+ root.append(...[editable?h('section',{class:'stack compact'},h('h3',{},tr('Le domande dei miei corsi','Questions from my courses')),notice(courseUid?tr('Revisioni e soluzioni del corso personale, custodite nell’archivio cloud.','Personal course revisions and solutions held in the cloud archive.'):tr('Seleziona un corso. Le revisioni e le soluzioni sono custodite nell’archivio cloud.','Select a course. Revisions and solutions are held in the cloud archive.')),courses,editor,list):null,
   reviewer?h('section',{class:'stack compact'},h('h3',{},tr('Richieste di condivisione','Sharing requests')),queue):null].filter(Boolean));
  if(editable)loadCourses();if(reviewer)loadQueue();return root;
 }
