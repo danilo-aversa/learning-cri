@@ -12,9 +12,9 @@ try{
  await mkdir('qa',{recursive:true});await page.goto('http://127.0.0.1:8765/');
  const button=name=>page.getByRole('button',{name,exact:true});
  await page.getByRole('heading',{name:'Continua a studiare'}).waitFor();
- assert.equal(await page.locator('#release-version').textContent(),'v0.5.44');
- assert.equal(await page.locator('meta[name=application-version]').getAttribute('content'),'0.5.44');
- assert.ok(await page.locator('script[type=module]').getAttribute('src').then(x=>x.endsWith('?v=0.5.44')));
+ assert.equal(await page.locator('#release-version').textContent(),'v0.5.45');
+ assert.equal(await page.locator('meta[name=application-version]').getAttribute('content'),'0.5.45');
+ assert.ok(await page.locator('script[type=module]').getAttribute('src').then(x=>x.endsWith('?v=0.5.45')));
  await page.screenshot({path:'qa/home-desktop.png',fullPage:true});
  assert.ok(await page.locator('svg.lucide').count()>0,'Lucide icons rendered');
  await page.locator('.home-layout').waitFor();
@@ -447,6 +447,11 @@ await page.getByLabel('Content language',{exact:true}).selectOption('it');await 
  assert.ok(await split.evaluate(el=>{const symbol=el.querySelector('.block-symbol').getBoundingClientRect(),body=el.querySelector('.reader-comparison').getBoundingClientRect(),header=el.querySelector('.comparison-header').getBoundingClientRect();return Math.abs(body.left-symbol.left)<2&&body.top>=Math.max(symbol.bottom,header.bottom)}),'comparison spans both header columns');
  const diagram=gallery.locator('[data-visual="diagram"]');
  const readerPan=diagram.locator('.diagram-viewport');
+ await readerPan.locator('xpath=.').waitFor();
+ await page.waitForFunction(()=>document.querySelector('.gallery-catalog.screen-only [data-visual="diagram"] .diagram-viewport')?.dataset.zoomMode==='fit');
+ assert.ok(await readerPan.evaluate(el=>Number(el.dataset.zoom)<=100&&el.scrollWidth<=el.clientWidth+1),'Reader starts fitted to available width');
+ await diagram.getByRole('button',{name:'100%',exact:true}).click();
+ assert.equal(await readerPan.getAttribute('data-zoom-mode'),'manual');
  await readerPan.scrollIntoViewIfNeeded();
  await readerPan.evaluate(el=>{el.scrollLeft=0;el.scrollTop=0});
  const readerBounds=await readerPan.boundingBox();
@@ -585,6 +590,9 @@ await page.getByLabel('Content language',{exact:true}).selectOption('it');await 
  assert.equal(await editorDiagram.locator('.diagram-editor-properties').count(),0);
  const canvas=editorDiagram.locator('.diagram-viewport');
  await canvas.scrollIntoViewIfNeeded();
+ await page.waitForFunction(()=>document.querySelector('.diagram-editor .diagram-viewport')?.dataset.zoomMode==='fit');
+ assert.ok(await canvas.evaluate(el=>Number(el.dataset.zoom)<=100&&el.scrollWidth<=el.clientWidth+1),'Studio starts fitted to available width');
+ await canvas.scrollIntoViewIfNeeded();
  const openWorkspace=()=>canvas.click({button:'right',position:{x:12,y:12}});
  await openWorkspace();
  const workspaceMenu=page.locator('.diagram-workspace-menu:popover-open');
@@ -649,6 +657,10 @@ await page.getByLabel('Content language',{exact:true}).selectOption('it');await 
  await nodeMenu.getByRole('button',{name:'Diamond',exact:true}).click();
  assert.equal(await editorDiagram.locator('.diagram-node-context').count(),0);
  const editorPan=editorDiagram.locator('.diagram-viewport');
+ await editorPan.evaluate(el=>{el.scrollLeft=0;el.scrollTop=0});
+ await openWorkspace();await workspaceMenu.getByRole('button',{name:/^Zoom/}).hover();
+ await workspaceMenu.getByRole('button',{name:'100%',exact:true}).click();
+ assert.equal(await editorPan.getAttribute('data-zoom-mode'),'manual');
  await editorPan.scrollIntoViewIfNeeded();
  await editorPan.evaluate(el=>{el.scrollLeft=0;el.scrollTop=0});
  const editorBounds=await editorPan.boundingBox();

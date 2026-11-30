@@ -99,13 +99,15 @@ export function installDiagramPan(viewport,stage){
 export function createScene({h,icon,tr,editorControls=false}){
  const viewport=h("div",{class:"diagram-viewport",tabindex:"0","aria-label":tr("Area dello schema, scorribile. Trascina lo sfondo o usa le barre di scorrimento.","Scrollable diagram area. Drag the background or use the scrollbars.")});
  const sizer=h("div",{class:"diagram-sizer"}),stage=h("div",{class:"diagram-stage"});sizer.append(stage);viewport.append(sizer);installDiagramPan(viewport,stage);
- let zoom=1,g=null;
- const setZoom=(n,anchor=null)=>{
+ let zoom=1,g=null,initialFit=true,initialObserver=null;
+ const applyZoom=(n,anchor=null)=>{
   const previous=zoom;zoom=Math.min(1.5,Math.max(.25,n));if(!g)return;
   const x=anchor?.x??viewport.clientWidth/2,y=anchor?.y??viewport.clientHeight/2,left=(viewport.scrollLeft+x)*zoom/previous-x,top=(viewport.scrollTop+y)*zoom/previous-y;
   stage.style.transform="scale("+zoom+")";sizer.style.width=rem(g.w*zoom);sizer.style.height=rem(g.h*zoom);zoomLabel.textContent=Math.round(zoom*100)+"%";viewport.dataset.zoom=String(Math.round(zoom*100));
   if(previous!==zoom){viewport.scrollLeft=left;viewport.scrollTop=top}
  };
+ function stopInitialFit(){initialFit=false;initialObserver?.disconnect();initialObserver=null}
+ const setZoom=(n,anchor=null)=>{stopInitialFit();viewport.dataset.zoomMode="manual";applyZoom(n,anchor)};
  viewport.addEventListener("wheel",ev=>{
   if(!ev.altKey&&!ev.ctrlKey)return;ev.preventDefault();ev.stopPropagation();
   const unit=ev.deltaMode===1?parseFloat(getComputedStyle(document.documentElement).fontSize)||16:ev.deltaMode===2?viewport.clientHeight:1,delta=(ev.deltaY||ev.deltaX)*unit;if(!delta)return;
@@ -114,11 +116,23 @@ export function createScene({h,icon,tr,editorControls=false}){
  },{passive:false});
  const button=(label,fn,ico=null,glyph=null)=>h("button",{type:"button",class:editorControls?"btn studio-icon-button":"btn diagram-tool",onClick:fn,"aria-label":label,title:label},editorControls?(ico?icon(ico):h("span",{class:"diagram-tool-glyph","aria-hidden":"true"},glyph||label)):label);
  const zoomLabel=h("span",{class:"diagram-zoom-value",role:"status"},"100%");
- const fit=()=>{if(g){const unit=parseFloat(getComputedStyle(document.documentElement).fontSize)||16;setZoom(Math.min(1,(viewport.clientWidth-4)/(g.w*unit)))}};
+ const fit=()=>{
+  // The scene is built before being attached; a zero-width viewport cannot be fitted.
+  if(!g||!viewport.isConnected||viewport.clientWidth<=4)return false;
+  const unit=parseFloat(getComputedStyle(document.documentElement).fontSize)||16;
+  stopInitialFit();viewport.dataset.zoomMode="fit";
+  applyZoom(Math.min(1,(viewport.clientWidth-4)/(g.w*unit)));
+  return true;
+ };
+ // ResizeObserver waits for real layout, including initially hidden editor sections.
+ // Once fitted, ordinary edits and reflows retain the chosen scale.
+ initialObserver=new ResizeObserver(()=>{if(initialFit)fit()});
+ initialObserver.observe(viewport);
+
  const tools=h("div",{class:editorControls?"studio-property-group diagram-navigation screen-only":"diagram-tools screen-only",role:"group","aria-label":tr("Navigazione schema","Diagram navigation")},button(tr("Riduci","Zoom out"),()=>setZoom(zoom-.15),null,"−"),zoomLabel,button(tr("Ingrandisci","Zoom in"),()=>setZoom(zoom+.15),"plus"),button(tr("Adatta","Fit"),fit,"maximize"),button("100%",()=>setZoom(1),null,"100%"));
  let options={};
  function sizeStage(geometry){
-  g=geometry;stage.style.width=rem(g.w);stage.style.height=rem(g.h);stage.dataset.editor=String(!!options.editor);setZoom(zoom);
+  g=geometry;stage.style.width=rem(g.w);stage.style.height=rem(g.h);stage.dataset.editor=String(!!options.editor);applyZoom(zoom);if(initialFit)fit();
  }
  function placeNode(box,b){
   box.style.setProperty("--diagram-shape-inset",rem((b.w-b.contentWidth/GRID)/2));

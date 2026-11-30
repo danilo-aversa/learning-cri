@@ -230,3 +230,7 @@ Custom dropdowns share a dedicated light/dark elevation token, with high contras
 ## v0.5.44 — Connector focus and menu sizing
 
 SVG connectors no longer receive rectangular HTML focus outlines or shadows, including strong-focus and high-contrast modes; keyboard focus is shown on the actual connector stroke. Diagram action menus measure their full labels and values at intrinsic width, keeping rows on one line. The viewport limits the menu width and allows horizontal scrolling on very narrow screens; icon and color galleries keep their existing compact size. Added regression assertions for indirect-relation labels and SVG focus styling.
+
+## v0.5.45 — Fit diagrams on initial display
+
+Reader and Studio scenes start with the existing Fit-to-space zoom once their viewport has a measurable width, capped at 100%. Initial fitting waits for mounted layout, including hidden sections. Manual zoom and subsequent editing retain the current zoom rather than resetting it. Browser smoke now explicitly checks the initial fit and switches to 100% before pan tests.
