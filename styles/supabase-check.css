@@ -1,0 +1,4 @@
+body{background:var(--canvas);color:var(--text);font:var(--font-body)/var(--leading) var(--font-family);margin:0;padding:var(--space-6)}
+main{max-width:var(--reading-width);margin:auto;background:var(--surface);padding:var(--space-6);border-radius:var(--br-standard)}
+button{font:inherit;background:var(--accent);color:var(--on-accent);padding:var(--space-3);border:0;border-radius:var(--br-standard);min-height:var(--target);cursor:pointer}
+button:disabled{opacity:var(--disabled-opacity)}:focus-visible{outline:var(--focus-width) solid var(--focus-ring);outline-offset:var(--focus-offset)}a{color:var(--accent)}
