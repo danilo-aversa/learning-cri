@@ -136,11 +136,13 @@ try{
  await page.getByRole('heading',{name:'Nuova voce',exact:true}).waitFor();
  await page.getByLabel('Titolo · IT',{exact:true}).fill('Voce sintetica QA');
  await page.getByLabel('Sintesi · IT',{exact:true}).fill('Definizione di prova.');
+ const summaryEditor=page.getByRole('textbox',{name:'Sintesi · IT',exact:true});await summaryEditor.evaluate(el=>{const r=document.createRange();r.setStart(el.firstChild,0);r.setEnd(el.firstChild,11);const s=window.getSelection();s.removeAllRanges();s.addRange(r);el.dispatchEvent(new KeyboardEvent('keyup',{key:'Shift',bubbles:true}))});
+ await page.locator('.studio-contextual:popover-open').getByRole('button',{name:'Sottolineato',exact:true}).click();
  assert.equal(await page.getByLabel('Titolo · EN',{exact:true}).count(),0);
  const language=page.getByLabel('Lingua del contenuto',{exact:true});await language.selectOption('en');
  await page.getByLabel('Titolo · EN',{exact:true}).fill('Synthetic QA entry');
  await page.getByLabel('Sintesi · EN',{exact:true}).fill('Test definition.');
- assert.equal(await page.getByLabel('Titolo · IT',{exact:true}).count(),0);await language.selectOption('it');assert.equal(await page.getByLabel('Titolo · IT',{exact:true}).inputValue(),'Voce sintetica QA');
+ assert.equal(await page.getByLabel('Titolo · IT',{exact:true}).count(),0);await language.selectOption('it');assert.equal(await page.getByLabel('Titolo · IT',{exact:true}).textContent(),'Voce sintetica QA');
  await page.locator('.wiki-editor .wiki-editor-details summary').click();
  await page.locator('.wiki-editor .wiki-editor-details[open]').waitFor();
  const primary=page.getByRole('combobox',{name:'Fonte principale',exact:true});await primary.fill('prevention');await primary.press('Enter');assert.equal(await page.locator('.wiki-picker-current').count(),1);
@@ -159,7 +161,7 @@ try{
  const download=await downloadPromise;
  const exported=parseCoursePackage(await readFile(await download.path(),'utf8'));
  const added=exported.concepts.find(c=>c.title.it==='Voce sintetica QA');
- assert.ok(added);assert.equal(added.source,'prevention');assert.deepEqual(added.wiki.topics,['law']);assert.equal(exported.version,validated.version+1);assert.deepEqual(added.wiki.blocks[0].content.it[0],{ref:'forecast',label:'Paragrafo'});assert.equal(added.wiki.blocks[0].content.it[1].text,' di prova.');
+ assert.ok(added);assert.equal(added.wiki.intro.summary.it[0].underline,true);assert.equal(added.wiki.intro.summary.it.map(s=>s.text).join(''),'Definizione di prova.');assert.equal(added.source,'prevention');assert.deepEqual(added.wiki.topics,['law']);assert.equal(exported.version,validated.version+1);assert.deepEqual(added.wiki.blocks[0].content.it[0],{ref:'forecast',label:'Paragrafo'});assert.equal(added.wiki.blocks[0].content.it[1].text,' di prova.');
  assert.equal(added.wiki.blocks[0].content.en[0].text,'Test paragraph.');
  assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem('learning-cri-local-course-v1')).version),validated.version);
  console.log('PASS editing at alias limit and rich-text concept insertion');
