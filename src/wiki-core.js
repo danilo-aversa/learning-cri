@@ -26,12 +26,12 @@ export const wikiBlockTypes=new Set(['rich','heading','list','table','image','re
 export function parseWikiMeta(raw,concepts,sources,self){
  if(!raw||typeof raw!=='object'||Array.isArray(raw))fail();
  const cs=new Set(concepts.map(c=>c.id)),sourceOK=s=>typeof s==='string'&&Object.hasOwn(sources,s);
- const type=raw.type??'concept';if(!Object.hasOwn(wikiTypes,type))fail();
+ const type=raw.type??'concept';if(typeof type!=='string'||!Object.hasOwn(wikiTypes,type))fail();
  const revision=raw.revision??1;if(!Number.isSafeInteger(revision)||revision<1)fail();
- const topics=unique(arr(raw.topics??[],30,x=>Object.hasOwn(wikiTopics,x)?x:fail()));
+ const topics=unique(arr(raw.topics??[],30,x=>typeof x==='string'&&Object.hasOwn(wikiTopics,x)?x:fail()));
  const aliases={it:unique(arr(raw.aliases?.it??[],40,x=>str(x,160))),en:unique(arr(raw.aliases?.en??[],40,x=>str(x,160)))};
  const fields=arr(raw.fields??[],30,f=>({label:bi(f?.label),value:bi(f?.value)}));
- const relations=unique(arr(raw.relations??[],100,r=>{if(!r||!Object.hasOwn(wikiRelations,r.type)||!cs.has(r.target)||r.target===self)fail();return{type:r.type,target:r.target}}),r=>r.type+'/'+r.target);
+ const relations=unique(arr(raw.relations??[],100,r=>{if(!r||typeof r.type!=='string'||!Object.hasOwn(wikiRelations,r.type)||!cs.has(r.target)||r.target===self)fail();return{type:r.type,target:r.target}}),r=>r.type+'/'+r.target);
  const citations=unique(arr(raw.citations??[],100,c=>{if(!c||!sourceOK(c.sourceId))fail();return{sourceId:c.sourceId,...(c.locator!==undefined?{locator:str(c.locator,500)}:{})}}),c=>c.sourceId+'/'+(c.locator||''));
  const blocks=arr(raw.blocks??[],200,b=>{if(!b||!id(b.id)||!wikiBlockTypes.has(b.type))fail();return b});
  unique(blocks,b=>b.id);
@@ -42,7 +42,7 @@ export function parseWikiMeta(raw,concepts,sources,self){
  for(let i=0;i<blocks.length;i+=40){
   const reserved=new Set(blocks.map(b=>b.id));let a='wiki-validation-body',z='wiki-validation-end';while(reserved.has(a))a+='x';while(reserved.has(z))z+='x';
   const p=parsePilot({schemaVersion:2,lessonId:'wiki-validation',terms,steps:[{id:a,type:'theory',title:{it:'Voce',en:'Entry'},blocks:blocks.slice(i,i+40)},{id:z,type:'final',title:{it:'Fine',en:'End'},questions:['wiki-validation-q']}]},concepts,[{id:'wiki-validation-q'}],[{id:'wiki-validation'}]);
-  for(const b of p.steps[0].blocks){if(['image','reference'].includes(b.type)&&!sourceOK(b.source))fail();if(b.type==='gallery'&&b.items.some(x=>!sourceOK(x.source)))fail();normalized.push(b)}
+  for(const b of p.steps[0].blocks){if(['rich','heading'].includes(b.type)&&!['it','en'].every(l=>b.content[l].some(s=>s.text?.trim()||s.label?.trim())))fail();if(['image','reference'].includes(b.type)&&!sourceOK(b.source))fail();if(b.type==='gallery'&&b.items.some(x=>!sourceOK(x.source)))fail();normalized.push(b)}
  }
  const updatedAt=raw.updatedAt;if(updatedAt!==undefined&&(typeof updatedAt!=='string'||!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/.test(updatedAt)||!Number.isFinite(Date.parse(updatedAt))))fail();
  return{type,revision,topics,aliases,fields,relations,citations,blocks:normalized,...(raw.expanded?{expanded:bi(raw.expanded)}:{}),...(updatedAt?{updatedAt}:{})};
