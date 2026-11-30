@@ -1,5 +1,5 @@
-import {createLaserLink,LASER_INTERVAL} from './live-cloud-laser.js';
-import {phoneRequest,liveToken,liveTokenPattern,timerText,fetchPreview,phoneLaserSignal} from './live-cloud-api.js';
+import {createLaserLink,LASER_INTERVAL} from './live-cloud-laser.js?v=0.5.69';
+import {phoneRequest,liveToken,liveTokenPattern,timerText,fetchPreview,phoneLaserSignal} from './live-cloud-api.js?v=0.5.69';
 import {makePreviewFrame,previewKey} from './live-cloud-slides.js';
 const $=id=>document.getElementById(id);
 const labels={it:{connecting:'Collegamento…',pending:'In attesa di approvazione dal computer.',approved:'Smartphone collegato.',disconnected:'Sessione terminata. Scansiona un nuovo QR.',error:'Connessione interrotta. Riconnessione…',invalid:'QR scaduto, non valido o già utilizzato. Richiedine uno nuovo.',previous:'Precedente',next:'Continua',reveal:'Risposta',blank:'Schermo nero',timer:'Timer',resetTimer:'Azzera timer',laser:'Puntatore',instructions:'Tocca o trascina per puntare. Nascondi per spegnerlo.',disconnect:'Disconnetti',hidePointer:'Nascondi',tools:'Strumenti',holdHint:'Tieni premuto per l’anteprima.',loadingPreview:'Caricamento anteprima…',noPreview:'Anteprima non disponibile',blankPreview:'Proiezione oscurata'},en:{connecting:'Connecting…',pending:'Waiting for computer approval.',approved:'Phone connected.',disconnected:'Session ended. Scan a new QR.',error:'Connection interrupted. Reconnecting…',invalid:'QR expired, invalid or already used. Request a new one.',previous:'Previous',next:'Next',reveal:'Answer',blank:'Blank screen',timer:'Timer',resetTimer:'Reset timer',laser:'Pointer',instructions:'Tap or drag to point. Hide to switch it off.',disconnect:'Disconnect',hidePointer:'Hide',tools:'Tools',holdHint:'Hold for a preview.',loadingPreview:'Loading preview…',noPreview:'Preview unavailable',blankPreview:'Projection blanked'}};
@@ -7,12 +7,12 @@ let lang=navigator.language?.startsWith('en')?'en':'it',status='connecting',stat
 let preview=null,loadedKey=null,loadingKey=null,previewCleanup=null,holdCleanup=null,renderedKey=null,hold=null;
 const key='learning-cri-live-phone-v1',buttons=[...document.querySelectorAll('[data-command]')],pad=$('laser-pad');
 function tr(k){return labels[lang][k]||k}
-function translate(){document.documentElement.lang=lang;for(const e of document.querySelectorAll('[data-label]'))e.textContent=tr(e.dataset.label);$('lang').textContent=lang==='it'?'English':'Italiano';pad.setAttribute('aria-label',tr('laser'));$('status').textContent=tr(status);renderPreview(true)}
-function message(k){if(status===k&&$('status').textContent===tr(k))return;status=k;$('status').textContent=tr(k)}
+function translate(){document.documentElement.lang=lang;for(const e of document.querySelectorAll('[data-label]'))e.textContent=tr(e.dataset.label);$('lang').textContent=lang==='it'?'English':'Italiano';pad.setAttribute('aria-label',tr('laser'));message(status);renderPreview(true)}
+function message(k){const label=tr(k)+(k==='approved'?(laserLink.ready()?' · WebRTC':lang==='it'?' · Compatibilità HTTP':' · HTTP fallback'):'');if(status===k&&$('status').textContent===label)return;status=k;$('status').textContent=label}
 function remember(v){try{if(v)sessionStorage.setItem(key,v);else sessionStorage.removeItem(key)}catch{}}
 function active(){return state?.phone==='approved'&&!stopped&&!offline}
 const laserLink=createLaserLink({role:'phone',signal:(a,g,s)=>phoneLaserSignal(token,a,g,s)});
-const directTimer=setInterval(()=>{if(active()){laserLink.send({on:pointerOn&&!document.hidden,x,y})}},LASER_INTERVAL);
+const directTimer=setInterval(()=>{if(active()){laserLink.send({on:pointerOn&&!document.hidden,x,y});message('approved')}},LASER_INTERVAL);
 function clearHold(){if(!hold)return;clearTimeout(hold.timer);holdCleanup?.();holdCleanup=null;$('hold-tooltip').hidden=true;$('hold-preview').replaceChildren();hold=null}
 function renderPreview(force=false){
  const k=previewKey(state),show=active()&&!state.blank&&loadedKey===k&&preview?.current;
