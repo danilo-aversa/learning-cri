@@ -1,21 +1,21 @@
-import {diagramEditor} from "./diagram-editor.js?v=0.5.63";
-import {createClassroom,privateClassroomEnabled} from "./classroom-ui.js?v=0.5.63";
-import {createAssessment} from "./assessment-ui.js?v=0.5.63";
-import {renderComparison} from "./reader-comparison.js?v=0.5.63";
-import {renderSequence,mountSequences} from "./reader-sequence.js?v=0.5.63";
-import {visualTypes} from "./reader-visual-schema.js?v=0.5.63";
-import {renderVisual,renderReaderImage} from "./reader-visual.js?v=0.5.63";
-import {readerGalleryGroups,gallerySampleId} from "./reader-visual-demo.js?v=0.5.63";
-import {demo} from './demo.js?v=0.5.63';import {validate,score,moveBlock,initialState,normalizeState,shuffled,stableOrder} from './core.js?v=0.5.63';import {translate,direction} from './i18n.js?v=0.5.63';
-import {parseCoursePackage,questionOrder} from './course-package.js?v=0.5.63';
-import {createIcons} from './icons.js?v=0.5.63';
-import {stepTypes,termTypes,newSession,sessionFor,canVisit,answer,advance,finalScore} from './reader.js?v=0.5.63';
-import {createStudio} from './studio.js?v=0.5.63';
-import {pilotFor,compilePreview} from './studio-core.js?v=0.5.63';
-import {writeSnapshot} from './storage.js?v=0.5.63';
+import {diagramEditor} from "./diagram-editor.js?v=0.5.64";
+import {createClassroom,privateClassroomEnabled} from "./classroom-ui.js?v=0.5.64";
+import {createAssessment} from "./assessment-ui.js?v=0.5.64";
+import {renderComparison} from "./reader-comparison.js?v=0.5.64";
+import {renderSequence,mountSequences} from "./reader-sequence.js?v=0.5.64";
+import {visualTypes} from "./reader-visual-schema.js?v=0.5.64";
+import {renderVisual,renderReaderImage} from "./reader-visual.js?v=0.5.64";
+import {readerGalleryGroups,gallerySampleId} from "./reader-visual-demo.js?v=0.5.64";
+import {demo} from './demo.js?v=0.5.64';import {validate,score,moveBlock,initialState,normalizeState,shuffled,stableOrder} from './core.js?v=0.5.64';import {translate,direction} from './i18n.js?v=0.5.64';
+import {parseCoursePackage,questionOrder} from './course-package.js?v=0.5.64';
+import {createIcons} from './icons.js?v=0.5.64';
+import {stepTypes,termTypes,newSession,sessionFor,canVisit,answer,advance,finalScore} from './reader.js?v=0.5.64';
+import {createStudio} from './studio.js?v=0.5.64';
+import {pilotFor,compilePreview} from './studio-core.js?v=0.5.64';
+import {writeSnapshot} from './storage.js?v=0.5.64';
 import {readPreferenceHandoff,clearPreferenceHandoff} from './supabase-preferences.js';
 import {createLiveCloud} from './live-cloud-ui.js';
-const RELEASE = '0.5.63';
+const RELEASE = '0.5.64';
 const cloudAccountEnabled=document.querySelector('meta[name=cloud-auth]')?.content==='enabled';
 function bootstrap({demo,validate,score,moveBlock,initialState,normalizeState,shuffled,translate,direction}){
  const root=document.getElementById("app"), publicDemo=demo, packageKey="learning-cri-local-course-v1";
@@ -499,7 +499,7 @@ function bootstrap({demo,validate,score,moveBlock,initialState,normalizeState,sh
    const back=returnId&&Object.hasOwn(state.studioDrafts||{},returnId)?"editor/"+returnId:"studio";
    const routeFor=id=>"studio-gallery/"+id+(back.startsWith("editor/")?"~"+returnId:"");
    const count=n=>n+" "+label(n===1?"componente":"componenti",n===1?"component":"components");
-   const icons={content:"file-text",learning:"book-open",structure:"workflow",media:"image",practice:"clipboard-check"};
+   const icons={content:"file-text",learning:"book-open",structure:"workflow",media:"presentation",practice:"clipboard-check"};
    const renderSample=(b,printing=false)=>activeBlock(b,x=>h("p",{class:"reader-paragraph"},x.content[state.language].map(s=>s.text!==undefined?richSegment(s,printing):s.label)),printing);
    function diagramPreview(b){
      const preview=h("div",{class:"gallery-diagram-preview"},renderSample(b)),editor=h("div",{class:"gallery-diagram-workspace",hidden:true});
@@ -521,16 +521,13 @@ function bootstrap({demo,validate,score,moveBlock,initialState,normalizeState,sh
      const specimens=g.samples.map(b=>h("section",{class:"visual-gallery-section gallery-specimen",id:printing?null:"visual-sample-"+gallerySampleId(b),"data-sample":gallerySampleId(b)},
        selfTitled(b)?null:h("header",{class:"gallery-specimen-header"},h("h3",{},loc(b.title))),
        h("div",{class:"gallery-specimen-preview"},!printing&&b.type==="diagram"?diagramPreview(b):renderSample(b,printing))));
-     if(!printing)return readerDocument(readerHeader(loc(g.title),loc(g.description),h("span",{class:"small"},count(g.samples.length)),"gallery-group-"+g.id),specimens,{class:"gallery-group","data-gallery-group":g.id});
+     if(!printing)return readerDocument(readerHeader(loc(g.title),null,null,"gallery-group-"+g.id),specimens,{class:"gallery-group","data-gallery-group":g.id});
      return h("section",{class:"gallery-group","data-gallery-group":g.id},
        h("header",{class:"gallery-group-header"},h("div",{class:"gallery-category-title"},h("h2",{},loc(g.title)),h("span",{class:"small muted"},count(g.samples.length))),h("p",{class:"muted small"},loc(g.description))),
        h("div",{class:"gallery-specimens"},specimens));
    };
-   const categories=h("nav",{class:"gallery-category-nav screen-only","aria-label":label("Categorie della galleria","Gallery categories")},groups.map(g=>h("button",{type:"button",class:"studio-tab"+(g.id===active.id?" selected":""),"aria-current":g.id===active.id?"page":null,onClick:()=>{if(g.id!==active.id)goto(routeFor(g.id))}},icon(icons[g.id]),h("span",{},loc(g.title)))));
-   const print=async()=>{await Promise.allSettled([...root.querySelectorAll(".gallery-catalog.print-only img")].map(img=>img.decode()));window.print()};
+   const categories=h("nav",{class:"step-strip gallery-category-nav screen-only","aria-label":label("Categorie della galleria","Gallery categories")},h("div",{class:"step-track"},groups.map(g=>h("div",{class:"step-slot"},h("button",{type:"button",class:"step-tile completed"+(g.id===active.id?" current":""),"data-gallery-category":g.id,"aria-current":g.id===active.id?"page":null,"aria-label":loc(g.title),title:loc(g.title),onClick:()=>{if(g.id!==active.id)goto(routeFor(g.id))}},icon(icons[g.id]))))));
    return h("article",{class:"reading stack lesson-view reader2 reader-gallery-page"},heading(label("Galleria componenti","Component gallery"),back),
-     h("section",{class:"studio-toolbar gallery-toolbar screen-only"},h("div",{class:"studio-toolbar-title"},h("p",{class:"small muted"},label("Strumento per docenti · Esempi dimostrativi, senza modifiche al corso.","Teaching tool · Demo examples, no course changes."))),
-       h("div",{class:"studio-toolbar-actions"},h("button",{type:"button",class:"btn studio-icon-button","aria-label":label("Impostazioni visuali","Display settings"),title:label("Impostazioni visuali","Display settings"),onClick:()=>goto("settings")},icon("settings")),h("button",{type:"button",class:"btn studio-icon-button","aria-label":label("Stampa tutti gli esempi","Print all examples"),title:label("Stampa tutti gli esempi","Print all examples"),onClick:print},icon("printer")))),
      categories,
      readerStage(renderGroup(active),null,null,"gallery-catalog screen-only"),
      h("div",{class:"lesson-document gallery-catalog stack print-only"},groups.map(g=>renderGroup(g,true))));

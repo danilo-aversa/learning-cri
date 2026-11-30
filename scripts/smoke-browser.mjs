@@ -12,11 +12,11 @@ try{
  await mkdir('qa',{recursive:true});await page.goto('http://127.0.0.1:8765/');
  const button=name=>page.getByRole('button',{name,exact:true});
  await page.getByRole('heading',{name:'Continua a studiare'}).waitFor();
- assert.equal(await page.locator('#release-version').textContent(),'v0.5.63');
+ assert.equal(await page.locator('#release-version').textContent(),'v0.5.64');
  assert.ok(await page.evaluate(()=>!CSS.supports('scrollbar-color','red white')||getComputedStyle(document.documentElement).scrollbarColor.startsWith('rgb(181, 29, 53)')),'native CRI scrollbar color');
  assert.ok(await page.evaluate(()=>getComputedStyle(document.documentElement).scrollbarWidth==='auto'),'native scrollbar sizing retained');
- assert.equal(await page.locator('meta[name=application-version]').getAttribute('content'),'0.5.63');
- assert.ok(await page.locator('script[type=module]').getAttribute('src').then(x=>x.endsWith('?v=0.5.63')));
+ assert.equal(await page.locator('meta[name=application-version]').getAttribute('content'),'0.5.64');
+ assert.ok(await page.locator('script[type=module]').getAttribute('src').then(x=>x.endsWith('?v=0.5.64')));
  await page.screenshot({path:'qa/home-desktop.png',fullPage:true});
  assert.ok(await page.locator('svg.lucide').count()>0,'Lucide icons rendered');
  await page.locator('.home-layout').waitFor();
@@ -530,7 +530,17 @@ await page.getByLabel('Content language',{exact:true}).selectOption('it');await 
  await page.getByRole('button',{name:'Component gallery',exact:true}).click();
  await page.getByRole('heading',{name:'Component gallery',exact:true}).waitFor();
  const gallery=page.locator('.reader-gallery-page .gallery-catalog.screen-only');
- const chooseGallery=async name=>{await page.locator('.gallery-category-nav').getByRole('button',{name,exact:true}).click();await page.locator('.gallery-category-nav').getByRole('button',{name,exact:true}).waitFor();await page.waitForFunction(()=>document.querySelectorAll('.gallery-catalog.screen-only [data-gallery-group]').length===1);};
+ const categoryNav=page.locator('.gallery-category-nav');
+ assert.equal(await categoryNav.locator('.step-track>.step-slot>.step-tile').count(),5);
+ assert.equal(await categoryNav.locator('.step-tile:disabled,.step-link').count(),0);
+ assert.equal(await categoryNav.locator('.step-tile.current[aria-current="page"]').count(),1);
+ assert.ok(await categoryNav.locator('.step-tile').evaluateAll(nodes=>nodes.every(el=>!!el.getAttribute('aria-label')&&!!el.title&&!!el.querySelector('.icon'))),'all categories use accessible Reader stepper icons');
+ assert.equal(await page.locator('.reader-gallery-page .gallery-toolbar').count(),0);
+ assert.equal(await page.locator('.reader-gallery-page').getByRole('button',{name:'Display settings',exact:true}).count(),0);
+ assert.equal(await page.locator('.reader-gallery-page').getByRole('button',{name:'Print all examples',exact:true}).count(),0);
+ assert.equal(await page.locator('.reader-gallery-page').getByText('Teaching tool · Demo examples, no course changes.',{exact:true}).count(),0);
+
+ const chooseGallery=async name=>{await page.locator('.gallery-category-nav').getByRole('button',{name,exact:true}).click();await page.locator('.gallery-category-nav').getByRole('button',{name,exact:true}).waitFor();await page.waitForFunction(()=>document.querySelectorAll('.gallery-catalog.screen-only [data-gallery-group]').length===1);assert.equal(await categoryNav.locator('.step-tile.current').getAttribute('aria-label'),name);assert.equal(await categoryNav.locator('.step-tile:disabled,.step-link').count(),0);};
  // Compare real Reader geometry to every specimen at each responsive breakpoint.
  const measureReader=()=>page.locator('.reader-stage>.reader-step').evaluate(panel=>{
   const body=panel.querySelector('.reader-step-content'),css=getComputedStyle(body),r=body.getBoundingClientRect();

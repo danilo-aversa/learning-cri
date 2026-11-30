@@ -258,3 +258,7 @@ The gallery is available from Teaching Studio and lesson-editor Actions, not the
 ## v0.5.63 — Reader-accurate component gallery
 
 Screen gallery specimens now use the same Reader document and stage constructors as live lessons, including the shared reader2 width, rail grid, content padding, typography and responsive/accessibility rules. Removed the undefined gallery width token, duplicate specimen padding and gallery-only diagram surface overrides. Category and print navigation remain unchanged. Smoke tests compare measured Reader and gallery panel/content widths at desktop, tablet and phone sizes, including 200% text scaling.
+
+## v0.5.64 — Minimal gallery category navigation
+
+Removed the gallery toolbar, redundant teaching-tool description, duplicate Settings shortcut and test-only print button. Category filters reuse the Reader stepper's track, slots and circular icon buttons, with no links or disabled categories; the selected category is red, others use the available-step palette. Accessible names and hover titles identify each icon. The selected category header contains only its title. Reader geometry and browser-native print output remain unchanged.
