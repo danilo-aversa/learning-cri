@@ -1,13 +1,13 @@
-import {richEditor} from './studio-rich.js?v=0.5.105';
-import {visualEditor} from './studio-visual.js?v=wiki-picker1';
+import {richEditor} from './studio-rich.js?v=wiki-format1';
+import {visualEditor} from './studio-visual.js?v=wiki-picker2';
 import {createSearchPicker} from './wiki-picker.js?v=2';
 import {diagramEditor} from './diagram-editor.js?v=0.5.59';
 import {visualTypes} from './reader-visual-schema.js?v=0.5.87';
 import {termTypes} from './reader.js?v=0.5.87';
-import {createBlock} from './studio-core.js?v=0.5.99';
+import {createBlock} from './studio-core.js?v=wiki-intro1';
 import {componentGroups} from './component-registry.js?v=0.5.95';
-import {wikiBlockTypes} from './wiki-core.js?v=wiki2';
-import {wikiTopics,wikiTypes,wikiRelations,parseWikiMeta,wikiArticleRoute} from './wiki-core.js?v=wiki2';
+import {wikiBlockTypes} from './wiki-core.js?v=wiki3';
+import {wikiTopics,wikiTypes,wikiRelations,parseWikiMeta,wikiArticleRoute} from './wiki-core.js?v=wiki3';
 const clone=x=>JSON.parse(JSON.stringify(x));
 export function renderWikiEditor({h,icon,language,loc,heading,readerHeader,readerDocument,readerStage,t,model,article:a,exportPackage,createIcons,source,isNew=false,cloudSave=null,backRoute=null}){
  const tr=(it,en)=>language()==='en'?en:it;
@@ -15,6 +15,7 @@ export function renderWikiEditor({h,icon,language,loc,heading,readerHeader,reade
  const contentLanguages=['it','en'];
  let editLang=contentLanguages.includes(language())?language():contentLanguages[0],primary=a.source||'';
  const d={title:clone(a.title),text:clone(a.summary),meta:{type:a.type,topics:[...a.topics],aliases:clone(a.wiki?.aliases??a.aliases),fields:clone(a.fields),relations:a.relations.filter(r=>!r.derived).map(r=>({type:r.type,target:r.target})),citations:clone(a.wiki?.citations??a.citations.filter(c=>!c.derived)),blocks:clone(a.blocks),revision:a.revision,...(a.expanded?{expanded:clone(a.expanded)}:{})}};
+ const introSegments={title:Object.fromEntries(contentLanguages.map(l=>[l,clone(a.intro?.title?.[l]||[{text:d.title[l]}])])),summary:Object.fromEntries(contentLanguages.map(l=>[l,clone(a.intro?.summary?.[l]||[{text:d.text[l]}])]))};
  const status=h('p',{class:'wiki-editor-status',role:'status','aria-live':'polite'}),blockList=h('div',{class:'studio-block-list stack'}),metaList=h('div',{class:'wiki-editor-metadata stack'}),mainMeta=h('div',{class:'wiki-editor-metadata stack'}),intro=h('div',{class:'wiki-editor-intro stack'});
  const sourceDraft={title:{it:'',en:''},file:'',pages:''};let sourceOpen=false;
  const bi=()=>({it:'',en:''});
@@ -37,7 +38,14 @@ export function renderWikiEditor({h,icon,language,loc,heading,readerHeader,reade
  const rowRemove=(label,fn)=>button(label,'x',fn,true);
  const addAction=(label,fn)=>button(label,'plus',fn);
  const section=(title,body)=>h('section',{class:'wiki-editor-section stack'},h('h3',{class:'reader-content-heading'},title),body);
- function redrawIntro(){intro.replaceChildren(localized(tr('Titolo','Title'),d.title),localized(tr('Sintesi','Summary'),d.text,true))}
+ function introField(key,label){
+  const lang=editLang,plain=key==='title'?d.title:d.text,id='intro/'+key+'/'+lang;let hs=historyByBlock.get(id);if(!hs){hs={undo:[],redo:[]};historyByBlock.set(id,hs)}
+  const assign=next=>{introSegments[key][lang]=next;plain[lang]=next.map(s=>s.text).join('')};
+  const change=(next,redraw=false)=>{if(JSON.stringify(next)===JSON.stringify(introSegments[key][lang]))return;hs.undo.push(clone(introSegments[key][lang]));if(hs.undo.length>100)hs.undo.shift();hs.redo=[];assign(next);if(redraw)redrawIntro()};
+  const editor=richEditor({h,icon,tr,lang,segments:()=>introSegments[key][lang],terms:()=>({}),resources:()=>({concepts:[],sources:{}}),termTypes,onInput:next=>change(next),onEdit:next=>change(next,true),onCreate:()=>null,onHistory:direction=>{const from=direction==='undo'?hs.undo:hs.redo,to=direction==='undo'?hs.redo:hs.undo;if(from.length){to.push(clone(introSegments[key][lang]));assign(from.pop());redrawIntro()}},notify,label:label+' · '+lang.toUpperCase(),allowCreate:false,basic:true,singleLine:key==='title'});
+  return h('div',{class:'wiki-intro-field wiki-intro-'+key},h('span',{class:'wiki-intro-label'},label),editor);
+ }
+ function redrawIntro(){intro.replaceChildren(introField('title',tr('Titolo','Title')),introField('summary',tr('Sintesi','Summary')));createIcons(intro)}
  const terms=Object.fromEntries(model.articles.map(x=>[x.id,{category:Object.hasOwn(termTypes,x.type)?x.type:'concept'}]));
  const resources=()=>({concepts:model.course.concepts,sources:model.course.sources});
  function editRich(b){const lang=editLang,key=b.id+'/'+lang;let hs=historyByBlock.get(key);if(!hs){hs={undo:[],redo:[]};historyByBlock.set(key,hs)}
@@ -89,9 +97,10 @@ export function renderWikiEditor({h,icon,language,loc,heading,readerHeader,reade
   const blocks=d.meta.blocks.map(b=>rawBlocks.has(b.id)?JSON.parse(rawBlocks.get(b.id)):b);
   if(blocks.some((b,i)=>b?.id!==d.meta.blocks[i].id))throw Error(tr('Non modificare gli ID dei blocchi.','Do not change block IDs.'));
   if(!Object.hasOwn(model.course.sources,primary)){mainMeta.querySelector('[aria-label="'+tr('Fonte principale','Primary source')+'"]')?.focus();throw Error(tr('Seleziona la fonte principale.','Select the primary source.'))}
-  const concepts=isNew?[...model.course.concepts,{id:a.id}]:model.course.concepts;
-  const missing=contentLanguages.find(l=>!d.title[l]?.trim()||!d.text[l]?.trim());if(missing){setLanguage(missing);intro.querySelector(d.title[missing]?.trim()?'textarea':'input')?.focus();throw Error(tr('Compila titolo e sintesi: ','Complete title and summary: ')+missing.toUpperCase())}
-  const meta=parseWikiMeta({...d.meta,blocks,revision:a.revision+1,updatedAt:new Date().toISOString()},concepts,model.course.sources,a.id);
+  const concepts=[...model.course.concepts.filter(c=>c.id!==a.id),{id:a.id,title:d.title,text:d.text}];
+  const missing=contentLanguages.find(l=>!d.title[l]?.trim()||!d.text[l]?.trim());if(missing){setLanguage(missing);intro.querySelector(d.title[missing]?.trim()?'.wiki-intro-summary [role=textbox]':'.wiki-intro-title [role=textbox]')?.focus();throw Error(tr('Compila titolo e sintesi: ','Complete title and summary: ')+missing.toUpperCase())}
+  const formatted=Object.fromEntries(Object.entries(introSegments).map(([k,langs])=>[k,Object.fromEntries(Object.entries(langs).filter(([,segs])=>segs.some(s=>s.bold||s.italic||s.underline)))]));
+  const meta=parseWikiMeta({...d.meta,blocks,intro:formatted,revision:a.revision+1,updatedAt:new Date().toISOString()},concepts,model.course.sources,a.id);
   if(cloudSave){await cloudSave(a.id,d.title,d.text,meta,primary,model.course);status.textContent=tr('Bozza salvata.','Draft saved.')}else{exportPackage(a.id,d.title,d.text,meta,primary);status.textContent=tr('Pacchetto esportato. Importalo per consultare la nuova versione.','Package exported. Import it to view the new version.')}
  }catch(e){status.textContent=(cloudSave?tr('Salvataggio non riuscito: ','Save failed: '):tr('Esportazione non riuscita: ','Export failed: '))+e.message}finally{saving=false;saveButton.disabled=false}};
  const saveButton=button(cloudSave?tr('Salva bozza','Save draft'):tr('Esporta pacchetto validato','Export validated package'),cloudSave?'save':'download',save);if(cloudSave)saveButton.classList.add('primary');

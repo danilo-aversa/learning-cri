@@ -1,4 +1,4 @@
-import {parseCoursePackage} from './course-package.js?v=0.5.105';
+import {parseCoursePackage} from './course-package.js?v=wiki-intro1';
 import {createPortalClient} from './supabase-auth-client.js';
 import {loadLiveSdk} from './live-cloud-api.js?v=0.5.74';
 const result=r=>{if(r.error)throw Error(r.error.code||'course-cloud');return r.data};

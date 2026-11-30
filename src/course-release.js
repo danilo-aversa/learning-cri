@@ -1,4 +1,4 @@
-import {parseCoursePackage} from './course-package.js?v=0.5.105';
+import {parseCoursePackage} from './course-package.js?v=wiki-intro1';
 // Same canonical parser as Reader and Studio. A review is an exact immutable
 // snapshot: if normalization would discard or alter anything, refuse publication.
 export const COURSE_RELEASE_VALIDATOR='course-package-v1-reader-v2-tw1';
