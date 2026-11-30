@@ -86,12 +86,12 @@ export function buildWiki(course){
    if(vals.length&&vals.every(v=>equal(v,vals[0])))a[target]=vals[0];else if(vals.length)a.conflicts.push(key);
   }
   if(course.id==='pc-demo')a.topics=['civil-protection'];
-  if(a.wiki){Object.assign(a,a.wiki);a.conflicts=[]}
+  if(a.wiki){Object.assign(a,a.wiki);a.relations=a.relations.map(r=>({...r}));a.conflicts=[]}
   if(a.expanded)for(const lang of ['it','en'])a.aliases={...a.aliases,[lang]:[...new Set([...a.aliases[lang],a.expanded[lang]])]};
   if(a.source&&!a.citations.some(c=>c.sourceId===a.source))a.citations=[{sourceId:a.source},...a.citations];
  }
  for(const a of byId.values()){
-  for(const r of a.relations){const target=byId.get(r.target);if(target){target.backlinks.add(a.id);const kind=inverse[r.type];if(kind&&!target.relations.some(x=>x.type===kind&&x.target===a.id))target.relations=[...target.relations,{type:kind,target:a.id,derived:true}]}}
+  for(const r of a.relations.filter(r=>!r.derived)){const target=byId.get(r.target);if(target){target.backlinks.add(a.id);const kind=inverse[r.type];if(kind&&!target.relations.some(x=>x.type===kind&&x.target===a.id))target.relations=[...target.relations,{type:kind,target:a.id,derived:true}]}}
   walkRefs(a.blocks,ref=>{if(ref!==a.id)byId.get(ref)?.backlinks.add(a.id)});
  }
  return{course,byId,articles:[...byId.values()]};

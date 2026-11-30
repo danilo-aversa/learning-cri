@@ -4,6 +4,7 @@ const tokens=s=>normalize(s).split(/\s+/).filter(Boolean);
 function texts(x,lang){
  if(!x||typeof x!=='object')return '';
  if(typeof x[lang]==='string')return x[lang];
+ if(Array.isArray(x[lang]))return texts(x[lang],lang);
  if(Array.isArray(x))return x.map(v=>texts(v,lang)).join(' ');
  if(typeof x.text==='string')return x.text;
  if(typeof x.label==='string')return x.label;

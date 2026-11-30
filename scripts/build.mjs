@@ -4,3 +4,4 @@ await rm('dist',{recursive:true,force:true});await mkdir('dist/styles',{recursiv
 await cp('supabase-check.html','dist/supabase-check.html');await cp('styles/supabase-check.css','dist/styles/supabase-check.css');
 
 await cp('styles/live-cloud.css','dist/styles/live-cloud.css');
+await cp('styles/wiki.css','dist/styles/wiki.css');

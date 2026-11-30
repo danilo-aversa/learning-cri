@@ -1,6 +1,8 @@
+import {createBlock} from './studio-core.js?v=0.5.97';
+import {wikiBlockTypes} from './wiki-core.js?v=wiki1';
 import {wikiTopics,wikiTypes,wikiRelations,parseWikiMeta,wikiArticleRoute} from './wiki-core.js?v=wiki1';
 const clone=x=>JSON.parse(JSON.stringify(x));
-export function renderWikiEditor({h,icon,language,loc,heading,model,article:a,exportPackage}){
+export function renderWikiEditor({h,icon,language,loc,heading,model,article:a,exportPackage,createIcons}){
  const tr=(it,en)=>language()==='en'?en:it;
  // Editing is isolated: never changes the loaded course, lesson progress or public demo.
  const d={title:clone(a.title),text:clone(a.summary),meta:{type:a.type,topics:[...a.topics],aliases:clone(a.aliases),fields:clone(a.fields),relations:a.relations.filter(r=>!r.derived).map(r=>({type:r.type,target:r.target})),citations:clone(a.citations),blocks:clone(a.blocks),revision:a.revision,...(a.expanded?{expanded:clone(a.expanded)}:{})}};
@@ -21,8 +23,9 @@ export function renderWikiEditor({h,icon,language,loc,heading,model,article:a,ex
    if(!plain&&rawBlocks.has(b.id))editor.value=rawBlocks.get(b.id);
    return h('section',{class:'wiki-editor-block stack compact'},controls,editor)
   }));
+  createIcons(blockList);
  }
- function addBlock(type){const id='wiki-'+crypto.randomUUID();d.meta.blocks.push({id,type,content:{it:[{text:''}],en:[{text:''}]}});redrawBlocks()}
+ function addBlock(type){d.meta.blocks.push(createBlock(type));redrawBlocks()}
  function redrawMeta(){
   const m=d.meta,items=[];
   items.push(field(tr('Tipologia','Type'),select(m.type,Object.keys(wikiTypes).map(k=>[k,k]),v=>m.type=v)));
@@ -34,18 +37,19 @@ export function renderWikiEditor({h,icon,language,loc,heading,model,article:a,ex
   items.push(h('h3',{},tr('Fonti','Sources')),m.citations.map((c,i)=>h('div',{class:'wiki-editor-grid'},field(tr('Fonte','Source'),select(c.sourceId,Object.entries(model.course.sources).map(([k,v])=>[k,loc(v.title)]),v=>c.sourceId=v)),field(tr('Pagina o articolo','Page or section'),input(c.locator||'',v=>{if(v.trim())c.locator=v;else delete c.locator})),button(tr('Rimuovi','Remove'),'x',()=>{m.citations.splice(i,1);redrawMeta()}))),button(tr('Aggiungi fonte','Add source'),'plus',()=>{m.citations.push({sourceId:Object.keys(model.course.sources)[0]});redrawMeta()}));
   metaList.replaceChildren(...items.flat(Infinity));ctxIcons(metaList)
  }
- const ctxIcons=el=>{ /* Newly inserted native text controls remain usable without icons. */ };
+ const ctxIcons=el=>createIcons(el);
  redrawBlocks();redrawMeta();
+ const addType=select('rich',[...wikiBlockTypes].filter(x=>x!=='flowchart').map(x=>[x,x]),()=>{});
  const save=()=>{try{
   const blocks=d.meta.blocks.map(b=>rawBlocks.has(b.id)?JSON.parse(rawBlocks.get(b.id)):b);
-  if(blocks.some((b,i)=>b.id!==d.meta.blocks[i].id))throw Error(tr('Non modificare gli ID dei blocchi.','Do not change block IDs.'));
+  if(blocks.some((b,i)=>b?.id!==d.meta.blocks[i].id))throw Error(tr('Non modificare gli ID dei blocchi.','Do not change block IDs.'));
   const meta=parseWikiMeta({...d.meta,blocks,revision:a.revision+1,updatedAt:new Date().toISOString()},model.course.concepts,model.course.sources,a.id);
   if(!['it','en'].every(l=>d.title[l].trim()&&d.text[l].trim()))throw Error(tr('Compila titolo e sintesi in entrambe le lingue.','Complete title and summary in both languages.'));
   exportPackage(a.id,d.title,d.text,meta);status.textContent=tr('Pacchetto esportato. Importalo per consultare la nuova versione.','Package exported. Import it to view the new version.');
  }catch(e){status.textContent=tr('Esportazione non riuscita: ','Export failed: ')+e.message}};
  return h('section',{class:'wiki-editor stack'},heading(tr('Modifica voce','Edit entry'),wikiArticleRoute(a.id)),h('p',{class:'muted small'},tr('Bozza locale non pubblicata. L’esportazione crea una nuova versione del pacchetto; il corso caricato rimane invariato.','Unpublished local draft. Export creates a new package version; the loaded course remains unchanged.')),bilingual(tr('Titolo','Title'),d.title),bilingual(tr('Sintesi','Summary'),d.text,true),
   h('details',{class:'wb-accordion'},h('summary',{},tr('Metadati, relazioni e fonti','Metadata, relations and sources')),metaList),
-  h('h2',{},tr('Contenuto','Content')),blockList,h('div',{class:'wiki-editor-meta'},button(tr('Paragrafo','Paragraph'),'plus',()=>addBlock('rich')),button(tr('Titolo di sezione','Section heading'),'plus',()=>addBlock('heading'))),
+  h('h2',{},tr('Contenuto','Content')),blockList,h('div',{class:'wiki-editor-meta'},button(tr('Paragrafo','Paragraph'),'plus',()=>addBlock('rich')),button(tr('Titolo di sezione','Section heading'),'plus',()=>addBlock('heading')),field(tr('Componente','Component'),addType),button(tr('Aggiungi componente','Add component'),'plus',()=>addBlock(addType.value))),
   h('p',{class:'muted small'},tr('I blocchi strutturati esistenti sono modificabili in JSON e validati con lo stesso schema del Reader.','Existing structured blocks can be edited in JSON and are validated using the Reader schema.')),
   button(tr('Esporta pacchetto validato','Export validated package'),'download',save),status);
 }
