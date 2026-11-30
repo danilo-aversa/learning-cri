@@ -15,7 +15,11 @@ import {writeSnapshot} from './storage.js?v=0.5.66';
 import {readPreferenceHandoff,clearPreferenceHandoff} from './supabase-preferences.js';
 import {createLiveCloud} from './live-cloud-ui.js?v=0.5.77';
 import {planLiveFrames,measureSlide,makePreviewFrame} from './live-cloud-slides.js?v=0.5.75';
-const RELEASE = '0.5.78';
+import {loadLiveSdk} from './live-cloud-api.js?v=0.5.74';
+import {createPortalClient} from './supabase-auth-client.js';
+import {createAccountService} from './supabase-auth-service.js?v=0.5.79';
+import {personalGreeting} from './personal-greeting.js?v=0.5.79';
+const RELEASE = '0.5.79';
 const cloudAccountEnabled=document.querySelector('meta[name=cloud-auth]')?.content==='enabled';
 function bootstrap({demo,validate,score,moveBlock,initialState,normalizeState,shuffled,translate,direction}){
  const root=document.getElementById("app"), publicDemo=demo, packageKey="learning-cri-local-course-v1";
@@ -426,10 +430,32 @@ function bootstrap({demo,validate,score,moveBlock,initialState,normalizeState,sh
    const questions=a.order.map(qBy).filter(Boolean);
    return h("section",{class:"reading stack"},heading(t("result"),"profile"),h("section",{class:"lesson-document result-document"},readerHeader(t(a.mode==="exam"?"exam":"exercise"),null,reviewScore(questions.filter(q=>a.answers[q.id]===q.correct).length,questions.length)),h("div",{class:"reader-step-content stack"},resultReview(questions,questions.map(q=>a.answers[q.id])))),actions(btn(t("newAttempt"),()=>startQuiz(a.mode),true),btn(t("courses"),()=>goto("courses"))));
  }
+ let accountDisplayName='',greetingClient=null,greetingRequest=0,greetingBusy=false;
+ const profileTitle=()=>personalGreeting(accountDisplayName,state.language,t("profile"));
+ function updateProfileGreeting(name){
+   accountDisplayName=name;
+   const label=root.querySelector('#header-profile-label');if(label)label.textContent=profileTitle();
+   if(root.dataset.page==='profile'){const title=root.querySelector('main .page-heading h1');if(title)title.textContent=profileTitle()}
+ }
+ async function refreshProfileGreeting(){
+   if(!cloudAccountEnabled||greetingBusy)return;
+   greetingBusy=true;const ticket=++greetingRequest;
+   try{
+     if(!greetingClient){
+       greetingClient=createPortalClient(await loadLiveSdk());
+       greetingClient.auth.onAuthStateChange(event=>{
+         if(event==='SIGNED_OUT'){++greetingRequest;updateProfileGreeting('')}
+       });
+     }
+     const name=await createAccountService(greetingClient).displayName();
+     if(ticket===greetingRequest)updateProfileGreeting(name);
+   }catch{if(ticket===greetingRequest)updateProfileGreeting('')}
+   finally{greetingBusy=false}
+ }
  function profile(){
    const history=state.history.map(a=>h("div",{class:"list-row"},t(a.mode==="exam"?"exam":"exercise")+" · "+a.score+"/"+a.total,btn(t("open"),()=>goto("result/"+a.id))));
    const notes=Object.entries(state.notes).filter(([id,n])=>n.trim()&&lBy(id)).map(([id,n])=>stack(h("h3",{},loc(lBy(id).title)),h("p",{},n),actions(btn(t("open"),()=>goto("lesson/"+id)))));
-   return stack(heading(t("profile"),"home"),actions(cloudAccountEnabled?h("a",{href:"./account.html",class:"btn"},icon("user"),state.language==="en"?"Cloud account":"Account cloud"):null,btn(state.language==="en"?"Mastery profile":"Profilo di preparazione",()=>goto("assessment-mastery"),true,"clipboard-check"),btn(state.language==="en"?"Test history":"Storico dei test",()=>goto("assessment-history"),false,"history"),btn(state.language==="en"?"Detailed analysis":"Analisi dettagliata",()=>goto("assessment-report"),false,"clipboard-check")),h("div",{class:"two-grid"},panel(sectionHead(t("history"),"clipboard-check"),history.length?history:h("p",{class:"muted"},t("noHistory"))),panel(sectionHead(t("notes"),"notebook-pen"),notes.length?notes:h("p",{class:"muted"},t("empty")))));
+   return stack(heading(profileTitle(),"home"),actions(cloudAccountEnabled?h("a",{href:"./account.html",class:"btn"},icon("user"),state.language==="en"?"Cloud account":"Account cloud"):null,btn(state.language==="en"?"Mastery profile":"Profilo di preparazione",()=>goto("assessment-mastery"),true,"clipboard-check"),btn(state.language==="en"?"Test history":"Storico dei test",()=>goto("assessment-history"),false,"history"),btn(state.language==="en"?"Detailed analysis":"Analisi dettagliata",()=>goto("assessment-report"),false,"clipboard-check")),h("div",{class:"two-grid"},panel(sectionHead(t("history"),"clipboard-check"),history.length?history:h("p",{class:"muted"},t("noHistory"))),panel(sectionHead(t("notes"),"notebook-pen"),notes.length?notes:h("p",{class:"muted"},t("empty")))));
  }
  function settings(){
    const field=(label,input)=>{input.setAttribute("aria-label",label);return h("label",{class:"field"},label,input)};
@@ -650,7 +676,7 @@ function bootstrap({demo,validate,score,moveBlock,initialState,normalizeState,sh
      if(cloudAccountEnabled&&cloudLesson(id))view.prepend(actions(btn("Classroom",()=>live.launch(id),true,"presentation")));
      view.append(actions(btn(state.language==="en"?"Practice this lesson":"Esercitati su questa lezione",()=>goto("practice-level/training~"+id),false,"clipboard-check")));
    }
-   const nav=h("nav",{class:"header-actions","aria-label":t("home")},h("button",{type:"button",class:"header-button",onClick:()=>goto("profile")},icon("user-round"),t("profile")),h("button",{type:"button",class:"header-button",onClick:()=>goto("settings")},icon("settings"),t("settings")));
+   const nav=h("nav",{class:"header-actions","aria-label":t("home")},h("button",{type:"button",class:"header-button",onClick:()=>{goto("profile");refreshProfileGreeting()}},icon("user-round"),h("span",{id:"header-profile-label"},profileTitle())),h("button",{type:"button",class:"header-button header-button-icon","aria-label":t("settings"),title:t("settings"),onClick:()=>goto("settings")},icon("settings")));
    const head=h("header",{class:"topbar screen-only"},h("div",{class:"top-inner flex items-center justify-between"},h("a",{href:"#home",class:"brand"},h("span",{class:"brand-mark"},icon("book-open")),t("brand")),nav));
    const main=h("main",{id:"main",class:"shell",tabindex:"-1"},view,h("div",{id:"status",role:"status","aria-live":"polite",class:"small muted"},storageError?t(saveReason==="conflict"?"studioConflict":"localFail"):""));
    root.dataset.page=assessmentPage||page==="classroom"||page==="live"&&cloudAccountEnabled?page:Object.hasOwn(routes,page)?page:"home";
@@ -685,5 +711,10 @@ function bootstrap({demo,validate,score,moveBlock,initialState,normalizeState,sh
  matchMedia("(prefers-color-scheme: dark)").addEventListener?.("change",()=>preferences());
  document.getElementById("skip").addEventListener("click",e=>{e.preventDefault();document.getElementById("main")?.focus()});
  render();
+ if(cloudAccountEnabled){
+   refreshProfileGreeting();
+   window.addEventListener('pageshow',e=>{if(e.persisted)refreshProfileGreeting()});
+   document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')refreshProfileGreeting()});
+ }
 }
 bootstrap({demo,validate,score,moveBlock,initialState,normalizeState,shuffled,translate,direction});
