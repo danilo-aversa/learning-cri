@@ -24,7 +24,7 @@ import {beginStudioDocument,createStudioDraftSession,previewStudioDocument} from
 import {pilotFor,compilePreview} from './studio-core.js?v=wiki-intro1';
 import {writeSnapshot} from './storage.js?v=0.5.66';
 import {readPreferenceHandoff,clearPreferenceHandoff} from './supabase-preferences.js';
-import {createLiveCloud} from './live-cloud-ui.js?v=personal1';
+import {createLiveCloud} from './live-cloud-ui.js?v=manual-projection1';
 import {planLiveFrames,measureSlide,makePreviewFrame} from './live-cloud-slides.js?v=0.5.75';
 import {loadLiveSdk} from './live-cloud-api.js?v=0.5.74';
 import {createPortalClient} from './supabase-auth-client.js';
