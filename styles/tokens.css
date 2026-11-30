@@ -305,7 +305,7 @@
  --quiz-result-gap:var(--space-4);--quiz-result-section-pad:var(--space-4);
  --quiz-result-divider:var(--border);--quiz-result-track:var(--progress-track);
  --quiz-result-correct:var(--success);--quiz-result-incorrect:var(--error);
- --quiz-result-skipped:var(--control-border);--quiz-result-pending:var(--text-muted);
+ --quiz-result-skipped:var(--tint);--quiz-result-pending:var(--text-muted);
  --quiz-result-bar-height:.65rem;--quiz-result-distribution-height:1rem;
  --quiz-result-metric-font:var(--font-heading);--quiz-result-min-column:7rem;
  --quiz-result-topic-gap:var(--space-2);--quiz-result-scroll-margin:var(--space-8);
@@ -314,3 +314,8 @@
 /* Native scrollbar palette; dimensions remain browser-controlled. */
 :root{--scrollbar-thumb:var(--red);--scrollbar-thumb-hover:var(--red-deep);--scrollbar-track:var(--canvas);--scrollbar-radius:var(--br-pill)}
 :root[data-theme=dark]{--scrollbar-thumb:var(--red-light);--scrollbar-thumb-hover:var(--night-accent);--scrollbar-track:var(--canvas)}
+
+/* Quiz result visual hierarchy */
+:root{--quiz-result-section-heading-font:var(--font-body);--quiz-result-section-heading-weight:var(--weight-medium);--quiz-result-section-heading-pad:var(--space-2) var(--space-4);--quiz-result-section-heading-bg:linear-gradient(var(--gradient-angle),var(--accent-hover),var(--accent));--quiz-result-section-heading-ink:var(--on-accent);--quiz-result-topic-edge:var(--border)}
+:root[data-theme=dark],:root[data-contrast=high]{--quiz-result-section-heading-bg:var(--accent)}
+:root[data-contrast=high]{--quiz-result-skipped:var(--surface);--quiz-result-topic-edge:var(--text)}
