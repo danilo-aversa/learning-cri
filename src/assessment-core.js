@@ -256,3 +256,38 @@ export function generateGuided(bank,mode,profile,sessions=[],rng=Math.random,now
  if(!legacy.length)throw new Error('empty-pool');
  return generate(legacy,{...config,min:1,max:5,guidedFallback:true},sessions,rng,now);
 }
+
+
+// Counts for the learner-facing report are item counts, never weighted points.
+export function resultDetails(s){
+ const m=summary(s),groups=new Map(),counts={correct:0,incorrect:0,skipped:0,pending:0,partial:0,timeout:0};
+ let timed=0,ms=0;
+ for(const [i,q] of s.items.entries()){
+  const a=s.answers[i],state=!a||a.status==='skipped'?'skipped':a.status==='pending'?'pending':a.credit===1?'correct':'incorrect';
+  counts[state]++;
+  if(a?.status==='timeout')counts.timeout++;
+  if(a?.credit===.5)counts.partial++;
+  if(a&&state!=='skipped'&&Number.isFinite(a.ms)&&a.ms>=0){timed++;ms+=a.ms}
+  const key=q.topic||q.objective;
+  if(!groups.has(key))groups.set(key,{topic:key,total:0,correct:0,incorrect:0,skipped:0,pending:0,lessons:[]});
+  const g=groups.get(key);g.total++;g[state]++;
+  if((state==='incorrect'||state==='skipped')&&q.lessonId&&!g.lessons.includes(q.lessonId))g.lessons.push(q.lessonId);
+ }
+ const elapsedMs=s.reason!=='reader'&&Number.isFinite(s.startedAt)&&Number.isFinite(s.finishedAt)&&s.finishedAt>=s.startedAt?s.finishedAt-s.startedAt:null;
+ return {...m,...counts,questions:s.items.length,elapsedMs,meanMs:timed?ms/timed:null,
+  topics:[...groups.values()].sort((a,b)=>(b.incorrect+b.skipped)-(a.incorrect+a.skipped)||a.topic.localeCompare(b.topic))};
+}
+// Reader observations are evidence, not standalone test attempts.
+export function learnerTests(sessions){return sessions.filter(s=>s.status==='finished'&&s.reason!=='reader'&&s.items.length).sort((a,b)=>a.finishedAt-b.finishedAt)}
+export function comparableTests(sessions,reference){
+ const signature=s=>JSON.stringify([s.config.mode,s.config.guidedProfile||'',s.config.min,s.config.max,s.config.options,s.config.seconds,s.config.totalSeconds,s.config.errorPercent,s.config.feedback,s.config.hints,s.config.skip,s.config.revisit,s.config.criticalGate,s.config.stopOnErrors,s.config.moduleId||'',s.config.lessonId||'',s.config.guidedFallback===true,!!s.config.strictOptions,[...(s.config.topics||[])].sort(),[...(s.config.types||[])].sort(),Object.entries(s.config.quotas||{}).sort(),s.items.length]);
+ return learnerTests(sessions).filter(s=>s.reason==='completed'&&!summary(s).pending&&!resultDetails(s).skipped&&signature(s)===signature(reference)&&s.finishedAt<=reference.finishedAt);
+}
+export function generateRecovery(bank,reference,sessions=[],rng=Math.random,now=Date.now()){
+ const details=resultDetails(reference),topics=details.topics.filter(g=>g.incorrect||g.skipped).map(g=>g.topic);
+ if(!topics.length)throw Error('no-recovery-topics');
+ const eligible=bank.filter(q=>q.status==='published'&&!questionErrors(q).length&&topics.includes(q.topic||q.objective)&&q.type!=='open');
+ if(!eligible.length)throw Error('empty-pool');
+ return generate(eligible,{...PROFILES.easy,mode:'recovery',count:Math.min(10,eligible.length),min:1,max:5,
+  feedback:'immediate',guided:true,guidedProfile:null,recoveryFrom:reference.id,types:TYPES.filter(t=>t!=='open')},sessions,rng,now);
+}
