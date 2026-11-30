@@ -13,13 +13,13 @@ import {createStudio} from './studio.js?v=0.5.87';
 import {pilotFor,compilePreview} from './studio-core.js?v=0.5.87';
 import {writeSnapshot} from './storage.js?v=0.5.66';
 import {readPreferenceHandoff,clearPreferenceHandoff} from './supabase-preferences.js';
-import {createLiveCloud} from './live-cloud-ui.js?v=0.5.83';
+import {createLiveCloud} from './live-cloud-ui.js?v=0.5.89';
 import {planLiveFrames,measureSlide,makePreviewFrame} from './live-cloud-slides.js?v=0.5.75';
 import {loadLiveSdk} from './live-cloud-api.js?v=0.5.74';
 import {createPortalClient} from './supabase-auth-client.js';
 import {createAccountService} from './supabase-auth-service.js?v=0.5.79';
 import {personalGreeting} from './personal-greeting.js?v=0.5.79';
-const RELEASE = '0.5.88';
+const RELEASE = '0.5.89';
 const cloudAccountEnabled=document.querySelector('meta[name=cloud-auth]')?.content==='enabled';
 function bootstrap({demo,validate,score,moveBlock,initialState,normalizeState,shuffled,translate,direction}){
  const root=document.getElementById("app"), publicDemo=demo, packageKey="learning-cri-local-course-v1";

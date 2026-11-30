@@ -221,13 +221,16 @@ html.live-preview-document{font-size:100%!important;background:var(--white);colo
 .live-desktop-dock{position:fixed;inset-inline-end:var(--space-4);inset-block-start:max(var(--space-3),min(36vh,calc(100dvh - var(--live-desktop-nav-height) - 5 * var(--live-icon-target) - 5 * var(--space-2))));z-index:9;display:grid;justify-items:end;gap:var(--space-2);pointer-events:none;max-inline-size:calc(100vw - var(--space-8))}
 .live-desktop-cascade{display:grid;justify-items:end;gap:var(--space-2);max-block-size:calc(100dvh - var(--live-desktop-nav-height) - var(--live-icon-target) - var(--space-8));overflow-y:auto;overflow-x:hidden;pointer-events:none;padding:var(--space-1);margin:calc(-1 * var(--space-1))}
 .live-desktop-cascade:not([hidden]){animation:live-tools-in var(--live-tool-motion) ease-out both}
-#app[data-page=live] .reader-nav-button.live-desktop-tool{position:static;inset:auto;align-self:center;z-index:auto;display:inline-flex;flex:none;justify-content:center;gap:0;inline-size:var(--live-icon-target);min-inline-size:var(--live-icon-target);max-inline-size:100%;block-size:var(--live-icon-target);min-block-size:var(--live-icon-target);padding:var(--space-2);pointer-events:auto;touch-action:manipulation;user-select:none;transition:background var(--motion),color var(--motion)}
+#app[data-page=live] .reader-nav-button.live-desktop-tool{position:static;inset:auto;align-self:center;z-index:auto;display:inline-flex;flex:none;justify-content:center;gap:0;inline-size:max-content;min-inline-size:var(--live-icon-target);max-inline-size:calc(100vw - var(--space-8));block-size:var(--live-icon-target);min-block-size:var(--live-icon-target);padding:var(--space-2);pointer-events:auto;touch-action:manipulation;user-select:none;transition:gap var(--motion) var(--motion-ease),padding-inline var(--motion) var(--motion-ease),background var(--motion),color var(--motion)}
 #app[data-page=live] .live-desktop-tool .icon{order:1;flex:none;inline-size:var(--icon-large);block-size:var(--icon-large)}
-#app[data-page=live] .live-desktop-tool .reader-nav-label{max-inline-size:0;white-space:nowrap;overflow:hidden;opacity:0;transition:opacity var(--motion)}
-#app[data-page=live] .reader-nav-button.live-desktop-tool:is(:hover,:focus-visible):not(:disabled){inline-size:max-content;max-inline-size:calc(100vw - var(--space-8));gap:var(--space-2);justify-content:flex-end;padding-inline:var(--space-3)}
-#app[data-page=live] .live-desktop-tool:is(:hover,:focus-visible):not(:disabled) .reader-nav-label{max-inline-size:none;opacity:1}
+#app[data-page=live] .live-desktop-tool .reader-nav-label{display:grid;grid-template-columns:0fr;min-inline-size:0;max-inline-size:none;white-space:nowrap;overflow:hidden;opacity:0;transition:grid-template-columns var(--motion) var(--motion-ease),opacity var(--motion)}
+#app[data-page=live] .live-desktop-tool-label>span{min-inline-size:0;overflow:hidden;white-space:nowrap}
+#app[data-page=live] .reader-nav-button.live-desktop-tool:is(:hover,:focus-visible):not(:disabled){gap:var(--space-2);padding-inline:var(--space-3)}
+#app[data-page=live] .live-desktop-tool:is(:hover,:focus-visible):not(:disabled) .reader-nav-label{grid-template-columns:1fr;max-inline-size:none;opacity:1}
 .live-desktop-tool-group{display:flex;flex-direction:row-reverse;align-items:center;gap:var(--space-2);pointer-events:auto}
 .live-desktop-options{display:flex;align-items:center;justify-content:flex-end;gap:var(--space-1);flex-wrap:wrap}
+.live-desktop-options:not([hidden]){animation:live-desktop-options-in var(--motion) var(--motion-ease) both}
+@keyframes live-desktop-options-in{from{opacity:0}to{opacity:1}}
 /* Match the Reader's colors, never its hover geometry on direct actions. */
 #app[data-page=live] .live-desktop-options .reader-nav-button.live-desktop-option{position:static;inset:auto;align-self:center;z-index:auto;flex:none;inline-size:max-content;min-inline-size:0;max-inline-size:100%;block-size:var(--live-icon-target);min-block-size:var(--live-icon-target);padding:var(--space-2) var(--space-3);gap:var(--space-2);white-space:nowrap;font-size:var(--font-small);transition:background var(--motion),color var(--motion),box-shadow var(--motion)}
 #app[data-page=live] .live-desktop-options .live-desktop-option.nav-prev:not(:disabled):is(:hover,:focus-visible){background:var(--tint);color:var(--accent)}
@@ -236,5 +239,6 @@ html.live-preview-document{font-size:100%!important;background:var(--white);colo
 #app[data-page=live] .live-desktop-tool-group>.live-desktop-tool .reader-nav-label{display:none}
 @media(min-width:80rem){.live-classroom{padding-inline-end:0}}
 @media(max-width:48rem){.live-desktop-heading{align-items:flex-start;flex-wrap:wrap}.live-desktop-header-actions{inline-size:100%;justify-content:space-between}.live-desktop-nav{padding-inline:var(--mobile-gutter)}.live-desktop-nav-inner{gap:var(--space-2)}.live-desktop-position{min-inline-size:0}.live-desktop-dock{inset-inline-end:var(--space-2)}.live-classroom{padding-inline-end:calc(var(--live-icon-target) + var(--space-2))}}
-@media(prefers-reduced-motion:reduce){#app[data-page=live] .live-desktop-tool,.live-desktop-tool-label{transition:none}.live-desktop-cascade:not([hidden]){animation:none}}
-:root[data-motion=reduce] .live-desktop-cascade:not([hidden]){animation:none}
+@media(prefers-reduced-motion:reduce){#app[data-page=live] .live-desktop-tool,#app[data-page=live] .live-desktop-tool .reader-nav-label{transition:none}.live-desktop-cascade:not([hidden]),.live-desktop-options:not([hidden]){animation:none}}
+:root[data-motion=reduce] #app[data-page=live] .live-desktop-tool,:root[data-motion=reduce] #app[data-page=live] .live-desktop-tool .reader-nav-label{transition:none}
+:root[data-motion=reduce] :is(.live-desktop-cascade,.live-desktop-options):not([hidden]){animation:none}

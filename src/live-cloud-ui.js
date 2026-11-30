@@ -18,7 +18,7 @@ export function createLiveCloud({h,btn,stack,actions,heading,goto,language,lesso
    screen=window.open('about:blank','_blank',projectionWindowFeatures(window.screen));if(!screen)return null;
    const d=screen.document;d.title='Learning CRI — Classroom';d.documentElement.lang=language();
    for(const name of ['tokens.css','app.css','diagram.css','live-cloud.css']){
-    const l=d.createElement('link');l.rel='stylesheet';l.href=new URL('./styles/'+name+'?v=0.5.83',location.href).href;d.head.append(l);
+    const l=d.createElement('link');l.rel='stylesheet';l.href=new URL('./styles/'+name+'?v=0.5.89',location.href).href;d.head.append(l);
    }
    d.body.className='live-screen-body';
    const stage=d.createElement('main');stage.className='live-screen-stage';
@@ -193,8 +193,9 @@ export function createLiveCloud({h,btn,stack,actions,heading,goto,language,lesso
   c.phoneButton=iconButton('smartphone',tr('Collega smartphone','Connect phone'),()=>pair(c),'live-phone-icon');c.phoneButton.append(h('span',{class:'live-phone-revoke','aria-hidden':'true'},icon('x')));
   const end=iconButton('power',tr('Termina sessione','End session'),()=>{if(confirm(tr('Terminare la sessione?','End session?')))act(c,'end')});c.commands.push(end);c.endButton=end;
   const tool=(name,label,fn,cls='',active=false)=>{
-   const text=h('span',{class:'reader-nav-label live-desktop-tool-label','aria-hidden':'true'},label);
-   const button=h('button',{type:'button',class:'reader-nav-button '+(active?'nav-next':'nav-prev')+' live-desktop-tool '+cls,'aria-label':label,title:label,onClick:fn},text,icon(name));
+   const text=h('span',{},label);
+   const animatedLabel=h('span',{class:'reader-nav-label live-desktop-tool-label','aria-hidden':'true'},text);
+   const button=h('button',{type:'button',class:'reader-nav-button '+(active?'nav-next':'nav-prev')+' live-desktop-tool '+cls,'aria-label':label,title:label,onClick:fn},animatedLabel,icon(name));
    return {button,text};
   };
   const reveal=tool('eye',tr('Mostra elementi nascosti','Show hidden elements'),()=>act(c,'reveal'));c.revealButton=reveal.button;c.revealLabel=reveal.text;c.commands.push(c.revealButton);
