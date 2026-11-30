@@ -14,7 +14,7 @@ import {demo} from './demo.js?v=0.5.66';import {validate,score,moveBlock,initial
 import {parseCoursePackage,questionOrder} from './course-package.js?v=0.5.105';
 import {createIcons} from './icons.js?v=0.5.105';
 import {stepTypes,termTypes,newSession,sessionFor,canVisit,answer,advance,finalScore} from './reader.js?v=0.5.87';
-import {createStudio} from './studio.js?v=0.5.105';
+import {createStudio} from './studio.js?v=wiki-cloud1';
 import {pilotFor,compilePreview} from './studio-core.js?v=0.5.99';
 import {writeSnapshot} from './storage.js?v=0.5.66';
 import {readPreferenceHandoff,clearPreferenceHandoff} from './supabase-preferences.js';

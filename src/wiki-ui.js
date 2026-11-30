@@ -82,7 +82,7 @@ export function createWikiUI(ctx){
   if(prior.bookmarks.includes(a.id)){book.title=tr('Rimuovi dai preferiti','Remove bookmark');book.setAttribute('aria-label',book.title)}
   const copy=button(tr('Copia collegamento','Copy link'),'link',async()=>{try{await navigator.clipboard.writeText(location.href);status.textContent=tr('Collegamento copiato','Link copied')}catch{status.textContent=tr('Copia non disponibile: usa l’indirizzo del browser.','Copy unavailable: use the browser address.')}});
   const toc=[],section=(id,label)=>{toc.push([id,label]);return h('h2',{id,class:'reader-content-heading wiki-section-heading',tabindex:'-1'},label)};
-  const inline=b=>h('p',{class:'reader-paragraph'},b.content[language()].map(s=>s.ref&&model.byId.has(s.ref)?articleLink(model.byId.get(s.ref),s.label):richSegment(s)));
+  const inline=b=>h('p',{class:'reader-paragraph'},b.content[language()].map(s=>s.ref?(model.byId.has(s.ref)?articleLink(model.byId.get(s.ref),s.label):s.label):richSegment(s)));
   const body=a.blocks.map(b=>{if(b.type==='heading'){const label=b.content[language()].map(s=>s.text??s.label).join('');const el=section('wiki-block-'+b.id,label);el.replaceChildren(...inline(b).childNodes);return el}return activeBlock(b,inline)});
   const info=a.fields.length?h('dl',{class:'wiki-infobox'},a.fields.flatMap(f=>[h('dt',{},loc(f.label)),h('dd',{},loc(f.value))])):null;
   const related=a.relations.length||a.backlinks.size?h('section',{class:'wiki-links-section'},section('wiki-related',tr('Voci correlate','Related entries')),
