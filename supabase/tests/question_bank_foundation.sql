@@ -519,4 +519,84 @@ do $$ declare r uuid:=current_setting('qbqa.tag_revision')::uuid;tag uuid:=curre
  begin delete from cri_question_private.question_topic_links where revision_id=r;raise exception 'QB tag history mutable';exception when insufficient_privilege then null;end;
  begin insert into cri_question_private.question_topic_links(revision_id,topic_id,course_type) values(r,current_setting('qbqa.filter_topic')::uuid,'opem');raise exception 'QB post-review tag mutation accepted';exception when insufficient_privilege then null;end;
 end $$;
+-- QB-13: each advanced format has strict answer separation, explicit shuffled
+-- presentation mapping, independent approval and exact server grading.
+set local role authenticated;
+select set_config('request.jwt.claims','{"sub":"fa000000-0000-4000-8000-000000000001","role":"authenticated","is_anonymous":false}',true);
+do $$ declare c uuid:='fa200000-0000-4000-8000-000000000001';a jsonb;payload jsonb;kind text;keys jsonb:='{}';obj uuid;row jsonb;opts jsonb:='[{"it":"A","en":"A"},{"it":"B","en":"B"},{"it":"C","en":"C"}]';base jsonb:='{"explanation":{"it":"QA","en":"QA"}}';begin
+ foreach kind in array array['multiple','boolean','matching','ordering','completion'] loop
+  payload:=base||jsonb_build_object('type',kind,'prompt',jsonb_build_object('it','QA tipo '||kind,'en','QA type '||kind));
+  payload:=payload||case kind when 'multiple' then jsonb_build_object('options',opts,'correct','[0,2]'::jsonb) when 'boolean' then '{"options":[{"it":"Vero","en":"True"},{"it":"Falso","en":"False"}],"correct":1}'::jsonb when 'matching' then jsonb_build_object('options',opts,'left','[{"it":"Uno","en":"One"},{"it":"Due","en":"Two"},{"it":"Tre","en":"Three"}]'::jsonb,'correct','[2,0,1]'::jsonb) when 'ordering' then jsonb_build_object('options',opts,'correct','[1,2,0]'::jsonb) else '{"accepted":{"it":["Croce Rossa","CRI"],"en":["Red Cross"]}}'::jsonb end;
+  begin perform public.cri_qb_save_classified_question(c,null,null,payload||'{"answer_key":"hidden"}',null,'{"it":"QA","en":"QA"}','QA',2,array[]::uuid[],'[]');raise exception 'QB extra key accepted %',kind;exception when invalid_parameter_value then null;end;
+  if kind='matching' then
+   begin perform public.cri_qb_save_classified_question(c,null,null,jsonb_set(payload,'{left,0,answer}','0'),null,'{"it":"QA","en":"QA"}','QA',2,array[]::uuid[],'[]');raise exception 'QB nested answer accepted';exception when invalid_parameter_value then null;end;
+  elsif kind='multiple' then
+   begin perform public.cri_qb_save_classified_question(c,null,null,jsonb_set(payload,'{correct}','[0,0]'),null,'{"it":"QA","en":"QA"}','QA',2,array[]::uuid[],'[]');raise exception 'QB duplicate correct index';exception when invalid_parameter_value then null;end;
+  end if;
+  a:=public.cri_qb_save_classified_question(c,null,null,payload,null,'{"it":"QA typed objective","en":"QA typed objective"}','QA',2,array[]::uuid[],'[]');
+  select x into strict row from jsonb_array_elements(public.cri_qb_course_bank(c)) x where x->>'id'=a->>'id';
+  if row->>'format'<>'assessment-v1' or row->'payload'->>'type'<>kind then raise exception 'QB typed authoring failure: %',row;end if;
+  -- A type change is not a revision of the same identity.
+  if kind='boolean' then
+   begin perform public.cri_qb_save_classified_question(c,(a->>'id')::uuid,(a->>'revisionId')::uuid,base||'{"prompt":{"it":"Other","en":"Other"},"options":[{"it":"A","en":"A"},{"it":"B","en":"B"}],"correct":0}',(row->>'objectiveId')::uuid,null,null,2,array[]::uuid[],'[]');raise exception 'QB type change accepted';exception when serialization_failure then null;end;
+  end if;
+  keys:=keys||jsonb_build_object(kind,jsonb_build_object('id',a->>'id','revisionId',a->>'revisionId','request',public.cri_qb_request_share((a->>'id')::uuid,(a->>'revisionId')::uuid,true)));
+ end loop;
+ perform set_config('qbqa.typed',keys::text,true);
+end $$;
+select set_config('request.jwt.claims','{"sub":"fa000000-0000-4000-8000-000000000005","role":"authenticated","is_anonymous":false}',true);
+do $$ declare x record;begin
+ for x in select * from jsonb_each(current_setting('qbqa.typed')::jsonb) loop
+  perform public.cri_qb_review_share((x.value->>'request')::uuid,'approved','QA typed review');
+ end loop;
+end $$;
+reset role;
+do $$ declare x record;begin
+ for x in select * from jsonb_each(current_setting('qbqa.typed')::jsonb) loop
+  if exists(select 1 from cri_question_private.question_revisions where id=(x.value->>'revisionId')::uuid and content ?| array['correct','accepted','explanation','solution']) then raise exception 'QB solution in revision content';end if;
+ end loop;
+end $$;
+set local role authenticated;
+select set_config('request.jwt.claims','{"sub":"fa000000-0000-4000-8000-000000000004","role":"authenticated","is_anonymous":false}',true);
+do $$ declare ed uuid:='fa400000-0000-4000-8000-000000000001';a jsonb;b jsonb;i jsonb;kind text;v jsonb;aid uuid;position int;idx_a int;idx_b int;idx_c int;keys jsonb:=current_setting('qbqa.typed')::jsonb;req uuid:=gen_random_uuid();begin
+ begin perform public.cri_qb_start_filtered_practice(ed,gen_random_uuid(),'training',10,'{"types":["unknown"]}');raise exception 'QB unsupported type accepted';exception when invalid_parameter_value then null;end;
+ a:=public.cri_qb_start_filtered_practice(ed,req,'training',10,'{"types":["ordering","completion","boolean","multiple","matching"]}');
+ aid:=(a->>'id')::uuid;
+ if a->>'itemCount'<>'5' or a->>'shortfall'<>'5' or a->'filters'->'types'<>'["boolean","completion","matching","multiple","ordering"]'::jsonb then raise exception 'QB typed selection failed %',a;end if;
+ if a is distinct from public.cri_qb_start_filtered_practice(ed,req,'training',10,'{"types":["matching","boolean","multiple","ordering","completion"]}') then raise exception 'QB type replay mismatch';end if;
+ for i in select value from jsonb_array_elements(a->'items') loop
+  kind:=i->>'type';position:=(i->>'position')::int;
+  if i ?| array['correct','accepted','correctResponse','correctIndex','isCorrect','explanation','solution'] or i->>'revisionId'<>keys->kind->>'revisionId' or i->'response'<>'null'::jsonb then raise exception 'QB typed prefinish leak or wrong revision %',i;end if;
+  begin perform public.cri_qb_answer_practice(aid,position,0);raise exception 'QB legacy answer endpoint accepted typed item';exception when invalid_parameter_value then null;end;
+  if kind='completion' then
+   begin perform public.cri_qb_answer_typed_practice(aid,position,'{"language":"it","text":"CRI","correct":true}');raise exception 'QB unknown response key';exception when invalid_parameter_value then null;end;
+   v:='{"language":"it","text":"  CROCE   ROSSA  "}';
+  elsif kind='boolean' then
+   select ord-1 into strict idx_a from jsonb_array_elements(i->'options') with ordinality x(value,ord) where value->>'it'='Falso';
+   v:=to_jsonb(idx_a);
+  else
+   select ord-1 into strict idx_a from jsonb_array_elements(i->'options') with ordinality x(value,ord) where value->>'it'='A';
+   select ord-1 into strict idx_b from jsonb_array_elements(i->'options') with ordinality x(value,ord) where value->>'it'='B';
+   select ord-1 into strict idx_c from jsonb_array_elements(i->'options') with ordinality x(value,ord) where value->>'it'='C';
+   begin perform public.cri_qb_answer_typed_practice(aid,position,'[0,0]');raise exception 'QB duplicate typed response';exception when invalid_parameter_value then null;end;
+   v:=case kind when 'multiple' then jsonb_build_array(idx_c,idx_a) when 'matching' then jsonb_build_array(idx_c,idx_a,idx_b) else jsonb_build_array(idx_b,idx_c,idx_a) end;
+  end if;
+  if not public.cri_qb_answer_typed_practice(aid,position,v) then raise exception 'QB typed answer receipt';end if;
+ end loop;
+ b:=public.cri_qb_attempt(aid);
+ if exists(select 1 from jsonb_array_elements(b->'items') q where q ? 'correctResponse' or q->'response'='null'::jsonb) then raise exception 'QB typed response not persisted';end if;
+ b:=public.cri_qb_finish_practice(aid);
+ if b->>'correctCount'<>'5' or exists(select 1 from jsonb_array_elements(b->'items') q where q->>'isCorrect'<>'true' or not q ? 'correctResponse') then raise exception 'QB typed grading failed %',b;end if;
+ begin perform public.cri_qb_answer_typed_practice(aid,1,'0');raise exception 'QB typed finished mutation';exception when object_not_in_prerequisite_state then null;end;
+ -- Old callers still receive only legacy single-choice records.
+ a:=public.cri_qb_start_practice(ed,gen_random_uuid(),'training',10);
+ if exists(select 1 from jsonb_array_elements(a->'items') q where q ? 'type') then raise exception 'QB legacy caller received typed item';end if;
+ perform public.cri_qb_finish_practice((a->>'id')::uuid);
+ -- Wrong completion, wrong language, punctuation are not approximate matches.
+ a:=public.cri_qb_start_filtered_practice(ed,gen_random_uuid(),'training',1,'{"types":["completion"]}');
+ perform public.cri_qb_answer_typed_practice((a->>'id')::uuid,1,'{"language":"en","text":"CRI"}');
+ b:=public.cri_qb_finish_practice((a->>'id')::uuid);
+ if b->>'correctCount'<>'0' then raise exception 'QB cross-language approximate grading';end if;
+end $$;
+reset role;
 rollback;
