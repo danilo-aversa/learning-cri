@@ -168,3 +168,6 @@ The editor additionally includes an optional breadth-first auto-arrange operatio
 ## v0.5.27 — Diagram grab navigation
 
 Drag the diagram background with the primary mouse button to pan in both axes; grab/grabbing cursors indicate the interaction. The same scroll container supports native scrollbars, keyboard navigation and zoom. Studio node dragging and port/edge interactions retain priority; panning never changes graph data. Native Reader touch scrolling remains available, and background touch dragging pans the editor.
+
+## v0.5.28 — Direct document authoring
+Removes block administration headers and accordion state. All blocks are visible; a separate command gutter contains drag handle and menu (move, duplicate, copy, protected delete). The step title is edited in its own document header. Text and teaching cards use Reader styling; specialized editing controls remain for complex blocks. Narrow screens and large text move commands below the block. The v0.5.27 diagram panning update is preserved. Actions were not dispatched or re-enabled.

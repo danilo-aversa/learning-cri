@@ -12,9 +12,9 @@ try{
  await mkdir('qa',{recursive:true});await page.goto('http://127.0.0.1:8765/');
  const button=name=>page.getByRole('button',{name,exact:true});
  await page.getByRole('heading',{name:'Continua a studiare'}).waitFor();
- assert.equal(await page.locator('#release-version').textContent(),'v0.5.27');
- assert.equal(await page.locator('meta[name=application-version]').getAttribute('content'),'0.5.27');
- assert.ok(await page.locator('script[type=module]').getAttribute('src').then(x=>x.endsWith('?v=0.5.27')));
+ assert.equal(await page.locator('#release-version').textContent(),'v0.5.28');
+ assert.equal(await page.locator('meta[name=application-version]').getAttribute('content'),'0.5.28');
+ assert.ok(await page.locator('script[type=module]').getAttribute('src').then(x=>x.endsWith('?v=0.5.28')));
  await page.screenshot({path:'qa/home-desktop.png',fullPage:true});
  assert.ok(await page.locator('svg.lucide').count()>0,'Lucide icons rendered');
  await page.locator('.home-layout').waitFor();
@@ -77,7 +77,7 @@ try{
  assert.ok(await page.locator('.studio-properties-atelier').evaluate(e=>e.getBoundingClientRect().top>=document.querySelector('.studio-main').getBoundingClientRect().bottom-1),'Inspector stacks at large text');
  await page.goto('http://127.0.0.1:8765/#settings');await page.getByLabel('Text size',{exact:true}).selectOption('100');await page.goto('http://127.0.0.1:8765/#editor/l1');await page.locator('.studio-properties-atelier').waitFor();
  const atelier=await page.locator('.studio-properties-atelier').evaluate(e=>{const r=e.getBoundingClientRect(),shell=e.closest('.shell').getBoundingClientRect(),main=document.querySelector('.studio-main').getBoundingClientRect();return{width:r.width,shell:shell.width,side:r.x>=main.right,gradient:getComputedStyle(e.querySelector('.studio-properties-header')).backgroundImage}});
- assert.ok(atelier.shell<=1281&&atelier.width>=330&&atelier.width<=350&&atelier.side,JSON.stringify(atelier));assert.ok(await page.locator('.studio-workspace').evaluate(e=>Math.abs(e.querySelector('.studio-main').getBoundingClientRect().top-e.querySelector('.studio-properties').getBoundingClientRect().top)<1));assert.equal(await page.locator('.studio-stepper-row .studio-stepper').count(),1);assert.equal(await page.locator('.studio-block-body:not([hidden])').count(),0);assert.ok(atelier.gradient.includes('linear-gradient'));assert.equal(await page.locator('.studio-property-group').count(),2);assert.equal(await page.locator('.studio-property-commands button').count(),5);
+ assert.ok(atelier.shell<=1281&&atelier.width>=330&&atelier.width<=350&&atelier.side,JSON.stringify(atelier));assert.ok(await page.locator('.studio-workspace').evaluate(e=>Math.abs(e.querySelector('.studio-main').getBoundingClientRect().top-e.querySelector('.studio-properties').getBoundingClientRect().top)<1));assert.equal(await page.locator('.studio-stepper-row .studio-stepper').count(),1);assert.equal(await page.locator('.studio-block-body[hidden]').count(),0);assert.ok(await page.locator('.studio-block-body').count()>0);assert.ok(atelier.gradient.includes('linear-gradient'));assert.equal(await page.locator('.studio-property-group').count(),2);assert.equal(await page.locator('.studio-property-commands button').count(),5);
  assert.equal(await page.locator('.studio-properties-header').innerText(),'Properties');assert.equal(await page.locator('.studio-properties-header .icon').count(),1);assert.equal(await page.locator('.studio-property-identity').count(),0);await page.setViewportSize({width:1280,height:800});
 
  assert.equal(await page.locator('.studio-step-strip .step-tile').count(),4);assert.equal(await page.locator('.studio-step-add').count(),1);assert.equal(await page.locator('.studio-step-strip .step-link').count(),2);assert.equal(await page.locator('.studio-add-slot').locator('xpath=preceding-sibling::*[1]').getAttribute('class'),'step-slot');assert.ok(await page.locator('.studio-step-row').first().evaluate(e=>{const s=getComputedStyle(e),i=e.querySelector('.icon').getBoundingClientRect(),r=e.getBoundingClientRect();return s.display==='grid'&&parseFloat(s.borderTopLeftRadius)>=r.width/2&&Math.abs(i.x+i.width/2-r.x-r.width/2)<1}));
@@ -87,18 +87,20 @@ try{
  await button('Undo').click();assert.deepEqual(await page.locator('[data-studio-step]').evaluateAll(es=>es.map(e=>e.dataset.studioStep)),initialSteps);
 
  const originalBlock=page.locator('.studio-block').first();
- await originalBlock.locator('.studio-block-header h3').click();
- assert.equal(await originalBlock.locator('.studio-block-toggle').getAttribute('aria-expanded'),'true');
- await originalBlock.locator('.studio-block-header h3').click();
- assert.equal(await originalBlock.locator('.studio-block-toggle').getAttribute('aria-expanded'),'false');
- await page.waitForTimeout(200);assert.equal(await originalBlock.locator('.studio-block-toggle .icon').evaluate(e=>getComputedStyle(e).transform),'matrix(0, -1, 1, 0, 0, 0)');
- await originalBlock.locator('.studio-block-header h3').click();await page.waitForTimeout(200);assert.equal(await originalBlock.locator('.studio-block-toggle .icon').evaluate(e=>getComputedStyle(e).transform),'matrix(1, 0, 0, 1, 0, 0)');await originalBlock.locator('.studio-block-header h3').click();
+ assert.equal(await page.locator('.studio-block-header,.studio-block-toggle').count(),0);
+ assert.ok(await originalBlock.locator('.studio-block-body').isVisible());
+ assert.ok(await originalBlock.locator('.studio-block-tools').isVisible());
+ assert.ok(await originalBlock.evaluate(e=>e.querySelector('.studio-block-body').getBoundingClientRect().right<=e.querySelector('.studio-block-tools').getBoundingClientRect().left+1));
+ await originalBlock.locator('.studio-block-command').click();await page.locator('.studio-dropdown:popover-open').waitFor();
+ assert.equal(await page.locator('.studio-dropdown:popover-open').getByRole('button',{name:'Move up',exact:true}).isDisabled(),true);
+ await page.keyboard.press('Escape');
  const gradients=await page.locator('.studio-workspace').evaluate(e=>[getComputedStyle(e.querySelector('.studio-document-header')).backgroundImage,getComputedStyle(e.querySelector('.studio-properties-header')).backgroundImage]);assert.notEqual(gradients[0],gradients[1]);
  await page.locator('.studio-add').filter({hasText:'Add block'}).locator('summary').click();
  assert.ok(await page.locator('.studio-picker-circle').count()>0);
  await page.locator('.studio-picker').getByRole('button',{name:'Text',exact:true}).click();
  const added=page.locator('.studio-block').last(),count=await page.locator('.studio-block').count();
- const del=added.locator('.studio-block-tools button').last();
+ await added.locator('.studio-block-command').click();
+ const del=page.locator('.studio-dropdown:popover-open .studio-menu-item').last();
  // Same task rapid clicks are deterministic and cannot satisfy the minimum delay.
  await del.evaluate(e=>{e.click();e.click()});assert.equal(await page.locator('.studio-block').count(),count);
  assert.equal(await del.getAttribute('data-delete-armed'),'true');
@@ -171,7 +173,7 @@ await button('Actions').click();await button('Back to drafts').click();await pag
  await page.getByLabel('Lesson title',{exact:true}).fill('Authoring test');await page.getByLabel('Content language',{exact:true}).selectOption('it');await page.getByLabel('Lesson title',{exact:true}).fill('Prova editor');await page.getByLabel('Content language',{exact:true}).selectOption('en');
  await button('Actions').click();await button('Knowledge base').click();await button('New concept').click();await page.getByLabel('Concept title',{exact:true}).fill('Synthetic concept');await page.getByLabel('Definition',{exact:true}).fill('Synthetic definition.');await page.getByLabel('Source',{exact:true}).selectOption('system');await page.getByLabel('Content language',{exact:true}).selectOption('it');await page.getByLabel('Concept title',{exact:true}).fill('Concetto sintetico');await page.getByLabel('Definition',{exact:true}).fill('Definizione sintetica.');await page.getByLabel('Content language',{exact:true}).selectOption('en');
  await button('Actions').click();await button('Question bank').click();await button('New question').click();await page.getByLabel('Question',{exact:true}).fill('Synthetic question?');await page.getByLabel('Assessed concept',{exact:true}).selectOption({label:'Synthetic concept'});await page.getByLabel('Option 1',{exact:true}).fill('Option one');await page.getByLabel('Option 2',{exact:true}).fill('Option two');await page.getByLabel('Answer explanation',{exact:true}).fill('Synthetic feedback.');await page.getByLabel('Content language',{exact:true}).selectOption('it');await page.getByLabel('Question',{exact:true}).fill('Domanda sintetica?');await page.getByLabel('Option 1',{exact:true}).fill('Opzione uno');await page.getByLabel('Option 2',{exact:true}).fill('Opzione due');await page.getByLabel('Answer explanation',{exact:true}).fill('Spiegazione sintetica.');await page.getByLabel('Content language',{exact:true}).selectOption('en');
- await page.locator('.studio-step-row').first().click();await page.getByLabel('Step title',{exact:true}).fill('Theory');await page.getByRole('button',{name:'Expand section',exact:true}).first().click();await page.getByRole('textbox',{name:'Text',exact:true}).fill('Synthetic lesson content');
+ await page.locator('.studio-step-row').first().click();await page.getByLabel('Step title',{exact:true}).fill('Theory');await page.getByRole('textbox',{name:'Text',exact:true}).fill('Synthetic lesson content');
  const writing=page.getByRole('textbox',{name:'Text',exact:true});await writing.evaluate(el=>{const r=document.createRange();r.setStart(el.firstChild,0);r.setEnd(el.firstChild,9);const s=window.getSelection();s.removeAllRanges();s.addRange(r);el.dispatchEvent(new KeyboardEvent('keyup',{key:'Shift',bubbles:true}))});
  await page.locator('.studio-contextual:popover-open').getByRole('button',{name:'Bold',exact:true}).click();
  assert.ok(await writing.locator('.studio-bold').count()>0);
@@ -552,8 +554,7 @@ await page.getByLabel('Content language',{exact:true}).selectOption('it');await 
  await page.screenshot({path:'qa/diagram-editor.png',fullPage:true});
  await page.reload();await page.locator('.studio-workspace').waitFor();
  await page.locator('.studio-step-row').first().click();
- const diagramBlock=page.locator('.studio-block').filter({hasText:'Freeform diagram'}).last();
- await diagramBlock.locator('.studio-block-header h3').click();
+ const diagramBlock=page.locator('.studio-block').filter({has:page.locator('.diagram-editor')}).last();
  assert.equal(await diagramBlock.locator('.diagram-node-label').count(),2);
  assert.equal(await diagramBlock.locator('.diagram-edge').count(),1);
 
