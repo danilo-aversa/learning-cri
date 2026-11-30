@@ -100,6 +100,36 @@ try{
  await page.waitForFunction(()=>__qb.calls.some(c=>c[0]==='hw-save'));
  const hwSaved=await page.evaluate(()=>__qb.calls.find(c=>c[0]==='hw-save')[2]);
  assert.equal(hwSaved.courseId,'qa-personal');assert.equal(hwSaved.steps[0].blocks[0].points,3);assert.equal(hwSaved.steps[0].blocks[0].correct[0],hwSaved.steps[0].blocks[0].options[1].id);
+ // Actual shared-practice view, mocked transport, not browser-side grading.
+ await page.evaluate(async()=>{
+  const {createSharedPracticeView}=await import('/src/shared-practice.js');
+  const {h,btn,icon,stack,actions,bi,calls,question,revision,uuid,objective}=__qb;
+  const topic=uuid(30),scope={user:uuid(31),edition:uuid(32)},attempt=uuid(33);
+  let current=null;
+  const service={latest:async()=>current,facets:async()=>({total:2,objectives:[{id:objective,title:bi('Obiettivo QA'),count:2}],topics:[{id:topic,title:bi('Argomento QA'),count:1}],difficulty:[{level:3,count:1},{level:null,count:1}]}),
+   startFiltered:async(user,edition,request,mode,count,filters)=>{calls.push(['filtered-start',user,edition,request,mode,count,structuredClone(filters)]);current={id:attempt,mode,status:'active',requestedCount:count,itemCount:1,shortfall:count-1,filters,items:[{position:1,questionId:question,revisionId:revision,prompt:bi('Test filtro QA'),options:[bi('A'),bi('B')],selectedIndex:null}]};return current},
+   answer:async(user,id,pos,selected)=>{current.items[0].selectedIndex=selected;return current},
+   finish:async()=>{current={...current,status:'finished',correctCount:0,items:current.items.map(q=>({...q,isCorrect:false,correctIndex:1,explanation:bi('QA explanation')}))};return current}};
+  const view=createSharedPracticeView({h,btn,icon,stack,actions,heading:name=>h('h1',{},name),language:()=> 'it',scope:()=>scope,routeActive:()=>true,service,questionChoice:({name,value,checked,disabled,onChange,label})=>h('label',{},h('input',{type:'radio',name,value,checked,disabled,onChange}),label),questionPresentation:({prompt,rows})=>stack(h('h3',{},prompt),rows),feedbackPresentation:({explanation})=>h('p',{},explanation),refreshIcons:()=>{}});
+  document.getElementById('qa').replaceChildren(view.render('training'));
+ });
+ await page.getByText('Domande approvate disponibili: 2',{exact:true}).waitFor();
+ await page.getByRole('button',{name:'Personalizza',exact:true}).click();
+ await page.getByLabel('Numero domande',{exact:true}).fill('5');await page.getByLabel('Numero domande',{exact:true}).blur();
+ await page.getByLabel('Difficoltà minima',{exact:true}).fill('3');await page.getByLabel('Difficoltà minima',{exact:true}).blur();
+ await page.getByLabel('Difficoltà massima',{exact:true}).fill('3');await page.getByLabel('Difficoltà massima',{exact:true}).blur();
+ await page.getByLabel('Includi domande non classificate',{exact:true}).uncheck();
+ await page.getByLabel('Obiettivo QA · 2',{exact:true}).check();
+ await page.getByLabel('Argomento QA · 1',{exact:true}).check();
+ await page.getByRole('button',{name:'Avvia test configurato',exact:true}).click();
+ await page.getByText('Test filtro QA',{exact:true}).waitFor();
+ const filtered=await page.evaluate(()=>__qb.calls.filter(c=>c[0]==='filtered-start').at(-1));
+ assert.equal(filtered[5],5);assert.equal(filtered[6].minDifficulty,3);assert.equal(filtered[6].maxDifficulty,3);assert.equal(filtered[6].includeUnclassified,false);assert.equal(filtered[6].objectives.length,1);assert.equal(filtered[6].topics.length,1);
+ await page.getByRole('button',{name:'Concludi',exact:true}).click();
+ await page.getByText('0 / 1 · 0%',{exact:true}).waitFor();
+ await page.getByRole('button',{name:'Recupero mirato',exact:true}).click();
+ await page.waitForFunction(()=>__qb.calls.filter(c=>c[0]==='filtered-start').length===2);
+ assert.ok(await page.evaluate(()=>__qb.calls.filter(c=>c[0]==='filtered-start').at(-1)[6].recoveryFrom));
  assert.deepEqual(errors,[]);
  console.log('PASS Question Bank authoring, duplicate search, equivalence exact Lesson Studio adoption and pinned Homework Builder in Chromium (mock service; SQL security separately tested)');
 }finally{await browser?.close();await new Promise(r=>server.close(r))}
