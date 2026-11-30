@@ -26,7 +26,7 @@
 .live-switch input:checked+.live-switch-track::after{inset-inline-start:calc(100% - var(--live-switch-thumb) - var(--space-1));background:var(--on-accent)}
 .live-switch input:focus-visible+.live-switch-track{outline:var(--focus-width) solid var(--focus-ring);outline-offset:var(--focus-offset)}
 .live-switch input:disabled+.live-switch-track{opacity:var(--disabled-opacity)}
-.live-pair-dialog{inline-size:min(var(--live-modal-width),calc(100% - var(--space-8)));max-block-size:calc(100dvh - var(--space-8));overflow:auto;padding:var(--space-5);background:var(--surface);color:var(--text);border:var(--stroke) solid var(--border);border-radius:var(--br-large);box-shadow:var(--hero-shadow)}
+.live-pair-dialog{position:fixed;inset:0;margin:auto;block-size:fit-content;inline-size:min(var(--live-modal-width),calc(100% - var(--space-8)));max-block-size:calc(100dvh - var(--space-8));overflow:auto;padding:var(--space-5);background:var(--surface);color:var(--text);border:var(--stroke) solid var(--border);border-radius:var(--br-large);box-shadow:var(--hero-shadow)}
 .live-pair-dialog::backdrop{background:var(--live-backdrop);backdrop-filter:blur(var(--live-backdrop-blur))}
 .live-modal-head{display:flex;align-items:center;justify-content:space-between;gap:var(--space-3);margin-block-end:var(--space-3)}
 .live-modal-head h2{margin:0;font-size:var(--font-heading)}
