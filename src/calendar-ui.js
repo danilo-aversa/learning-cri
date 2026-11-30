@@ -1,4 +1,4 @@
-import {EVENT_TYPES,dateKey,parseDate,monthGrid,addDays,occurrences,upcoming,readCalendar,saveCalendar,exportIcs,examPace} from './calendar-core.js?v=homework-dev2';
+import {EVENT_TYPES,dateKey,parseDate,monthGrid,addDays,occurrences,upcoming,readCalendar,saveCalendar,exportIcs,examPace} from './calendar-core.js?v=homework-dev7';
 export function createCalendar({h,btn,icon,heading,goto,course,language,completed,refresh,storage,refreshIcons,cloud=null,launchClassroom=null,canLaunchClassroom=()=>false,homeworkEvents=()=>[]}){
  const tr=(it,en)=>language()==='en'?en:it,loc=v=>typeof v==='string'?v:v?.[language()]??v?.it??'';
  const names={lesson:['Lezione','Lesson'],practice:['Attività pratica','Practice'],exam:['Esame','Exam'],deadline:['Scadenza','Deadline'],personal:['Studio personale','Personal study']};
@@ -11,7 +11,7 @@ export function createCalendar({h,btn,icon,heading,goto,course,language,complete
  const clearRemote=()=>{remote={signedOut:true,staff:[],editions:[],events:[]};rosterState=null;if(detail?.source==='official'||detail?.cloud)detail=null;if(editor?.source==='official')editor=null};
  async function loadCloud(force=false){if(!cloud)return;const k=remoteKey();if(!force&&(loading&&cloudKey===k||cloudKey===k&&Date.now()-lastRead<60000))return;const ticket=++epoch,priorScope=cloudKey===k?scope:'all';if(cloudKey!==k||force){clearRemote();scope='all';editionEditor=null}cloudKey=k;loading=true;cloudError='';try{const data=await cloud.read(course());if(ticket!==epoch||remoteKey()!==k)return;remote={staff:[],editions:[],events:[],...data};scope=priorScope==='personal'||remote.editions.some(e=>e.id===priorScope)?priorScope:'all';lastRead=Date.now()}catch{if(ticket===epoch){clearRemote();cloudError=tr('Calendari condivisi non disponibili.','Shared calendars unavailable.');lastRead=Date.now()}}finally{if(ticket===epoch){loading=false;refresh()}}}
  const allEvents=()=>[...load().events,...homeworkEvents(),...(remoteKey()===cloudKey?remote.events:[])];
- const scoped=()=>allEvents().filter(e=>scope==='all'||scope==='personal'&&e.source!=='official'||e.editionId===scope);
+ const scoped=()=>allEvents().filter(e=>scope==='all'||scope==='personal'&&e.source!=='official'&&!e.cloud||e.editionId===scope);
  const editionFor=id=>remote.editions.find(e=>e.id===id);
  const invalidateCloud=()=>{if(cloud){lastRead=0;if(!editor&&!editionEditor&&!writing)loadCloud(true)}};
  async function changeCloud(action){if(writing)return;writing=true;error='';try{await action();await loadCloud(true)}catch{error=tr('Modifica non riuscita. Verifica accesso, connessione o modifiche concorrenti.','Change failed. Check access, connection or concurrent edits.')}finally{writing=false;refresh()}}

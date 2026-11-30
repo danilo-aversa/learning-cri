@@ -1,11 +1,11 @@
-import {createCalendarCloud} from './calendar-cloud.js?v=2';
-import {createCalendar} from './calendar-ui.js?v=homework-dev2';
+import {createCalendarCloud} from './calendar-cloud.js?v=homework-dev7';
+import {createCalendar} from './calendar-ui.js?v=homework-dev7';
 import {createWikiUI} from './wiki-ui.js?v=wiki1';
 import {wikiArticleRoute} from './wiki-core.js?v=wiki1';
 import {createClassroom,privateClassroomEnabled} from "./classroom-ui.js?v=0.5.66";
 import {createHomeworkCloud} from './homework-cloud.js?v=homework-dev5';
-import {createHomeworkCloudUI} from './homework-cloud-ui.js?v=homework-dev5';
-import {createHomework} from './homework-ui.js?v=homework-dev4';
+import {createHomeworkCloudUI} from './homework-cloud-ui.js?v=homework-dev7';
+import {createHomework} from './homework-ui.js?v=homework-dev7';
 import {createAssessment} from "./assessment-ui.js?v=0.5.99";
 import {renderComparison} from "./reader-comparison.js?v=0.5.66";
 import {renderSequence,mountSequences} from "./reader-sequence.js?v=0.5.69";
@@ -749,7 +749,7 @@ function bootstrap({demo,validate,score,moveBlock,initialState,normalizeState,sh
    }
    preferences();
    const route=location.hash.slice(1)||"home";const [path,id]=route.split("/");const page=path.split("?")[0];const routeChanged=previousRoute!==null&&previousRoute!==route;const sameRoute=previousRoute===route;previousRoute=route;
-   const routes={home,courses,course,lesson,calendar:calendar.render,"reader-gallery":studio.hub,"studio-gallery":readerGallery,"print-lesson":printLesson,library,practice,quiz,result,profile,settings,manual,studio:()=>{const v=studio.hub();v.prepend(actions(btn(state.language==='en'?'Homework':'Compiti',()=>goto(homeworkCloudEnabled?'homework-cloud-studio':'homework-studio'),false,'clipboard')));return v},'homework-studio':homework.library,'homework-editor':homework.editor,'homework-assign':homework.assign,homework:homework.learnerList,'homework-run':homework.run,'homework-preview':homework.preview,'homework-reviews':homework.reviews,'homework-review':homework.review,'homework-history':homework.history,'homework-manage':homework.manage,'homework-cloud':homeworkCloud.learnerList,'homework-cloud-run':homeworkCloud.learnerRun,'homework-cloud-studio':homeworkCloud.studio,'homework-cloud-document':homeworkCloud.documentPage,'homework-cloud-edition':homeworkCloud.edition,'homework-cloud-assignment':homeworkCloud.assignment,'homework-cloud-review':homeworkCloud.review,editor:studio.editor,draft:studio.editor,"studio-preview":previewStudio,present:presentation,import:importCourse};
+   const routes={home,courses,course,lesson,calendar:calendar.render,"reader-gallery":studio.hub,"studio-gallery":readerGallery,"print-lesson":printLesson,library,practice,quiz,result,profile,settings,manual,studio:()=>{const v=studio.hub();v.prepend(actions(btn(state.language==='en'?'Homework':'Compiti',()=>goto(homeworkCloudEnabled?'homework-cloud-studio':'homework-studio'),false,'clipboard')));return v},'homework-studio':homework.library,'homework-editor':homework.editor,'homework-assign':homework.assign,homework:homework.learnerList,'homework-run':homework.run,'homework-preview':homework.preview,'homework-reviews':homework.reviews,'homework-review':homework.review,'homework-history':homework.history,'homework-manage':homework.manage,'homework-cloud':homeworkCloud.learnerList,'homework-cloud-run':homeworkCloud.learnerRun,'homework-cloud-studio':homeworkCloud.studio,'homework-cloud-document':homeworkCloud.documentPage,'homework-cloud-new':homeworkCloud.newDocument,'homework-cloud-edition':homeworkCloud.edition,'homework-cloud-assignment':homeworkCloud.assignment,'homework-cloud-review':homeworkCloud.review,editor:studio.editor,draft:studio.editor,"studio-preview":previewStudio,present:presentation,import:importCourse};
    const assessmentPage=["practice-level","assessment","assessment-bank","assessment-run","assessment-result","assessment-report","assessment-history","assessment-mastery","assessment-analytics","assessment-class"].includes(page);
    if(!page.startsWith('homework-cloud'))homeworkCloud.unmount();
    if(page!=='library')wiki.unmount();

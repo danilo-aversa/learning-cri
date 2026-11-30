@@ -1,6 +1,6 @@
 // S19 cloud candidate. Deliberately gated; no persistent browser cache or fallback.
 import {createCloudWorkspace} from './homework-cloud.js?v=homework-dev5';
-import {exercises,missing,parseDocument} from './homework-core.js?v=homework-dev4';
+import {exercises,missing,parseDocument,parseDraft,createDocument,learnerDocument,clone} from './homework-core.js?v=homework-dev4';
 export function createHomeworkCloudUI(ctx){
  const {h,btn,stack,panel,actions,heading,goto,readerHeader,readerDocument,readerStage,readerNavButton,course,language,refresh,api,controls,enabled}=ctx;
  const tr=(it,en)=>language()==='en'?en:it;
@@ -12,12 +12,12 @@ export function createHomeworkCloudUI(ctx){
  const choice=(items)=>h('select',{},items.map(([v,t])=>h('option',{value:v},t)));
  const stateName=x=>({ASSIGNED:tr('Da svolgere','To do'),IN_PROGRESS:tr('In corso','In progress'),SUBMITTED:tr('Consegnato','Submitted'),IN_REVIEW:tr('In correzione','In review'),GRADED:tr('Valutato','Graded'),RETURNED_FOR_REVISION:tr('Da rivedere','Returned'),CANCELLED:tr('Annullato','Cancelled'),WITHDRAWN:tr('Ritirato','Withdrawn'),REVOKED:tr('Revocato','Revoked')})[x]||x;
  const errorText=e=>({login:tr('Accedi con un account confermato.','Sign in with a confirmed account.'),'account-changed':tr('Account cambiato. Ricarica la pagina.','Account changed. Reload the page.'),'40001':tr('Conflitto di revisione. Ricarica prima di modificare.','Revision conflict. Reload before editing.'),'42501':tr('Accesso non autorizzato.','Not authorized.'),'22023':tr('Operazione non valida o non disponibile.','Invalid or unavailable operation.')})[e?.message]||tr('Richiesta non riuscita. Nessun salvataggio confermato.','Request failed. No save confirmed.');
- let route='',generation=0,model=null,user=null,error=null,busy=false,workspace=null,step=0,reviewDraft=null,assignmentRequest=null,verifying=false,serverOffset=0;
- function clear(){generation++;workspace?.dispose();workspace=null;route='';model=null;user=null;error=null;busy=false;reviewDraft=null;assignmentRequest=null;step=0;verifying=false;serverOffset=0}
- const pending=()=>!!(busy||workspace&&(workspace.state().dirty||workspace.state().pending)||reviewDraft?.dirty||assignmentRequest);
+ let route='',generation=0,model=null,user=null,error=null,busy=false,workspace=null,step=0,reviewDraft=null,assignmentRequest=null,verifying=false,serverOffset=0,author=null;
+ function clear(){generation++;workspace?.dispose();workspace=null;route='';model=null;user=null;error=null;busy=false;reviewDraft=null;assignmentRequest=null;step=0;verifying=false;serverOffset=0;author=null}
+ const pending=()=>!!(busy||workspace&&(workspace.state().dirty||workspace.state().pending)||reviewDraft?.dirty||assignmentRequest||author?.dirty||author?.pending);
  const canLeave=target=>target===route||!pending()||ctx.confirm(tr('Uscire senza confermare le modifiche?','Leave without confirming changes?'));
- async function revalidate(){if(!route||!enabled()||!user)return;const token=generation,key=route,expected=user;verifying=true;refresh();try{const identity=await api.identity();if(!valid(token,key))return;if(identity.userId!==expected)throw Error('account-changed');verifying=false;refresh()}catch(e){if(valid(token,key)){workspace?.dispose();workspace=null;model=null;reviewDraft=null;assignmentRequest=null;user=null;error=e;verifying=false;refresh()}}}
- function conceal(){if(route&&user){verifying=true;refresh()}}
+ async function revalidate(){if(!route||!enabled())return;if(!user){verifying=false;refresh();return}const token=generation,key=route,expected=user;verifying=true;refresh();try{const identity=await api.identity();if(!valid(token,key))return;if(identity.userId!==expected)throw Error('account-changed');verifying=false;refresh()}catch(e){if(valid(token,key)){workspace?.dispose();workspace=null;model=null;reviewDraft=null;assignmentRequest=null;author=null;user=null;error=e;verifying=false;refresh()}}}
+ function conceal(){if(route){verifying=true;refresh()}}
  function valid(token,key){return token===generation&&route===key&&enabled()}
  async function load(key,fetch){
   const token=++generation;busy=true;error=null;model=null;user=null;
@@ -30,7 +30,7 @@ export function createHomeworkCloudUI(ctx){
   finally{if(valid(token,key)){busy=false;refresh()}}
  }
  function enter(key,fetch){if(route!==key){clear();route=key;void load(key,fetch)}}
- function reload(fetch){const key=route;if(pending()&&!ctx.confirm(tr('Ricaricare? Le modifiche non confermate saranno perse.','Reload? Unconfirmed changes will be lost.')))return;workspace?.dispose();workspace=null;reviewDraft=null;assignmentRequest=null;void load(key,fetch);refresh()}
+ function reload(fetch){const key=route;if(pending()&&!ctx.confirm(tr('Ricaricare? Le modifiche non confermate saranno perse.','Reload? Unconfirmed changes will be lost.')))return;workspace?.dispose();workspace=null;reviewDraft=null;assignmentRequest=null;author=null;void load(key,fetch);refresh()}
  const guardedGo=target=>goto(target);
  function shell(title,back,fetch,body){
   if(!enabled())return stack(heading(title,back),panel(h('p',{},tr('Il pilota cloud non è abilitato.','Cloud pilot is not enabled.'))));
@@ -41,7 +41,7 @@ export function createHomeworkCloudUI(ctx){
  async function mutate(fn,apply){
   if(busy||!user)return;const token=generation,key=route;busy=true;error=null;refresh();
   try{const res=await fn(user);if(!valid(token,key))return;if(res.userId!==user)throw Error('account-changed');apply?.(res.data)}
-  catch(e){if(valid(token,key)){error=e;if(['account-changed','login','42501'].includes(e.message)){workspace?.dispose();workspace=null;model=null;reviewDraft=null;assignmentRequest=null}}}
+  catch(e){if(valid(token,key)){error=e;if(['account-changed','login','42501'].includes(e.message)){workspace?.dispose();workspace=null;model=null;reviewDraft=null;assignmentRequest=null;author=null}}}
   finally{if(valid(token,key)){busy=false;refresh()}}
  }
  const button=(title,fn,primary=false,ico='chevron-right',disabled=false)=>btn(title,fn,primary,ico,{disabled:busy||disabled});
@@ -92,18 +92,54 @@ export function createHomeworkCloudUI(ctx){
    return stack(panel(h('h2',{},tr('Documenti','Documents')),docs,button(tr('Editor locale (demo)','Local editor (demo)'),()=>guardedGo('homework-studio'),false,'pencil')),panel(h('h2',{},tr('Edizioni autorizzate','Authorized editions')),editions));
   });
  }
+ function authorEditor(id,edition=null){
+  if(!author){
+   author={draft:edition?createDocument(course().id):clone(model.draft),history:{past:[],future:[]},dirty:!!edition,pending:null,preview:null};
+  }
+  const a=author,d=a.draft;
+  if(a.preview){
+   const p=a.preview,current=p.document.steps[p.step],nav=i=>{p.step=i;refresh()};
+   const elements=current.blocks.map(b=>b.type==='text'?controls.responseControl(b):h('section',{class:'homework-exercise stack compact'},h('h3',{},b.prompt),controls.responseControl(b,p.responses[b.id],v=>{p.responses[b.id]=clone(v)},false)));
+   return stack(h('p',{class:'muted'},tr('Anteprima: nessuna risposta registrata.','Preview: no responses are recorded.')),actions(button(tr('Torna al Builder','Back to Builder'),()=>{a.preview=null;refresh()},false,'arrow-left')),readerStage(readerDocument(readerHeader(p.document.title,current.title),stack(elements)),readerNavButton(tr('Indietro','Back'),()=>nav(p.step-1),'prev',p.step===0),readerNavButton(tr('Continua','Continue'),()=>nav(p.step+1),'next',p.step===p.document.steps.length-1)));
+  }
+  const status=h('p',{class:'small muted',role:'status'},a.pending?tr('Salvataggio non confermato','Unconfirmed save'):a.dirty?tr('Modifiche da salvare','Unsaved changes'):tr('Bozza salvata sul server','Draft saved on server'));
+  let saveBtn,reviewBtn;
+  const commit=fn=>{if(busy||a.pending)return false;fn();a.dirty=true;status.textContent=tr('Modifiche da salvare','Unsaved changes');if(saveBtn)saveBtn.disabled=false;if(reviewBtn)reviewBtn.disabled=true;return true};
+  function save(){
+   if(!a.pending){try{a.pending={draft:parseDraft(JSON.stringify(a.draft),course().id),revision:model.revision}}catch(e){error=e;refresh();return}}
+   const p=a.pending;
+   void mutate(u=>edition?api.createDocument(edition,p.draft,u):api.saveDocument(id,p.revision,p.draft,u),v=>{
+    a.pending=null;a.dirty=false;model={...model,...v,draft:clone(p.draft)};a.draft=clone(p.draft);
+    if(edition)goto('homework-cloud-document/'+v.id);
+   });
+  }
+  function exportDraft(){
+   if(!ctx.confirm(tr('Esportare una bozza riservata contenente le soluzioni?','Export a private draft containing the answer keys?')))return;
+   const url=URL.createObjectURL(new Blob([JSON.stringify(a.draft,null,2)],{type:'application/json'}));const link=h('a',{href:url,download:'homework-private-draft.json'});link.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
+  }
+  const footer=diagnostic=>{
+   saveBtn=button(a.pending?tr('Riprova salvataggio','Retry save'):tr('Salva bozza','Save draft'),save,true,'check',!a.dirty&&!a.pending);
+   reviewBtn=!edition&&model.state==='DRAFT'?button(tr('Invia in revisione','Request review'),()=>{if(!a.dirty&&!a.pending&&diagnostic())void mutate(u=>api.requestReview(id,model.revision,u),v=>{model={...model,...v};author=null})},true,'clipboard-check',a.dirty||!!a.pending):null;
+   return actions(button(tr('Anteprima corsista','Learner preview'),()=>{if(diagnostic()){a.preview={document:learnerDocument(a.draft),responses:{},step:0};refresh()}},false,'eye',!!a.pending),button(tr('Esporta bozza','Export draft'),exportDraft,false,'download'),saveBtn,reviewBtn);
+  };
+  if(busy||a.pending)return stack(status,h('p',{class:'small muted'},tr('Le modifiche sono bloccate finché il salvataggio non è confermato.','Editing is locked until the save is confirmed.')),footer(()=>false));
+  return controls.draftEditor(d,{status,history:a.history,commit,replaceDraft:next=>a.draft=next,onDiagnostic:errors=>{status.textContent=errors.map(e=>e.path+': '+e.message).join('\n');status.classList.add('homework-error')},header:h('h2',{},d.title||tr('Nuovo compito','New homework')),info:model.reviewNote?h('p',{class:'homework-text'},model.reviewNote):null,footer});
+ }
+ function newDocument(edition){
+  const key='homework-cloud-new/'+edition,fetch=async u=>{const editions=await get(api.editions(course(),u),u);if(!editions.some(e=>e.id===edition))throw Error('42501');return {revision:0,state:'DRAFT'}};
+  if(enabled())enter(key,fetch);
+  return shell(tr('Nuovo compito','New homework'),'homework-cloud-edition/'+edition,fetch,()=>authorEditor(null,edition));
+ }
  function documentPage(id){
   const key='homework-cloud-document/'+id,fetch=u=>get(api.getDocument(id,u),u);if(enabled())enter(key,fetch);
   return shell(tr('Documento','Document'),'homework-cloud-studio',fetch,()=>{
-   const d=model.draft,note=area('',{maxlength:2000}),replacement=input({type:'file',accept:'.json,application/json'});
-   const replaceDraft=async()=>{if(!replacement.files?.[0]||replacement.files[0].size>500000)return;const token=generation,k=route;try{const next=parseDocument(await replacement.files[0].text(),course().id);if(!valid(token,k))return;if(next.id!==d.id)throw Error('document-identity');if(ctx.confirm(tr('Sostituire la bozza cloud con questo documento?','Replace the cloud draft with this document?')))await mutate(u=>api.saveDocument(id,model.revision,next,u),v=>{model={...model,...v,draft:next}})}catch(e){if(valid(token,k)){error=e;refresh()}}};
-   const downloadDraft=()=>{const url=URL.createObjectURL(new Blob([JSON.stringify(d,null,2)],{type:'application/json'}));const a=h('a',{href:url,download:'homework-private-draft.json'});a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)};
+   if(model.canEdit&&['DRAFT','PUBLISHED'].includes(model.state))return authorEditor(id);
+   const d=model.draft,note=area('',{maxlength:2000});
    const decision=approve=>{const text=note.value;void mutate(u=>api.decide(id,model.revision,approve,text,u),()=>guardedGo('homework-cloud-studio'))};
    const blocks=d.steps.map(s=>h('div',{class:'homework-exercise stack compact'},h('h3',{},s.title),s.blocks.map(b=>stack(h('p',{class:'homework-text'},b.prompt),b.type==='text'?null:h('p',{class:'small muted homework-text'},controls.solutionText(b,language()==='en'?'en':'it'))))));
    const request=model.canEdit&&model.state==='DRAFT'?button(tr('Invia in revisione','Request review'),()=>mutate(u=>api.requestReview(id,model.revision,u),v=>model={...model,...v}),true,'check'):null;
    const decide=model.canReview&&model.state==='IN_REVIEW'?panel(field(tr('Nota revisore','Reviewer note'),note),actions(button(tr('Approva e pubblica','Approve and publish'),()=>{if(ctx.confirm(tr('Pubblicare la revisione?','Publish this version?')))decision(true)},true,'check'),button(tr('Respingi','Reject'),()=>decision(false),false,'x'))):null;
-   const replacePanel=model.canEdit&&['DRAFT','PUBLISHED'].includes(model.state)?panel(h('h2',{},tr('Aggiorna bozza','Update draft')),button(tr('Esporta bozza riservata','Export private draft'),downloadDraft,false,'download'),field(tr('Importa revisione dello stesso documento','Import revision of the same document'),replacement),button(tr('Salva revisione','Save revision'),replaceDraft,true,'check')):null;
-   return stack(panel(h('h2',{},d.title),h('small',{class:'muted'},model.state+' · r'+model.revision),blocks,model.reviewNote?h('p',{},model.reviewNote):null),actions(request),replacePanel,decide);
+   return stack(panel(h('h2',{},d.title),h('small',{class:'muted'},model.state+' · r'+model.revision),blocks,model.reviewNote?h('p',{},model.reviewNote):null),actions(request),decide);
   });
  }
  function edition(id){
@@ -121,7 +157,7 @@ export function createHomeworkCloudUI(ctx){
     const p=assignmentRequest;void mutate(u=>api.assign(id,p.version,p.policy,u),()=>{assignmentRequest=null;void load(key,fetch)});
    }
    const list=model.assignments.map(a=>row(stack(h('strong',{},a.title),h('small',{class:'muted'},a.submittedCount+' / '+a.recipientCount)),button(tr('Apri','Open'),()=>guardedGo('homework-cloud-assignment/'+a.id))));
-   const importPanel=panel(h('h2',{},tr('Importa documento validato','Import validated document')),field(tr('JSON esportato dal Builder','JSON exported from Builder'),file),button(tr('Importa','Import'),upload,true,'upload'));
+   const importPanel=panel(actions(button(tr('Nuovo compito','New homework'),()=>guardedGo('homework-cloud-new/'+id),true,'plus')),h('h2',{},tr('Importa documento validato','Import validated document')),field(tr('JSON esportato dal Builder','JSON exported from Builder'),file),button(tr('Importa','Import'),upload,true,'upload'));
    const form=assignmentRequest?h('p',{class:'homework-text'},tr('Richiesta non confermata: ','Unconfirmed request: ')+(model.versions.find(v=>v.id===assignmentRequest.version)?.title||'—')+' · '+date(assignmentRequest.policy.due)):stack(field(tr('Versione pubblicata','Published version'),version),field(tr('Scadenza (fuso del dispositivo)','Deadline (device timezone)'),due),h('label',{class:'homework-check'},late,tr('Consenti ritardo','Allow late')));
    const assignPanel=panel(h('h2',{},tr('Assegna alla classe','Assign to class')),form,button(assignmentRequest?tr('Riprova assegnazione','Retry assignment'):tr('Assegna','Assign'),assign,true,'clipboard-check',!model.versions.length&&!assignmentRequest));
    return stack(importPanel,assignPanel,panel(h('h2',{},tr('Assegnazioni','Assignments')),list));
@@ -155,5 +191,5 @@ export function createHomeworkCloudUI(ctx){
    return stack(main,revision);
   });
  }
- return {learnerList,learnerRun,studio,documentPage,edition,assignment,review,unmount:clear,pending,canLeave,revalidate,conceal};
+ return {learnerList,learnerRun,studio,documentPage,newDocument,edition,assignment,review,unmount:clear,pending,canLeave,revalidate,conceal};
 }
