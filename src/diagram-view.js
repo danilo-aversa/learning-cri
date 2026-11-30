@@ -1,5 +1,5 @@
-import {diagramGeometry,port,roundedPath,labelPoint,GRID} from "./diagram-engine.js?v=0.5.35";
-import {PORTS,nodeShape,nodeColor} from "./diagram-model.js?v=0.5.32";
+import {diagramGeometry,port,roundedPath,labelPoint,GRID} from "./diagram-engine.js?v=0.5.59";
+import {PORTS,nodeShape,nodeColor} from "./diagram-model.js?v=0.5.59";
 import {createIcons} from "./icons.js";
 let serial=0;
 const NS="http://www.w3.org/2000/svg";
@@ -187,7 +187,7 @@ export function renderDiagram(b,{h,loc,icon,language,printing=false}){
   h("ol",{class:"diagram-text-list"},b.nodes.map(n=>h("li",{},h("strong",{},loc(n.title)),h("span",{class:"small muted"}," — "+translateKind(nodeShape(n),tr)),loc(n.text)?h("p",{},loc(n.text)):null,
    b.edges.filter(e=>e.from===n.id).length?h("ul",{class:"diagram-connection-list"},b.edges.filter(e=>e.from===n.id).map(e=>h("li",{},translateKind(e.kind,tr)+" · "+loc(byId.get(e.to).title)+(loc(e.label)?" ("+loc(e.label)+")":"")))):null))));
  let g;try{g=geometryFor(b,language)}catch{return h("section",{class:"reader-visual diagram-reader","data-visual":"diagram"},h("h3",{class:"visual-title"},loc(b.title)),h("p",{class:"diagram-notice"},tr("Schema troppo denso per la visualizzazione grafica. Consulta gli elementi e i collegamenti.","Diagram too dense for graphical display. See the nodes and connections.")),alternative)}
- const unrouted=g.edges.filter(e=>!e.points).length,scene=printing?null:createScene({h,icon,tr});
+ const unrouted=g.edges.filter(e=>!e.points).length,scene=printing?null:createScene({h,icon,tr,editorControls:true});
  if(scene)scene.draw(g,{loc});
  const print=printing?makeSvg(g,{loc,printing:true}):null;
  return h("section",{class:"reader-visual diagram-reader","data-visual":"diagram"},h("h3",{class:"visual-title"},loc(b.title)),

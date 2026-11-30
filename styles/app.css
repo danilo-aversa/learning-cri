@@ -1329,3 +1329,26 @@ ol.content-list{list-style-type:decimal}
 }
 
 :root[data-contrast=high] .quiz-answer-line{outline:var(--stroke) solid currentColor}
+
+/* Teaching-only component gallery: one category, Studio navigation and quiet tools. */
+.reader-gallery-page{max-inline-size:var(--reader-lesson-width,100%);margin-inline:auto}
+.gallery-toolbar{padding:0;gap:var(--space-2)}
+.gallery-toolbar .studio-toolbar-title{min-inline-size:0}
+.gallery-category-nav{display:flex;flex-wrap:wrap;gap:var(--space-1);align-items:center;min-inline-size:0}
+.gallery-category-nav .studio-tab{flex:0 1 auto;background:transparent;box-shadow:none;padding:var(--space-2) var(--space-3);border-radius:var(--br-standard)}
+.gallery-category-nav .studio-tab.selected{background:var(--studio-selected-bg);color:var(--studio-selected-ink);box-shadow:none}
+.gallery-category-nav .studio-tab:not(.selected):hover{background:var(--tint);color:var(--accent)}
+.gallery-category-nav .studio-tab>span{min-inline-size:0;overflow-wrap:anywhere}
+.reader-gallery-page .gallery-catalog{gap:0}
+.reader-gallery-page .gallery-group-header{background:transparent;padding:var(--space-4) var(--space-5)}
+.gallery-category-title{display:flex;align-items:baseline;justify-content:space-between;gap:var(--space-2);flex-wrap:wrap}
+.gallery-category-title h2{font-size:var(--font-large);margin:0}
+.gallery-specimen{gap:var(--space-2)}
+.gallery-demo-actions{display:flex;justify-content:flex-end;align-items:center}
+.gallery-diagram-demo,.gallery-diagram-workspace,.gallery-diagram-preview{display:grid;gap:var(--space-2);min-inline-size:0}
+.gallery-diagram-demo [hidden]{display:none!important}
+.reader-gallery-page .diagram-reader{border:0;padding:0;background:transparent}
+.diagram-reader-screen>.diagram-navigation{justify-content:flex-end}
+@media(max-width:48rem){.gallery-category-nav .studio-tab{flex:1 1 min(100%,12rem)}.reader-gallery-page .gallery-group-header{padding:var(--mobile-panel-padding)}}
+:root[data-contrast=high] .gallery-category-nav .studio-tab.selected{box-shadow:inset 0 0 0 var(--stroke) var(--text)}
+@media print{.gallery-category-nav,.gallery-toolbar,.gallery-demo-actions,.gallery-diagram-workspace{display:none!important}.reader-gallery-page .gallery-group-header{padding:var(--space-3) 0}}

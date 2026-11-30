@@ -250,3 +250,7 @@ Reserved side gutters contain rounded U-turns outside the full label-cell bounds
 ## v0.5.57 — Reader visual component refresh
 
 Every sequence transition has a directional midpoint arrow, including horizontal and single-column transitions. Timeline connectors use a rounded shared accent track. Organisation charts use genuine top-down branches with responsive nested layout and complete print content. Flow paths, site plans, formulas, quantitative bars, image galleries, matching and ordering share restrained surfaces and contextual controls; unnecessary area details, image zoom controls and exercise reset controls are hidden until relevant. Existing content schema and scoring are unchanged. Dedicated Studio authoring of previously read-only visual types is outside this visual revision.
+
+## v0.5.59 — Teaching Studio component gallery
+
+The gallery is available from Teaching Studio and lesson-editor Actions, not the learner home. Category routes show exactly one category; print explicitly retains all examples. The legacy learner gallery route opens the Studio hub. Navigation uses Studio tabs and icon controls. Freeform diagram specimens use explicit modern shape/color records, the same versioned module graph as the editor, compact Reader zoom controls and an isolated live authoring sandbox (no course persistence). The demo does not enforce teacher authentication; navigation is not an authorization boundary.
