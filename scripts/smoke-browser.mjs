@@ -12,11 +12,11 @@ try{
  await mkdir('qa',{recursive:true});await page.goto('http://127.0.0.1:8765/');
  const button=name=>page.getByRole('button',{name,exact:true});
  await page.getByRole('heading',{name:'Continua a studiare'}).waitFor();
- assert.equal(await page.locator('#release-version').textContent(),'v0.5.66');
+ assert.equal(await page.locator('#release-version').textContent(),'v0.5.68');
  assert.ok(await page.evaluate(()=>!CSS.supports('scrollbar-color','red white')||getComputedStyle(document.documentElement).scrollbarColor.startsWith('rgb(181, 29, 53)')),'native CRI scrollbar color');
  assert.ok(await page.evaluate(()=>getComputedStyle(document.documentElement).scrollbarWidth==='auto'),'native scrollbar sizing retained');
- assert.equal(await page.locator('meta[name=application-version]').getAttribute('content'),'0.5.66');
- assert.ok(await page.locator('script[type=module]').getAttribute('src').then(x=>x.endsWith('?v=0.5.66')));
+ assert.equal(await page.locator('meta[name=application-version]').getAttribute('content'),'0.5.68');
+ assert.ok(await page.locator('script[type=module]').getAttribute('src').then(x=>x.endsWith('?v=0.5.68')));
  await page.screenshot({path:'qa/home-desktop.png',fullPage:true});
  assert.ok(await page.locator('svg.lucide').count()>0,'Lucide icons rendered');
  await page.locator('.home-layout').waitFor();
@@ -81,6 +81,17 @@ try{
  await page.screenshot({path:'qa/guided-quiz-feedback.png',fullPage:true});
  page.once('dialog',d=>d.accept());await quizClose.click();
  await page.getByRole('heading',{name:'Risultato test',exact:true}).waitFor();
+ const resultPage=page.locator('.quiz-result-page');
+ await resultPage.locator('.quiz-result-ring').waitFor();
+ assert.equal(await resultPage.getAttribute('data-result-phase'),'counting');
+ assert.equal(await resultPage.locator('.quiz-result-more').isVisible(),false);
+ assert.equal(await resultPage.locator('#quiz-answer-review').isVisible(),false);
+ await page.waitForFunction(()=>document.querySelector('.quiz-result-page')?.dataset.resultPhase==='complete');
+ assert.ok(await resultPage.locator('.quiz-result-encouragement').isVisible());
+ assert.ok(await resultPage.locator('.quiz-result-more').isVisible());
+ assert.ok(await resultPage.locator('#quiz-answer-review').isVisible());
+ assert.equal(await resultPage.locator('.quiz-result-counts .quiz-result-metric>strong').evaluateAll(nodes=>nodes.reduce((total,e)=>total+Number(e.textContent),0)),6);
+ assert.equal(await resultPage.locator('.metric-ring').evaluate(e=>e.style.getPropertyValue('--completion')),await resultPage.locator('.ring-center strong').textContent()+'%');
  assert.equal(await page.locator('.quiz-result-summary .quiz-didactic').count(),1);
  assert.equal(await page.locator('.quiz-didactic').getAttribute('open'),null);
  assert.ok(await page.locator('.quiz-result-ring').isVisible());
@@ -125,6 +136,7 @@ try{
  await page.getByRole('heading',{name:'Analisi dettagliata',exact:true}).waitFor();
  assert.equal(await page.locator('.quiz-report-metrics').count(),1);
  await page.goBack();await page.getByRole('heading',{name:'Risultato test',exact:true}).waitFor();
+ assert.equal(await page.locator('.quiz-result-page').getAttribute('data-result-phase'),'complete','reopened results must not replay');
 
  const answerReview=page.locator('#quiz-answer-review');
  const answerCards=answerReview.locator('.quiz-answer-card');
