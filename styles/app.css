@@ -1194,3 +1194,6 @@ ol.content-list{list-style-type:decimal}
 .quiz-answer-review-link:is(:hover,:focus-visible){background:var(--accordion-hover-bg)}
 @media(max-width:30rem){.quiz-answer-toggle{gap:var(--space-2)}.quiz-answer-filter{flex:1 1 40%}}
 @media print{.quiz-answer-filters,.quiz-answer-review-link{display:none}.quiz-answer-card{break-inside:avoid}.quiz-answer-card .quiz-answer-body{display:grid}}
+
+.quiz-answer-card:is(.is-correct,.is-incorrect) .quiz-answer-status{position:absolute;inline-size:1px;block-size:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.quiz-answer-preview>span{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;overflow-wrap:anywhere;min-inline-size:0}
