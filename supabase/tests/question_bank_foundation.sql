@@ -376,4 +376,32 @@ reset role;
 do $$ begin
  if not exists(select 1 from cri_question_private.homework_version_pins p join cri_question_private.homework_adoptions a on a.id=p.adoption_id where p.version_id=current_setting('qbqa.hw_version')::uuid and a.id=current_setting('qbqa.hw_adoption')::uuid and a.source_revision_id=current_setting('qbqa.b_revision')::uuid) then raise exception 'QB Homework historical pin missing';end if;
 end $$;
+-- Classroom reads the lesson's published version, not the current/global bank.
+set local role authenticated;
+select set_config('request.jwt.claims','{"sub":"fa000000-0000-4000-8000-000000000001","role":"authenticated","is_anonymous":false}',true);
+do $$ declare a jsonb;b jsonb;begin
+ a:=public.cri_qb_classroom_manifest('fa300000-0000-4000-8000-000000000001','l1');
+ b:=public.cri_qb_classroom_manifest('fa300000-0000-4000-8000-000000000002','l1');
+ if a->>'status'<>'pinned' or jsonb_array_length(a->'items')<>2 or jsonb_array_length(b->'items')<>2 or a->'items'->0->>'revisionId'=b->'items'->0->>'revisionId' or a->'items'->0->>'questionId'<>b->'items'->0->>'questionId' then raise exception 'QB Classroom historical pin';end if;
+ if a::text like '%"correct"%' or a::text like '%"prompt"%' then raise exception 'QB Classroom manifest contains content';end if;
+ begin perform public.cri_qb_classroom_manifest('fa300000-0000-4000-8000-000000000003','l1');raise exception 'QB Classroom cross-course';exception when insufficient_privilege then null;end;
+end $$;
+select set_config('request.jwt.claims','{"sub":"fa000000-0000-4000-8000-000000000002","role":"authenticated","is_anonymous":false}',true);
+do $$ declare a jsonb;begin
+ a:=public.cri_qb_classroom_manifest('fa300000-0000-4000-8000-000000000005','l1');
+ if a->>'status'<>'pinned' or not exists(select 1 from jsonb_array_elements(a->'items') i where i->>'revisionId'=current_setting('qbqa.authored_latest') and i->>'legacyId'=current_setting('qbqa.adoption_payload')::jsonb->>'id') then raise exception 'QB Classroom adopted revision not pinned';end if;
+end $$;
+select set_config('request.jwt.claims','{"sub":"fa000000-0000-4000-8000-000000000004","role":"authenticated","is_anonymous":false}',true);
+do $$ begin
+ begin perform public.cri_qb_classroom_manifest('fa300000-0000-4000-8000-000000000001','l1');raise exception 'QB Classroom learner manifest';exception when insufficient_privilege then null;end;
+end $$;
+reset role;
+do $$ begin
+ begin
+  update public.cri_course_units set questions=jsonb_set(questions,'{0,correct}','1') where version_id='fa300000-0000-4000-8000-000000000001';
+  perform set_config('request.jwt.claims','{"sub":"fa000000-0000-4000-8000-000000000001","role":"authenticated","is_anonymous":false}',true);
+  perform public.cri_qb_classroom_manifest('fa300000-0000-4000-8000-000000000001','l1');
+  raise exception 'QB Classroom tampered source accepted';
+ exception when serialization_failure then null;end;
+end $$;
 rollback;
