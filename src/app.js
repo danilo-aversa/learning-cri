@@ -9,7 +9,7 @@ import {createWikiUI} from './wiki-ui.js?v=navpill1';
 import {createWikiCloudUI} from './wiki-cloud-ui.js?v=navpill1';
 import {wikiArticleRoute,boundedWikiQuery,WIKI_QUERY_LIMIT} from './wiki-core.js?v=wiki3';
 import {createClassroom,privateClassroomEnabled} from "./classroom-ui.js?v=0.5.66";
-import {createAssessment} from "./assessment-ui.js?v=0.5.112";
+import {createAssessment} from "./assessment-ui.js?v=qb4";
 import {renderComparison} from "./reader-comparison.js?v=0.5.66";
 import {renderSequence,mountSequences} from "./reader-sequence.js?v=0.5.69";
 import {visualTypes} from "./reader-visual-schema.js?v=0.5.87";
@@ -34,7 +34,7 @@ import {createAccountService} from './supabase-auth-service.js?v=0.5.79';
 import {personalGreeting} from './personal-greeting.js?v=0.5.79';
 import {createTeacherWorkspace} from './teacher-workspace-service.js?v=qb3';
 import {createTeacherWorkspaceView} from './teacher-workspace-ui.js?v=qb3';
-import {createSharedPracticeService,createSharedPracticeView} from './shared-practice.js?v=qb1';
+import {createSharedPracticeService,createSharedPracticeView} from './shared-practice.js?v=qb4';
 import {verifyClassroomQuestions} from './classroom-question-bank.js?v=qb4';
 const RELEASE = '0.5.117';
 const cloudAccountEnabled=document.querySelector('meta[name=cloud-auth]')?.content==='enabled';
@@ -493,6 +493,7 @@ function bootstrap({demo,validate,score,moveBlock,initialState,normalizeState,sh
  function library(){return wiki.render(location.hash)}
  function cloudLibrary(){return wikiCloud.render(location.hash)}
  function startQuiz(mode,moduleId=null){
+   if(cloudActive){goto('shared-practice/'+(mode==='exam'?'exam':'training'));return}
    if(state.attempt&&!confirm(t("replaceAttempt")))return;
    const order=questionOrder(demo,mode,moduleId,shuffled);
    if(!order.length)return;
@@ -830,7 +831,7 @@ function bootstrap({demo,validate,score,moveBlock,initialState,normalizeState,sh
    }catch{if(ticket===cloudGeneration){render(false);status(tr('Impossibile aprire la bozza. Verifica i permessi.','Cannot open the draft. Check permissions.'))}}
  }
  const teacherClient=async()=>createPortalClient(await loadLiveSdk());
- const sharedRoute=(route=location.hash.slice(1))=>!!cloudActive?.edition&&(route==='shared-practice'||/^shared-practice\/(training|exam)$/.test(route)||/^practice-level\/(training|exam)$/.test(route));
+ const sharedRoute=(route=location.hash.slice(1))=>!!cloudActive?.edition&&(route==='shared-practice'||/^shared-practice\/(training|exam|topic|recovery)$/.test(route)||/^practice-level\/(training|exam)$/.test(route));
  const sharedPractice=createSharedPracticeView({h,btn,stack,actions,heading,icon,language:()=>state.language,scope:()=>cloudActive,routeActive:()=>sharedRoute(),service:cloudAccountEnabled?createSharedPracticeService({clientFactory:teacherClient}):null,questionChoice,questionPresentation,feedbackPresentation,refreshIcons:createIcons});
 
 

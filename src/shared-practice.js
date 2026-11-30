@@ -51,17 +51,18 @@ export function createSharedPracticeView({h,btn,stack,actions,heading,icon,langu
    perform(()=>service.start(captured.user,captured.edition,pending.id,kind,count),true);
   }
   function draw(){
+   const limitation=mode==='topic'||mode==='recovery'?notice(tr('Il filtro specifico per argomento o recupero non è ancora disponibile nella banca condivisa. Puoi avviare un test generale, oppure tornare a una lezione.','The shared bank does not yet support topic or recovery filtering. You may start a general test or return to a lesson.')):null;
    const info=notice(tr('Solo domande condivise e approvate da docenti, dello stesso tipo di corso. Correzione finale sul server. Non è un esame ufficiale.','Only approved shared teacher questions of the same course type. Server-side final grading. Not an official exam.'));
    const feedback=problem?notice(problem,true):busy?notice(tr('Sincronizzazione…','Syncing…')):null;
    const reload=btn(tr('Ricarica','Reload'),load,false,'refresh-cw',{disabled:busy});
    const startControls=actions(btn(tr('Esercitazione (10)','Practice (10)'),()=>start('training'),mode!=='exam','clipboard-check',{disabled:busy}),btn(tr('Simulazione (30)','Simulation (30)'),()=>start('exam'),mode==='exam','list-checks',{disabled:busy}),reload);
-   if(!attempt||attempt.status==='expired'){paint(info,attempt?notice(tr('Sessione precedente scaduta.','Previous session expired.')):null,feedback,startControls);return}
+   if(!attempt||attempt.status==='expired'){paint(info,limitation,attempt?notice(tr('Sessione precedente scaduta.','Previous session expired.')):null,feedback,startControls);return}
    const finished=attempt.status==='finished',q=attempt.items[index]||attempt.items[0];
    const rows=q.options.map((o,i)=>questionChoice({name:'shared-practice-'+q.position,value:i,checked:q.selectedIndex===i,disabled:busy||finished,onChange:()=>perform(()=>service.answer(captured.user,attempt.id,q.position,i)),label:loc(o)}));
    const summary=finished?h('div',{class:'panel stack compact'},h('h2',{},tr('Risultato','Result')),h('strong',{},attempt.correctCount+' / '+attempt.itemCount+' · '+Math.round(100*attempt.correctCount/attempt.itemCount)+'%')):null;
    const shortfall=attempt.shortfall?notice(tr('Domande disponibili senza ripetizioni: ','Available non-duplicate questions: ')+attempt.itemCount+' / '+attempt.requestedCount):null;
    const finish=()=>{const left=attempt.items.filter(x=>x.selectedIndex===null).length;if(left&&!confirm(tr('Concludere anche con '+left+' domande senza risposta?','Finish with '+left+' unanswered questions?')))return;perform(()=>service.finish(captured.user,attempt.id))};
-   paint(info,summary,shortfall,feedback,h('section',{class:'panel stack compact'},h('p',{class:'small muted'},tr('Domanda ','Question ')+(index+1)+' / '+attempt.itemCount),questionPresentation({id:q.questionId,prompt:loc(q.prompt),rows,outcome:finished?(q.isCorrect?'success':'failure'):null}),
+   paint(info,limitation,summary,shortfall,feedback,h('section',{class:'panel stack compact'},h('p',{class:'small muted'},tr('Domanda ','Question ')+(index+1)+' / '+attempt.itemCount),questionPresentation({id:q.questionId,prompt:loc(q.prompt),rows,outcome:finished?(q.isCorrect?'success':'failure'):null}),
     finished?feedbackPresentation({ok:q.isCorrect,correction:loc(q.options[q.correctIndex]),explanation:loc(q.explanation),sourceId:null,summary:true}):null,
     actions(btn(tr('Indietro','Previous'),()=>{index--;draw()},false,'chevron-left',{disabled:busy||index===0}),btn(tr('Avanti','Next'),()=>{index++;draw()},false,'chevron-right',{disabled:busy||index===attempt.itemCount-1}),!finished?btn(tr('Concludi','Finish'),finish,true,'check',{disabled:busy}):null)),
     finished?startControls:actions(reload));
