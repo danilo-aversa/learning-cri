@@ -13,7 +13,10 @@ const result=spawnSync(process.execPath,['scripts/build.mjs'],{stdio:'inherit'})
 if(result.status!==0)throw Error('Base build failed');
 await mkdir('dist/vendor',{recursive:true});
 await cp(base+'dist/umd/supabase.js','dist/vendor/supabase.js');
-await cp(base+'LICENSE','dist/vendor/SUPABASE-LICENSE');
+let license;
+for(const name of ['LICENSE','LICENSE.md','LICENSE.txt']){try{await access(base+name);license=name;break}catch{}}
+if(!license)throw Error('SDK license missing');
+await cp(base+license,'dist/vendor/SUPABASE-LICENSE');
 await cp('account.html','dist/account.html');await cp('styles/account.css','dist/styles/account.css');
 let html=await readFile('dist/index.html','utf8');
 if(!html.includes('</head>'))throw Error('Unexpected base document');
