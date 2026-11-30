@@ -61,11 +61,11 @@ try{
  await page.locator('.wiki-toc-desktop a').first().click();assert.ok(page.url().includes('section=wiki-block-heading-one'));
  await page.screenshot({path:'qa/wiki-article-desktop.png',fullPage:true});
  await page.locator('.wiki-document .reader-paragraph a').click();
- await page.locator('.wiki-document h1').waitFor();assert.equal(await page.locator('.wiki-document h1').textContent(),'Previsione');
+ await page.getByRole('heading',{name:'Previsione',exact:true,level:1}).waitFor();assert.equal(await page.locator('.wiki-document h1').textContent(),'Previsione');
  assert.ok((await page.locator('.wiki-links-section').textContent()).includes('Prevenzione'));
  console.log('PASS authored metadata, combined filters, accented full-text search, structured blocks, citations, backlinks, TOC');
  await page.goto(origin+'#library/article/prevent');
- await page.locator('.wiki-document h1').waitFor();
+ await page.getByRole('heading',{name:'Prevenzione',exact:true,level:1}).waitFor();
  await page.setViewportSize({width:320,height:800});
  await page.locator('.wiki-toc-mobile summary').waitFor({state:'visible'});
  assert.equal(await page.locator('.wiki-article-nav').isVisible(),false);
