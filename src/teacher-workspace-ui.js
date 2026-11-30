@@ -37,7 +37,7 @@ export function createTeacherWorkspaceView({h,btn,heading,stack,actions,icon,ser
     active=body;
     const view=h('section',{class:'reading stack teacher-workspace'},heading(tr('Area docente','Teacher workspace'),'home'),body);
     const current=()=>ticket===generation&&active===body;
-    const redraw=(target,...children)=>{if(current()){target.replaceChildren(...children.flat());refreshIcons(view)}};
+    const redraw=(target,...children)=>{if(current()){target.replaceChildren(...children.flat(Infinity).filter(x=>x!==null&&x!==undefined&&x!==false));refreshIcons(view)}};
     if(!enabled){redraw(body,notice(errors('forbidden'),true));return view}
     let org=null,request=0,editing=null,busy=false,user=null,roles=new Map();
     const role=()=>roles.get(org),canEdit=()=>['teacher','admin'].includes(role());
@@ -74,7 +74,7 @@ export function createTeacherWorkspaceView({h,btn,heading,stack,actions,icon,ser
       const save=btn(tr('Salva bozza','Save draft'),()=>{},true,'save',{type:'submit'});
       const cancel=btn(tr('Chiudi','Close'),()=>{if(!busy&&canLeave()){dirty=false;editing=null;redraw(editor)}},false,'x');
       const submitReview=row?btn(tr('Invia in revisione','Submit for review'),async()=>{
-        if(busy||dirty||!current())return;
+        if(busy||!current())return;if(dirty){state.textContent=tr('Salva le modifiche prima di inviare la revisione.','Save changes before submitting for review.');return}
         if(!globalThis.confirm(tr('Confermi che il materiale è autorizzato alla diffusione e che tutte le domande sono esercitazioni, senza risposte di esami riservati?','Confirm that distribution is authorized and all questions are practice questions, with no confidential examination answers.')))return;
         const id=org,token=request;busy=true;submitReview.disabled=true;
         try{
@@ -108,7 +108,7 @@ export function createTeacherWorkspaceView({h,btn,heading,stack,actions,icon,ser
       field('descEn',tr('Descrizione (inglese)','Description (English)'),initial.description?.en,true),
       modules,state,actions(save,cancel,submitReview));
       try{paintModules()}catch(e){save.disabled=true;state.textContent=errors(e.code)}
-      if(submitReview)form.addEventListener('input',()=>{submitReview.disabled=dirty});
+      
       redraw(editor,form);inputs.titleIt.focus();
     }
     function listRow(label,meta,control){return h('div',{class:'list-row'},h('div',{class:'stack compact'},h('strong',{},label),h('span',{class:'small muted'},meta)),control)}
