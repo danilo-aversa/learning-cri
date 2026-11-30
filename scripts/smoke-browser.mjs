@@ -12,11 +12,11 @@ try{
  await mkdir('qa',{recursive:true});await page.goto('http://127.0.0.1:8765/');
  const button=name=>page.getByRole('button',{name,exact:true});
  await page.getByRole('heading',{name:'Continua a studiare'}).waitFor();
- assert.equal(await page.locator('#release-version').textContent(),'v0.5.54');
+ assert.equal(await page.locator('#release-version').textContent(),'v0.5.55');
  assert.ok(await page.evaluate(()=>!CSS.supports('scrollbar-color','red white')||getComputedStyle(document.documentElement).scrollbarColor.startsWith('rgb(181, 29, 53)')),'native CRI scrollbar color');
  assert.ok(await page.evaluate(()=>getComputedStyle(document.documentElement).scrollbarWidth==='auto'),'native scrollbar sizing retained');
- assert.equal(await page.locator('meta[name=application-version]').getAttribute('content'),'0.5.54');
- assert.ok(await page.locator('script[type=module]').getAttribute('src').then(x=>x.endsWith('?v=0.5.54')));
+ assert.equal(await page.locator('meta[name=application-version]').getAttribute('content'),'0.5.55');
+ assert.ok(await page.locator('script[type=module]').getAttribute('src').then(x=>x.endsWith('?v=0.5.55')));
  await page.screenshot({path:'qa/home-desktop.png',fullPage:true});
  assert.ok(await page.locator('svg.lucide').count()>0,'Lucide icons rendered');
  await page.locator('.home-layout').waitFor();
@@ -110,7 +110,22 @@ try{
  assert.equal(await page.locator('.quiz-report-metrics').count(),1);
  await page.goBack();await page.getByRole('heading',{name:'Risultato test',exact:true}).waitFor();
 
- assert.ok(await button('Ripassa la lezione').count()>0);
+ const answerReview=page.locator('#quiz-answer-review');
+ const answerCards=answerReview.locator('.quiz-answer-card');
+ assert.equal(await answerCards.count(),6);
+ assert.ok(await answerCards.evaluateAll(cards=>cards.every(c=>c.open===(c.dataset.outcome!=='correct'))));
+ const wrongFilter=answerReview.locator('.quiz-answer-filter').filter({hasText:'Errate'});
+ await wrongFilter.click();assert.equal(await wrongFilter.getAttribute('aria-pressed'),'true');
+ assert.ok(await answerCards.evaluateAll(cards=>cards.every(c=>c.hidden===(c.dataset.outcome!=='incorrect'))));
+ await answerReview.locator('.quiz-answer-filter').filter({hasText:'Tutte'}).click();
+ assert.ok(await answerCards.evaluateAll(cards=>cards.every(c=>!c.hidden)));
+ const firstAnswerCard=answerCards.first(),wasOpen=await firstAnswerCard.getAttribute('open')!==null;
+ await firstAnswerCard.locator('.quiz-answer-toggle').click();
+ assert.equal(await firstAnswerCard.getAttribute('open')!==null,!wasOpen);
+ await firstAnswerCard.locator('.quiz-answer-toggle').click();
+ assert.ok(await answerReview.locator('.quiz-answer-review-link').count()>0);
+ assert.equal(await answerReview.locator('.quiz-answer-body .feedback-status').count(),0);
+ await page.screenshot({path:'qa/compact-answer-review.png',fullPage:true});
  await page.goto('http://127.0.0.1:8765/#practice-level/exam');
  await button('Facile').click();
  await page.waitForURL('**/#assessment-run');
