@@ -97,3 +97,11 @@ test('Cloud projection rejects unrelated committee and changed account',async()=
 test('Opening Classroom from a lesson or calendar never opens a popup; manual projection uses the current slide',async()=>{const x=harness();x.api.launch('l1');assert.equal(x.openCount,0);assert.equal(x.route,'live/l1');const view=x.api.render('l1');await settle();const button=label=>view.all().find(e=>e.tag==='button'&&(e.textContent===label||e.attrs['aria-label']===label));assert.equal(x.openCount,0);await button('Continua').click();await settle();assert.equal(x.openCount,0);await button('Apri proiezione').click();assert.equal(x.openCount,1);assert.equal(x.doc.querySelector('.live-screen-content').textContent,'Frame 1');await button('Apri proiezione').click();assert.equal(x.openCount,1);x.screen.close();await button('Apri proiezione').click();assert.equal(x.openCount,2);assert.equal(x.doc.querySelector('.live-screen-content').textContent,'Frame 1');x.api.unmount();await settle();assert.equal(x.screen.closed,true)});
 
 test('Classroom header omits redundant back navigation and retains end-session action',async()=>{const x=harness();const view=x.api.render('l1');await settle();assert.equal(view.querySelector('.back-link'),null);const end=view.all().find(e=>e.attrs['aria-label']==='Termina sessione');assert.ok(end);assert.equal(end.disabled,false);await end.click();await settle();assert.equal(x.route,'lesson/l1');assert.equal(x.calls.at(-1).a,'end');x.api.unmount();await settle()});
+
+test('Question Bank manifest must pass before starting cloud Classroom',async()=>{
+ let verified=0;
+ const good=harness({lessonScope:{organization:'org',user:'teacher',version:'v3',verifyQuestions:async()=>{verified++;return {status:'pinned',count:1}}}});
+ good.api.render('l1');await settle();assert.equal(verified,1);assert.equal(good.calls.filter(c=>c.a==='start').length,1);good.api.unmount();await settle();
+ const bad=harness({lessonScope:{organization:'org',user:'teacher',version:'v3',verifyQuestions:async()=>{throw Error('classroom-question-manifest-invalid')}}});
+ const v=bad.api.render('l1');await settle();assert.equal(bad.calls.some(c=>c.a==='start'),false);assert.match(v.textContent,/Verifica delle revisioni non riuscita/);bad.api.unmount();await settle();
+});
