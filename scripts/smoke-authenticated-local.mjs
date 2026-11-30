@@ -119,9 +119,17 @@ try{
  assert.equal(await stepper.locator('.step-tile.current').getAttribute('aria-current'),'page');
  assert.equal(await stepper.locator('.teacher-tab,.btn').count(),0);
  assert.equal(await page.locator('.teacher-dashboard .reader-step-header').count(),2);
+ const assertIcons=async locator=>assert.ok(await locator.evaluateAll(nodes=>nodes.length>0&&nodes.every(n=>n.querySelector('svg.lucide'))),'all navigation/row symbols must render SVGs');
+ const assertTaskWidths=async()=>{const widths=await page.locator('.teacher-task-list .teacher-action-row>.btn').evaluateAll(nodes=>nodes.map(n=>n.getBoundingClientRect().width));assert.ok(widths.length>=3&&Math.max(...widths)-Math.min(...widths)<1,'overview action widths differ: '+widths.join(','))};
+ await assertIcons(stepper.locator('.step-tile'));await assertIcons(page.locator('.teacher-task-list .symbol'));await assertTaskWidths();
+ for(const width of [390,320]){await page.setViewportSize({width,height:800});await assertTaskWidths();assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=document.documentElement.clientWidth+2),'overview overflow '+width)}
+ await page.setViewportSize({width:1280,height:800});
+
  const nav=page.getByRole('navigation',{name:'Sezioni dell’Area docente',exact:true});
  await nav.getByRole('button',{name:'Corsi',exact:true}).click();
  await page.getByRole('heading',{name:'Corso sintetico QA',exact:true}).waitFor();
+ assert.equal(await page.locator('.teacher-reader-section .reader-step-header h2').filter({hasText:'Corsi personali'}).count(),1);
+ await assertIcons(page.locator('.teacher-reader-section .teacher-action-row .symbol'));
  assert.equal(await page.locator('#teacher-organization').count(),0);
  await page.getByRole('searchbox',{name:'Cerca un corso'}).fill('missing');await page.getByText('Nessun corso in questa sezione.',{exact:true}).waitFor();
  await page.getByRole('searchbox',{name:'Cerca un corso'}).fill('sintetico');
@@ -129,6 +137,7 @@ try{
  const tools=page.getByRole('navigation',{name:'Gestione del corso',exact:true});
  assert.equal(await tools.locator('.step-track .step-slot .step-tile').count(),7);
  assert.equal(await tools.locator('.step-tile.current').getAttribute('aria-label'),'Programma');
+ await assertIcons(tools.locator('.step-tile'));
  await tools.getByRole('button',{name:'Risultati',exact:true}).click();
  await page.getByText(/0 \/ 2 lezioni completate/).waitFor();
  await tools.getByRole('button',{name:'Edizioni',exact:true}).click();
@@ -148,7 +157,19 @@ try{
  await tools.getByRole('button',{name:'Programma',exact:true}).waitFor();
  for(const width of [1280,768,390,320]){await page.setViewportSize({width,height:800});assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=document.documentElement.clientWidth+2),'teacher responsive overflow '+width)}
  assert.deepEqual(errors,[]);
- console.log('PASS Chromium authenticated Teacher Area navigation, results, version scope and contextual editor return');
+ await page.setViewportSize({width:1280,height:800});
+ await nav.getByRole('button',{name:'Compiti',exact:true}).click();
+ await page.getByRole('heading',{name:'Documenti',exact:true}).waitFor();
+ assert.equal(await page.locator('.teacher-reader-section .reader-step-header').count(),2);
+ await assertIcons(page.locator('.teacher-reader-section .teacher-action-row .symbol'));
+ await nav.getByRole('button',{name:'Calendario',exact:true}).click();
+ await page.getByRole('heading',{name:'Programmazione',exact:true}).waitFor();
+ assert.equal(await page.locator('.teacher-calendar-document .reader-step-header').count(),1);
+ await nav.getByRole('button',{name:'Enciclopedia',exact:true}).click();
+ await page.getByRole('heading',{name:'Gestione delle voci',exact:true}).waitFor();
+ assert.equal(await page.locator('.wiki-catalog-main .reader-step-header').count(),1);
+ assert.deepEqual(errors,[]);
+ console.log('PASS Chromium authenticated Teacher Area navigation, results, version scope, contextual editor return, registered icons, uniform action widths and shared Reader sections');
 
 }finally{await browser?.close();await new Promise(r=>server.close(r))}
 await signIn(learner);

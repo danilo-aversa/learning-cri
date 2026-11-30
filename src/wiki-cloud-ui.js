@@ -8,9 +8,10 @@ export function createWikiCloudUI(ctx,{cloud=createWikiCloud()}={}){
  const {enabled,h,icon,heading,readerHeader,readerDocument,readerStage,loc,language,refresh,goto,createIcons}=ctx;
  const tr=(it,en)=>language()==='en'?en:it;
  const path=()=>location.hash.slice(1);
+ const inTeacher=()=>ctx.teacherMode?.()===true;
  const nav=(route,label,ico='arrow-right',primary=false)=>h('a',{class:'btn'+(primary?' primary':'')+(ico==='arrow-left'||label===tr('Indietro','Back')?' teacher-command back-link':''),href:'#'+route},icon(label===tr('Indietro','Back')?'arrow-left':ico),label);
  const button=(label,fn,ico,primary=false)=>h('button',{type:'button',class:'btn'+(primary?' primary':''),onClick:fn},icon(ico),label);
- const frame=(title,body,back='library')=>h('section',{class:'wiki-index reading reader2 lesson-view stack'},heading(tr('Enciclopedia condivisa','Shared encyclopedia'),back),readerStage(readerDocument(readerHeader(title),body,{class:'wiki-catalog-main'}),null,null,'wiki-frame'));
+ const frame=(title,body,back='library')=>h('section',{class:'wiki-index reading reader2 lesson-view stack'},heading(inTeacher()?tr('Enciclopedia','Encyclopaedia'):tr('Enciclopedia condivisa','Shared encyclopedia'),inTeacher()&&back==='library'?'teacher':back),readerStage(readerDocument(readerHeader(title),body,{class:'wiki-catalog-main'}),null,null,'wiki-frame'));
  const account=()=>h('a',{class:'btn primary',href:'./account.html'},icon('user-round'),tr('Accedi','Sign in'));
  const statusText=(s)=>({draft:tr('Bozza','Draft'),submitted:tr('In revisione','In review'),approved:tr('Approvata','Approved'),published:tr('Pubblicata','Published')})[s]||s;
  let generation=0,request=null,selection=null,snapshot=null,readers=null,error='',prefs={bookmarks:[],recent:[]};
@@ -64,8 +65,8 @@ export function createWikiCloudUI(ctx,{cloud=createWikiCloud()}={}){
   function draw(){
    const q=search.value.normalize('NFD').replace(/\p{M}/gu,'').toLowerCase().trim();
    const entries=cat.course.concepts.filter(c=>loc(c.title).normalize('NFD').replace(/\p{M}/gu,'').toLowerCase().includes(q)).sort((a,b)=>loc(a.title).localeCompare(loc(b.title),language()));
-   list.replaceChildren(...entries.map(c=>{const r=cat.rows.get(c.id),status=r.status,encoded=encodeURIComponent(c.id);return h('div',{class:'wiki-cloud-row'},
-    h('div',{class:'wiki-cloud-row-copy'},h('a',{class:'resource-name',href:'#'+base+'/manage/article/'+encoded},loc(c.title)),h('p',{class:'small muted'},statusText(status)+' · v'+r.revision)),
+   list.replaceChildren(...entries.map(c=>{const r=cat.rows.get(c.id),status=r.status,encoded=encodeURIComponent(c.id);return h('div',{class:'wiki-cloud-row'+(inTeacher()?' list-row teacher-wiki-row':'')},
+    inTeacher()?h('span',{class:'symbol'},icon('file-text')):null,h('div',{class:'wiki-cloud-row-copy'},h('a',{class:'resource-name',href:'#'+base+'/manage/article/'+encoded},loc(c.title)),h('p',{class:'small muted'},statusText(status)+' · v'+r.revision)),
     h('div',{class:'actions'},
      editor&&['draft','published'].includes(status)?nav(base+'/manage/edit/'+encoded,status==='draft'?tr('Modifica','Edit'):tr('Nuova revisione','New revision'),'pencil'):null,
      editor&&status==='draft'?button(tr('Invia in revisione','Submit for review'),()=>change(r,'submitted'),'send'):null,
@@ -78,7 +79,7 @@ export function createWikiCloudUI(ctx,{cloud=createWikiCloud()}={}){
   return frame(tr('Gestione delle voci','Manage entries'),[
    h('div',{class:'actions'},nav(base,tr('Catalogo pubblicato','Published catalogue'),'library-big'),editor?nav(base+'/manage/new',tr('Nuova voce','New entry'),'plus',true):null,button(tr('Aggiorna','Refresh'),()=>{leave();refreshIfHere()},'refresh-cw')),
    cat.bad.length?h('p',{role:'alert'},cat.bad.length+' '+tr('voci non valide: escluse dalla consultazione.','invalid entries: excluded from browsing.')):null,
-   importer,h('div',{class:'search-box'},h('span',{class:'search-icon'},icon('search')),search),notice,list],base);
+   importer,h('div',{class:'search-box'},h('span',{class:'search-icon'},icon('search')),search),notice,list],inTeacher()?'teacher':base);
  }
  function edit(s,base,k=null){
   if(!s.roles.some(r=>['teacher','admin'].includes(r)))return frame(tr('Accesso negato','Access denied'),nav(base+'/manage',tr('Indietro','Back')));

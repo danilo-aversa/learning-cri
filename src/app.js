@@ -8,7 +8,7 @@ import {createCategoryStepper} from './category-stepper.js?v=1';
 import {createCalendarCloud} from './calendar-cloud.js?v=teacherarea2';
 import {createCalendar} from './calendar-ui.js?v=teacherpolish1';
 import {createWikiUI} from './wiki-ui.js?v=navpill1';
-import {createWikiCloudUI} from './wiki-cloud-ui.js?v=navpill1';
+import {createWikiCloudUI} from './wiki-cloud-ui.js?v=teacherpolish1';
 import {wikiArticleRoute,boundedWikiQuery,WIKI_QUERY_LIMIT} from './wiki-core.js?v=wiki3';
 import {createClassroom,privateClassroomEnabled} from "./classroom-ui.js?v=0.5.66";
 import {createAssessment} from "./assessment-ui.js?v=0.5.112";
@@ -36,7 +36,7 @@ import {createPortalClient} from './supabase-auth-client.js';
 import {createAccountService} from './supabase-auth-service.js?v=0.5.79';
 import {personalGreeting} from './personal-greeting.js?v=0.5.79';
 import {createTeacherWorkspace} from './teacher-workspace-service.js?v=teacherarea1';
-import {createTeacherWorkspaceView} from './teacher-workspace-ui.js?v=teacherarea1';
+import {createTeacherWorkspaceView} from './teacher-workspace-ui.js?v=teacherpolish1';
 const RELEASE = '0.5.120';
 const cloudAccountEnabled=document.querySelector('meta[name=cloud-auth]')?.content==='enabled';
 const homeworkCloudEnabled=cloudAccountEnabled&&document.querySelector('meta[name=homework-cloud]')?.content==='enabled';
@@ -795,7 +795,7 @@ function bootstrap({demo,validate,score,moveBlock,initialState,normalizeState,sh
     const blob=new Blob([json],{type:"application/json"});if(blob.size>2000000)throw Error("Package exceeds the local import size limit");
     const url=URL.createObjectURL(blob),a=h("a",{href:url,download:pkg.id+"-v"+pkg.version+"-wiki.json"});document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);
    }});
- const wikiCloud=createWikiCloudUI({enabled:cloudAccountEnabled,h,icon,t,loc,heading,readerHeader,readerDocument,readerStage,searchBox,language:()=>state.language,activeBlock,richSegment,source,sourceDisclosure,createIcons,localCourse:()=>demo,practice:id=>assessment.reviewTopic(id),refresh:()=>render(false),goto});
+ const wikiCloud=createWikiCloudUI({enabled:cloudAccountEnabled,teacherMode:()=>teacherAllowed&&teacherTrail==='wiki',h,icon,t,loc,heading,readerHeader,readerDocument,readerStage,searchBox,language:()=>state.language,activeBlock,richSegment,source,sourceDisclosure,createIcons,localCourse:()=>demo,practice:id=>assessment.reviewTopic(id),refresh:()=>render(false),goto});
  // Dedicated projection adapter: split long visual blocks, preserve the authored Reader.
    const local=(it,en)=>state.language==="en"?en:it;
    const presentationPreferences=createPresentationPreferences((()=>{try{return localStorage}catch{return null}})());
@@ -915,7 +915,7 @@ function bootstrap({demo,validate,score,moveBlock,initialState,normalizeState,sh
     const a=teacherEditing;if(!a||String(routeId||'').split('~')[1]!==a.id||a.scope!==teacherScopeKey)return stack(heading(tr('Galleria non disponibile','Gallery unavailable'),'teacher'));
     return readerGallery(routeId,true);
   }
-  const teacherWorkspace=createTeacherWorkspaceView({h,btn,heading,stack,actions,icon,service:cloudAccountEnabled?createTeacherWorkspace({clientFactory:teacherClient}):null,language:()=>state.language,refreshIcons:createIcons,enabled:cloudAccountEnabled,onPreview:openTeacherPreview,onEditLesson:openTeacherLesson,takeResume:user=>{const r=teacherResume;return r?.user===user?r:null},onBack:()=>goto('teacher/courses')});
+  const teacherWorkspace=createTeacherWorkspaceView({h,btn,heading,stack,actions,icon,readerHeader,readerDocument,service:cloudAccountEnabled?createTeacherWorkspace({clientFactory:teacherClient}):null,language:()=>state.language,refreshIcons:createIcons,enabled:cloudAccountEnabled,onPreview:openTeacherPreview,onEditLesson:openTeacherLesson,takeResume:user=>{const r=teacherResume;return r?.user===user?r:null},onBack:()=>goto('teacher/courses')});
  function clearTeacherPreview(){
    teacherPreview=null;
    if(studioSandbox?.teacher||studioSandbox?.teacherStudio){demo=studioSandbox.demo;state=studioSandbox.state;studioSandbox=null;}
