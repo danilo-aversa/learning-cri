@@ -322,3 +322,31 @@ console.log('PASS real HTTP Homework authoring, review, assignment, private resp
  mixed=await qb(learner,'finish_practice',{p_attempt:mixed.id});assert.equal(mixed.correctCount,5);assert.ok(mixed.items.every(q=>q.isCorrect&&'correctResponse' in q));
  assert.deepEqual(await qb(learner,'latest_practice',{p_edition:edition}),mixed);
  console.log('PASS real HTTP five advanced question types, shuffled answers, mixed simulation, strict responses and exact server grading');
+
+ // Adopt all typed items into one separately assigned Homework document.
+ const typedHomeworkKey='qb-typed-homework-'+run;
+ const typedScope={p_edition:edition,p_document:null,p_key:typedHomeworkKey};
+ const typedCatalog=await qb(teacher,'homework_catalog',{...typedScope,p_query:'HTTP QA',p_after:null});
+ assert.equal(typedCatalog.length,5);assert.ok(typedCatalog.every(x=>typedLabels.includes(x.type)&&!('correct' in x)&&!('accepted' in x)));
+ const typedBlocks=[],typedResponses={};
+ for(const type of typedLabels){
+  const rec=typedReceipts[type];const a=await qb(teacher,'adopt_homework',{...typedScope,p_question:rec.id,p_revision:rec.revisionId,p_language:'it'});
+  assert.equal(a.revisionId,rec.revisionId);assert.equal(a.block.type,type);
+  const b=a.block;typedBlocks.push(b);
+  typedResponses[b.id]=type==='completion'?'Croce Rossa':type==='boolean'?b.correct[0]:type==='matching'?Object.fromEntries(b.pairs.map(p=>[p.id,p.answer])):b.correct;
+ }
+ const typedDoc={schema:1,id:typedHomeworkKey,courseId,title:'QB mixed Homework QA',instructions:'',minutes:10,modules:[],scored:true,steps:[{id:'step-mixed',title:'QA',blocks:typedBlocks}]};
+ const typedDocId=(await hw(teacher,'document_create',{p_edition:edition,p_draft:typedDoc})).id;
+ await hw(teacher,'document_request_review',{p_document:typedDocId,p_expected:1});
+ const typedVersion=(await hw(reviewer,'document_decide',{p_document:typedDocId,p_expected:2,p_approve:true,p_note:'QA typed Homework'})).versionId;
+ await hw(teacher,'assignment_create',{p_edition:edition,p_version:typedVersion,p_event:null,p_recipients:null,p_available:new Date(Date.now()-60000).toISOString(),p_due:new Date(Date.now()+86400000).toISOString(),p_allow_late:false,p_late_until:null,p_request:uuid()});
+ const mixedHomework=(await hw(learner,'learner_list',list)).find(a=>a.title==='QB mixed Homework QA');
+ assert.ok(mixedHomework);
+ const detailTyped=await hw(learner,'learner_get',{p_recipient:mixedHomework.id});
+ assert.equal(detailTyped.document.steps[0].blocks.length,5);
+ assert.ok(detailTyped.document.steps[0].blocks.every(b=>!('correct' in b)&&!('accepted' in b)&&!(b.pairs||[]).some(p=>'answer' in p)));
+ await hw(learner,'responses_save',{p_recipient:mixedHomework.id,p_expected:0,p_responses:typedResponses,p_op:uuid()});
+ await hw(learner,'submission_create',{p_recipient:mixedHomework.id,p_expected:1,p_op:uuid(),p_language:'it'});
+ const gradedTyped=await hw(teacher,'review_start',{p_recipient:mixedHomework.id,p_expected:2,p_correction_reason:null});
+ assert.equal(gradedTyped.review.items.length,5);assert.ok(gradedTyped.review.items.every(x=>x.points===1));
+ console.log('PASS real HTTP five-format immutable Homework adoption, separate approval/assignment, secret-free learner projection and automatic grading');
