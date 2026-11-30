@@ -39,3 +39,37 @@ JavaScript: 20 service scenarios with mock SDK and 11 course-model scenarios pas
 TW-03: publication, immutable release history, explicit publish grant, archival, recovery, canonical full validation and server-side reference checks; question confidentiality. TW-04: adopt existing course via course-cloud adapter; lesson ordering, creation, and moving via Studio; catalogue switching and pinned progress. TW-05: Studio/Reader/Presentation cloud adapter preserving all block types and preview isolation. TW-06/07: Assessment and Wiki adapters (reuse branch contracts). TW-08: Homework after PR #70 integration. TW-09/10: authorized class/calendar context and live session linking. TW-11: real browser/HTTP and accessibility tests, full existing regression suite, institutional approval and privacy gates. No deployment/merge until dependencies and QA are reconciled.
 
 No GitHub Actions enabled or run, no paid resources, no real content mutation. No claims of institutional readiness.
+
+## Second cycle — review, atomic publication and catalogue integration
+
+Main reconciliation: merged 360e57e15cedf2154a3cafb3e316817ba2ea40e5 and e57cb1e2250ceabffa7dcf5c0b2d54bc8ea3ae4e into the feature branch only. Cloud catalogue, Wiki, course progress and Classroom changes retained. Earlier dependency on the course_content_storage migration is now satisfied by main. No change to main by this work.
+
+### Review lifecycle and database contracts
+
+DEV migration 20261130203642_teacher_workspace_review_release.sql applied successfully. Public cri_course_reviews holds exact immutable snapshots of each submitted draft revision, author/submitter/reviewer, state, note, publication actor and release ID. A single active review locks the working draft. An author or submitter cannot approve their own snapshot; a different reviewer/admin may approve or reject. Submitter/admin may withdraw. RLS isolates organizations and denies learners and anonymous users. Reviewers have review access, not editable draft access. Decisions require explicit membership; these are provisional governance choices.
+
+The service-role-only SECURITY INVOKER RPC cri_teacher_commit_release requires a verified actor from the trusted publisher and an independent approved snapshot. It compares current draft and source, takes a per-course advisory lock and row locks, checks the base version, allocates a new version, inserts the full ordered projection into the existing cri_course_versions and cri_course_units, compares exact reviewed lesson/Reader/concept/question/source objects, writes a private course_release_receipts row, and changes review state in one transaction. Retry returns the same release ID. Triggers freeze managed versions and units. Existing imported versions are unaffected, and no existing edition is automatically moved. The receipt table has no grants for anon/authenticated and intentionally no permissive RLS policy.
+
+Publication scope is explicitly practice-only: all questions must be authorized practice material. The existing Reader/course format contains client-visible correct choices, so reserved examination items are not supported by this path. The validator rejects unknown properties rather than silently stripping them; it cannot detect confidential content written in otherwise valid fields. Human rights and didactic review remain necessary.
+
+### Shared validator and server adapter
+
+src/course-release.js reuses parseCoursePackage and Reader validation, requires an exact canonical normalized snapshot with all lesson overlays, rejects unknown keys, missing references, unsafe links, incomplete courses and reserved scope, and partitions pools into the current per-unit capacity constraints (1–100 questions and concepts per unit). No different Reader schema or parallel catalogue. Legacy packages must be normalized explicitly before review. src/course-publisher.js verifies the user and admin membership twice, reads the review with the caller JWT/RLS, prepares the exact projection, invokes the trusted RPC and returns success only after the release UUID is acknowledged.
+
+supabase/functions/course-publish/index.ts and scripts/build-course-publisher.mjs implement a server deployment candidate with a disabled-by-default enable flag, bounded command request, explicit rights acknowledgement, origin restriction and server-only credentials. The bundle is generated from the same source modules. The Edge Function has NOT been deployed, enabled or tested via actual Auth/HTTP. The portal does not pretend publication is available; approved review UI explains the remaining server activation. No service role key in the repository or browser.
+
+### Workspace and Course Builder
+
+Service and interface now include reviewer access, submission, review queue, decision controls, canonical adoption of an existing authorized cloud version by an admin, historic snapshot restoration to a new working revision, and reorder of lessons within modules while preserving IDs. Review preview uses the existing Reader in a memory-only sandbox, does not call student progress persistence, and invalidates on logout/account change. Access to the teacher workspace is blocked while a cloud study course is active, preserving its progress; latest Classroom cloud functionality otherwise unchanged. Full cloud Lesson Studio authoring, course archival/duplication, new lesson creation, and remaining domain adapters are not yet implemented.
+
+### QA receipt
+
+- JS 69 scenarios passed in V8 harness: 20 existing workspace, 14 course draft/module/lesson, 20 canonical release/publisher, 8 review service, 7 existing course cloud. Actual parser modules loaded from committed source; mock SDK/browser transport, TextEncoder harness shim, Node test assertion shim. Native Node runner, full suite, actual build and physical browser/Auth/HTTP QA NOT RUN (container GitHub DNS unavailable). Syntax parsed for the changed JS modules and router.
+- SQL baseline, draft and review/release suites all PASS against DEV with rolled-back synthetic data. Review suite checks unauthorized scope, stale submit, draft lock, independent review, immutable snapshot, cross-organization and learner denial, direct publication denial, trusted admin requirement, exact projection mismatch rollback, idempotency, managed version/unit immutability, second release and old edition pinning.
+- Post-rollback count verified zero synthetic users, organizations, versions, drafts and reviews.
+- Supabase security advisor: existing warning leaked password protection disabled; informational RLS-enabled/no-policy for the deliberately private receipt table (no anon/authenticated grants). No change to Auth settings.
+- No Actions invoked/enabled, no real content published, no main merge or site deployment, no paid resources created.
+
+### Next gates
+
+Complete archival lifecycle without breaking editions pinned to old releases; deploy and verify the publisher in a controlled DEV Auth/HTTP/browser test before enabling publication in the portal; integrate existing Lesson Studio with draft CAS and preview, create and reorder new lessons, resolve protected exam question storage and question bank, then connect Wiki, Homework, class/calendar and Classroom using their existing contracts. Verify actual mobile/desktop UI, full Node/build regression and clean migration replay before proposing merge. Institutional review, source rights and privacy remain separate gates.
