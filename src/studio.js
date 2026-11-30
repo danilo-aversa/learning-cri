@@ -1,6 +1,6 @@
 import {normalizedPoint,positionMarker} from "./image-hotspots.js?v=0.5.87";
 import {renderSequence} from "./reader-sequence.js?v=0.5.69";
-import {visualEditor} from "./studio-visual.js?v=0.5.95";
+import {visualEditor} from "./studio-visual.js?v=0.5.97";
 import {componentGroups} from "./component-registry.js?v=0.5.95";
 import {diagramEditor} from "./diagram-editor.js?v=0.5.59";
 import {renderComparison} from "./reader-comparison.js?v=0.5.30";
