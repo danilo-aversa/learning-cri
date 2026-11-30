@@ -30,9 +30,9 @@ export function renderVisual(b,{h,loc,icon,language,sourceDisclosure,printing=fa
   const draw=(focus=false)=>{
    const n=b.nodes.find(x=>x.id===active);
    const actions=n.next.map(e=>button(loc(e.label),()=>{history.push(active);active=e.to;draw(true)},"arrow-right",{class:"btn visual-branch-button"}));
-   current.replaceChildren(h("div",{class:"visual-flow-question"},h("span",{class:"visual-flow-symbol","aria-hidden":"true"},icon(n.next.length>1?"circle-help":n.next.length?"workflow":"check")),h("div",{class:"visual-detail"},h("h4",{tabindex:"-1"},loc(n.title)),h("p",{},loc(n.text)))),
+   current.replaceChildren(...[h("div",{class:"visual-flow-question"},h("span",{class:"visual-flow-symbol","aria-hidden":"true"},icon(n.next.length>1?"circle-help":n.next.length?"workflow":"check")),h("div",{class:"visual-detail"},h("h4",{tabindex:"-1"},loc(n.title)),h("p",{},loc(n.text)))),
     actions.length?h("div",{class:"visual-flow-branches"},actions):h("p",{class:"visual-flow-complete"},icon("check"),tr("Percorso concluso","Path complete")),
-    history.length?h("div",{class:"visual-flow-navigation"},button(tr("Indietro","Back"),()=>{active=history.pop();draw(true)},"arrow-left",{class:"btn visual-quiet-button"}),button(tr("Ricomincia","Restart"),()=>{active=b.start;history.length=0;draw(true)},null,{class:"btn visual-quiet-button"})):null);
+    history.length?h("div",{class:"visual-flow-navigation"},button(tr("Indietro","Back"),()=>{active=history.pop();draw(true)},"arrow-left",{class:"btn visual-quiet-button"}),button(tr("Ricomincia","Restart"),()=>{active=b.start;history.length=0;draw(true)},null,{class:"btn visual-quiet-button"})):null].filter(child=>child!=null));
    createIcons(current);if(focus)current.querySelector("h4").focus({preventScroll:true});
   };draw();
   return section([current,h("details",{class:"visual-disclosure"},h("summary",{},tr("Mappa del percorso","Flow overview")),all)]);

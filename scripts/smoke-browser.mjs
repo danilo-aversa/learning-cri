@@ -12,11 +12,11 @@ try{
  await mkdir('qa',{recursive:true});await page.goto('http://127.0.0.1:8765/');
  const button=name=>page.getByRole('button',{name,exact:true});
  await page.getByRole('heading',{name:'Continua a studiare'}).waitFor();
- assert.equal(await page.locator('#release-version').textContent(),'v0.5.75');
+ assert.equal(await page.locator('#release-version').textContent(),'v0.5.76');
  assert.ok(await page.evaluate(()=>!CSS.supports('scrollbar-color','red white')||getComputedStyle(document.documentElement).scrollbarColor.startsWith('rgb(181, 29, 53)')),'native CRI scrollbar color');
  assert.ok(await page.evaluate(()=>getComputedStyle(document.documentElement).scrollbarWidth==='auto'),'native scrollbar sizing retained');
- assert.equal(await page.locator('meta[name=application-version]').getAttribute('content'),'0.5.75');
- assert.ok(await page.locator('script[type=module]').getAttribute('src').then(x=>x.endsWith('?v=0.5.75')));
+ assert.equal(await page.locator('meta[name=application-version]').getAttribute('content'),'0.5.76');
+ assert.ok(await page.locator('script[type=module]').getAttribute('src').then(x=>x.endsWith('?v=0.5.76')));
  await page.screenshot({path:'qa/home-desktop.png',fullPage:true});
  // Exercise the common native details rule, without a component-specific wrapper.
  const accordionMotion=await page.evaluate(async()=>{
@@ -755,10 +755,12 @@ await page.getByLabel('Content language',{exact:true}).selectOption('it');await 
  assert.equal(await plan.getByRole('button',{name:'3. Area A',exact:true}).getAttribute('aria-pressed'),'true');
  assert.match(await plan.locator('.visual-plan-info').textContent(),/Demo space A/);
  const flow=gallery.locator('[data-visual="flowchart"]');
+ assert.ok(!(await flow.locator('.visual-flow-current').textContent()).includes('null'),'flowchart contains no null placeholder before a choice');
  await flow.getByRole('button',{name:'No, review',exact:true}).click();
  assert.match(await flow.locator('.visual-flow-current h4').textContent(),/Review/);
  await flow.getByRole('button',{name:'Back',exact:true}).click();
  assert.match(await flow.locator('.visual-flow-current h4').textContent(),/Check/);
+ assert.ok(!(await flow.locator('.visual-flow-current').textContent()).includes('null'),'flowchart contains no null placeholder after going back');
  await chooseGallery('Images and data');
  await gallery.locator('[data-gallery-group="media"]').waitFor();
  const calc=gallery.locator('[data-visual="formula"]');
