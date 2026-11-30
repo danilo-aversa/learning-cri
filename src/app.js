@@ -503,7 +503,7 @@ function bootstrap({demo,validate,score,moveBlock,initialState,normalizeState,sh
  }
  function settings(){
    const tr=(it,en)=>state.language==="en"?en:it;
-   const field=(label,control)=>h("label",{class:"settings-row"},h("span",{class:"settings-label"},label),control);
+   const field=(label,control)=>{const input=control.matches("select,input")?control:control.querySelector("select,input");input?.setAttribute("aria-label",label);return h("label",{class:"settings-row"},h("span",{class:"settings-label"},label),control)};
    function select(vals,val,onChange){
      const el=h("select",{class:"settings-select",onChange:e=>onChange(e.target.value)},vals.map(([v,label])=>h("option",{value:v},label)));el.value=val;return el;
    }
