@@ -372,3 +372,5 @@
 
 :root[data-motion=reduce]{--accordion-motion-duration:0ms}
 @media(prefers-reduced-motion:reduce){:root{--accordion-motion-duration:0ms}}
+
+:root{--live-mobile-icon:2.75rem;--live-dot-target:2rem;--live-dot-size:.75rem;--live-status-green:#22c55e;--live-status-yellow:#eab308;--live-status-red:#ef4444;--live-soft-backdrop:rgba(15,10,14,.38);--live-timer-progress:rgba(230,110,110,.48);--live-tool-motion:160ms;--live-mobile-nav-height:4.75rem}

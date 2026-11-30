@@ -1,3 +1,4 @@
+import {decodeInk,normalizeInk,inkKey} from './live-cloud-ink.js?v=0.5.74';
 // Only ephemeral laser coordinates use WebRTC. All classroom commands remain authoritative RPCs.
 export const LASER_INTERVAL=33, LASER_HEARTBEAT=650, LASER_TIMEOUT=2500;
 const AUTH_TIMEOUT=2500, RETRY=12000, CONNECT_TIMEOUT=18000, SIGNAL_LIMIT=32768;
@@ -25,15 +26,16 @@ async function gather(pc,description){
  if(!validSdp(s)||!s.includes('a=candidate:'))throw Error('no ICE candidates');
  return s;
 }
-export function createLaserLink({role,signal,onChange=()=>{},now=()=>performance.now(),Peer=globalThis.RTCPeerConnection,uuid=()=>crypto.randomUUID(),iceServers=[{urls:'stun:stun.cloudflare.com:3478'}]}){
+export function createLaserLink({role,signal,onChange=()=>{},annotations=false,onInk=()=>{},now=()=>performance.now(),Peer=globalThis.RTCPeerConnection,uuid=()=>crypto.randomUUID(),iceServers=[{urls:'stun:stun.cloudflare.com:3478'}]}){
  let state=null,verified=-Infinity,pc=null,channel=null,generation=null,epoch=0,syncing=false,lastSync=-Infinity,retryAt=0,started=0,answerSet=false;
+ let inkChannel=null,inkSeq=0,inkSeen=0,inkLast='',inkAt=-Infinity,inkView=null;
  let sent=0,seen=0,acked=0,lastAck=-Infinity,lastRx=-Infinity,lastReply=-Infinity,lastTx=-Infinity,lastPayload='',point=null;
  const allowed=()=>!!(Peer&&state?.phone==='approved'&&!state.closed&&now()-verified<AUTH_TIMEOUT);
  const open=()=>allowed()&&channel?.readyState==='open';
  const ready=()=>!!(open()&&now()-(role==='phone'?lastAck:lastRx)<LASER_TIMEOUT);
  const view=()=>({direct:ready(),point:ready()&&point&&point.r===state?.revision&&!state.blank&&point.on?{x:point.x,y:point.y}:null});
  function disconnect(delay=0){
-  epoch++;const old=pc,dc=channel;pc=null;channel=null;generation=null;answerSet=false;started=0;
+  epoch++;const old=pc,dc=channel,ic=inkChannel;pc=null;channel=null;inkChannel=null;inkSeq=inkSeen=0;inkLast='';inkAt=-Infinity;inkView=null;onInk(null);try{ic?.close()}catch{}generation=null;answerSet=false;started=0;
   sent=seen=acked=0;lastAck=lastRx=lastReply=lastTx=-Infinity;lastPayload='';point=null;retryAt=now()+delay;lastSync=-Infinity;
   try{dc?.close()}catch{}try{old?.close()}catch{}onChange();
  }
@@ -41,6 +43,7 @@ export function createLaserLink({role,signal,onChange=()=>{},now=()=>performance
  function update(s){
   const was=state;state=s;verified=now();
   if(!allowed()){if(pc||channel)disconnect();return}
+  if(inkKey(was)!==inkKey(s)){inkView=null;inkLast='';onInk(null)}
   if(was?.revision!==s.revision||was?.blank!==s.blank){point=null;onChange()}
  }
  function safeSend(packet){
@@ -65,11 +68,31 @@ export function createLaserLink({role,signal,onChange=()=>{},now=()=>performance
   dc.onclose=()=>{if(pc===owner)disconnect(RETRY)};
   dc.onerror=()=>{if(pc===owner)disconnect(RETRY)};
  }
+ function attachInk(dc,owner){
+  if(!annotations||pc!==owner||dc.label!=='cri-ink-v1'||dc.ordered!==true||dc.maxRetransmits!==null||inkChannel){try{dc.close()}catch{}return}
+  inkChannel=dc;inkLast='';inkSeen=0;
+  dc.onmessage=e=>{
+   if(role!=='teacher'||pc!==owner||inkChannel!==dc||!allowed())return;
+   const p=decodeInk(e.data);if(!p||p.n<=inkSeen||p.r!==state.revision||p.k!==inkKey(state))return;
+   inkSeen=p.n;inkView=p.lines;onInk(inkView);
+  };
+  dc.onclose=()=>{if(inkChannel===dc){inkChannel=null;inkView=null;onInk(null)}};
+  dc.onerror=()=>{try{dc.close()}catch{}};
+ }
+ function inkReady(){return !!(ready()&&inkChannel?.readyState==='open'&&inkKey(state))}
+ function sendInk(lines,version){
+  if(role!=='phone'||!inkReady()||inkChannel.bufferedAmount>24000||now()-inkAt<65)return false;
+  const k=inkKey(state),key=k+'/'+state.revision+'/'+version;
+  if(key===inkLast&&now()-inkAt<1500)return false;
+  const valid=normalizeInk(lines);if(!valid)return false;
+  try{const raw=JSON.stringify({t:'ink',n:++inkSeq,r:state.revision,k,lines:valid});if(raw.length>18000)return false;inkChannel.send(raw);inkAt=now();inkLast=key;return true}catch{return false}
+ }
+ function getInk(){return inkReady()?inkView:null}
  function make(gen){
   const conn=new Peer({iceServers});pc=conn;generation=gen;started=now();
   conn.onconnectionstatechange=()=>{if(pc===conn&&['failed','closed'].includes(conn.connectionState))disconnect(RETRY)};
-  if(role==='teacher')conn.ondatachannel=e=>attach(e.channel,conn);
-  else attach(conn.createDataChannel(LABEL,{ordered:false,maxRetransmits:0}),conn);
+  if(role==='teacher')conn.ondatachannel=e=>e.channel.label==='cri-ink-v1'?attachInk(e.channel,conn):attach(e.channel,conn);
+  else{attach(conn.createDataChannel(LABEL,{ordered:false,maxRetransmits:0}),conn);if(annotations)attachInk(conn.createDataChannel('cri-ink-v1',{ordered:true}),conn)}
   return conn;
  }
  async function sync(){
@@ -114,11 +137,11 @@ export function createLaserLink({role,signal,onChange=()=>{},now=()=>performance
   const visible=!!p?.on&&!state.blank&&Number.isFinite(p.x)&&Number.isFinite(p.y)&&p.x>=0&&p.x<=1&&p.y>=0&&p.y<=1;
   const payload={r:state.revision,on:visible,x:visible?p.x:0,y:visible?p.y:0};
   const key=JSON.stringify(payload),elapsed=now()-lastTx;
-  if((elapsed<31&&visible)||key===lastPayload&&elapsed<LASER_HEARTBEAT)return false;
+  if((elapsed<31&&visible)||key===lastPayload&&elapsed<LASER_HEARTBEAT&&!(p.repeat&&!visible&&elapsed>=30))return false;
   sent++;if(!safeSend({t:'p',n:sent,...payload})){sent--;return false}
   lastPayload=key;lastTx=now();return true;
  }
- return {update,sync,send,ready,view,close};
+ return {update,sync,send,ready,view,close,inkReady,sendInk,getInk};
 }
 // Interpolate on the projector clock; never rerender the slide for pointer packets.
 export function createLaserPainter(element,raf,caf){
