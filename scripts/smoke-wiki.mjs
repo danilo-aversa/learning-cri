@@ -26,6 +26,31 @@ try{
  const page=await browser.newPage({viewport:{width:1280,height:800},acceptDownloads:true});
  const errors=[];page.on('pageerror',e=>errors.push(String(e)));
  await mkdir('qa',{recursive:true});
+ // Compare actual browser geometry and visual properties against the existing Gallery.
+ const measure=async selector=>page.locator(selector).evaluate(el=>{const s=getComputedStyle(el),b=el.querySelector('.reader-step-content'),h=el.querySelector('.reader-step-header'),bs=getComputedStyle(b),hs=getComputedStyle(h);return {width:el.getBoundingClientRect().width,background:s.backgroundColor,radius:s.borderTopLeftRadius,border:s.borderTopWidth,shadow:s.boxShadow,headerGradient:hs.backgroundImage,headerColor:hs.color,headerRadius:hs.borderTopLeftRadius,paddingLeft:bs.paddingLeft,paddingRight:bs.paddingRight,fontSize:bs.fontSize,lineHeight:bs.lineHeight}});
+ const sameFrame=(actual,expected,width)=>{assert.ok(Math.abs(actual.width-expected.width)<1,'Wiki/Reader frame width differs at '+width);for(const k of Object.keys(expected).filter(k=>k!=='width'))assert.equal(actual[k],expected[k],'Wiki/Reader '+k+' differs at '+width)};
+ const tileStyle=async selector=>page.locator(selector).evaluate(el=>{const s=getComputedStyle(el);return [s.backgroundColor,s.color,s.borderRadius,s.width,s.height]});
+ for(const width of [1920,1280,768,390,320]){
+  await page.setViewportSize({width,height:800});
+  await page.goto(origin+'#studio-gallery/content');await page.locator('.gallery-catalog.screen-only .reader-step').waitFor();
+  const expected=await measure('.gallery-catalog.screen-only .reader-step'),expectedTile=await tileStyle('.gallery-category-nav .step-tile.current');
+  await page.goto(origin+'#library');await page.locator('.wiki-catalog-main.reader-step').waitFor();
+  sameFrame(await measure('.wiki-catalog-main.reader-step'),expected,width);
+  assert.ok(await page.locator('.wiki-filter-details').evaluate(el=>Math.abs(el.getBoundingClientRect().width-el.closest('.wiki-controls').getBoundingClientRect().width)<1),'Filters must span the Reader content width');
+  assert.deepEqual(await tileStyle('.wiki-tabs .step-tile.current'),expectedTile,'Wiki uses the Gallery active circle');
+  assert.equal(await page.locator('.wiki-tabs .step-link').count(),0);
+  assert.equal(await page.locator('.wiki-categories,.wiki-article-nav').count(),0);
+  assert.equal(await page.locator('.wiki-index .lesson-document').count(),1);
+  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=document.documentElement.clientWidth+1),'Wiki index must reflow at '+width);
+  await page.screenshot({path:'qa/wiki-atelier-catalogue-'+width+'.png',fullPage:true});
+  await page.goto(origin+'#library/article/prevent');await page.locator('.wiki-document h1').waitFor();
+  sameFrame(await measure('.wiki-document'),expected,width);
+  assert.ok(await page.locator('.wiki-section-heading').first().evaluate(el=>parseFloat(getComputedStyle(el).fontSize)<parseFloat(getComputedStyle(el.closest('.reader-step').querySelector('.reader-step-header h1')).fontSize)+1),'Section headings must not exceed the entry heading');
+  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=document.documentElement.clientWidth+1),'Wiki article must reflow at '+width);
+  await page.screenshot({path:'qa/wiki-atelier-article-'+width+'.png',fullPage:true});
+ }
+ console.log('PASS Wiki/Reader visual contract at 1920, 1280, 768, 390 and 320px');
+ await page.setViewportSize({width:1280,height:800});
  await page.goto(origin+'#library');
  const search=()=>page.getByRole('searchbox',{name:'Cerca un concetto',exact:true});
  await page.getByRole('heading',{name:'Enciclopedia',exact:true}).waitFor();
@@ -36,6 +61,7 @@ try{
  await page.locator('[data-wiki-id="prevent"]').click();
  await page.locator('.wiki-document h1').waitFor();
  assert.equal(await page.locator('.wiki-document h1').textContent(),'Prevenzione');
+ await page.getByRole('button',{name:'Cerca nell’enciclopedia',exact:true}).click();await page.locator('#wiki-article-search input').waitFor({state:'visible'});await page.locator('#wiki-article-search input').press('Escape');assert.equal(await page.locator('#wiki-article-search').isVisible(),false);
  await page.getByRole('button',{name:'Salva nei preferiti',exact:true}).click();
  assert.equal(await page.locator('.wiki-action[aria-pressed=true]').count(),1);
  await page.goBack();await search().waitFor();assert.equal(await search().inputValue(),'Prevenzione');
@@ -73,7 +99,7 @@ try{
  assert.ok((await page.locator('.wiki-sources').textContent()).includes('Art. 1'));
  assert.ok((await page.locator('.wiki-sources').textContent()).includes('Fonte aggiuntiva'));
  assert.ok(await page.locator('.wiki-lessons a').count()>0);
- await page.locator('.wiki-toc-desktop a').first().click();assert.ok(page.url().includes('section=wiki-block-heading-one'));
+ await page.locator('.wiki-toc summary').click();await page.locator('.wiki-toc a').first().click();assert.ok(page.url().includes('section=wiki-block-heading-one'));
  await page.screenshot({path:'qa/wiki-article-desktop.png',fullPage:true});
  await page.locator('.wiki-document .reader-paragraph a').click();
  await page.getByRole('heading',{name:'Previsione',exact:true,level:1}).waitFor();assert.equal(await page.locator('.wiki-document h1').textContent(),'Previsione');
@@ -83,7 +109,7 @@ try{
  await page.getByRole('heading',{name:'Prevenzione',exact:true,level:1}).waitFor();
  await page.setViewportSize({width:320,height:800});
  await page.locator('.wiki-toc-mobile summary').waitFor({state:'visible'});
- assert.equal(await page.locator('.wiki-article-nav').isVisible(),false);
+ assert.equal(await page.locator('.wiki-article-nav').count(),0);
  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=document.documentElement.clientWidth+1),'mobile article has no horizontal page overflow');
  await page.screenshot({path:'qa/wiki-article-mobile.png',fullPage:true});
  await page.goto(origin+'#library');await search().waitFor();

@@ -501,7 +501,7 @@ h3{letter-spacing:var(--tracking-normal)}
 }
 .reader-step-header-content{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:var(--reader-header-gap);padding:var(--reader-header-padding);min-inline-size:0}
 .reader-step-heading{display:grid;gap:var(--space-1);flex:1 1 var(--reader-header-title-min);min-inline-size:0;overflow-wrap:anywhere}
-.reader-step-header h2,.reader-step .reader-step-header h2{color:inherit;font-size:var(--reader-header-title-size);line-height:var(--leading-heading);font-weight:var(--weight-display);margin:0}
+.reader-step-header :is(h1,h2),.reader-step .reader-step-header :is(h1,h2){color:inherit;font-size:var(--reader-header-title-size);line-height:var(--leading-heading);font-weight:var(--weight-display);margin:0}
 .reader-step-header .reader-step-subtitle{color:inherit;font-size:var(--font-body);font-weight:var(--weight-normal);line-height:var(--leading-heading);margin:0}
 .reader-step-header :focus-visible{--focus-local-ring:var(--header-text);--focus-subtle-edge:var(--header-text)}
 .reader-step-content{padding:var(--home-padding)}
@@ -598,7 +598,7 @@ h3{letter-spacing:var(--tracking-normal)}
 .reader-table th,.reader-table td{padding:var(--space-3);border:var(--stroke) solid var(--border);text-align:start;vertical-align:top;overflow-wrap:anywhere}
 .reader-table th{background:var(--tint);color:var(--text);font-weight:var(--weight-bold)}
 .reader-content-list{padding-inline-start:var(--space-6)}
-.reader-content-heading{font-size:var(--font-heading)}
+.reader-content-heading,.reader-step .reader-content-heading{font-size:var(--font-heading)}
 @media print{.reader-table-wrap{overflow:visible}.reader-table th,.reader-table td{border-color:var(--print-line);padding:var(--space-2)}.reader-table tr{break-inside:avoid}.reader-table th{background:var(--white)}}
 
 /* Reader visual blocks — data and interaction shared by Reader, print and gallery. */
@@ -1762,11 +1762,11 @@ ol.content-list{list-style-type:decimal}
 .home-view .home-library{position:relative;overflow:visible}
 .home-view .home-library:focus-within{z-index:5}
 .home-search-area{position:relative;min-inline-size:0}
-.home-view .search-box{border-color:var(--border);border-radius:var(--br-standard);transition:border-color var(--motion) var(--motion-ease),box-shadow var(--motion) var(--motion-ease)}
-.home-view .search-box:focus-within{border-color:var(--accent);box-shadow:var(--focus-subtle-shadow)}
-:root .home-view .search-input:focus-visible{outline:none;box-shadow:none}
-:root:is([data-focus=strong],[data-contrast=high]) .home-view .search-box:has(.search-input:focus-visible){outline:var(--focus-width) solid var(--focus-ring);outline-offset:var(--focus-offset)}
-@media(forced-colors:active){:root .home-view .search-box:has(.search-input:focus-visible){outline:var(--focus-width) solid Highlight;outline-offset:var(--focus-offset)}}
+:is(.wiki-index,.wiki-article) .search-box,.home-view .search-box{border-color:var(--border);border-radius:var(--br-standard);transition:border-color var(--motion) var(--motion-ease),box-shadow var(--motion) var(--motion-ease)}
+:is(.wiki-index,.wiki-article) .search-box:focus-within,.home-view .search-box:focus-within{border-color:var(--accent);box-shadow:var(--focus-subtle-shadow)}
+:root :is(.wiki-index,.wiki-article) .search-input:focus-visible,:root .home-view .search-input:focus-visible{outline:none;box-shadow:none}
+:root:is([data-focus=strong],[data-contrast=high]) :is(.wiki-index,.wiki-article,.home-view) .search-box:has(.search-input:focus-visible){outline:var(--focus-width) solid var(--focus-ring);outline-offset:var(--focus-offset)}
+@media(forced-colors:active){:root :is(.wiki-index,.wiki-article,.home-view) .search-box:has(.search-input:focus-visible){outline:var(--focus-width) solid Highlight;outline-offset:var(--focus-offset)}}
 .home-view .search-submit{border-radius:var(--br-standard)}
 .home-suggestions{position:absolute;inset-inline:0;inset-block-start:calc(100% + var(--space-2));z-index:6;min-inline-size:0;display:grid;gap:var(--space-1);padding:var(--space-3);background:var(--surface);border:var(--stroke) solid var(--border);border-radius:var(--br-large);box-shadow:var(--hero-shadow);max-block-size:min(50vh,24rem);overflow:auto;overscroll-behavior:contain}
 .home-suggestion-label{padding-inline:var(--space-2)}
@@ -1774,7 +1774,7 @@ ol.content-list{list-style-type:decimal}
 .home-view .home-term{display:flex;align-items:center;justify-content:space-between;gap:var(--space-2);padding:var(--space-2);min-block-size:var(--target);border:0;border-radius:var(--br-standard);color:var(--text);background:transparent;text-decoration:none;line-height:1.35}
 .home-view .home-term .icon{color:var(--accent);inline-size:1rem;block-size:1rem}
 .home-view .home-term:hover{background:var(--tint);color:var(--accent)}
-:root[data-contrast=high] .home-view .search-box{border:var(--stroke) solid var(--control-border)}
+:root[data-contrast=high] :is(.wiki-index,.wiki-article,.home-view) .search-box{border:var(--stroke) solid var(--control-border)}
 @media(max-width:48rem){.home-view .home-layout{grid-template-columns:minmax(0,1fr)}.home-view .study-card,.home-view .resource-card:not(.home-nav-card){padding:var(--mobile-panel-padding)}.home-view .home-tile{padding:var(--mobile-panel-padding)}.home-view .study-card{gap:var(--space-4)}.home-view .study-copy h2{font-size:var(--font-heading)}.home-view .resource-stack{grid-template-rows:auto}.home-view .study-mark{display:grid}}
 
 /* Comparison handles use pointer capture instead of unreliable native drops over textareas. */
@@ -1807,10 +1807,10 @@ ol.content-list{list-style-type:decimal}
 .calendar-cloud-status{display:grid;place-items:center;color:var(--text-muted);inline-size:var(--target);block-size:var(--target);flex:none}
 .calendar-cloud-status[role=alert]{color:var(--accent)}
 .calendar-sr-only{position:absolute;width:1px;height:1px;padding:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
-.calendar-icon-button,.calendar-filter{display:grid;place-items:center;flex:none;inline-size:var(--target);min-inline-size:var(--target);block-size:var(--target);min-block-size:var(--target);padding:0;gap:0;border:var(--stroke) solid transparent;border-radius:var(--br-pill);background:var(--canvas);color:var(--accent);box-shadow:none;transition:background-color var(--motion) var(--motion-ease),color var(--motion) var(--motion-ease),transform var(--motion) var(--motion-ease)}
-.calendar-icon-button .icon,.calendar-filter .icon{inline-size:var(--icon-size);block-size:var(--icon-size)}
-.calendar-icon-button:hover:not(:disabled),.calendar-filter:hover{background:var(--tint);border-color:transparent;color:var(--accent)}
-.calendar-icon-button[aria-pressed=true],.calendar-filter[aria-pressed=true],.calendar-primary-tool,.calendar-primary-tool:hover:not(:disabled){background:var(--step-selected-bg);color:var(--step-selected-ink);border-color:transparent}
+.atelier-icon-button,.calendar-icon-button,.calendar-filter{display:grid;place-items:center;flex:none;inline-size:var(--target);min-inline-size:var(--target);block-size:var(--target);min-block-size:var(--target);padding:0;gap:0;border:var(--stroke) solid transparent;border-radius:var(--br-pill);background:var(--canvas);color:var(--accent);box-shadow:none;transition:background-color var(--motion) var(--motion-ease),color var(--motion) var(--motion-ease),transform var(--motion) var(--motion-ease)}
+.atelier-icon-button .icon,.calendar-icon-button .icon,.calendar-filter .icon{inline-size:var(--icon-size);block-size:var(--icon-size)}
+.atelier-icon-button:hover:not(:disabled),.calendar-icon-button:hover:not(:disabled),.calendar-filter:hover{background:var(--tint);border-color:transparent;color:var(--accent)}
+.atelier-icon-button[aria-pressed=true],.atelier-icon-button.primary,.atelier-icon-button.primary:hover:not(:disabled),.calendar-icon-button[aria-pressed=true],.calendar-filter[aria-pressed=true],.calendar-primary-tool,.calendar-primary-tool:hover:not(:disabled){background:var(--step-selected-bg);color:var(--step-selected-ink);border-color:transparent}
 .calendar-primary-tool .icon{inline-size:var(--icon-large);block-size:var(--icon-large)}
 .calendar-month-nav{gap:var(--space-1)}
 .calendar-month-nav h2{margin:0;text-transform:capitalize;font-size:var(--font-heading);letter-spacing:var(--tracking-normal);min-inline-size:0;line-height:1.2}
@@ -1880,9 +1880,10 @@ ol.content-list{list-style-type:decimal}
 @media(max-width:25rem){.calendar-grid{gap:1px}.calendar-weekday{font-size:.72em}.calendar-month-nav .calendar-icon-button,.calendar-filter{inline-size:var(--space-10);min-inline-size:var(--space-10);block-size:var(--space-10);min-block-size:var(--space-10)}.calendar-event-symbol{display:none}.calendar-source-select{max-inline-size:100%}.calendar-day-number{font-size:var(--font-small)}}
 :root[data-large-text=true] .calendar-home-events,:root[data-large-text=true] .calendar-form-grid,:root[data-large-text=true] .calendar-form-date{grid-template-columns:minmax(0,1fr)}
 :root[data-large-text=true] .calendar-day-preview{display:none}
-:root[data-contrast=high] :is(.calendar-icon-button,.calendar-filter,.calendar-day,.calendar-event-row){border:var(--stroke) solid var(--control-border)}
+:root[data-contrast=high] :is(.atelier-icon-button,.calendar-icon-button,.calendar-filter,.calendar-day,.calendar-event-row){border:var(--stroke) solid var(--control-border)}
 @media(prefers-reduced-motion:reduce){.calendar-page button,.calendar-day-number{transition:none}}
 :root[data-motion=reduce] .calendar-page button,:root[data-motion=reduce] .calendar-day-number{transition:none}
+
 
 
 /* Course-only calendar: programme first, no personal tools or category filters. */
