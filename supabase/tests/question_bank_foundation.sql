@@ -204,4 +204,48 @@ do $$ declare a jsonb;aid uuid:=current_setting('qbqa.attempt')::uuid;begin
  begin perform public.cri_qb_start_practice('fa400000-0000-4000-8000-000000000001','fa500000-0000-4000-8000-000000000002','exam',10);raise exception 'QB revoked items selected';exception when invalid_parameter_value then null;end;
 end $$;
 reset role;
+-- Central authoring: explicit metadata, compare-and-swap and private group audit.
+set local role authenticated;
+select set_config('request.jwt.claims','{"sub":"fa000000-0000-4000-8000-000000000001","role":"authenticated","is_anonymous":false}',true);
+do $$ declare c uuid:='fa200000-0000-4000-8000-000000000001';a jsonb;b jsonb;m jsonb;q uuid;r uuid;obj uuid;g uuid;p jsonb:='{"prompt":{"it":"Nuova domanda?","en":"New question?"},"options":[{"it":"A","en":"A"},{"it":"B","en":"B"}],"correct":0,"explanation":{"it":"Spiegazione","en":"Explanation"}}';begin
+ m:=public.cri_qb_authoring_metadata(c);
+ if jsonb_array_length(m->'objectives')<>1 then raise exception 'QB missing authoring metadata';end if;
+ a:=public.cri_qb_save_question(c,null,null,p,null,'{"it":"Nuovo obiettivo","en":"New objective"}','QA source',3);
+ q:=(a->>'id')::uuid;r:=(a->>'revisionId')::uuid;
+ if a->>'revision'<>'1' then raise exception 'QB creation revision';end if;
+ perform set_config('qbqa.authored',q::text,true);
+ perform set_config('qbqa.authored_revision',r::text,true);
+ if not exists(select 1 from jsonb_array_elements(public.cri_qb_course_bank(c)) x where x->>'id'=q::text and x->>'visibility'='private' and x->>'difficulty'='3' and x->'source'->>'reference'='QA source') then raise exception 'QB created private item missing';end if;
+ select (x->>'objectiveId')::uuid into obj from jsonb_array_elements(public.cri_qb_course_bank(c)) x where x->>'id'=q::text;
+ begin perform public.cri_qb_save_question(c,q,gen_random_uuid(),p,obj,null,null,3);raise exception 'QB stale save accepted';exception when serialization_failure then null;end;
+ begin perform public.cri_qb_save_question(c,q,r,jsonb_set(p,'{correct}','9'),obj,null,null,3);raise exception 'QB invalid answer accepted';exception when invalid_parameter_value then null;end;
+ begin perform public.cri_qb_save_question(c,q,r,jsonb_set(p,'{options,1}','{"it":"a!","en":"A"}'),obj,null,null,3);raise exception 'QB duplicate option accepted';exception when invalid_parameter_value then null;end;
+ begin perform public.cri_qb_save_question(c,q,r,p||'{"purpose":"reserved"}',obj,null,null,3);raise exception 'QB unknown field accepted';exception when invalid_parameter_value then null;end;
+ b:=public.cri_qb_save_question(c,q,r,jsonb_set(p,'{correct}','1'),obj,null,null,4);
+ if b->>'id'<>q::text or b->>'revision'<>'2' or b->>'revisionId'=r::text then raise exception 'QB edit did not append';end if;
+ g:=public.cri_qb_set_group(c,q,null,null,'QA equivalent concept');
+ if g is null then raise exception 'QB group creation';end if;
+ begin perform public.cri_qb_set_group(c,q,null,null,null);raise exception 'QB stale group overwrite';exception when serialization_failure then null;end;
+ if public.cri_qb_set_group(c,q,g,null,null) is not null then raise exception 'QB group clear';end if;
+ if public.cri_qb_set_group(c,q,null,g,null)<>g then raise exception 'QB group reassignment';end if;
+ a:=public.cri_qb_duplicate_candidates(c,'{"it":" NUOVA DOMANDA! ","en":"Another wording"}',null);
+ if jsonb_array_length(a)<>1 or a->0->>'id'<>q::text or a->0->>'matchIt'<>'true' then raise exception 'QB exact candidate';end if;
+ if jsonb_array_length(public.cri_qb_duplicate_candidates(c,p->'prompt',q))<>0 then raise exception 'QB candidate self-exclusion';end if;
+ begin perform public.cri_qb_save_question('fa200000-0000-4000-8000-000000000002',null,null,p,null,'{"it":"O","en":"O"}','S',1);raise exception 'QB other course write';exception when insufficient_privilege then null;end;
+end $$;
+select set_config('request.jwt.claims','{"sub":"fa000000-0000-4000-8000-000000000002","role":"authenticated","is_anonymous":false}',true);
+do $$ begin
+ if jsonb_array_length(public.cri_qb_duplicate_candidates('fa200000-0000-4000-8000-000000000002','{"it":"Nuova domanda?","en":"New question?"}',null))<>0 then raise exception 'QB private duplicate discovery leak';end if;
+end $$;
+select set_config('request.jwt.claims','{"sub":"fa000000-0000-4000-8000-000000000004","role":"authenticated","is_anonymous":false}',true);
+do $$ begin
+ begin perform public.cri_qb_authoring_metadata('fa200000-0000-4000-8000-000000000001');raise exception 'QB learner metadata leak';exception when insufficient_privilege then null;end;
+end $$;
+reset role;
+do $$ declare q uuid:=current_setting('qbqa.authored')::uuid;r uuid:=current_setting('qbqa.authored_revision')::uuid;begin
+ if (select count(*) from cri_question_private.question_revisions where question_id=q)<>2 then raise exception 'QB append count';end if;
+ if (select answer_key->>'correct' from cri_question_private.question_solutions where revision_id=r)<>'0' then raise exception 'QB original key rewritten';end if;
+ if (select count(*) from cri_question_private.question_group_events where question_id=q)<>3 then raise exception 'QB missing group audit';end if;
+ if exists(select 1 from cri_question_private.question_shares where question_id=q) then raise exception 'QB auto sharing';end if;
+end $$;
 rollback;
