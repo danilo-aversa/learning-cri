@@ -31,9 +31,21 @@ export function renderPractice(b,{h,loc,icon,language,sourceDisclosure,printing=
  }
  if(b.type==="flashcards"){
   if(staticMode)return section(h("dl",{class:"visual-solutions"},b.items.flatMap(x=>[h("dt",{},loc(x.front)),showSolutions?h("dd",{},loc(x.back)):null])));
-  let index=0,flipped=false;const counter=h("span",{class:"small muted"}),face=h("button",{type:"button",class:"choice practice-flashcard",onClick:()=>{flipped=!flipped;draw()}});
-  const prev=button(tr("Precedente","Previous"),()=>{index--;flipped=false;draw()},"chevron-left"),next=button(tr("Successiva","Next"),()=>{index++;flipped=false;draw()},"chevron-right");
-  function draw(){face.replaceChildren(h("span",{class:"small muted"},flipped?tr("Risposta","Answer"):tr("Domanda","Question")),h("strong",{},loc(flipped?b.items[index].back:b.items[index].front)),h("span",{class:"small muted"},flipped?tr("Mostra domanda","Show question"):tr("Mostra risposta","Show answer")));counter.textContent=(index+1)+"/"+b.items.length;prev.disabled=index===0;next.disabled=index===b.items.length-1}
+  let index=0,flipped=false,rotor,front,back;
+  const counter=h("span",{class:"small muted","aria-live":"polite"}),face=h("button",{type:"button",class:"practice-flashcard","aria-pressed":"false",onClick:()=>{flipped=!flipped;updateFace()}});
+  const prev=button(tr("Precedente","Previous"),()=>{index--;draw()},"chevron-left"),next=button(tr("Successiva","Next"),()=>{index++;draw()},"chevron-right");
+  function side(reverse){return h("span",{class:"practice-flashcard-face "+(reverse?"is-back":"is-front")},h("span",{class:"small muted"},reverse?tr("Risposta","Answer"):tr("Domanda","Question")),h("strong",{},loc(reverse?b.items[index].back:b.items[index].front)),h("span",{class:"small muted"},reverse?tr("Mostra domanda","Show question"):tr("Mostra risposta","Show answer")))}
+  function updateFace(){
+   rotor.dataset.flipped=String(flipped);face.setAttribute("aria-pressed",String(flipped));
+   front.setAttribute("aria-hidden",String(flipped));back.setAttribute("aria-hidden",String(!flipped));
+   face.setAttribute("aria-label",loc(flipped?b.items[index].back:b.items[index].front)+" — "+(flipped?tr("Mostra domanda","Show question"):tr("Mostra risposta","Show answer")));
+  }
+  function draw(){
+   flipped=false;front=side(false);back=side(true);
+   rotor=h("span",{class:"practice-flashcard-rotor","data-flipped":"false"},front,back);
+   face.replaceChildren(rotor);updateFace();
+   counter.textContent=(index+1)+"/"+b.items.length;prev.disabled=index===0;next.disabled=index===b.items.length-1;
+  }
   draw();return section(face,h("div",{class:"practice-card-nav"},prev,counter,next));
  }
  if(b.type==="classification"){

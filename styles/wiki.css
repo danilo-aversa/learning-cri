@@ -88,3 +88,5 @@
 :root[data-large-text=true] .wiki-categories{display:none}
 :root[data-contrast=high] .wiki-type-icon{background:var(--surface);color:var(--text);border:var(--stroke) solid var(--text)}
 @media print{.wiki-article-layout{display:block}.wiki-document{max-inline-size:none}.wiki-article-nav,.wiki-toc,.wiki-article-tools,.wiki-study{display:none!important}.wiki-section-heading{break-after:avoid}.wiki-document a{color:inherit;text-decoration:underline}}
+
+.wiki-index [hidden],.wiki-article [hidden]{display:none!important}

@@ -1,4 +1,4 @@
-import {createBlock} from './studio-core.js?v=0.5.97';
+import {createBlock} from './studio-core.js?v=0.5.99';
 import {wikiBlockTypes} from './wiki-core.js?v=wiki1';
 import {wikiTopics,wikiTypes,wikiRelations,parseWikiMeta,wikiArticleRoute} from './wiki-core.js?v=wiki1';
 const clone=x=>JSON.parse(JSON.stringify(x));

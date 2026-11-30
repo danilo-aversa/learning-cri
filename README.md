@@ -270,6 +270,9 @@ Category navigation keeps the page, topbar, Back button, title, stepper, and Rea
 ## Home Atelier v0.5.96
 Four-panel home retains the shared theme and stable navigation. The study panel prioritizes the current lesson and reader step; course navigation no longer duplicates progress. Practice prioritizes an unfinished session, then available targeted recovery, then exam simulation after course completion. Encyclopedia suggestions use authored lesson references with live local filtering. No account data or course content leaves the browser.
 
-## Wiki — candidate 0.5.97
+## Minimal Atelier v0.5.98
+The home keeps four surfaces but reduces their content to course/lesson/progress, one navigation action per secondary card, and encyclopedia search. Search suggestions are anchored, hidden until interaction, and dismiss on Escape or focus leaving the search area. Practice keeps the existing adaptive action priorities. No duplicate progress, fixed hero height, or always-visible suggestions.
+
+## Wiki — candidate 0.5.99
 
 Stable concept-ID articles, ranked bilingual search, topic/type/module/source filters, alphabetical navigation, personal bookmarks/recent entries, structured Reader blocks, sources, explicit relations and derived backlinks. Legacy packages retain their IDs and lesson-specific term metadata; conflicts are not silently merged. Optional strictly validated concept.wiki metadata is preserved by package import/export. Wiki editing is local and exports a new course version; it is not cloud publishing or institutional review. Complex structured blocks use validated JSON editing; the shared Reader renderer displays them. Only the loaded course is indexed. Private material must remain outside the public repository. Existing progress stays in its own versioned storage key. New cloud access rules, global catalogue, editorial revision history and actual private-course QA are separate work.
