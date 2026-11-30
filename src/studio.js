@@ -168,17 +168,19 @@ export function createStudio(ctx){
     return [trigger,menu];
    }
    const editCell=(item,k)=>{
-    const clearDrag=()=>{ui.drag=null;document.querySelectorAll('.studio-comparison-cell.studio-dragging,.studio-comparison-cell.studio-drop-target').forEach(el=>el.classList.remove('studio-dragging','studio-drop-target'))};
-    const grip=h('span',{class:'studio-grip studio-comparison-grip',draggable:true,title:tr('Trascina per riordinare','Drag to reorder'),'aria-hidden':'true',onDragStart:e=>{e.stopPropagation();ui.drag={kind:'comparison-item',block:b.id,index:k};e.dataTransfer.effectAllowed='move';e.dataTransfer.setData('text/plain',b.id+':'+k);e.currentTarget.closest('.studio-comparison-cell')?.classList.add('studio-dragging')},onDragEnd:e=>{e.stopPropagation();clearDrag()}},icon('grip-vertical'));
+    let pointerDrag=null;
+    const findTarget=e=>{const target=document.elementFromPoint(e.clientX,e.clientY)?.closest('.studio-comparison-cell');return target&&target.closest('.studio-comparison-editor')===grip.closest('.studio-comparison-editor')?target:null};
+    const clearDrag=()=>{const editor=grip.closest('.studio-comparison-editor');editor?.querySelectorAll('.studio-dragging,.studio-drop-target').forEach(el=>el.classList.remove('studio-dragging','studio-drop-target'));pointerDrag=null};
+    const grip=h('span',{class:'studio-grip studio-comparison-grip',title:tr('Trascina per riordinare','Drag to reorder'),'aria-hidden':'true',
+     onPointerDown:e=>{if(!e.isPrimary||e.button!==0)return;e.preventDefault();e.stopPropagation();pointerDrag={id:e.pointerId,x:e.clientX,y:e.clientY,moved:false};grip.setPointerCapture(e.pointerId)},
+     onPointerMove:e=>{if(pointerDrag?.id!==e.pointerId)return;if(!pointerDrag.moved&&Math.hypot(e.clientX-pointerDrag.x,e.clientY-pointerDrag.y)<5)return;pointerDrag.moved=true;grip.closest('.studio-comparison-cell')?.classList.add('studio-dragging');const target=findTarget(e),editor=grip.closest('.studio-comparison-editor');editor?.querySelectorAll('.studio-drop-target').forEach(el=>el.classList.remove('studio-drop-target'));if(target&&Number(target.dataset.comparisonIndex)!==k)target.classList.add('studio-drop-target')},
+     onPointerUp:e=>{if(pointerDrag?.id!==e.pointerId)return;const target=pointerDrag.moved?findTarget(e):null,to=target?Number(target.dataset.comparisonIndex):-1;clearDrag();if(grip.hasPointerCapture(e.pointerId))grip.releasePointerCapture(e.pointerId);if(Number.isInteger(to)&&to>=0)reorderItem(k,to)},
+     onPointerCancel:clearDrag,onLostPointerCapture:clearDrag},icon('grip-vertical'));
     const controls=h('div',{class:'studio-comparison-tools',role:'group','aria-label':tr('Comandi voce','Item controls')+' '+(k+1)},grip,
      iconButton('Sposta a sinistra','Move left','arrow-left',()=>reorderItem(k,k-1,'.studio-comparison-icon'),{disabled:k===0}),
      iconButton('Sposta a destra','Move right','arrow-right',()=>reorderItem(k,k+1,'.studio-comparison-icon'),{disabled:k===b.items.length-1}),
      iconButton('Elimina voce','Delete item','trash-2',()=>{mutate(()=>b.items.splice(k,1));focusCell(Math.min(k,b.items.length-1),'.studio-comparison-icon')},{disabled:b.items.length<=1}));
-    const matches=()=>ui.drag?.kind==='comparison-item'&&ui.drag.block===b.id;
-    return h('div',{class:'comparison-cell studio-comparison-cell','data-comparison-index':k,
-      onDragOver:e=>{if(!matches())return;e.preventDefault();e.stopPropagation();e.dataTransfer.dropEffect='move';if(ui.drag.index!==k)e.currentTarget.classList.add('studio-drop-target')},
-      onDragLeave:e=>{if(!e.currentTarget.contains(e.relatedTarget))e.currentTarget.classList.remove('studio-drop-target')},
-      onDrop:e=>{if(!matches())return;e.preventDefault();e.stopPropagation();const from=ui.drag.index;clearDrag();reorderItem(from,k)}},
+    return h('div',{class:'comparison-cell studio-comparison-cell','data-comparison-index':k},
      picker(item,k),inlineField(item,'title',k),inlineField(item,'text',k),controls);
    };
    const preview=renderComparison(b,{h,icon,loc:str,title:blockName(b.type),editCell});

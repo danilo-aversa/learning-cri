@@ -15,11 +15,11 @@ try{
  await mkdir('qa',{recursive:true});await page.goto('http://127.0.0.1:8765/');
  const button=name=>page.getByRole('button',{name,exact:true});
  await page.getByRole('heading',{name:'Il tuo percorso'}).waitFor();
- assert.equal(await page.locator('#release-version').textContent(),'v0.5.103');
+ assert.equal(await page.locator('#release-version').textContent(),'v0.5.104');
  assert.ok(await page.evaluate(()=>!CSS.supports('scrollbar-color','red white')||getComputedStyle(document.documentElement).scrollbarColor.startsWith('rgb(181, 29, 53)')),'native CRI scrollbar color');
  assert.ok(await page.evaluate(()=>getComputedStyle(document.documentElement).scrollbarWidth==='auto'),'native scrollbar sizing retained');
- assert.equal(await page.locator('meta[name=application-version]').getAttribute('content'),'0.5.103');
- assert.ok(await page.locator('script[type=module]').getAttribute('src').then(x=>x.endsWith('?v=0.5.103')));
+ assert.equal(await page.locator('meta[name=application-version]').getAttribute('content'),'0.5.104');
+ assert.ok(await page.locator('script[type=module]').getAttribute('src').then(x=>x.endsWith('?v=0.5.104')));
  const settingsIcon=page.locator('.topbar').getByRole('button',{name:'Impostazioni',exact:true});assert.equal(await settingsIcon.innerText(),'');assert.equal(await settingsIcon.locator('svg').count(),1);assert.equal(await page.locator('#header-profile-label').textContent(),'Area personale');
  const brandEmblem=page.locator('.topbar .brand > img.brand-mark');
  await brandEmblem.waitFor({state:'visible'});
@@ -455,7 +455,10 @@ try{
  assert.equal(await comparison.getByLabel('Title 2',{exact:true}).inputValue(),'First');
  assert.equal(await comparison.locator('[data-comparison-index="1"] .studio-comparison-icon .lucide-scale').count(),1);
  await comparison.locator('[data-comparison-index="1"]').hover();
- await comparison.locator('[data-comparison-index="1"] .studio-comparison-grip').dragTo(comparison.locator('[data-comparison-index="0"]'));
+ const comparisonGrip=await comparison.locator('[data-comparison-index="1"] .studio-comparison-grip').boundingBox(),comparisonDestination=await comparison.locator('[data-comparison-index="0"]').boundingBox();
+ assert.ok(comparisonGrip&&comparisonDestination);
+ await page.mouse.move(comparisonGrip.x+comparisonGrip.width/2,comparisonGrip.y+comparisonGrip.height/2);await page.mouse.down();
+ await page.mouse.move(comparisonDestination.x+comparisonDestination.width/2,comparisonDestination.y+comparisonDestination.height/2,{steps:10});await page.mouse.up();
  assert.equal(await comparison.getByLabel('Title 1',{exact:true}).inputValue(),'First');
  await comparison.getByRole('button',{name:'Add item',exact:true}).click();
  assert.equal(await comparison.locator('.comparison-cell').count(),3);
