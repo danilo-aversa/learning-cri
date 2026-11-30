@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {assembleCourse,createCourseCloud} from '../src/course-cloud.js';
+import {assembleCourse,createCourseCloud,personalRows} from '../src/course-cloud.js';
 import {authoring} from '../scripts/course-unit-authoring.js';
 
 const {U,S,P,Q}=authoring('sample','Synthetic fixture');
@@ -23,12 +23,13 @@ test('reject incomplete and mismatched units',()=>{
  assert.throws(()=>assembleCourse(version,[{...row,reader:{...row.reader,lessonId:'other'}}]));
  assert.throws(()=>assembleCourse(version,[{...row,questions:[]}]));
 });
-function fake({identities=['user','user'],versionRows=[version,version],unitRows=[row],progressRows=[],writeRevision=1,anonymous=false,confirmed=true}={}){
- let authIndex=0,versionIndex=0;
+const access={"course_uid":"d4000000-0000-4000-8000-000000000001","organization":"org","status":"draft","staff":true,"owner":true,"archived":false,"edition":null};
+function fake({scopeRows=[access,access],identities=['user','user'],versionRows=[version,version],unitRows=[row],progressRows=[],writeRevision=1,anonymous=false,confirmed=true}={}){
+ let authIndex=0,versionIndex=0,scopeIndex=0;
  const calls=[];
- const client={auth:{getUser:async()=>({data:{user:{id:identities[Math.min(authIndex++,identities.length-1)],is_anonymous:anonymous,email_confirmed_at:confirmed?'yes':null}}}),stopAutoRefresh:async()=>calls.push('stop')},from(table){
+ const client={auth:{getUser:async()=>({data:{user:{id:identities[Math.min(authIndex++,identities.length-1)],is_anonymous:anonymous,email_confirmed_at:confirmed?'yes':null}}}),stopAutoRefresh:async()=>calls.push('stop')},rpc:async(name,args)=>{calls.push(name);return {data:scopeRows[Math.min(scopeIndex++,scopeRows.length-1)]}},from(table){
    calls.push(table);
-   const chain={select(){return chain},eq(){return chain},order(){return chain},insert(){return chain},update(){return chain},limit:async()=>({data:versionRows}),maybeSingle:async()=>({data:table==='cri_course_progress'?{revision:writeRevision}:versionRows[Math.min(versionIndex++,versionRows.length-1)]}),range:async()=>({data:unitRows}),then(resolve){resolve({data:progressRows})}};
+   const chain={select(){return chain},eq(){return chain},is(){return chain},order(){return chain},insert(){return chain},update(){return chain},limit:async()=>({data:versionRows}),maybeSingle:async()=>({data:table==='cri_course_progress'?{revision:writeRevision}:versionRows[Math.min(versionIndex++,versionRows.length-1)]}),range:async()=>({data:unitRows}),then(resolve){resolve({data:progressRows})}};
    return chain;
  }};
  return {cloud:createCourseCloud({clientFactory:async()=>client}),calls};
@@ -37,7 +38,7 @@ test('load verifies identity and reads all expected units',async()=>{
  const {cloud,calls}=fake();
  const loaded=await cloud.load(id);
  assert.equal(loaded.course.id,'sample-course');
- assert.deepEqual(calls,['cri_course_versions','cri_course_units','cri_course_versions','cri_course_progress','stop']);
+ assert.deepEqual(calls,['cri_course_access_scope','cri_course_versions','cri_course_units','cri_course_versions','cri_course_access_scope','cri_course_progress','stop']);
 });
 test('reject anonymous, unconfirmed, changed account, changed or missing version',async()=>{
  await assert.rejects(fake({anonymous:true}).cloud.load(id));
@@ -53,3 +54,6 @@ test('verify rejects a different signed-in identity',async()=>{
 
 test('loads persistent study state and rejects malformed rows',async()=>{const progressRows=[{kind:'reader',revision:2,payload:{schemaVersion:1,completed:['lesson-one']}}];assert.deepEqual((await fake({progressRows}).cloud.load(id)).progress,progressRows);await assert.rejects(fake({progressRows:[{kind:'other',revision:2,payload:{}}]}).cloud.load(id));});
 test('progress writes require the current account and expected next revision',async()=>{assert.equal(await fake().cloud.saveProgress(id,'user','reader',0,{schemaVersion:1}),1);assert.equal(await fake({writeRevision:3}).cloud.saveProgress(id,'user','reader',2,{schemaVersion:1}),3);await assert.rejects(fake({writeRevision:2}).cloud.saveProgress(id,'user','reader',2,{}));await assert.rejects(fake({identities:['other']}).cloud.saveProgress(id,'user','reader',0,{}));});
+
+test('exact edition scope is required and revalidated',async()=>{const ed='d3000000-0000-4000-8000-000000000001';const scoped={...access,edition:ed,staff:false,owner:false,status:'published'};const v={...version,status:'published'};const loaded=await fake({scopeRows:[scoped,scoped],versionRows:[v,v]}).cloud.load(id,ed);assert.equal(loaded.edition,ed);assert.equal(loaded.staff,false);await assert.rejects(fake({scopeRows:[scoped,null],versionRows:[v,v]}).cloud.load(id,ed));await assert.rejects(fake({scopeRows:[scoped]}).cloud.load(id));});
+test('personal rows separate identical course names and edition identities',()=>{const a={id:'a',organization_id:'one',course_id:'opem',staff:false},b={id:'b',organization_id:'two',course_id:'opem',staff:true};const releases=[{...a,course_version:1,status:'published'},{...b,course_version:1,status:'published'}];const eds=[{...a,id:'ed1',course_version:1,title:'A'},{...b,id:'ed2',course_version:1,title:'B'}];const rows=personalRows([a,b],releases,eds);assert.deepEqual(rows.map(c=>[c.id,c.editions[0].id]),[['a','ed1'],['b','ed2']]);assert.equal(personalRows([a],releases,[eds[1]]).length,0)});
