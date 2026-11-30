@@ -12,11 +12,11 @@ try{
  await mkdir('qa',{recursive:true});await page.goto('http://127.0.0.1:8765/');
  const button=name=>page.getByRole('button',{name,exact:true});
  await page.getByRole('heading',{name:'Continua a studiare'}).waitFor();
- assert.equal(await page.locator('#release-version').textContent(),'v0.5.64');
+ assert.equal(await page.locator('#release-version').textContent(),'v0.5.66');
  assert.ok(await page.evaluate(()=>!CSS.supports('scrollbar-color','red white')||getComputedStyle(document.documentElement).scrollbarColor.startsWith('rgb(181, 29, 53)')),'native CRI scrollbar color');
  assert.ok(await page.evaluate(()=>getComputedStyle(document.documentElement).scrollbarWidth==='auto'),'native scrollbar sizing retained');
- assert.equal(await page.locator('meta[name=application-version]').getAttribute('content'),'0.5.64');
- assert.ok(await page.locator('script[type=module]').getAttribute('src').then(x=>x.endsWith('?v=0.5.64')));
+ assert.equal(await page.locator('meta[name=application-version]').getAttribute('content'),'0.5.66');
+ assert.ok(await page.locator('script[type=module]').getAttribute('src').then(x=>x.endsWith('?v=0.5.66')));
  await page.screenshot({path:'qa/home-desktop.png',fullPage:true});
  assert.ok(await page.locator('svg.lucide').count()>0,'Lucide icons rendered');
  await page.locator('.home-layout').waitFor();
@@ -58,8 +58,14 @@ try{
  await page.locator('.quiz-segment').first().click();assert.equal(await page.locator('.quiz-segment').first().getAttribute('aria-current'),'step');
  assert.equal(await page.locator('.quiz-segment.is-current .quiz-segment-fill').evaluate(e=>getComputedStyle(e).backgroundColor),'rgb(255, 255, 255)');
  await page.locator('.quiz-segment').nth(1).click();assert.equal(await page.locator('.quiz-segment').nth(1).getAttribute('aria-current'),'step');
- await page.getByRole('radio').first().check();await button('Conferma').click();
+ await page.getByRole('radio').first().check();await button('Conferma').scrollIntoViewIfNeeded();
+ const quizViewportBefore=await page.evaluate(()=>({y:scrollY,top:document.querySelector('.assessment-question-panel').getBoundingClientRect().top}));
+ await button('Conferma').click();
  assert.equal(await page.locator('.quiz-options.is-answered .answer-outcome .outcome-symbol').count(),1);
+ await page.waitForTimeout(350);
+ const quizViewportAfter=await page.evaluate(()=>({y:scrollY,top:document.querySelector('.assessment-question-panel').getBoundingClientRect().top,max:Math.max(0,document.documentElement.scrollHeight-innerHeight)}));
+ assert.ok(Math.abs(quizViewportAfter.y-Math.min(quizViewportBefore.y,quizViewportAfter.max))<2,'feedback must not scroll the page');
+ if(quizViewportBefore.y<=quizViewportAfter.max)assert.ok(Math.abs(quizViewportAfter.top-quizViewportBefore.top)<2,'question panel must stay at the same viewport position');
  assert.equal(await page.locator('.quiz-segment.is-correct,.quiz-segment.is-incorrect').count(),1);
  assert.equal(await button('Ripassa la lezione').count(),0);
  assert.equal(await page.locator('.quiz-action-row').count(),0);
@@ -540,7 +546,17 @@ await page.getByLabel('Content language',{exact:true}).selectOption('it');await 
  assert.equal(await page.locator('.reader-gallery-page').getByRole('button',{name:'Print all examples',exact:true}).count(),0);
  assert.equal(await page.locator('.reader-gallery-page').getByText('Teaching tool · Demo examples, no course changes.',{exact:true}).count(),0);
 
- const chooseGallery=async name=>{await page.locator('.gallery-category-nav').getByRole('button',{name,exact:true}).click();await page.locator('.gallery-category-nav').getByRole('button',{name,exact:true}).waitFor();await page.waitForFunction(()=>document.querySelectorAll('.gallery-catalog.screen-only [data-gallery-group]').length===1);assert.equal(await categoryNav.locator('.step-tile.current').getAttribute('aria-label'),name);assert.equal(await categoryNav.locator('.step-tile:disabled,.step-link').count(),0);};
+ const chooseGallery=async name=>{
+  const button=categoryNav.getByRole('button',{name,exact:true}),id=await button.getAttribute('data-gallery-category');
+  await page.evaluate(()=>{window.__galleryFrame=['.reader-gallery-page','.reader-gallery-page h1','.gallery-category-nav','.gallery-catalog.screen-only .reader-step','.gallery-catalog.screen-only .reader-step-content'].map(s=>document.querySelector(s))});
+  await button.click();
+  await page.waitForFunction(id=>document.querySelector('.gallery-catalog.screen-only [data-gallery-group]')?.dataset.galleryGroup===id,id);
+  await page.waitForFunction(()=>!document.querySelector('.gallery-catalog.screen-only .reader-step-content')?.inert);
+  assert.equal(await categoryNav.locator('.step-tile.current').getAttribute('aria-label'),name);
+  assert.equal(await categoryNav.locator('.step-tile:disabled,.step-link').count(),0);
+  assert.ok(await page.evaluate(()=>window.__galleryFrame.every((el,i)=>el===document.querySelector(['.reader-gallery-page','.reader-gallery-page h1','.gallery-category-nav','.gallery-catalog.screen-only .reader-step','.gallery-catalog.screen-only .reader-step-content'][i]))),'gallery chrome and Reader frame stay mounted');
+  assert.equal(await page.locator('main.page-enter').count(),0,'no page slide animation for category switches');
+ };
  // Compare real Reader geometry to every specimen at each responsive breakpoint.
  const measureReader=()=>page.locator('.reader-stage>.reader-step').evaluate(panel=>{
   const body=panel.querySelector('.reader-step-content'),css=getComputedStyle(body),r=body.getBoundingClientRect();

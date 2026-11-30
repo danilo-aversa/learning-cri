@@ -262,3 +262,7 @@ Screen gallery specimens now use the same Reader document and stage constructors
 ## v0.5.64 — Minimal gallery category navigation
 
 Removed the gallery toolbar, redundant teaching-tool description, duplicate Settings shortcut and test-only print button. Category filters reuse the Reader stepper's track, slots and circular icon buttons, with no links or disabled categories; the selected category is red, others use the available-step palette. Accessible names and hover titles identify each icon. The selected category header contains only its title. Reader geometry and browser-native print output remain unchanged.
+
+## v0.5.66 — In-place gallery transitions
+
+Category navigation keeps the page, topbar, Back button, title, stepper, and Reader panel mounted. Only the category header content and specimen body fade out and in, using the existing Reader fade duration. Category hash history is preserved without resetting page scroll or moving focus away from filters. Rapid category changes cancel stale animations; reduced motion swaps content immediately. Added DOM identity assertions to the browser smoke.
