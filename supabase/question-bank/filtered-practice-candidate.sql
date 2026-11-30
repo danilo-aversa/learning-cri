@@ -24,7 +24,7 @@ create function cri_question_private.canonical_practice_filters(p jsonb) returns
 language plpgsql immutable security invoker set search_path='' as $$
 declare f jsonb;lo int;hi int;v jsonb;k text;arr jsonb;result jsonb;
 begin
- if jsonb_typeof(p) is distinct from 'object' or octet_length(p::text)>10000 or exists(select 1 from jsonb_object_keys(p) k where k not in ('minDifficulty','maxDifficulty','includeUnclassified','objectives','topics','recoveryFrom')) then raise exception 'question_filter_invalid' using errcode='22023';end if;
+ if jsonb_typeof(p) is distinct from 'object' or octet_length(p::text)>10000 or exists(select 1 from jsonb_object_keys(p) as keys(key) where keys.key not in ('minDifficulty','maxDifficulty','includeUnclassified','objectives','topics','recoveryFrom')) then raise exception 'question_filter_invalid' using errcode='22023';end if;
  f:='{"minDifficulty":1,"maxDifficulty":5,"includeUnclassified":true,"objectives":[],"topics":[],"recoveryFrom":null}'::jsonb||p;
  if jsonb_typeof(f->'minDifficulty') is distinct from 'number' or jsonb_typeof(f->'maxDifficulty') is distinct from 'number' or f->>'minDifficulty' !~ '^[1-5]$' or f->>'maxDifficulty' !~ '^[1-5]$' or jsonb_typeof(f->'includeUnclassified') is distinct from 'boolean' then raise exception 'question_filter_invalid' using errcode='22023';end if;
  lo:=(f->>'minDifficulty')::int;hi:=(f->>'maxDifficulty')::int;
