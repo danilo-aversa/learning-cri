@@ -2,8 +2,30 @@
 const uuid=v=>typeof v==='string'&&/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(v);
 const fail=code=>{throw Object.assign(Error(code),{code})};
 const local=x=>x&&typeof x.it==='string'&&typeof x.en==='string';
+export const PRACTICE_TYPES=Object.freeze(['single','multiple','boolean','matching','ordering','completion']);
+const typed=['multiple','boolean','matching','ordering','completion'];
+const labels=(tr,type)=>({single:tr('Scelta singola','Single choice'),multiple:tr('Scelta multipla','Multiple choice'),boolean:tr('Vero / falso','True / false'),matching:tr('Associazioni','Matching'),ordering:tr('Ordinamento','Ordering'),completion:tr('Completamento','Completion')})[type];
+const strictBi=x=>local(x)&&Object.keys(x).length===2&&x.it.trim()&&x.en.trim();
+const indices=(v,n,min=1,max=n)=>Array.isArray(v)&&v.length>=min&&v.length<=max&&new Set(v).size===v.length&&v.every(i=>Number.isInteger(i)&&i>=0&&i<n);
+const textNorm=v=>v.normalize('NFKC').toLowerCase().replace(/\s+/gu,' ').trim();
+const typedResponse=(q,v)=>q.type==='completion'?!!(v&&typeof v==='object'&&!Array.isArray(v)&&Object.keys(v).length===2&&['it','en'].includes(v.language)&&typeof v.text==='string'&&textNorm(v.text).length>=1&&textNorm(v.text).length<=500&&v.text.length<=2000):q.type==='boolean'?Number.isInteger(v)&&v>=0&&v<2:q.type==='multiple'?indices(v,q.options.length):indices(v,q.options.length,q.options.length);
+function validateTypedItem(q,finished){
+ const allowed=['position','questionId','revisionId','prompt','type','response',...(q.type==='completion'?[]:['options']),...(q.type==='matching'?['left']:[]),...(finished?['isCorrect','correctResponse','explanation']:[])];
+ if(!typed.includes(q.type)||!strictBi(q.prompt)||Object.keys(q).some(k=>!allowed.includes(k))||!Object.hasOwn(q,'response'))fail('invalid-attempt');
+ if(q.type!=='completion'&&(!Array.isArray(q.options)||q.options.length<2||q.options.length>8||!q.options.every(strictBi)))fail('invalid-attempt');
+ if(q.type==='boolean'&&q.options.length!==2||q.type==='matching'&&(!Array.isArray(q.left)||q.left.length!==q.options.length||!q.left.every(strictBi)))fail('invalid-attempt');
+ if(q.response!==null&&!typedResponse(q,q.response))fail('invalid-attempt');
+ if(finished){
+  if(typeof q.isCorrect!=='boolean'||!strictBi(q.explanation))fail('invalid-attempt');
+  if(q.type==='completion'){
+   const v=q.correctResponse;if(!v||Object.keys(v).length!==2||!['it','en'].every(k=>Array.isArray(v[k])&&v[k].length>=1&&v[k].length<=10&&v[k].every(x=>typeof x==='string'&&textNorm(x).length>=1&&textNorm(x).length<=500)))fail('invalid-attempt');
+   // The server decides correctness; avoid duplicating locale-sensitive grading.
+  }else if(!typedResponse(q,q.correctResponse)||q.type==='multiple'&&!indices(q.correctResponse,q.options.length,2,q.options.length-1))fail('invalid-attempt');
+  if(q.response===null&&q.isCorrect)fail('invalid-attempt');
+ }
+}
 export function canonicalPracticeFilters(input={}){
- if(!input||typeof input!=='object'||Array.isArray(input)||Object.keys(input).some(k=>!['minDifficulty','maxDifficulty','includeUnclassified','objectives','topics','recoveryFrom'].includes(k)))fail('question_filter_invalid');
+ if(!input||typeof input!=='object'||Array.isArray(input)||Object.keys(input).some(k=>!['minDifficulty','maxDifficulty','includeUnclassified','objectives','topics','recoveryFrom','types'].includes(k)))fail('question_filter_invalid');
  const f={minDifficulty:1,maxDifficulty:5,includeUnclassified:true,objectives:[],topics:[],recoveryFrom:null,...input};
  if(!Number.isInteger(f.minDifficulty)||!Number.isInteger(f.maxDifficulty)||f.minDifficulty<1||f.maxDifficulty>5||f.minDifficulty>f.maxDifficulty||typeof f.includeUnclassified!=='boolean'||f.recoveryFrom!==null&&!uuid(f.recoveryFrom))fail('question_filter_invalid');
  for(const k of ['objectives','topics']){
@@ -11,6 +33,7 @@ export function canonicalPracticeFilters(input={}){
   f[k]=[...new Set(f[k].map(x=>x.toLowerCase()))].sort();
  }
  if(f.recoveryFrom!==null)f.recoveryFrom=f.recoveryFrom.toLowerCase();
+ if(Object.hasOwn(f,'types')){if(!Array.isArray(f.types)||!f.types.length||f.types.length>6||!f.types.every(x=>PRACTICE_TYPES.includes(x)))fail('question_filter_invalid');f.types=[...new Set(f.types)].sort()}
  return f;
 }
 export function validatePracticeFacets(value){
@@ -29,8 +52,11 @@ export function validateSharedAttempt(a){
  const finished=a.status==='finished',ids=new Set();
  if(finished&&(!Number.isInteger(a.correctCount)||a.correctCount<0||a.correctCount>a.itemCount)||!finished&&Object.hasOwn(a,'correctCount'))fail('invalid-attempt');
  for(const [i,q] of a.items.entries()){
-  if(!q||q.position!==i+1||!uuid(q.questionId)||ids.has(q.questionId)||!uuid(q.revisionId)||!local(q.prompt)||!Array.isArray(q.options)||q.options.length<2||q.options.length>8||!q.options.every(local)||q.selectedIndex!==null&&(!Number.isInteger(q.selectedIndex)||q.selectedIndex<0||q.selectedIndex>=q.options.length))fail('invalid-attempt');
+  if(!q||q.position!==i+1||!uuid(q.questionId)||ids.has(q.questionId)||!uuid(q.revisionId)||!local(q.prompt))fail('invalid-attempt');
   ids.add(q.questionId);
+  if(!finished&&['isCorrect','correctIndex','correct','explanation','answer_key','solution','correctResponse','accepted'].some(k=>Object.hasOwn(q,k)))fail('answer-key-exposed');
+  if(q.type!==undefined){validateTypedItem(q,finished);if(a.filters?.types&&!a.filters.types.includes(q.type))fail('invalid-attempt');continue}
+  if(a.filters?.types&&!a.filters.types.includes('single')||!Array.isArray(q.options)||q.options.length<2||q.options.length>8||!q.options.every(local)||q.selectedIndex!==null&&(!Number.isInteger(q.selectedIndex)||q.selectedIndex<0||q.selectedIndex>=q.options.length))fail('invalid-attempt');
   if(finished){if(typeof q.isCorrect!=='boolean'||!Number.isInteger(q.correctIndex)||q.correctIndex<0||q.correctIndex>=q.options.length||q.isCorrect!==(q.selectedIndex===q.correctIndex))fail('invalid-attempt')}
   else if(['isCorrect','correctIndex','correct','explanation','answer_key','solution'].some(k=>Object.hasOwn(q,k)))fail('answer-key-exposed');
  }
@@ -57,6 +83,7 @@ export function createSharedPracticeService({clientFactory}){
    return a;
   },
   async answer(user,id,position,selected){if(!uuid(id)||!Number.isInteger(position)||position<1||position>100||!Number.isInteger(selected)||selected<0||selected>7)fail('invalid-answer');if(await call(user,'cri_qb_answer_practice',{p_attempt:id,p_position:position,p_selected:selected})!==true)fail('request-failed');return validateSharedAttempt(await call(user,'cri_qb_attempt',{p_attempt:id}))},
+  async answerTyped(user,id,question,response){if(!uuid(id)||!question||!Number.isInteger(question.position)||question.position<1||question.position>100||!typed.includes(question.type)||!typedResponse(question,response))fail('invalid-answer');if(await call(user,'cri_qb_answer_typed_practice',{p_attempt:id,p_position:question.position,p_response:response})!==true)fail('request-failed');return validateSharedAttempt(await call(user,'cri_qb_attempt',{p_attempt:id}))},
   async finish(user,id){if(!uuid(id))fail('invalid-attempt');return validateSharedAttempt(await call(user,'cri_qb_finish_practice',{p_attempt:id}))}
  };
 }
@@ -71,18 +98,20 @@ export function createSharedPracticeView({h,btn,stack,actions,heading,icon,langu
   const paint=(...nodes)=>{if(current()){body.replaceChildren(...nodes.flat(Infinity).filter(x=>x!=null&&x!==false));refreshIcons(root)}};
   const notice=(message,error=false)=>h('p',{class:'small muted',role:error?'alert':'status'},message);
   if(!captured?.edition||!service){body.append(notice(tr('Apri un corso con iscrizione attiva.','Open a course with an active enrollment.')));return root}
-  let attempt=null,index=0,busy=false,pending=null,problem='',facets=null,facetsError='',configured=mode==='topic'||mode==='recovery',draft=canonicalPracticeFilters(),requested=mode==='exam'?30:10,kind=mode==='exam'?'exam':'training',search={objectives:'',topics:''},limit={objectives:20,topics:20};
+  let attempt=null,index=0,busy=false,pending=null,problem='',facets=null,facetsError='',configured=mode==='topic'||mode==='recovery',draft=canonicalPracticeFilters({types:PRACTICE_TYPES}),requested=mode==='exam'?30:10,kind=mode==='exam'?'exam':'training',search={objectives:'',topics:''},limit={objectives:20,topics:20};
+  const drafts=new Map();const keyFor=q=>attempt.id+'/'+q.position;
+  const resetDrafts=()=>drafts.clear();
   const msg=e=>e?.code==='question_pool_empty'?tr('Non ci sono ancora domande condivise approvate per questo tipo di corso.','There are no approved shared questions for this course type yet.'):e?.code==='question_filter_empty'?tr('Nessuna domanda condivisa corrisponde ai filtri scelti.','No approved shared question matches these filters.'):e?.code==='question_filter_unavailable'?tr('Alcuni argomenti o obiettivi non sono più disponibili. Ricarica i filtri.','Some topics or objectives are no longer available. Reload the filters.'):e?.code==='question_recovery_empty'?tr('Non ci sono errori recuperabili o domande condivise compatibili.','There are no recoverable errors or compatible shared questions.'):e?.code==='question_recovery_invalid'||e?.code==='question_filter_invalid'?tr('Configurazione non valida. Controlla i filtri.','Invalid configuration. Check your filters.'):e?.code==='question_attempt_conflict'?tr('Richiesta già usata con parametri diversi. Ricarica.','Request already used with different parameters. Reload.'):e?.code==='question_attempt_active'?tr('È già presente una sessione in corso. Riprendila.','A session is already active. Resume it.'):e?.code==='question_attempt_closed'?tr('La sessione è scaduta o conclusa. Ricarica.','The session expired or ended. Reload.'):e?.code==='forbidden'||e?.code==='account-changed'?tr('Accesso non disponibile.','Access unavailable.'):tr('Operazione non riuscita. Riprova.','Operation failed. Retry.');
-  const perform=async(fn,reset=false)=>{if(busy||!current())return;busy=true;problem='';draw();try{const next=await fn();if(current()){attempt=next;if(reset){index=0;draft={...draft,recoveryFrom:null}}pending=null}}catch(e){if(current()){if(e.code==='account-changed'||e.code==='forbidden'){attempt=null;facets=null;pending=null;draft=canonicalPracticeFilters()}problem=msg(e)}}finally{busy=false;if(current())draw()}};
+  const perform=async(fn,reset=false)=>{if(busy||!current())return;busy=true;problem='';draw();try{const next=await fn();if(current()){attempt=next;if(reset){index=0;resetDrafts();draft={...draft,recoveryFrom:null}}pending=null}}catch(e){if(current()){if(e.code==='account-changed'||e.code==='forbidden'){attempt=null;facets=null;pending=null;draft=canonicalPracticeFilters({types:PRACTICE_TYPES});resetDrafts()}problem=msg(e)}}finally{busy=false;if(current())draw()}};
   async function load(){
    if(busy||!current())return;busy=true;problem='';draw();
-   try{const a=await service.latest(captured.user,captured.edition);if(!current())return;attempt=a;index=0;pending=null;
+   try{const a=await service.latest(captured.user,captured.edition);if(!current())return;attempt=a;index=0;pending=null;resetDrafts();
     try{facets=await service.facets(captured.user,captured.edition);facetsError=''}catch(e){if(e.code==='account-changed'||e.code==='forbidden')throw e;facets=null;facetsError=msg(e)}
    }catch(e){if(current()){attempt=null;facets=null;problem=msg(e)}}finally{busy=false;if(current())draw()}
   }
   function start(mode,count,filters){
    if(!facets||busy)return;
-   let canonical;try{canonical=canonicalPracticeFilters(filters)}catch(e){problem=msg(e);draw();return}
+   let canonical;try{canonical=canonicalPracticeFilters({types:PRACTICE_TYPES,...filters})}catch(e){problem=msg(e);draw();return}
    const signature=JSON.stringify([mode,count,canonical]);
    if(!pending||pending.signature!==signature)pending={signature,id:globalThis.crypto.randomUUID()};
    const id=pending.id;
@@ -101,18 +130,56 @@ export function createSharedPracticeView({h,btn,stack,actions,heading,icon,langu
   function configuration(){
    if(!configured||!facets)return null;
    const numeric=(label,key,min,max)=>h('label',{class:'field'},label,h('input',{type:'number',min,max,step:1,value:draft[key],disabled:busy,onChange:e=>{draft={...draft,[key]:Number(e.target.value)};draw()}}));
-   const canStart=!busy&&facets.total>0&&Number.isInteger(requested)&&requested>=1&&requested<=100&&draft.minDifficulty>=1&&draft.maxDifficulty<=5&&draft.minDifficulty<=draft.maxDifficulty;
+   const canStart=!busy&&facets.total>0&&Number.isInteger(requested)&&requested>=1&&requested<=100&&draft.minDifficulty>=1&&draft.maxDifficulty<=5&&draft.minDifficulty<=draft.maxDifficulty&&draft.types.length>0;
    return h('section',{class:'panel stack compact'},h('h2',{},tr('Configura esercitazione','Configure practice')),
     h('label',{class:'field'},tr('Modalità','Mode'),h('select',{disabled:busy,onChange:e=>{kind=e.target.value;if(kind==='exam')draft={...draft,recoveryFrom:null};draw()}},h('option',{value:'training',selected:kind==='training'},tr('Esercitazione','Practice')),h('option',{value:'exam',selected:kind==='exam'},tr('Simulazione','Simulation')))),
     h('label',{class:'field'},tr('Numero domande','Number of questions'),h('input',{type:'number',value:requested,min:1,max:100,step:1,disabled:busy,onChange:e=>{requested=Number(e.target.value);draw()}})),
     h('div',{class:'two-grid'},numeric(tr('Difficoltà minima','Minimum difficulty'),'minDifficulty',1,5),numeric(tr('Difficoltà massima','Maximum difficulty'),'maxDifficulty',1,5)),
     h('p',{class:'small muted'},facets.difficulty.map(d=>(d.level===null?tr('Non classificate','Unclassified'):String(d.level))+': '+d.count).join(' · ')),
     h('label',{class:'choice'},h('input',{type:'checkbox',checked:draft.includeUnclassified,disabled:busy,onChange:e=>{draft={...draft,includeUnclassified:e.target.checked};draw()}}),tr('Includi domande non classificate','Include unclassified questions')),
+    h('fieldset',{class:'stack compact'},h('legend',{},tr('Tipologie di domanda','Question types')),PRACTICE_TYPES.map(type=>h('label',{class:'choice'},h('input',{type:'checkbox',checked:draft.types.includes(type),disabled:busy,onChange:e=>{draft={...draft,types:e.target.checked?[...draft.types,type]:draft.types.filter(t=>t!==type)};draw()}}),labels(tr,type)))),
     choicesFor('objectives',tr('Obiettivi didattici','Learning objectives')),facets.topics.length?choicesFor('topics',tr('Argomenti','Topics')):notice(tr('Nessun argomento classificato nel pool approvato. Puoi scegliere gli obiettivi didattici.','No classified topics in the approved pool. You can select learning objectives.')),
     kind==='training'&&missed()?h('label',{class:'choice'},h('input',{type:'checkbox',checked:draft.recoveryFrom===attempt.id,disabled:busy,onChange:e=>{draft={...draft,recoveryFrom:e.target.checked?attempt.id:null};draw()}}),tr('Recupera gli errori dell’ultimo tentativo concluso','Recover missed items from the last finished attempt')):null,
     notice(tr('Più obiettivi o argomenti selezionati ampliano la scelta all’interno del gruppo; i gruppi di filtri si combinano. Le quantità disponibili precedono la deduplicazione.','Multiple objectives or topics broaden each filter group; filter groups combine. Availability counts precede deduplication.')),
-    actions(btn(tr('Avvia test configurato','Start configured test'),()=>start(kind,requested,draft),true,'clipboard-check',{disabled:!canStart}),btn(tr('Azzera filtri','Reset filters'),()=>{draft=canonicalPracticeFilters();search={objectives:'',topics:''};limit={objectives:20,topics:20};draw()},false,'rotate-ccw',{disabled:busy})));
+    actions(btn(tr('Avvia test configurato','Start configured test'),()=>start(kind,requested,draft),true,'clipboard-check',{disabled:!canStart}),btn(tr('Azzera filtri','Reset filters'),()=>{draft=canonicalPracticeFilters({types:PRACTICE_TYPES});search={objectives:'',topics:''};limit={objectives:20,topics:20};draw()},false,'rotate-ccw',{disabled:busy})));
   }
+  const answered=q=>q.type===undefined?q.selectedIndex!==null:q.response!==null;
+  function responseText(q,v){
+   if(v===null)return tr('Nessuna risposta','No answer');
+   if(q.type==='completion')return v.text;
+   if(q.type==='boolean')return loc(q.options[v]);
+   if(q.type==='matching')return q.left.map((l,i)=>loc(l)+' → '+loc(q.options[v[i]])).join(' · ');
+   return v.map(i=>loc(q.options[i])).join(q.type==='ordering'?' → ':' · ');
+  }
+  function correctionText(q){
+   if(q.type===undefined)return loc(q.options[q.correctIndex]);
+   if(q.type==='completion')return (q.correctResponse[q.response?.language||language()]||q.correctResponse.it).join(' / ');
+   return responseText(q,q.correctResponse);
+  }
+  function typedRows(q,finished){
+   if(finished)return [h('p',{class:'small'},tr('Risposta registrata: ','Recorded answer: ')+responseText(q,q.response))];
+   const k=keyFor(q),saved=q.response,blocked=busy;
+   if(q.type==='boolean')return q.options.map((o,i)=>questionChoice({name:'shared-practice-'+q.position,value:i,checked:saved===i,disabled:blocked,onChange:()=>perform(()=>service.answerTyped(captured.user,attempt.id,q,i)),label:loc(o)}));
+   let value=drafts.has(k)?drafts.get(k):saved;
+   if(value===null)value=q.type==='completion'?{language:language()==='en'?'en':'it',text:''}:q.type==='multiple'?[]:q.type==='matching'?Array(q.left.length).fill(null):[];
+   const set=v=>{drafts.set(k,v);draw()};
+   const save=()=>{if(!typedResponse(q,value))return;perform(async()=>{const result=await service.answerTyped(captured.user,attempt.id,q,value);drafts.delete(k);return result})};
+   const dirty=drafts.has(k),valid=typedResponse(q,value);
+   const saveButton=btn(tr('Registra risposta','Save answer'),save,true,'check',{disabled:blocked||!valid||!dirty});
+   let content;
+   if(q.type==='completion'){
+    const input=h('input',{type:'text',maxlength:500,value:value.text,disabled:blocked,'aria-label':tr('Completa la risposta','Complete the answer'),onInput:e=>{value={...value,text:e.target.value};drafts.set(k,value);saveButton.disabled=blocked||!typedResponse(q,value)}});
+    content=h('div',{class:'stack compact'},h('label',{class:'field'},tr('Lingua della risposta','Answer language'),h('select',{disabled:blocked,onChange:e=>set({...value,language:e.target.value})},h('option',{value:'it',selected:value.language==='it'},'Italiano'),h('option',{value:'en',selected:value.language==='en'},'English'))),input);
+   }else if(q.type==='multiple'){
+    content=h('fieldset',{class:'stack compact'},h('legend',{},tr('Seleziona tutte le risposte corrette','Select all correct answers')),q.options.map((o,i)=>h('label',{class:'choice'},h('input',{type:'checkbox',checked:value.includes(i),disabled:blocked,onChange:e=>set(e.target.checked?[...value,i]:value.filter(x=>x!==i))}),loc(o))));
+   }else if(q.type==='matching'){
+    content=h('div',{class:'stack compact'},q.left.map((l,i)=>h('label',{class:'field'},loc(l),h('select',{'aria-label':loc(l),disabled:blocked,onChange:e=>{const next=[...value];next[i]=e.target.value===''?null:Number(e.target.value);set(next)}},h('option',{value:'',selected:value[i]===null},tr('Seleziona associazione','Select match')),q.options.map((o,j)=>h('option',{value:String(j),selected:value[i]===j,disabled:value.some((x,p)=>p!==i&&x===j)},loc(o)))))));
+   }else{
+    content=h('div',{class:'stack compact'},notice(tr('Seleziona gli elementi nell’ordine corretto.','Select items in the correct order.')),h('ol',{class:'content-list'},value.map(i=>h('li',{},loc(q.options[i])))),actions(q.options.map((o,i)=>btn(loc(o),()=>set([...value,i]),false,'plus',{disabled:blocked||value.includes(i)}))),actions(btn(tr('Rimuovi ultimo','Undo last'),()=>set(value.slice(0,-1)),false,'undo-2',{disabled:blocked||!value.length}),btn(tr('Azzera ordine','Reset order'),()=>set([]),false,'rotate-ccw',{disabled:blocked})));
+   }
+   return [content,actions(saveButton,dirty?btn(tr('Ripristina risposta registrata','Restore recorded answer'),()=>{drafts.delete(k);draw()},false,'rotate-ccw',{disabled:blocked}):null),dirty?notice(tr('Modifiche non registrate.','Unsaved response.')):saved!==null?notice(tr('Risposta registrata.','Answer saved.')):null];
+  }
+  function move(delta){const q=attempt.items[index];if(drafts.has(keyFor(q))){problem=tr('Registra o ripristina la risposta prima di cambiare domanda.','Save or restore the response before moving to another item.');draw();return}problem='';index+=delta;draw()}
   function draw(){
    const limitation=mode==='topic'?notice(tr('Seleziona uno o più obiettivi o argomenti approvati. Gli identificativi locali delle lezioni non sono automaticamente equivalenti tra docenti.','Select approved objectives or topics. Local lesson identifiers are not automatically equivalent across teachers.')):mode==='recovery'&&!missed()?notice(tr('Il recupero richiede un tentativo condiviso concluso con errori.','Recovery requires a finished shared attempt with missed items.')):null;
    const info=notice(tr('Solo domande condivise e approvate da docenti, dello stesso tipo di corso. Correzione finale sul server. Non è un esame ufficiale.','Only approved shared teacher questions of the same course type. Server-side final grading. Not an official exam.'));
@@ -122,14 +189,14 @@ export function createSharedPracticeView({h,btn,stack,actions,heading,icon,langu
    const startControls=stack(facets?notice(tr('Domande approvate disponibili: ','Approved questions available: ')+facets.total):facetsError?notice(facetsError,true):null,facets?.total===0?notice(tr('Non ci sono ancora domande condivise approvate per questo tipo di corso. Le domande private non saranno utilizzate.','No approved shared questions exist for this course type yet. Private questions will not be used.')):null,actions(btn(tr('Esercitazione (10)','Practice (10)'),()=>start('training',10,{}),mode!=='exam','clipboard-check',{disabled:unavailable}),btn(tr('Simulazione (30)','Simulation (30)'),()=>start('exam',30,{}),mode==='exam','list-checks',{disabled:unavailable}),missed()?btn(tr('Recupero mirato','Targeted recovery'),()=>start('training',10,{recoveryFrom:attempt.id}),false,'rotate-ccw',{disabled:unavailable}):null,btn(configured?tr('Nascondi configurazione','Hide configuration'):tr('Personalizza','Customize'),()=>{configured=!configured;draw()},false,'sliders-horizontal',{disabled:busy||!facets}),reload),configuration());
    if(!attempt||attempt.status==='expired'){paint(info,limitation,attempt?notice(tr('Sessione precedente scaduta.','Previous session expired.')):null,feedback,startControls);return}
    const finished=attempt.status==='finished',q=attempt.items[index]||attempt.items[0];
-   const rows=q.options.map((o,i)=>questionChoice({name:'shared-practice-'+q.position,value:i,checked:q.selectedIndex===i,disabled:busy||finished,onChange:()=>perform(()=>service.answer(captured.user,attempt.id,q.position,i)),label:loc(o)}));
+   const rows=q.type===undefined?q.options.map((o,i)=>questionChoice({name:'shared-practice-'+q.position,value:i,checked:q.selectedIndex===i,disabled:busy||finished,onChange:()=>perform(()=>service.answer(captured.user,attempt.id,q.position,i)),label:loc(o)})):typedRows(q,finished);
    const selection=attempt.filters?.recoveryFrom?notice(tr('Recupero mirato · tentativo collegato','Targeted recovery · linked attempt')):null;
    const summary=finished?h('div',{class:'panel stack compact'},h('h2',{},tr('Risultato','Result')),h('strong',{},attempt.correctCount+' / '+attempt.itemCount+' · '+Math.round(100*attempt.correctCount/attempt.itemCount)+'%')):null;
    const shortfall=attempt.shortfall?notice(tr('Domande disponibili senza ripetizioni: ','Available non-duplicate questions: ')+attempt.itemCount+' / '+attempt.requestedCount):null;
-   const finish=()=>{const left=attempt.items.filter(x=>x.selectedIndex===null).length;if(left&&!confirm(tr('Concludere anche con '+left+' domande senza risposta?','Finish with '+left+' unanswered questions?')))return;perform(()=>service.finish(captured.user,attempt.id))};
-   paint(info,limitation,selection,summary,shortfall,feedback,h('section',{class:'panel stack compact'},h('p',{class:'small muted'},tr('Domanda ','Question ')+(index+1)+' / '+attempt.itemCount),questionPresentation({id:q.questionId,prompt:loc(q.prompt),rows,outcome:finished?(q.isCorrect?'success':'failure'):null}),
-    finished?feedbackPresentation({ok:q.isCorrect,correction:loc(q.options[q.correctIndex]),explanation:loc(q.explanation),sourceId:null,summary:true}):null,
-    actions(btn(tr('Indietro','Previous'),()=>{index--;draw()},false,'chevron-left',{disabled:busy||index===0}),btn(tr('Avanti','Next'),()=>{index++;draw()},false,'chevron-right',{disabled:busy||index===attempt.itemCount-1}),!finished?btn(tr('Concludi','Finish'),finish,true,'check',{disabled:busy}):null)),
+   const finish=()=>{if(drafts.size){problem=tr('Registra o ripristina le risposte non salvate prima di concludere.','Save or restore unsaved responses before finishing.');draw();return}const left=attempt.items.filter(x=>!answered(x)).length;if(left&&!confirm(tr('Concludere anche con '+left+' domande senza risposta?','Finish with '+left+' unanswered questions?')))return;perform(()=>service.finish(captured.user,attempt.id))};
+   paint(info,limitation,selection,summary,shortfall,feedback,h('section',{class:'panel stack compact'},h('p',{class:'small muted'},tr('Domanda ','Question ')+(index+1)+' / '+attempt.itemCount+' · '+labels(tr,q.type||'single')),questionPresentation({id:q.questionId,prompt:loc(q.prompt),rows,outcome:finished?(q.isCorrect?'success':'failure'):null}),
+    finished?feedbackPresentation({ok:q.isCorrect,correction:correctionText(q),explanation:loc(q.explanation),sourceId:null,summary:true}):null,
+    actions(btn(tr('Indietro','Previous'),()=>move(-1),false,'chevron-left',{disabled:busy||index===0}),btn(tr('Avanti','Next'),()=>move(1),false,'chevron-right',{disabled:busy||index===attempt.itemCount-1}),!finished?btn(tr('Concludi','Finish'),finish,true,'check',{disabled:busy}):null)),
     finished?startControls:actions(reload));
   }
   load();return root;
