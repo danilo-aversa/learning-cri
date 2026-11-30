@@ -15,7 +15,7 @@ test('short tap toggles, long hold selects without toggling, cancel does not tri
  const down=()=>events.pointerdown({isPrimary:true,button:0,pointerId:1}),up=()=>events.pointerup({}),click=()=>events.click({preventDefault(){}});
  down();up();click();assert.equal(toggles,1);
  down();const fn=[...jobs.values()][0];jobs.clear();fn();up();click();assert.equal(toggles,1);
- const dialog=body.children.at(-1);assert.equal(dialog.open,true);dialog.children[1].children[0].onclick();assert.equal(selected,2);
+ const dialog=body.children.at(-1);assert.equal(dialog.open,true);assert.equal(dialog.children[1].children[0].children[0]['data-lucide'],'clock');dialog.children[1].children[0].onclick();assert.equal(selected,2);
  down();events.pointercancel({});click();assert.equal(toggles,1);
  active=true;down();up();click();assert.equal(toggles,2);c.close();
 });

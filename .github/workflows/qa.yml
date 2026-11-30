@@ -33,6 +33,8 @@ jobs:
       - run: npm install --no-audit --no-fund
       - run: npm run build:cloud
       - run: npx playwright install --with-deps chromium
+      - name: Classroom 2.1 projection smoke (local fixtures)
+        run: node scripts/smoke-classroom-v2.mjs
       - name: Signed-out account smoke (mock Auth response)
         run: node scripts/smoke-auth.mjs
       - name: Personal courses, invitations and Homework (mock SDK)

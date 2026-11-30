@@ -1,0 +1,49 @@
+name: Authenticated local-stack QA
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/authenticated-local-qa.yml'
+      - 'scripts/smoke-authenticated-local.mjs'
+      - 'supabase/migrations/**'
+      - 'supabase/functions/course-publish/**'
+      - 'src/course-*.js'
+      - 'src/homework-*.js'
+      - 'src/teacher-workspace-*.js'
+      - 'src/supabase-*.js'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  local-stack:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: supabase/setup-cli@v3
+        with:
+          version: '2.122.1'
+      - run: npm install --no-audit --no-fund
+      - run: npm run build:cloud
+      - run: npx playwright install --with-deps chromium
+      - name: Prepare disposable local stack and publisher
+        run: |
+          supabase init
+          node scripts/build-course-publisher.mjs
+          cp -R dist-course-publisher/shared supabase/functions/course-publish/
+          supabase start > "$RUNNER_TEMP/supabase-local-start.log" 2>&1 || { tail -n 40 "$RUNNER_TEMP/supabase-local-start.log"; exit 1; }
+      - name: Run real Auth, API, publisher and Chromium
+        run: |
+          set -e
+          supabase status -o env > "$RUNNER_TEMP/supabase-local.env"
+          set -a
+          . "$RUNNER_TEMP/supabase-local.env"
+          set +a
+          node scripts/smoke-authenticated-local.mjs
+      - name: Destroy local stack
+        if: always()
+        run: |
+          supabase stop --no-backup >/dev/null 2>&1 || true
+          rm -f "$RUNNER_TEMP/supabase-local.env" "$RUNNER_TEMP/supabase-local-start.log"

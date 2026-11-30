@@ -4,7 +4,7 @@ import {paintInk} from './live-cloud-ink.js?v=0.5.80';
 import {createLaserLink,createLaserPainter} from './live-cloud-laser.js?v=0.5.80';
 import {teacherClient,teacherRequest,liveToken,timerText,publishPreview,teacherLaserSignal} from './live-cloud-api.js?v=0.5.74';
 import {qrElement} from './live-cloud-qr.js';
-import {sanitizeSlide,makePreviewFrame,previewKey,measureSlide,LIVE_WIDTH,LIVE_HEIGHT} from './live-cloud-slides.js?v=classroom2';
+import {sanitizeSlide,makePreviewFrame,previewKey,measureSlide,LIVE_WIDTH,LIVE_HEIGHT} from './live-cloud-slides.js?v=classroom21';
 export function createLiveCloud({h,btn,stack,actions,heading,goto,language,lesson,mountContent=()=>()=>{},refreshIcons=()=>{},transport={teacherClient,teacherRequest,liveToken,timerText,qrElement,publishPreview,teacherLaserSignal},platform=globalThis,slides={sanitizeSlide,makePreviewFrame,previewKey}}){
  const {teacherClient,teacherRequest,liveToken,timerText,qrElement,publishPreview,teacherLaserSignal}=transport;
  const {window,location}=platform;
@@ -18,7 +18,7 @@ export function createLiveCloud({h,btn,stack,actions,heading,goto,language,lesso
    screen=window.open('about:blank','_blank',projectionWindowFeatures(window.screen));if(!screen)return null;
    const d=screen.document;d.title='Learning CRI — Classroom';d.documentElement.lang=language();
    for(const name of ['tokens.css','app.css','diagram.css','live-cloud.css']){
-    const l=d.createElement('link');l.rel='stylesheet';l.href=new URL('./styles/'+name+'?v=classroom2',location.href).href;d.head.append(l);
+    const l=d.createElement('link');l.rel='stylesheet';l.href=new URL('./styles/'+name+'?v=classroom21',location.href).href;d.head.append(l);
    }
    d.body.className='live-screen-body';
    const stage=d.createElement('main');stage.className='live-screen-stage';
@@ -168,11 +168,12 @@ export function createLiveCloud({h,btn,stack,actions,heading,goto,language,lesso
  async function start(c,org){
   if(ctx!==c||c.busy)return;c.busy=true;
   try{
+   if(c.lesson.verifyQuestions){status(c,tr('Verifica revisioni domande…','Verifying question revisions…'));c.questionManifest=await c.lesson.verifyQuestions(c.client);if(ctx!==c)return}
    let s;const data={organization:org,count:c.lesson.count,...(c.lesson.version?{course_version_id:c.lesson.version}:{})};
    try{s=await teacherRequest(c.client,'start',null,data)}catch(e){if(e.code!=='23505')throw e;if(!confirm(tr('Esiste già una sessione attiva. Sostituirla?','A session is already active. Replace it?'))){status(c,tr('Sessione precedente mantenuta.','Previous session preserved.'));return}s=await teacherRequest(c.client,'start',null,{...data,replace:true})}
    if(ctx!==c){await teacherRequest(c.client,'end',s.id,{}).catch(()=>{});return}
-   c.state=withBreakClock(s);c.offline=false;c.orgs.replaceChildren();c.orgs.hidden=true;c.body.hidden=false;c.headerActions.hidden=false;status(c,tr('Sessione attiva','Session active'));draw(c);
-  }catch{status(c,tr('Impossibile avviare la sessione.','Unable to start session.'))}
+   c.state=withBreakClock(s);c.offline=false;c.orgs.replaceChildren();c.orgs.hidden=true;c.body.hidden=false;c.headerActions.hidden=false;status(c,c.questionManifest?.status==='pinned'?tr('Sessione attiva · revisioni domande verificate','Session active · question revisions verified'):c.questionManifest?.status==='legacy'?tr('Sessione attiva · corso storico non indicizzato','Session active · legacy course not indexed'):tr('Sessione attiva','Session active'));draw(c);
+  }catch(e){status(c,String(e?.message||'').startsWith('classroom-question-manifest')?tr('Verifica delle revisioni non riuscita. Sessione non avviata.','Question revision verification failed. Session not started.'):tr('Impossibile avviare la sessione.','Unable to start session.'))}
   finally{c.busy=false;draw(c);drain(c)}
  }
  async function init(c){
@@ -236,7 +237,6 @@ export function createLiveCloud({h,btn,stack,actions,heading,goto,language,lesso
   c.previousButton=command('Precedente','Previous','previous',false,'arrow-left');c.nextButton=command('Continua','Next','next',true,'arrow-right');
   c.headerActions=h('div',{class:'live-desktop-header-actions',hidden:true},h('div',{class:'live-session-status'},c.time,c.breakTime),h('div',{class:'live-session-icons'},iconButton('presentation',tr('Apri proiezione','Open projection'),()=>{if(!openScreen())status(c,tr('Consenti le finestre popup.','Allow popups.'))}),c.phoneButton,end));
   c.body=h('section',{class:'stack',hidden:true},
-   l.diagnostics?.length?h('p',{class:'live-layout-diagnostic',role:'status'},tr('Controlla la leggibilità: ','Review readability: ')+l.diagnostics.length+' '+tr('contenuti complessi o non disponibili.','complex or unavailable items.')):null,
    h('aside',{class:'live-desktop-dock','aria-label':tr('Strumenti didattici','Teaching tools')},c.toolToggle,c.toolMenu),
    h('nav',{class:'live-desktop-nav','aria-label':tr('Navigazione','Navigation')},h('div',{class:'live-desktop-nav-inner'},c.previousButton,c.position,c.nextButton)),
    h('div',{class:'live-present-grid'},h('section',{class:'panel stack'},h('h2',{},tr('Corrente','Current')),c.current),h('section',{class:'panel stack'},h('h2',{},tr('Successiva','Next')),c.next)),

@@ -487,7 +487,17 @@ await page.getByLabel('Content language',{exact:true}).selectOption('it');await 
  await page.setViewportSize({width:1280,height:800});
  await page.goto('http://127.0.0.1:8765/#manual');await page.getByRole('heading',{name:'Demo handbook'}).waitFor();
  await page.pdf({path:'qa/manual-a4.pdf',format:'A4',preferCSSPageSize:true});
- await page.goto('http://127.0.0.1:8765/#present/l1');await button('Continue').click();await page.getByText('2 / 3',{exact:true}).waitFor();
+ await page.goto('http://127.0.0.1:8765/#present/l1');
+ const presentationCounter=page.locator('.presentation > p.muted');
+ await presentationCounter.waitFor();
+ const beforeSlide=(await presentationCounter.textContent()).match(/^(\d+) \/ (\d+) · Classroom (.+)$/);
+ assert.ok(beforeSlide,'presentation exposes current slide, total and engine');
+ const totalSlides=Number(beforeSlide[2]);assert.equal(Number(beforeSlide[1]),1);assert.ok(totalSlides>=2);
+ await button('Continue').click();
+ await page.waitForFunction(total=>document.querySelector('.presentation > p.muted')?.textContent?.startsWith('2 / '+total+' · Classroom '),totalSlides);
+ await page.locator('.local-presentation-frame iframe').waitFor();
+ await button('Back').click();
+ await page.waitForFunction(total=>document.querySelector('.presentation > p.muted')?.textContent?.startsWith('1 / '+total+' · Classroom '),totalSlides);
  await page.goto('http://127.0.0.1:8765/#import');
  const sample=structuredClone(demo);sample.id='local-test';sample.title={it:'Corso locale di prova',en:'Local test course'};sample.description=sample.title;sample.modules=[{id:'m1',title:{it:'Modulo di prova',en:'Test module'}}];sample.lessons.forEach(l=>l.moduleId='m1');sample.questions.forEach(q=>q.moduleId='m1');sample.sources=Object.fromEntries(Object.entries(sample.sources).map(([k,v])=>[k,{...v,file:'fixture.pdf',pages:'1'}]));
  await page.getByLabel('Course file (.json)',{exact:true}).setInputFiles({name:'fixture.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(sample))});
