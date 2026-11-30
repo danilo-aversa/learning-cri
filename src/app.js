@@ -19,7 +19,7 @@ import {loadLiveSdk} from './live-cloud-api.js?v=0.5.74';
 import {createPortalClient} from './supabase-auth-client.js';
 import {createAccountService} from './supabase-auth-service.js?v=0.5.79';
 import {personalGreeting} from './personal-greeting.js?v=0.5.79';
-const RELEASE = '0.5.88';
+const RELEASE = '0.5.89';
 const cloudAccountEnabled=document.querySelector('meta[name=cloud-auth]')?.content==='enabled';
 function bootstrap({demo,validate,score,moveBlock,initialState,normalizeState,shuffled,translate,direction}){
  const root=document.getElementById("app"), publicDemo=demo, packageKey="learning-cri-local-course-v1";
@@ -458,19 +458,36 @@ function bootstrap({demo,validate,score,moveBlock,initialState,normalizeState,sh
    return stack(heading(profileTitle(),"home"),actions(cloudAccountEnabled?h("a",{href:"./account.html",class:"btn"},icon("user"),state.language==="en"?"Cloud account":"Account cloud"):null,btn(state.language==="en"?"Mastery profile":"Profilo di preparazione",()=>goto("assessment-mastery"),true,"clipboard-check"),btn(state.language==="en"?"Test history":"Storico dei test",()=>goto("assessment-history"),false,"history"),btn(state.language==="en"?"Detailed analysis":"Analisi dettagliata",()=>goto("assessment-report"),false,"clipboard-check")),h("div",{class:"two-grid"},panel(sectionHead(t("history"),"clipboard-check"),history.length?history:h("p",{class:"muted"},t("noHistory"))),panel(sectionHead(t("notes"),"notebook-pen"),notes.length?notes:h("p",{class:"muted"},t("empty")))));
  }
  function settings(){
-   const field=(label,input)=>{input.setAttribute("aria-label",label);return h("label",{class:"field"},label,input)};
-   function select(vals,val,onChange){const el=h("select",{onChange:e=>onChange(e.target.value)},vals.map(([v,label])=>h("option",{value:v},label)));el.value=val;return el}
-   function change(key,val,redraw=false){state[key]=val;preferences();save();if(redraw)render(true);else status(t("saved"))}
-   const lang=field(t("language"),select([["it","Italiano"],["en","English"]],state.language,v=>change("language",v,true)));
-   const size=field(t("fontSize"),select([100,115,130,150,175,200].map(n=>[n,n+"%"]),state.scale,v=>change("scale",Number(v))));
-   const theme=field(t("theme"),select([["light",t("light")],["dark",t("dark")],["system",t("system")]],state.theme,v=>change("theme",v)));
-   const contrast=h("label",{class:"choice"},h("input",{type:"checkbox",checked:state.contrast,onChange:e=>change("contrast",e.target.checked)}),t("contrast"));
-   const motion=h("label",{class:"choice"},h("input",{type:"checkbox",checked:state.motion,onChange:e=>change("motion",e.target.checked)}),t("motion"));
-   const strongFocus=h("label",{class:"choice"},h("input",{type:"checkbox",checked:state.strongFocus===true,onChange:e=>change("strongFocus",e.target.checked)}),t("strongFocus"));
-   const termBackground=h("label",{class:"choice"},h("input",{type:"checkbox",checked:state.termBackground===true,onChange:e=>change("termBackground",e.target.checked)}),t("termBackground"));
-   const termBorder=h("label",{class:"choice"},h("input",{type:"checkbox",checked:state.termBorder===true,onChange:e=>change("termBorder",e.target.checked)}),t("termBorder"));
-   const reset=btn(t("reset"),()=>{if(confirm(t("resetConfirm"))){const currentPrefs=prefs();state={...initialState(),...currentPrefs};save();render(true)}});
-   return h("section",{class:"reading stack"},heading(t("settings"),"home"),panel(sectionHead(t("appearance"),"sliders-horizontal"),lang,theme),panel(sectionHead(t("readerTerms"),"book-open"),termBackground,termBorder),panel(sectionHead(t("accessibility"),"accessibility"),size,contrast,strongFocus,motion),panel(h("p",{class:"small muted"},t("settingsLocal")),actions(cloudAccountEnabled?h("a",{href:"./account.html",class:"btn"},icon("user"),state.language==="en"?"Cloud account settings":"Preferenze account cloud"):null,btn(t("importCourse"),()=>goto("import"),false,"upload"),reset)));
+   const tr=(it,en)=>state.language==="en"?en:it;
+   const field=(label,control)=>h("label",{class:"settings-row"},h("span",{class:"settings-label"},label),control);
+   function select(vals,val,onChange){
+     const el=h("select",{class:"settings-select",onChange:e=>onChange(e.target.value)},vals.map(([v,label])=>h("option",{value:v},label)));el.value=val;return el;
+   }
+   function change(key,val,redraw=false){
+     state[key]=val;preferences();const saved=save();if(redraw)render(true);status(t(saved?"saved":"localFail"));
+   }
+   const toggle=(key,label)=>field(label,h("span",{class:"settings-switch"},
+     h("input",{type:"checkbox",checked:state[key]===true,onChange:e=>change(key,e.target.checked)}),
+     h("span",{class:"settings-switch-track","aria-hidden":"true"},h("span",{class:"settings-switch-thumb"}))));
+   const group=(id,label,ico,...rows)=>h("section",{class:"settings-group","aria-labelledby":"settings-"+id},
+     h("h2",{id:"settings-"+id,class:"settings-group-title"},icon(ico),label),
+     h("div",{class:"settings-group-rows"},rows));
+   const action=(label,ico,fn,extra={})=>h("button",{type:"button",class:"settings-row settings-action"+(extra.danger?" is-danger":""),onClick:fn},h("span",{class:"settings-action-label"},icon(ico),label),icon("chevron-right"));
+   const reset=()=>{if(confirm(t("resetConfirm"))){const currentPrefs=prefs();state={...initialState(),...currentPrefs};save();render(true)}};
+   return h("section",{class:"reading stack settings-page"},heading(t("settings"),"home"),
+     group("appearance",t("appearance"),"sliders-horizontal",
+       field(t("language"),select([["it","Italiano"],["en","English"]],state.language,v=>change("language",v,true))),
+       field(t("theme"),select([["light",t("light")],["dark",t("dark")],["system",t("system")]],state.theme,v=>change("theme",v)))),
+     group("accessibility",t("accessibility"),"accessibility",
+       field(t("fontSize"),select([100,115,130,150,175,200].map(n=>[n,n+"%"]),state.scale,v=>change("scale",Number(v)))),
+       toggle("contrast",t("contrast")),toggle("strongFocus",t("strongFocus")),toggle("motion",t("motion"))),
+     group("reader",t("readerTerms"),"book-open",
+       toggle("termBackground",t("termBackground")),toggle("termBorder",t("termBorder"))),
+     group("data",tr("Account e dati","Account and data"),"hard-drive",
+       cloudAccountEnabled?h("a",{href:"./account.html",class:"settings-row settings-action"},h("span",{class:"settings-action-label"},icon("user-round"),tr("Preferenze account cloud","Cloud account settings")),icon("chevron-right")):null,
+       action(t("importCourse"),"upload",()=>goto("import")),
+       action(t("reset"),"trash-2",reset,{danger:true})),
+     h("p",{class:"settings-note small muted"},t("settingsLocal")));
  }
  function importCourse(){
    let file=null;const notice=h("p",{role:"status",class:"small muted"});
