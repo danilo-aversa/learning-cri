@@ -1,4 +1,4 @@
-import {parseDiagram} from "./diagram-model.js";
+import {parseDiagram} from "./diagram-model.js?v=0.5.32";
 import {hasIcon} from "./icons.js?v=0.5.15";
 // Reader visual components: data-only, bounded, bilingual; no HTML, SVG or executable expressions.
 export const visualTypes=new Set(["timeline","hierarchy","flowchart","site-plan","formula","bar-chart","gallery","matching","ordering","diagram"]);

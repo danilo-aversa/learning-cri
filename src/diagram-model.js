@@ -1,5 +1,9 @@
 import {hasIcon} from "./icons.js";
-export const NODE_TYPES=Object.freeze(["terminal","process","decision","role","document","information"]);
+export const NODE_TYPES=Object.freeze(["rectangle","diamond","ellipse"]);
+export const NODE_COLORS=Object.freeze(["neutral","red","green","blue","amber","purple"]);
+const legacy=Object.freeze({terminal:["ellipse","red"],process:["rectangle","green"],decision:["diamond","amber"],role:["rectangle","blue"],document:["rectangle","neutral"],information:["rectangle","purple"]});
+export const nodeShape=n=>NODE_TYPES.includes(n.kind)?n.kind:legacy[n.kind]?.[0]||"rectangle";
+export const nodeColor=n=>NODE_COLORS.includes(n.color)?n.color:legacy[n.kind]?.[1]||"neutral";
 export const EDGE_TYPES=Object.freeze(["directed","bidirectional","relation","indirect"]);
 export const PORTS=Object.freeze(["top","right","bottom","left"]);
 export const LIMITS=Object.freeze({nodes:24,edges:48,position:96,title:120,text:360,label:80});
@@ -12,8 +16,8 @@ function local(x,max,required=false){
 export function parseDiagram(b,{draft=false}={}){
  if(!b||b.type!=="diagram"||!Array.isArray(b.nodes)||!Array.isArray(b.edges)||!b.nodes.length||b.nodes.length>LIMITS.nodes||b.edges.length>LIMITS.edges)fail();
  const nodes=b.nodes.map(n=>{
-  if(!n||!idOk(n.id)||!NODE_TYPES.includes(n.kind)||![n.x,n.y].every(v=>Number.isInteger(v)&&v>=0&&v<=LIMITS.position)||n.icon!==undefined&&!hasIcon(n.icon))fail();
-  return {id:n.id,kind:n.kind,x:n.x,y:n.y,title:local(n.title,LIMITS.title,!draft),text:local(n.text??{it:"",en:""},LIMITS.text),...(n.icon?{icon:n.icon}:{})};
+  if(!n||!idOk(n.id)||(!NODE_TYPES.includes(n.kind)&&!Object.hasOwn(legacy,n.kind))||n.color!==undefined&&!NODE_COLORS.includes(n.color)||![n.x,n.y].every(v=>Number.isInteger(v)&&v>=0&&v<=LIMITS.position)||n.icon!==undefined&&!hasIcon(n.icon))fail();
+  return {id:n.id,kind:n.kind,...(n.color!==undefined?{color:n.color}:{}),x:n.x,y:n.y,title:local(n.title,LIMITS.title,!draft),text:local(n.text??{it:"",en:""},LIMITS.text),...(n.icon?{icon:n.icon}:{})};
  });
  const ids=new Set(nodes.map(n=>n.id));if(ids.size!==nodes.length)fail();
  const edges=b.edges.map(e=>{
@@ -24,8 +28,7 @@ export function parseDiagram(b,{draft=false}={}){
  return {type:"diagram",title:local(b.title,LIMITS.title,!draft),nodes,edges};
 }
 const bi=(it,en)=>({it,en});
-const defaults={terminal:["Inizio / Fine","Start / End"],process:["Processo","Process"],decision:["Decisione?","Decision?"],role:["Responsabile","Coordinator"],document:["Documento","Document"],information:["Concetto","Concept"]};
-export function newNode(id,kind="process",x=2,y=2){return {id,kind,x,y,title:bi(...defaults[kind]),text:bi("","")}}
+export function newNode(id,kind="rectangle",x=2,y=2){return {id,kind:nodeShape({kind}),color:nodeColor({kind}),x,y,title:bi("Testo","Text"),text:bi("","")}}
 export function newDiagram(){return {type:"diagram",title:bi("Schema","Diagram"),nodes:[newNode("n1")],edges:[]}}
 export function diagramSample(){
  const n=(id,kind,x,y,it,en,ti="",te="",icon)=>({...newNode(id,kind,x,y),title:bi(it,en),text:bi(ti,te),...(icon?{icon}:{})});

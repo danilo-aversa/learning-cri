@@ -1,5 +1,5 @@
 import test from "node:test";import assert from "node:assert/strict";
-import {parseDiagram,diagramSample,newDiagram} from "../src/diagram-model.js";
+import {parseDiagram,diagramSample,newDiagram,newNode,nodeShape,nodeColor,NODE_TYPES,NODE_COLORS} from "../src/diagram-model.js";
 import {layoutDiagram,routeDiagram,measureNode,port,roundedPath,diagramGeometry,autoArrange} from "../src/diagram-engine.js";
 test("strict graph validation, sample and backward-compatible draft",()=>{const b=diagramSample();assert.equal(parseDiagram(b).nodes.length,8);assert.equal(parseDiagram(newDiagram()).edges.length,0);for(const edit of [b=>b.nodes[0].x=-1,b=>b.nodes[0].icon="bogus",b=>b.edges[0].to="missing",b=>b.edges[0].kind="script",b=>b.nodes[0].title.en=""]){const copy=structuredClone(b);edit(copy);assert.throws(()=>parseDiagram(copy))}});
 test("size is snapped, long words wrap and collision resolution is deterministic",()=>{const b=diagramSample();b.nodes[1].x=b.nodes[0].x;b.nodes[1].y=b.nodes[0].y;b.nodes[1].text.it="test ".repeat(65);const boxes=layoutDiagram(b);assert.deepEqual(boxes,layoutDiagram(b));for(const a of boxes){assert.equal(a.w%2,0);assert.equal(a.h%2,0);for(const c of boxes.filter(c=>c!==a))assert.ok(a.x+a.w<=c.x||c.x+c.w<=a.x||a.y+a.h<=c.y||c.y+c.h<=a.y)}assert.ok(measureNode(b.nodes[1]).h>4)});
@@ -17,4 +17,10 @@ test("automatic arrangement preserves graph identity, handles cycles and produce
  assert.deepEqual(a.edges,b.edges);assert.deepEqual(a.nodes.map(n=>n.id),b.nodes.map(n=>n.id));
  assert.equal(parseDiagram(a).nodes.length,b.nodes.length);
  assert.equal(diagramGeometry(a,"it").edges.filter(e=>e.points).length,b.edges.length);
+});
+
+test("shape and color are independent and legacy diagrams remain valid",()=>{
+ for(const kind of NODE_TYPES)for(const color of NODE_COLORS){const b=newDiagram();b.nodes=[{...newNode("n",kind),color,icon:"scale"}];const n=parseDiagram(b).nodes[0];assert.equal(nodeShape(n),kind);assert.equal(nodeColor(n),color);assert.equal(n.icon,"scale")}
+ const legacy=newDiagram();legacy.nodes[0].kind="decision";delete legacy.nodes[0].color;const n=parseDiagram(legacy).nodes[0];assert.equal(nodeShape(n),"diamond");assert.equal(nodeColor(n),"amber");
+ legacy.nodes[0].color="not-a-color";assert.throws(()=>parseDiagram(legacy));
 });

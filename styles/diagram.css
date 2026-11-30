@@ -42,7 +42,7 @@
 .diagram-edge-hit{fill:none;stroke:transparent;stroke-width:var(--diagram-edge-hit);pointer-events:stroke;cursor:pointer}
 .diagram-edge-label{fill:var(--text);font-size:var(--diagram-label-font);font-weight:var(--weight-medium);paint-order:stroke;stroke:var(--diagram-stage-surface);stroke-width:var(--diagram-label-halo);stroke-linejoin:round}
 .diagram-node-label{position:absolute;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:var(--diagram-node-gap);text-align:center;color:var(--diagram-ink);background:transparent;border:0;padding:var(--diagram-node-inset);overflow:visible;direction:inherit;pointer-events:none}
-.diagram-node-label[data-node-kind=decision]{padding-inline:var(--diagram-decision-inset)}
+.diagram-node-label:is([data-node-kind=diamond],[data-node-kind=ellipse]){padding-inline:var(--diagram-shape-inset)}
 .diagram-node-label .icon{inline-size:var(--diagram-node-icon);block-size:var(--diagram-node-icon);flex:none}
 .diagram-node-title,.diagram-node-description{display:grid;min-inline-size:0;max-inline-size:100%;overflow-wrap:anywhere;white-space:pre-wrap}
 .diagram-node-title{font-size:var(--diagram-title-font);line-height:var(--diagram-title-line);font-weight:var(--weight-bold)}
@@ -102,3 +102,27 @@ button.diagram-node-label:active{cursor:grabbing}
 .diagram-connection-form[open]>.diagram-editor-fields{margin-block:var(--space-2)}
 .diagram-editor .diagram-viewport{border-color:var(--border);box-shadow:none}
 :root[data-contrast=high]{--diagram-grid-dot:var(--control-border)}
+
+/* Shape, colour and icon are independent; the palette shares Reader semantic tokens. */
+[data-node-color=neutral]{--diagram-fill:var(--diagram-document-fill);--diagram-ink:var(--diagram-document-ink)}
+[data-node-color=red]{--diagram-fill:var(--diagram-terminal-fill);--diagram-ink:var(--diagram-terminal-ink);--diagram-outline:var(--diagram-terminal-fill)}
+[data-node-color=green]{--diagram-fill:var(--diagram-process-fill);--diagram-ink:var(--diagram-process-ink)}
+[data-node-color=blue]{--diagram-fill:var(--diagram-role-fill);--diagram-ink:var(--diagram-role-ink)}
+[data-node-color=amber]{--diagram-fill:var(--diagram-decision-fill);--diagram-ink:var(--diagram-decision-ink)}
+[data-node-color=purple]{--diagram-fill:var(--diagram-information-fill);--diagram-ink:var(--diagram-information-ink)}
+:root[data-contrast=high] [data-node-kind]{--diagram-fill:var(--surface);--diagram-ink:var(--text);--diagram-outline:var(--text)}
+.diagram-shape-tool{display:block;inline-size:var(--icon-size);block-size:var(--icon-small,var(--icon-size));border:var(--stroke) solid currentColor;border-radius:var(--br-small)}
+.diagram-shape-tool[data-shape=diamond]{inline-size:calc(var(--icon-size) * .75);block-size:calc(var(--icon-size) * .75);transform:rotate(45deg);border-radius:0}
+.diagram-shape-tool[data-shape=ellipse]{border-radius:50%}
+.diagram-color-option{position:relative}
+.diagram-color-swatch{display:block;inline-size:var(--icon-size);block-size:var(--icon-size);border-radius:var(--br-pill);background:var(--diagram-fill);border:var(--stroke) solid var(--diagram-outline,var(--diagram-ink))}
+.diagram-color-option[aria-pressed=true]{outline:var(--focus-width) solid var(--accent);outline-offset:0}
+.diagram-color-option[aria-pressed=true] .diagram-color-swatch{box-shadow:inset 0 0 0 var(--stroke) var(--diagram-ink)}
+.diagram-icon-picker{min-inline-size:0}
+.diagram-icon-picker summary{cursor:pointer;min-block-size:var(--target);padding:var(--space-1);display:list-item}
+.diagram-icon-preview{display:inline-flex;align-items:center;gap:var(--space-2)}
+.diagram-icon-grid{max-block-size:var(--studio-comparison-picker-height);overflow:auto;margin-block-start:var(--space-2)}
+.diagram-icon-grid button[hidden]{display:none}
+.diagram-icon-grid button[aria-pressed=true]{background:var(--tint);color:var(--accent)}
+.diagram-edge-label[data-diagram-edge]{pointer-events:all;cursor:text}
+@media print{.diagram-print-svg [data-node-kind]{--diagram-fill:var(--white);--diagram-ink:var(--print-ink);--diagram-outline:var(--print-ink)}}

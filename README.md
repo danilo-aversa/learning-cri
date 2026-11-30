@@ -181,3 +181,7 @@ Diagram authoring reuses the Teaching Studio's circular icon buttons and compact
 
 ## v0.5.31 — Centred block type controls
 Block command buttons use the stepper's red/white palette, circular geometry and regular step size. Desktop controls are vertically centred against the content block, independent of its height. Compact and touch layouts retain controls below the block to avoid clipping. Actions were not dispatched or re-enabled.
+
+## v0.5.32 — Freeform diagram shapes and palette
+
+Rectangle, diamond and ellipse are independent of six semantic palette choices. All shapes support a searchable visual Lucide picker. Existing semantic node records remain valid and map to the corresponding shape and default color. Selecting a connection focuses its bilingual arrow text field; labels appear above horizontal segments or beside vertical segments. Diagram layout and graph identities remain data-driven.

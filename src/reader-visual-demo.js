@@ -1,4 +1,4 @@
-import {diagramSample} from "./diagram-model.js";
+import {diagramSample} from "./diagram-model.js?v=0.5.32";
 import {parsePilot} from "./reader.js?v=0.5.26";
 // Original synthetic examples only. No CRI material or institutional procedure.
 const bi=(it,en)=>({it,en}), e=(id,it,en,desc,eng)=>({id,title:bi(it,en),text:bi(desc,eng)});

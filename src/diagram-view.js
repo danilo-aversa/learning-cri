@@ -1,17 +1,17 @@
-import {diagramGeometry,port,roundedPath,labelPoint,GRID} from "./diagram-engine.js";
-import {PORTS} from "./diagram-model.js";
+import {diagramGeometry,port,roundedPath,labelPoint,GRID} from "./diagram-engine.js?v=0.5.32";
+import {PORTS,nodeShape,nodeColor} from "./diagram-model.js?v=0.5.32";
 import {createIcons} from "./icons.js";
 let serial=0;
 const NS="http://www.w3.org/2000/svg";
-export const translateKind=(kind,tr)=>({terminal:tr("Terminale","Terminal"),process:tr("Processo","Process"),decision:tr("Condizione","Decision"),role:tr("Ruolo / Ente","Role / Organisation"),document:tr("Documento","Document"),information:tr("Informazione","Information"),directed:tr("Direzionale","Directed"),bidirectional:tr("Bidirezionale","Bidirectional"),relation:tr("Relazione","Relation"),indirect:tr("Relazione indiretta","Indirect relation"),top:tr("Alto","Top"),right:tr("Destra","Right"),bottom:tr("Basso","Bottom"),left:tr("Sinistra","Left")})[kind]||kind;
+export const translateKind=(kind,tr)=>({rectangle:tr("Rettangolo","Rectangle"),diamond:tr("Rombo","Diamond"),ellipse:tr("Ellisse","Ellipse"),neutral:tr("Neutro","Neutral"),red:tr("Rosso","Red"),green:tr("Verde","Green"),blue:tr("Blu","Blue"),amber:tr("Ambra","Amber"),purple:tr("Viola","Purple"),terminal:tr("Terminale","Terminal"),process:tr("Processo","Process"),decision:tr("Condizione","Decision"),role:tr("Ruolo / Ente","Role / Organisation"),document:tr("Documento","Document"),information:tr("Informazione","Information"),directed:tr("Direzionale","Directed"),bidirectional:tr("Bidirezionale","Bidirectional"),relation:tr("Relazione","Relation"),indirect:tr("Relazione indiretta","Indirect relation"),top:tr("Alto","Top"),right:tr("Destra","Right"),bottom:tr("Basso","Bottom"),left:tr("Sinistra","Left")})[kind]||kind;
 function svgEl(tag,attrs={},...children){const el=document.createElementNS(NS,tag);for(const [k,v] of Object.entries(attrs))if(v!==null&&v!==undefined)el.setAttribute(k,String(v));for(const child of children.flat(Infinity))if(child!==null&&child!==undefined)el.append(child instanceof Node?child:document.createTextNode(String(child)));return el}
 const rem=x=>x+"rem";
 const px=(n)=>n/GRID;
 function shape(b){
- const {x,y,w,h,kind}=b,fold=.9;
- if(kind==="decision")return svgEl("path",{d:"M "+(x+w/2)+" "+y+" L "+(x+w)+" "+(y+h/2)+" L "+(x+w/2)+" "+(y+h)+" L "+x+" "+(y+h/2)+" Z",class:"diagram-node-shape"});
- if(kind==="document")return svgEl("g",{},svgEl("path",{d:"M "+x+" "+y+" H "+(x+w-fold)+" L "+(x+w)+" "+(y+fold)+" V "+(y+h)+" H "+x+" Z",class:"diagram-node-shape"}),svgEl("path",{d:"M "+(x+w-fold)+" "+y+" V "+(y+fold)+" H "+(x+w),class:"diagram-document-fold"}));
- return svgEl("rect",{x,y,width:w,height:h,rx:kind==="terminal"?h/2:.5,class:"diagram-node-shape"});
+ const {x,y,w,h}=b,kind=nodeShape(b);
+ if(kind==="diamond")return svgEl("path",{d:"M "+(x+w/2)+" "+y+" L "+(x+w)+" "+(y+h/2)+" L "+(x+w/2)+" "+(y+h)+" L "+x+" "+(y+h/2)+" Z",class:"diagram-node-shape"});
+ if(kind==="ellipse")return svgEl("ellipse",{cx:x+w/2,cy:y+h/2,rx:w/2,ry:h/2,class:"diagram-node-shape"});
+ return svgEl("rect",{x,y,width:w,height:h,rx:.5,class:"diagram-node-shape"});
 }
 function makeSvg(g,{loc,selected,selectedEdge,printing=false,edgeClick=null}){
  const marker="diagram-arrow-"+(++serial);
@@ -24,14 +24,18 @@ function makeSvg(g,{loc,selected,selectedEdge,printing=false,edgeClick=null}){
   if(edgeClick){const hit=svgEl("path",{d,class:"diagram-edge-hit","data-diagram-edge":e.id});hit.addEventListener("click",()=>edgeClick(e.id));group.append(hit)}
   svg.append(group);
  }
- for(const b of g.boxes){const group=svgEl("g",{"data-node-kind":b.kind,"data-selected":String(selected===b.id),"data-shape-id":b.id},shape(b));svg.append(group)}
+ for(const b of g.boxes){const group=svgEl("g",{"data-node-kind":nodeShape(b),"data-node-color":nodeColor(b),"data-selected":String(selected===b.id),"data-shape-id":b.id},shape(b));svg.append(group)}
  // Labels above the connector layer; the textual alternative also contains them.
- for(const e of g.edges){const label=loc(e.label);if(!e.points||!label)continue;const p=labelPoint(e.points);if(p)svg.append(svgEl("text",{x:p.x,y:p.y-.35,class:"diagram-edge-label","text-anchor":"middle"},label))}
+ for(const e of g.edges){
+  const label=loc(e.label);if(!e.points||!label)continue;const p=labelPoint(e.points);if(!p)continue;
+  const text=svgEl("text",{x:p.x+(p.horizontal?0:.45),y:p.y-(p.horizontal?.45:0),class:"diagram-edge-label","text-anchor":p.horizontal?"middle":"start","data-diagram-edge-label":e.id,...(edgeClick?{"data-diagram-edge":e.id}:{})},label);
+  if(edgeClick)text.addEventListener("click",()=>edgeClick(e.id));svg.append(text);
+ }
  if(printing){
   for(const b of g.boxes){
    const lines=[...b.titleLines.map(t=>[t,"diagram-print-title",1.25]),...b.textLines.map(t=>[t,"diagram-print-body",1.0625])];
    let y=b.y+b.h/2-lines.reduce((n,x)=>n+x[2],0)/2;
-   for(const [text,cls,height] of lines){svg.append(svgEl("text",{x:b.x+b.w/2,y:y+height*.78,"data-node-kind":b.kind,class:cls,"text-anchor":"middle"},text));y+=height}
+   for(const [text,cls,height] of lines){svg.append(svgEl("text",{x:b.x+b.w/2,y:y+height*.78,"data-node-kind":nodeShape(b),"data-node-color":nodeColor(b),class:cls,"text-anchor":"middle"},text));y+=height}
   }
  }
  return svg;
@@ -88,8 +92,8 @@ export function createScene({h,icon,tr,editorControls=false}){
   const layers=[makeSvg(g,{loc,selected,selectedEdge,edgeClick})];
   for(const b of g.boxes){
    const content=[b.icon?icon(b.icon):null,h("strong",{class:"diagram-node-title"},b.titleLines.map(line=>h("span",{},line))),b.textLines.length?h("span",{class:"diagram-node-description"},b.textLines.map(line=>h("span",{},line))):null];
-   const box=h(editor?"button":"div",{type:editor?"button":null,class:"diagram-node-label","data-node-kind":b.kind,"data-diagram-node":b.id,"aria-label":editor?loc(b.title)+" · "+translateKind(b.kind,tr):null,"aria-pressed":editor?String(selected===b.id):null,onClick:editor?()=>nodeClick?.(b.id):null,onKeyDown:editor?e=>nodeKey?.(e,b.id):null},content);
-   if(b.kind==="decision")box.style.setProperty("--diagram-decision-inset",rem(b.w*.25));box.style.left=rem(b.x-g.x);box.style.top=rem(b.y-g.y);box.style.width=rem(b.w);box.style.height=rem(b.h);layers.push(box);
+   const box=h(editor?"button":"div",{type:editor?"button":null,class:"diagram-node-label","data-node-kind":nodeShape(b),"data-node-color":nodeColor(b),"data-diagram-node":b.id,"aria-label":editor?loc(b.title)+" · "+translateKind(nodeShape(b),tr):null,"aria-pressed":editor?String(selected===b.id):null,onClick:editor?()=>nodeClick?.(b.id):null,onKeyDown:editor?e=>nodeKey?.(e,b.id):null},content);
+   if(nodeShape(b)==="diamond"||nodeShape(b)==="ellipse")box.style.setProperty("--diagram-shape-inset",rem(b.w*(nodeShape(b)==="diamond"?.25:.15)));box.style.left=rem(b.x-g.x);box.style.top=rem(b.y-g.y);box.style.width=rem(b.w);box.style.height=rem(b.h);layers.push(box);
    if(editor)for(const side of PORTS){
     const p=port(b,side),handle=h("button",{type:"button",class:"diagram-port","data-diagram-port":side,"data-port-node":b.id,"aria-label":tr("Collega","Connect")+" "+loc(b.title)+" · "+translateKind(side,tr)});
     handle.style.left=rem(p.x-g.x);handle.style.top=rem(p.y-g.y);layers.push(handle);
@@ -106,7 +110,7 @@ export function renderDiagram(b,{h,loc,icon,language,printing=false}){
  const tr=(it,en)=>language==="en"?en:it;
  const byId=new Map(b.nodes.map(n=>[n.id,n]));
  const alternative=h("div",{class:"diagram-alternative"},h("h4",{},tr("Elementi e collegamenti","Nodes and connections")),
-  h("ol",{class:"diagram-text-list"},b.nodes.map(n=>h("li",{},h("strong",{},loc(n.title)),h("span",{class:"small muted"}," — "+translateKind(n.kind,tr)),loc(n.text)?h("p",{},loc(n.text)):null,
+  h("ol",{class:"diagram-text-list"},b.nodes.map(n=>h("li",{},h("strong",{},loc(n.title)),h("span",{class:"small muted"}," — "+translateKind(nodeShape(n),tr)),loc(n.text)?h("p",{},loc(n.text)):null,
    b.edges.filter(e=>e.from===n.id).length?h("ul",{class:"diagram-connection-list"},b.edges.filter(e=>e.from===n.id).map(e=>h("li",{},translateKind(e.kind,tr)+" · "+loc(byId.get(e.to).title)+(loc(e.label)?" ("+loc(e.label)+")":"")))):null))));
  let g;try{g=geometryFor(b,language)}catch{return h("section",{class:"reader-visual diagram-reader","data-visual":"diagram"},h("h3",{class:"visual-title"},loc(b.title)),h("p",{class:"diagram-notice"},tr("Schema troppo denso per la visualizzazione grafica. Consulta gli elementi e i collegamenti.","Diagram too dense for graphical display. See the nodes and connections.")),alternative)}
  const unrouted=g.edges.filter(e=>!e.points).length,scene=printing?null:createScene({h,icon,tr});

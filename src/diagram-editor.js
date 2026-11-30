@@ -1,6 +1,6 @@
-import {NODE_TYPES,EDGE_TYPES,PORTS,LIMITS,newNode,parseDiagram} from "./diagram-model.js";
-import {geometryFor,createScene,translateKind} from "./diagram-view.js?v=0.5.30";
-import {port,autoArrange} from "./diagram-engine.js";
+import {NODE_TYPES,NODE_COLORS,nodeShape,nodeColor,EDGE_TYPES,PORTS,LIMITS,newNode,parseDiagram} from "./diagram-model.js?v=0.5.32";
+import {geometryFor,createScene,translateKind} from "./diagram-view.js?v=0.5.32";
+import {port,autoArrange} from "./diagram-engine.js?v=0.5.32";
 import {iconNames,createIcons} from "./icons.js";
 import {guardDelete} from "./studio-delete.js";
 const copy=x=>JSON.parse(JSON.stringify(x));
@@ -18,7 +18,7 @@ export function diagramEditor(block,{h,icon,tr,language,onChange}){
  const kindOptions=types=>types.map(k=>[k,translateKind(k,tr)]);
  function focusNode(id){[...scene.stage.querySelectorAll("[data-diagram-node]")].find(el=>el.dataset.diagramNode===id)?.focus({preventScroll:true})}
  function selectNode(id,focus=false){selected=id;selectedEdge=null;draw();if(focus)focusNode(id)}
- function selectEdge(id){selected=null;selectedEdge=id;draw()}
+ function selectEdge(id){selected=null;selectedEdge=id;draw();props.querySelector("[data-diagram-label-input]")?.focus({preventScroll:true})}
  function commit(next,message=null,focus=false){
   try{
    next=parseDiagram(next,{draft:true});
@@ -45,7 +45,7 @@ export function diagramEditor(block,{h,icon,tr,language,onChange}){
   if(from===to||!nodeBy(from)||!nodeBy(to)||data.edges.length>=LIMITS.edges){draw();say("Collegamento non valido o limite raggiunto.","Invalid connection or limit reached.");return}
   if(data.edges.some(e=>e.from===from&&e.to===to&&e.fromPort===fromPort&&e.toPort===toPort)){draw();say("Il collegamento esiste già.","Connection already exists.");return}
   const id=uid("edge",data.edges);selected=null;selectedEdge=id;
-  if(!edit(b=>b.edges.push({id,from,to,fromPort,toPort,kind,label}),["Collegamento creato.","Connection created."])){selected=from;selectedEdge=null;draw();say("Collegamento non valido.","Invalid connection.")}
+  if(!edit(b=>b.edges.push({id,from,to,fromPort,toPort,kind,label}),["Collegamento creato.","Connection created."])){selected=from;selectedEdge=null;draw();say("Collegamento non valido.","Invalid connection.")}else props.querySelector("[data-diagram-label-input]")?.focus({preventScroll:true});
  }
  function moveNode(id,x,y,focus=false){
   // The moved node gets priority during collision resolution. Keep source reading order afterwards.
@@ -68,18 +68,30 @@ export function diagramEditor(block,{h,icon,tr,language,onChange}){
   const children=[h("div",{class:"diagram-title-row"},title.el,h("div",{class:"diagram-field-action studio-property-group"},titleApply)),h("div",{class:"diagram-editor-fields"},nodeChoice.el,edgeChoice.el)];
   const n=nodeBy(selected),edge=data.edges.find(e=>e.id===selectedEdge);
   if(n){
-   const kind=select(tr("Tipo di nodo","Node type"),kindOptions(NODE_TYPES),n.kind),ico=select(tr("Icona","Icon"),[["",tr("Nessuna","None")],...iconNames.map(id=>[id,id])],n.icon||""),
+   const kind=select(tr("Forma","Shape"),kindOptions(NODE_TYPES),nodeShape(n)),
    name=field(tr("Titolo del nodo","Node title"),local(n.title),LIMITS.title),desc=field(tr("Descrizione","Description"),local(n.text),LIMITS.text,true);
-   const apply=button(tr("Applica modifiche al nodo","Apply node changes"),()=>edit(b=>{const target=b.nodes.find(x=>x.id===n.id);target.kind=kind.input.value;target.title[language]=name.input.value;target.text[language]=desc.input.value;if(ico.input.value)target.icon=ico.input.value;else delete target.icon}),{},"check");
+   let chosenColor=nodeColor(n),chosenIcon=n.icon||"";
+   const colors=h("div",{class:"diagram-color-palette studio-property-group",role:"group","aria-label":tr("Colore","Color")});
+   for(const color of NODE_COLORS){const label=translateKind(color,tr);colors.append(h("button",{type:"button",class:"btn studio-icon-button diagram-color-option","data-node-color":color,"aria-label":label,title:label,"aria-pressed":String(color===chosenColor),onClick:()=>{chosenColor=color;for(const btn of colors.children)btn.setAttribute("aria-pressed",String(btn.dataset.nodeColor===color))}},h("span",{class:"diagram-color-swatch","aria-hidden":"true"})))}
+   const picker=h("details",{class:"diagram-icon-picker"}),preview=h("span",{class:"diagram-icon-preview"},chosenIcon?icon(chosenIcon):icon("plus"),chosenIcon||tr("Nessuna","None"));
+   const search=h("input",{type:"search","aria-label":tr("Cerca icone","Search icons"),placeholder:tr("Cerca icone","Search icons")});
+   const grid=h("div",{class:"studio-comparison-icon-grid diagram-icon-grid"});
+   function chooseIcon(id){chosenIcon=id;preview.replaceChildren(id?icon(id):icon("plus"),document.createTextNode(id||tr("Nessuna","None")));createIcons(preview);for(const btn of grid.children)btn.setAttribute("aria-pressed",String(btn.dataset.iconName===id));picker.open=false;picker.querySelector("summary")?.focus()}
+   for(const id of ["",...[...iconNames].sort()])grid.append(h("button",{type:"button",class:"btn studio-icon-button","data-icon-name":id,"aria-label":id||tr("Nessuna icona","No icon"),title:id||tr("Nessuna icona","No icon"),"aria-pressed":String(id===chosenIcon),onClick:()=>chooseIcon(id)},icon(id||"x")));
+   search.addEventListener("input",()=>{const q=search.value.toLowerCase();for(const btn of grid.children)btn.hidden=!!q&&!btn.dataset.iconName.includes(q)});
+   picker.append(h("summary",{},preview),search,grid);
+   const appearance=h("div",{class:"diagram-editor-fields"},h("div",{class:"field"},tr("Colore","Color"),colors),h("div",{class:"field"},tr("Icona","Icon"),picker));
+   const apply=button(tr("Applica modifiche al nodo","Apply node changes"),()=>edit(b=>{const target=b.nodes.find(x=>x.id===n.id);target.kind=kind.input.value;target.color=chosenColor;target.title[language]=name.input.value;target.text[language]=desc.input.value;if(chosenIcon)target.icon=chosenIcon;else delete target.icon}),{},"check");
    const remove=button(tr("Elimina nodo","Delete node"),guardDelete(()=>edit(b=>{b.nodes=b.nodes.filter(x=>x.id!==n.id);b.edges=b.edges.filter(e=>e.from!==n.id&&e.to!==n.id)}),tr),{disabled:data.nodes.length<=1,class:"btn studio-icon-button studio-property-delete"},"trash-2",true);
    const target=select(tr("Destinazione","Destination"),data.nodes.filter(x=>x.id!==n.id).map(x=>[x.id,local(x.title)||x.id]),data.nodes.find(x=>x.id!==n.id)?.id??"");
    const fromPort=select(tr("Maniglia di partenza","Source port"),kindOptions(PORTS),"right"),toPort=select(tr("Maniglia di arrivo","Target port"),kindOptions(PORTS),"left"),connectionKind=select(tr("Tipo di collegamento","Connection type"),kindOptions(EDGE_TYPES),"directed");
-   children.push(h("h4",{class:"diagram-property-title"},tr("Proprietà del nodo","Node properties")),h("div",{class:"diagram-editor-fields"},kind.el,ico.el,name.el,desc.el),h("div",{class:"studio-property-group"},apply,remove),
+   children.push(h("h4",{class:"diagram-property-title"},tr("Proprietà del nodo","Node properties")),h("div",{class:"diagram-editor-fields"},kind.el,name.el,desc.el),appearance,h("div",{class:"studio-property-group"},apply,remove),
     h("details",{class:"diagram-connection-form"},h("summary",{},tr("Crea collegamento senza trascinare","Create connection without dragging")),h("div",{class:"diagram-editor-fields"},target.el,fromPort.el,toPort.el,connectionKind.el),
     button(tr("Collega","Connect"),()=>connect(n.id,target.input.value,fromPort.input.value,toPort.input.value,connectionKind.input.value),{disabled:data.nodes.length<2||data.edges.length>=LIMITS.edges},"link")));
   }else if(edge){
-   const kind=select(tr("Tipo di collegamento","Connection type"),kindOptions(EDGE_TYPES),edge.kind),label=field(tr("Etichetta","Label"),local(edge.label),LIMITS.label),from=select(tr("Maniglia di partenza","Source port"),kindOptions(PORTS),edge.fromPort),to=select(tr("Maniglia di arrivo","Target port"),kindOptions(PORTS),edge.toPort);
-   children.push(h("h4",{class:"diagram-property-title"},tr("Proprietà del collegamento","Connection properties")),h("div",{class:"diagram-editor-fields"},kind.el,label.el,from.el,to.el),
+   const kind=select(tr("Tipo di collegamento","Connection type"),kindOptions(EDGE_TYPES),edge.kind),label=field(tr("Testo sulla freccia","Text on arrow"),local(edge.label),LIMITS.label),from=select(tr("Maniglia di partenza","Source port"),kindOptions(PORTS),edge.fromPort),to=select(tr("Maniglia di arrivo","Target port"),kindOptions(PORTS),edge.toPort);
+   label.input.dataset.diagramLabelInput="true";
+   children.push(h("h4",{class:"diagram-property-title"},tr("Proprietà del collegamento","Connection properties")),h("div",{class:"diagram-editor-fields"},label.el,kind.el,from.el,to.el),
     h("div",{class:"studio-property-group"},button(tr("Applica collegamento","Apply connection"),()=>edit(b=>{const e=b.edges.find(x=>x.id===edge.id);e.kind=kind.input.value;e.label[language]=label.input.value;e.fromPort=from.input.value;e.toPort=to.input.value}),{},"check"),
      button(tr("Elimina collegamento","Delete connection"),guardDelete(()=>edit(b=>b.edges=b.edges.filter(e=>e.id!==edge.id)),tr),{class:"btn studio-icon-button studio-property-delete"},"trash-2",true)));
   }
@@ -133,8 +145,8 @@ export function diagramEditor(block,{h,icon,tr,language,onChange}){
  // form then supplies destination and ports without requiring a pointer.
  scene.stage.addEventListener("click",e=>{const p=e.target.closest("[data-diagram-port]");if(p&&e.detail===0){const id=p.dataset.portNode,side=p.dataset.diagramPort;selectNode(id);const form=props.querySelector(".diagram-connection-form");if(form)form.open=true;const source=props.querySelector("select[aria-label='"+tr("Maniglia di partenza","Source port")+"']");if(source){source.value=side;source.focus()}}});
  const arrange=button(tr("Disposizione automatica","Auto arrange"),()=>{try{commit(autoArrange(data,language),["Disposizione automatica applicata.","Automatic arrangement applied."])}catch{say("Disposizione automatica non disponibile.","Automatic arrangement unavailable.")}},{},"workflow",true);
- const nodeIcons={terminal:"play",process:"clipboard-check",decision:"circle-help",role:"user-round",document:"file-text",information:"lightbulb"};
- const addTools=h("div",{class:"studio-property-group diagram-node-tools",role:"group","aria-label":tr("Aggiungi nodo","Add node")},NODE_TYPES.map(kind=>button(tr("Aggiungi","Add")+" "+translateKind(kind,tr),()=>add(kind),{"data-add-diagram-node":kind},nodeIcons[kind],true)),arrange);
+ const shapeTools=NODE_TYPES.map(kind=>{const label=tr("Aggiungi","Add")+" "+translateKind(kind,tr);return h("button",{type:"button",class:"btn studio-icon-button","aria-label":label,title:label,"data-add-diagram-node":kind,onClick:()=>add(kind)},h("span",{class:"diagram-shape-tool","data-shape":kind,"aria-hidden":"true"}))});
+ const addTools=h("div",{class:"studio-property-group diagram-node-tools",role:"group","aria-label":tr("Aggiungi forma","Add shape")},shapeTools,arrange);
  const toolbar=h("div",{class:"diagram-editor-toolbar"},addTools,scene.tools);
  draw();
  return h("div",{class:"diagram-editor"},toolbar,scene.viewport,status,props);

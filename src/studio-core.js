@@ -1,4 +1,4 @@
-import {parseDiagram,newDiagram} from "./diagram-model.js";
+import {parseDiagram,newDiagram} from "./diagram-model.js?v=0.5.32";
 import {hasIcon} from "./icons.js?v=0.5.16";
 import {visualTypes,parseVisual} from "./reader-visual-schema.js?v=0.5.26";
 // Proprietary, serializable draft model. No DOM, AI, HTML or persistence dependency.

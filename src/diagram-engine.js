@@ -1,3 +1,4 @@
+import {nodeShape} from "./diagram-model.js?v=0.5.32";
 // Logical grid: one cell = 1rem in the view. Pure deterministic geometry.
 export const GRID=16;
 export const NODE_FONT=14, BODY_FONT=12;
@@ -21,13 +22,13 @@ export function wrapText(text,width,size,measure=defaultMeasure,bold=false){
 }
 export function measureNode(node,language="it",measure=defaultMeasure){
  const title=node.title[language]||node.title.it||node.title.en||"…",text=node.text?.[language]||"";
- const decision=node.kind==="decision",factor=decision?0.48:0.86;
+ const shape=nodeShape(node),decision=shape==="diamond",ellipse=shape==="ellipse",factor=decision?0.48:ellipse?0.68:0.86;
  const longest=Math.max(measure(title,NODE_FONT,true),measure(text,BODY_FONT,false));
  const w=Math.min(decision?24:20,Math.max(decision?14:10,even((Math.min(longest,200)+24)/factor/GRID)));
  const width=w*GRID*factor;
  const titleLines=wrapText(title,width,NODE_FONT,measure,true),textLines=text?wrapText(text,width,BODY_FONT,measure):[];
  const content=titleLines.length*20+textLines.length*17+(textLines.length?5:0)+(node.icon?28:0)+16;
- const h=Math.max(decision?8:4,even(content/(decision?0.46:1)/GRID));
+ const h=Math.max(decision?8:ellipse?6:4,even(content/(decision?0.46:ellipse?0.68:1)/GRID));
  return {w,h,titleLines,textLines};
 }
 const overlaps=(a,b,gap=2)=>a.x<b.x+b.w+gap&&a.x+a.w+gap>b.x&&a.y<b.y+b.h+gap&&a.y+a.h+gap>b.y;
@@ -96,7 +97,7 @@ export function roundedPath(points,r=.3){
  }
  return d+" L "+points.at(-1).x+" "+points.at(-1).y;
 }
-export function labelPoint(points){let best=null;for(let i=1;i<points.length;i++){const a=points[i-1],b=points[i],length=Math.hypot(b.x-a.x,b.y-a.y);if(!best||length>best.length)best={x:(a.x+b.x)/2,y:(a.y+b.y)/2,length}}return best}
+export function labelPoint(points){let best=null;for(let i=1;i<points.length;i++){const a=points[i-1],b=points[i],length=Math.hypot(b.x-a.x,b.y-a.y),horizontal=a.y===b.y,score=length+(horizontal?2:0);if(!best||score>best.score)best={x:(a.x+b.x)/2,y:(a.y+b.y)/2,length,horizontal,score}}return best}
 export function diagramGeometry(diagram,language,measure){
  const boxes=layoutDiagram(diagram,language,measure),edges=routeDiagram(boxes,diagram.edges);
  const points=[...boxes.flatMap(b=>[{x:b.x,y:b.y},{x:b.x+b.w,y:b.y+b.h}]),...edges.flatMap(e=>e.points||[])];
