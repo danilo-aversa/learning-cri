@@ -14,6 +14,7 @@ import {createStudio} from './studio.js?v=0.5.63';
 import {pilotFor,compilePreview} from './studio-core.js?v=0.5.63';
 import {writeSnapshot} from './storage.js?v=0.5.63';
 import {readPreferenceHandoff,clearPreferenceHandoff} from './supabase-preferences.js';
+import {createLiveCloud} from './live-cloud-ui.js';
 const RELEASE = '0.5.63';
 const cloudAccountEnabled=document.querySelector('meta[name=cloud-auth]')?.content==='enabled';
 function bootstrap({demo,validate,score,moveBlock,initialState,normalizeState,shuffled,translate,direction}){
@@ -536,6 +537,24 @@ function bootstrap({demo,validate,score,moveBlock,initialState,normalizeState,sh
  }
  let previousRoute=null,unmountSequences=()=>{};
  const assessment=createAssessment({h,btn,panel,stack,actions,heading,goto,icon,ring,readerHeader,readerNavButton,questionChoice,questionPresentation,feedbackPresentation,sourceDisclosure,course:()=>demo,language:()=>state.language,refresh:()=>render(false)});
+ // Classroom frame adapter: no change to the authored lesson or assessment schema.
+ function cloudLesson(id){
+   const l=lBy(id);if(!l||studioSandbox)return null;
+   const pilot=pilotFor(demo,id),frames=[];
+   if(pilot){for(const step of pilot.steps){
+     if(Array.isArray(step.blocks)&&step.blocks.length)frames.push({step});
+     else for(const ref of step.questions||[step.question]){const q=qBy(ref);if(q)frames.push({q,title:step.title})}
+   }}else for(const block of l.blocks){if(block.type==="question"){const q=qBy(block.ref);if(q)frames.push({q})}else frames.push({block})}
+   if(!frames.length||frames.length>1000)return null;
+   function frame(index,revealed){
+     const f=frames[index];if(!f)return h("div",{});
+     if(f.q){const q=f.q;return stack(f.title?h("h2",{},loc(f.title)):null,h("h3",{},loc(q.prompt)),h("ol",{class:"content-list"},q.options.map(o=>h("li",{},loc(o)))),revealed?h("p",{class:"live-answer"},t("answer")+": "+loc(q.options[q.correct])):null)}
+     if(f.step)return stack(h("h2",{},loc(f.step.title)),f.step.blocks.map(b=>activeBlock(b,z=>h("p",{class:"reader-paragraph"},(z.content[state.language]||z.content.it||[]).map(seg=>seg.text!==undefined?richSegment(seg,true):seg.label)),true)));
+     return stack(h("h2",{},loc(l.title)),renderBlock(f.block,true));
+   }
+   return {id,title:loc(l.title),count:frames.length,frame};
+ }
+ const live=createLiveCloud({h,btn,stack,actions,heading,goto,language:()=>state.language,lesson:cloudLesson,mountContent:mountSequences,refreshIcons:target=>createIcons(target)});
  const classroom=createClassroom({h,btn,panel,stack,actions,heading,goto,course:()=>demo,language:()=>state.language,refresh:()=>render(false)});
  function render(focus=false,fadeReader=false){
    const oldStep=root.querySelector(".reader-step")?.dataset.readerStep;
@@ -559,13 +578,17 @@ function bootstrap({demo,validate,score,moveBlock,initialState,normalizeState,sh
    const assessmentPage=["practice-level","assessment","assessment-bank","assessment-run","assessment-result","assessment-report","assessment-history","assessment-mastery","assessment-analytics","assessment-class"].includes(page);
    if(!assessmentPage)assessment.unmount();
    if(page!=="classroom")classroom.unmount();
-   const view=page==="classroom"?classroom.render():assessmentPage?assessment.render(page,id):(Object.hasOwn(routes,page)?routes[page]:home)(id);freshOutcome=null;
+   if(page!=="live"||!cloudAccountEnabled)live.unmount();
+   const view=page==="live"&&cloudAccountEnabled?live.render(id):page==="classroom"?classroom.render():assessmentPage?assessment.render(page,id):(Object.hasOwn(routes,page)?routes[page]:home)(id);freshOutcome=null;
    if((page==="assessment"||page==="assessment-class")&&privateClassroomEnabled())view.append(actions(btn(state.language==="en"?"Private classroom":"Classe privata",()=>goto("classroom"),true,"users")));
-   if(page==="lesson"&&lBy(id)&&!studioSandbox)view.append(actions(btn(state.language==="en"?"Practice this lesson":"Esercitati su questa lezione",()=>goto("practice-level/training~"+id),false,"clipboard-check")));
+   if(page==="lesson"&&lBy(id)&&!studioSandbox){
+     if(cloudAccountEnabled&&cloudLesson(id))view.prepend(actions(btn("Classroom",()=>live.launch(id),true,"presentation")));
+     view.append(actions(btn(state.language==="en"?"Practice this lesson":"Esercitati su questa lezione",()=>goto("practice-level/training~"+id),false,"clipboard-check")));
+   }
    const nav=h("nav",{class:"header-actions","aria-label":t("home")},h("button",{type:"button",class:"header-button",onClick:()=>goto("profile")},icon("user-round"),t("profile")),h("button",{type:"button",class:"header-button",onClick:()=>goto("settings")},icon("settings"),t("settings")));
    const head=h("header",{class:"topbar screen-only"},h("div",{class:"top-inner flex items-center justify-between"},h("a",{href:"#home",class:"brand"},h("span",{class:"brand-mark"},icon("book-open")),t("brand")),nav));
    const main=h("main",{id:"main",class:"shell",tabindex:"-1"},view,h("div",{id:"status",role:"status","aria-live":"polite",class:"small muted"},storageError?t(saveReason==="conflict"?"studioConflict":"localFail"):""));
-   root.dataset.page=assessmentPage||page==="classroom"?page:Object.hasOwn(routes,page)?page:"home";
+   root.dataset.page=assessmentPage||page==="classroom"||page==="live"&&cloudAccountEnabled?page:Object.hasOwn(routes,page)?page:"home";
    unmountSequences();
    root.replaceChildren(head,main,h("footer",{class:"footer screen-only"},h("div",{class:"footer-copy"},isLocal()?t("localCourse"):t("demo"),h("p",{},disclaimer())),h("span",{class:"release-version",id:"release-version","aria-label":t("version")+" "+RELEASE},"v"+RELEASE)));
    unmountSequences=mountSequences(root);
