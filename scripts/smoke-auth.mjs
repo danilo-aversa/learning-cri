@@ -3,7 +3,7 @@ import {chromium} from 'playwright';
 import {createServer} from 'node:http';
 import {readFile,mkdir} from 'node:fs/promises';
 import {resolve,sep,extname} from 'node:path';
-const root=resolve('dist');
+const root=resolve(process.argv[2]||'dist');
 const mime={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8'};
 const server=createServer(async(req,res)=>{
  try{
@@ -22,9 +22,12 @@ try{
  const page=await context.newPage();const errors=[];const authRequests=[];
  page.on('pageerror',e=>errors.push(String(e)));
  await context.route('https://prcsqoiewfxjglwwipbi.supabase.co/**',async route=>{
-  const req=route.request(),url=new URL(req.url());authRequests.push(url.pathname);
+  const req=route.request(),url=new URL(req.url());
+  const headers={'access-control-allow-origin':base,'access-control-allow-methods':'GET,POST,OPTIONS','access-control-allow-headers':'apikey,authorization,content-type,x-client-info,x-supabase-api-version'};
+  if(req.method()==='OPTIONS'){await route.fulfill({status:204,headers});return}
+  authRequests.push(url.pathname);
   if(url.pathname==='/auth/v1/token'&&url.searchParams.get('grant_type')==='password'){
-   await route.fulfill({status:400,contentType:'application/json',body:JSON.stringify({code:'invalid_credentials',error_code:'invalid_credentials',msg:'Invalid login credentials'})});
+   await route.fulfill({status:400,headers,contentType:'application/json',body:JSON.stringify({code:'invalid_credentials',error_code:'invalid_credentials',msg:'Invalid login credentials'})});
   }else await route.abort();
  });
  await page.goto(base+'/#profile');
@@ -39,6 +42,6 @@ try{
  assert.deepEqual(authRequests,['/auth/v1/token']);
  assert.equal(await page.locator('#account-view').isVisible(),false);
  assert.deepEqual(errors,[]);
- await mkdir('qa',{recursive:true});await page.screenshot({path:'qa/account-signed-out.png',fullPage:true});
+ await mkdir('qa',{recursive:true});await page.screenshot({path:process.argv[2]==='.'?'qa/account-root-signed-out.png':'qa/account-signed-out.png',fullPage:true});
  console.log('Cloud account browser smoke PASS (real SDK; simulated invalid credentials, no live account login)');
 }finally{await browser?.close();await new Promise(r=>server.close(r))}
