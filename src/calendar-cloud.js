@@ -1,6 +1,6 @@
 import {createPortalClient} from './supabase-auth-client.js';
 import {loadLiveSdk} from './live-cloud-api.js?v=0.5.74';
-import {validateEvent} from './calendar-core.js?v=3';
+import {validateEvent} from './calendar-core.js?v=4';
 const result=r=>{if(r.error)throw Error(r.error.code||'calendar-cloud');return r.data};
 // Page through API rows instead of silently omitting schedules at the PostgREST cap.
 async function paged(query){const out=[];for(let start=0;start<10000;start+=200){const q=query();const rows=result(await (typeof q.range==='function'?q.range(start,start+199):q))||[];out.push(...rows);if(rows.length<200||typeof q.range!=='function')return out}throw Error('calendar-capacity')}
@@ -12,10 +12,10 @@ export function createCalendarCloud({clientFactory=async()=>createPortalClient(a
   const members=await paged(()=>c.from('cri_memberships').select('organization_id,role').eq('user_id',id).eq('active',true).order('organization_id').order('role'));
   const orgs=await paged(()=>c.from('cri_organizations').select('id,name').order('id'));
   const staff=orgs.filter(o=>members.some(m=>m.organization_id===o.id&&['admin','teacher'].includes(m.role))).map(o=>({...o,admin:members.some(m=>m.organization_id===o.id&&m.role==='admin')}));
-  const editions=(await paged(()=>c.from('cri_course_editions').select('id,organization_id,course_id,course_version,title').eq('course_id',course.id).eq('course_version',course.version).order('title').order('id'))).map(e=>({...e,staff:staff.some(o=>o.id===e.organization_id),admin:staff.some(o=>o.id===e.organization_id&&o.admin),organization:orgs.find(o=>o.id===e.organization_id)?.name||''}));
+  const editions=(await paged(()=>c.from('cri_course_editions').select('id,organization_id,course_id,course_version,title').eq('course_id',course.id).eq('course_version',course.version).order('id'))).map(e=>({...e,staff:staff.some(o=>o.id===e.organization_id),admin:staff.some(o=>o.id===e.organization_id&&o.admin),organization:orgs.find(o=>o.id===e.organization_id)?.name||''}));
   let events=[];
   if(editions.length){
-    const rows=[];for(let i=0;i<editions.length;i+=40){const ids=editions.slice(i,i+40).map(e=>e.id);rows.push(...await paged(()=>c.from('cri_calendar_events').select('id,edition_id,type,title,event_date,start_time,end_time,place,notes,lesson_ids,repeat_count,revision').in('edition_id',ids).order('event_date').order('id')));if(rows.length>10000)throw Error('calendar-capacity')}
+    const rows=[];for(let i=0;i<editions.length;i+=40){const ids=editions.slice(i,i+40).map(e=>e.id);rows.push(...await paged(()=>c.from('cri_calendar_events').select('id,edition_id,type,title,event_date,start_time,end_time,place,notes,lesson_ids,repeat_count,revision').in('edition_id',ids).order('id')));if(rows.length>10000)throw Error('calendar-capacity')}
     events=rows.map(r=>({...validateEvent({id:r.id,type:r.type,title:r.title,date:r.event_date,start:r.start_time.slice(0,5),end:r.end_time.slice(0,5),place:r.place,notes:r.notes,courseId:course.id,lessons:r.lesson_ids,repeat:r.repeat_count}),source:'official',editionId:r.edition_id,editionTitle:editions.find(e=>e.id===r.edition_id)?.title||'',revision:r.revision}));
   }
   return {signedOut:false,staff,editions,events,userId:id};

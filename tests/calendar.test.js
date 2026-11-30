@@ -9,3 +9,5 @@ test('official Rome time and timezone-aware calendar export',()=>{const e={...ev
 
 test('distant events are not hidden by a one-year cutoff',()=>{assert.equal(upcoming([{...event,date:'2030-01-01',repeat:1}],new Date(2026,10,30))[0].date,'2030-01-01')});
 test('recurrences are bounded and IDs cannot impersonate object properties',()=>{assert.throws(()=>validateEvent({...event,lessons:['constructor']}));assert.throws(()=>validateEvent({...event,title:'a\u0000b'}));assert.deepEqual(upcoming([{...event,date:'2026-12-01',repeat:52}],new Date(2027,0,1),2).map(e=>e.date),['2027-01-05','2027-01-12'])});
+
+test('latest supported event date and leap boundary are valid',()=>{assert.throws(()=>validateEvent({...event,date:'2200-01-01'}));assert.equal(validateEvent({...event,date:'2199-12-31',repeat:1}).date,'2199-12-31')});

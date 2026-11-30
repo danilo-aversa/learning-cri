@@ -25,7 +25,7 @@ try{
  await form.locator('input[type=checkbox]').first().check();
  await button('Salva').click();await page.locator('.calendar-agenda .calendar-event-row').waitFor();
  assert.equal(await page.evaluate(k=>JSON.parse(localStorage.getItem(k)).events[0].repeat,key),3);
- await page.goto(base+'/#home');assert.equal(await page.locator('.calendar-home .calendar-event-row').count(),3);
+ await page.goto(base+'/#home');await page.locator('.calendar-home .calendar-event-row').first().waitFor();assert.equal(await page.locator('.calendar-home .calendar-event-row').count(),3);
  await page.screenshot({path:'qa/calendar-home-desktop.png',fullPage:true});
  await page.locator('.calendar-home .calendar-event-row').first().click();await page.locator('.calendar-detail').waitFor();
  assert.ok(await page.locator('.calendar-detail a[href^="#lesson/"]').count()>0);
@@ -36,7 +36,7 @@ try{
  await button('Chiudi').click();
  await page.goto(base+'/#home');await page.locator('.calendar-home .calendar-event-row').first().click();
  await button('Chiudi').click();await button('Agenda').click();assert.equal(await page.locator('.calendar-grid').count(),0);
- await button('Mese').click();assert.ok(await page.locator('.calendar-day').count()>=28);
+ await button('Mese').click();assert.ok(await page.locator('.calendar-day').count()>=28);const selected=page.locator('.calendar-day[tabindex="0"]');assert.equal(await selected.count(),1);await selected.focus();await selected.press('ArrowRight');assert.equal(await page.locator('.calendar-day:focus[tabindex="0"]').count(),1);await page.locator('.calendar-day:focus').press('ArrowLeft');
  await button('Esame').click();await button('Lezione').click();assert.equal(await page.locator('.calendar-agenda .calendar-event-row').count(),0);
  await button('Tutti').click();await page.screenshot({path:'qa/calendar-desktop.png',fullPage:true});
  for(const width of [768,390,320]){await page.setViewportSize({width,height:820});await check(page);await page.screenshot({path:'qa/calendar-'+width+'.png',fullPage:true});}
