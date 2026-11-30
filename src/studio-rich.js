@@ -37,7 +37,7 @@ function readSegments(root){
  }
  for(const child of root.childNodes)visit(child);return compactSegments(out);
 }
-export function richEditor({h,icon,tr,lang,segments,terms,resources,termTypes,onInput,onEdit,onCreate,onHistory,onFocus,notify,label}){
+export function richEditor({h,icon,tr,lang,segments,terms,resources,termTypes,onInput,onEdit,onCreate,onHistory,onFocus,notify,label,allowCreate=true}){
  let selection=null,mode='format',composing=false,showing=false,lastPointer=null;
  const area=h('div',{class:'studio-writing reader-paragraph',contenteditable:'true',role:'textbox','aria-multiline':'true','aria-label':label,spellcheck:'true','data-placeholder':tr('Scrivi qui…','Write here…')});
  const popup=h('div',{class:'studio-contextual',popover:'manual','aria-label':tr('Strumenti di testo','Text tools')});
@@ -60,7 +60,7 @@ export function richEditor({h,icon,tr,lang,segments,terms,resources,termTypes,on
  function link(){mode='link';const input=h('input',{type:'url','aria-label':tr('Indirizzo HTTPS','HTTPS address'),placeholder:'https://…'});popup.replaceChildren(h('div',{class:'studio-context-head'},tool(tr('Indietro','Back'),'arrow-left',format),h('strong',{},tr('Collegamento','Link'))),input,h('div',{class:'studio-context-tools'},button(tr('Applica','Apply'),()=>{const v=input.value.trim();if(!/^https:\/\/[^\s]+$/i.test(v)||v.length>2048){input.setCustomValidity(tr('Usa un indirizzo HTTPS valido.','Use a valid HTTPS address.'));input.reportValidity();return}apply({href:v})}),button(tr('Rimuovi link','Remove link'),()=>apply({href:null}))));show();input.focus()}
  function cards(){mode='cards';if(!valid())return;const pool=resources().concepts,search=h('input',{type:'search','aria-label':tr('Cerca card','Search cards'),placeholder:tr('Cerca nel catalogo…','Search catalogue…')});search.value=selection.text.trim();const list=h('div',{class:'studio-context-card-list'});
   const draw=()=>{const q=search.value.toLocaleLowerCase().trim();const matches=pool.filter(c=>[c.title?.it,c.title?.en].some(x=>String(x||'').toLocaleLowerCase().includes(q)));list.replaceChildren(...(matches.length?matches.map(c=>h('button',{type:'button',class:'studio-context-card',onClick:()=>apply({ref:c.id})},h('strong',{},c.title[lang]||c.title.it),h('span',{class:'small muted'},c.text[lang]||c.text.it))):[h('p',{class:'small muted'},tr('Nessuna corrispondenza.','No matches.'))]))};
-  search.addEventListener('input',draw);draw();popup.replaceChildren(h('div',{class:'studio-context-head'},tool(tr('Indietro','Back'),'arrow-left',format),h('strong',{},tr('Crea card','Create card'))),search,list,button(tr('Nuova card personalizzata','New custom card'),custom));show();search.focus();
+  search.addEventListener('input',draw);draw();popup.replaceChildren(h('div',{class:'studio-context-head'},tool(tr('Indietro','Back'),'arrow-left',format),h('strong',{},tr('Crea card','Create card'))),search,list,allowCreate?button(tr('Nuova card personalizzata','New custom card'),custom):null);show();search.focus();
  }
  function custom(){mode='custom';if(!valid())return;const selected=selection.text.trim();
   const inputs={};const field=(key,label,value='',multi=false)=>{const el=h(multi?'textarea':'input',{'aria-label':label,...(multi?{rows:2}:{type:'text'})});el.value=value;inputs[key]=el;return h('label',{class:'field'},label,el)};
