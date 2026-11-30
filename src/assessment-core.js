@@ -202,3 +202,26 @@ export function validSession(s){
  try{configuration(s.config)}catch{return false}
  return s.items.every((q,i)=>{const a=s.answers[i];return a&&['graded','pending','skipped','timeout'].includes(a.status)&&(a.status==='pending'?q.type==='open'&&a.credit===null:[0,.5,1].includes(a.credit))&&Number.isFinite(a.at)&&(a.ms==null||Number.isFinite(a.ms)&&a.ms>=0)});
 }
+
+
+// Learner presets are a thin layer on the existing engine. Advanced configuration
+// and private assignments retain their strict authored difficulty filters.
+export function guidedConfig(mode,profile){
+ if(!['training','exam'].includes(mode)||!Object.hasOwn(PROFILES,profile))throw new Error('invalid-guided-preset');
+ return configuration({...PROFILES[profile],mode,count:mode==='exam'?30:10,
+  errorPercent:mode==='exam'&&profile==='easy'?40:PROFILES[profile].errorPercent,
+  feedback:mode==='exam'?'final':'immediate',hints:mode==='training'&&PROFILES[profile].hints,
+  types:TYPES.filter(t=>t!=='open'),guided:true,guidedProfile:profile});
+}
+export function generateGuided(bank,mode,profile,sessions=[],rng=Math.random,now=Date.now(),scope={}){
+ const config={...guidedConfig(mode,profile),moduleId:scope.moduleId||'',lessonId:scope.lessonId||''};
+ const pool=bank.filter(q=>q.status==='published'&&!questionErrors(q).length&&config.types.includes(q.type)&&(!config.moduleId||q.moduleId===config.moduleId)&&(!config.lessonId||q.lessonId===config.lessonId));
+ const matching=pool.filter(q=>q.difficulty>=config.min&&q.difficulty<=config.max);
+ if(matching.length)return generate(matching,config,sessions,rng,now);
+ // Older packages have no authored level. Never reclassify them as difficult.
+ // If no authored item matches, retain the preset's time/options/error rules
+ // and explicitly mark the provisional item selection.
+ const legacy=pool.filter(q=>q.estimated===true);
+ if(!legacy.length)throw new Error('empty-pool');
+ return generate(legacy,{...config,min:1,max:5,guidedFallback:true},sessions,rng,now);
+}
