@@ -1607,3 +1607,32 @@ ol.content-list{list-style-type:decimal}
 .studio-formula-keys .btn{min-inline-size:var(--target)}
 @media(max-width:30rem){.hotspot-field-editor{grid-template-columns:minmax(0,1fr) auto}.hotspot-field-editor>textarea:nth-child(2){grid-column:1}.hotspot-field-editor>button{grid-column:2;grid-row:1}}
 @media print{.formula-equation{font-size:var(--font-large)}.hotspot-popover,.gallery-slide-navigation{display:none!important}}
+
+/* Settings: compact sections, native controls, no nested cards or shadows. */
+.settings-page{gap:var(--space-5)}
+.settings-group{display:grid;gap:var(--space-2);min-inline-size:0}
+.settings-group-title{display:flex;align-items:center;gap:var(--space-2);font-size:var(--font-body);font-weight:var(--weight-medium);color:var(--text);line-height:var(--leading-heading);margin:0;padding-inline:var(--space-1)}
+.settings-group-title>.icon{color:var(--accent)}
+.settings-group-rows{display:grid;min-inline-size:0;background:var(--surface);border:var(--stroke) solid var(--border);border-radius:var(--br-standard);padding-inline:var(--space-3)}
+.settings-row{display:flex;align-items:center;justify-content:space-between;gap:var(--space-3);min-inline-size:0;min-block-size:var(--settings-row-height,3.25rem);padding-block:var(--space-1);line-height:var(--leading-heading)}
+.settings-row+.settings-row{border-block-start:var(--stroke) solid var(--border)}
+.settings-label{flex:1;min-inline-size:0;overflow-wrap:anywhere}
+.settings-select{inline-size:var(--settings-select-width,11rem);max-inline-size:50%;min-inline-size:0;min-block-size:var(--target);background:var(--surface);color:var(--text);border:var(--stroke) solid var(--control-border);border-radius:var(--br-small);padding:var(--space-1) var(--space-2);font-size:var(--font-small)}
+.settings-switch{position:relative;display:grid;place-items:center;flex:none;inline-size:var(--settings-switch-width,2.75rem);min-block-size:var(--target);cursor:pointer}
+.settings-switch>input[type=checkbox]{position:absolute;inset:0;inline-size:100%;block-size:100%;margin:0;opacity:0;cursor:pointer;z-index:1}
+.settings-switch-track{position:relative;display:block;inline-size:100%;block-size:var(--settings-switch-height,1.5rem);border:var(--stroke) solid var(--control-border);border-radius:var(--br-pill);background:var(--canvas);transition:background var(--motion) var(--motion-ease),border-color var(--motion) var(--motion-ease);pointer-events:none}
+.settings-switch-thumb{position:absolute;inset-block-start:50%;inset-inline-start:var(--settings-switch-inset,.1875rem);transform:translateY(-50%);inline-size:var(--settings-switch-thumb,1rem);block-size:var(--settings-switch-thumb,1rem);border-radius:var(--br-pill);background:var(--text-muted);transition:inset-inline-start var(--motion) var(--motion-ease),background var(--motion) var(--motion-ease)}
+.settings-switch>input:checked+.settings-switch-track{background:var(--accent);border-color:var(--accent)}
+.settings-switch>input:checked+.settings-switch-track>.settings-switch-thumb{inset-inline-start:calc(100% - var(--settings-switch-thumb,1rem) - var(--settings-switch-inset,.1875rem));background:var(--on-accent)}
+.settings-switch>input:focus-visible+.settings-switch-track{outline:var(--focus-width) solid var(--focus-ring);outline-offset:var(--space-1)}
+.settings-row:has(.settings-switch){cursor:pointer}
+.settings-action{inline-size:100%;text-align:start;text-decoration:none;color:var(--text);font:inherit;line-height:var(--leading-heading);border:0;background:none;padding-inline:0;cursor:pointer}
+.settings-action-label{display:flex;align-items:center;gap:var(--space-2);min-inline-size:0;overflow-wrap:anywhere}
+.settings-action>.icon{color:var(--text-muted)}
+.settings-action.is-danger{color:var(--error)}
+@media(hover:hover) and (pointer:fine){.settings-action:hover{color:var(--accent)}.settings-action.is-danger:hover{text-decoration:underline}}
+.settings-note{margin:0;padding-inline:var(--space-1)}
+@media(max-width:30rem){.settings-row{flex-wrap:wrap;gap:var(--space-2)}.settings-label{flex:1 1 50%}.settings-select{max-inline-size:100%;inline-size:min(100%,var(--settings-select-width,11rem))}.settings-action{flex-wrap:nowrap}}
+:root[data-large-text=true] .settings-row:has(.settings-select){flex-wrap:wrap}
+:root[data-large-text=true] .settings-select{max-inline-size:100%}
+@media(forced-colors:active){.settings-switch>input[type=checkbox]{position:static;opacity:1;inline-size:var(--icon-size);block-size:var(--icon-size)}.settings-switch-track{display:none}}
