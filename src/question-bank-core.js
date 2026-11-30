@@ -10,7 +10,8 @@ const normalizedLabels=(rows,lang)=>Array.isArray(rows)?rows.map(o=>normalizeQue
 export function questionDuplicateKeys(q){
  const keys=[];
  if(typeof q.id==='string'&&q.id)keys.push('id:'+q.id);
- if(typeof q.equivalenceGroup==='string'&&q.equivalenceGroup)keys.push('group:'+q.equivalenceGroup);
+ const group=q.groupId??q.equivalenceGroup;
+ if(typeof group==='string'&&group)keys.push('group:'+group);
  for(const lang of ['it','en']){
   const prompt=normalizeQuestionText(q.prompt?.[lang]??(lang==='it'?q.prompt:undefined));
   if(!prompt)continue;
