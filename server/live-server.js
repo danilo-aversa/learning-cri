@@ -46,6 +46,7 @@ async function api(req,res,route,local){
  }
  if(!lan)reject('lan-disabled',403);
  if(route==='pair'&&b){pairLimit(Date.now());if(!db.session||!pin||pending||b.pin!==pin.value)reject('invalid-pairing',403);pending={ticket:secret(),ip:req.socket.remoteAddress,until:Date.now()+120000,approved:false};pin=null;pairRevision++;return send(res,200,{ticket:pending.ticket})}
+ if(route==='pair-cancel'&&b){if(!pending||pending.ip!==req.socket.remoteAddress||b.ticket!==pending.ticket)reject('invalid-ticket',403);clearPair();return send(res,200,{ok:true})}
  if(route==='pair-status'&&b){if(!pending||pending.ip!==req.socket.remoteAddress||b.ticket!==pending.ticket)reject('invalid-ticket',403);if(!pending.approved)return send(res,200,{approved:false,token:null});const now=Date.now();controller={token:secret(),ip:pending.ip,until:now+30*60*1000,absolute:now+8*60*60*1000,lastSeen:now,pointerSeq:0};pending=null;pairRevision++;return send(res,200,{approved:true,token:controller.token})}
  remoteAuth(req);
  if(route==='disconnect'&&b){clearPair();return send(res,200,{ok:true})}
@@ -68,7 +69,7 @@ async function api(req,res,route,local){
 const mime={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.svg':'image/svg+xml','.png':'image/png','.jpg':'image/jpeg','.webp':'image/webp','.woff2':'font/woff2'};
 async function serve(req,res,u,local){
  if(!['GET','HEAD'].includes(req.method))reject('method',405);
- const remotePaths={'/live-companion':'server/live-companion.html','/live-companion.js':'server/live-companion.js','/styles/tokens.css':'styles/tokens.css','/styles/live.css':'styles/live.css'};
+ const remotePaths={'/live-companion':'server/live-companion.html','/live-companion.js':'server/live-companion.js','/live-client-core.js':'src/live-client-core.js','/styles/tokens.css':'styles/tokens.css','/styles/live.css':'styles/live.css'};
  let name=remotePaths[u.pathname];
  if(!name&&local){if(u.pathname==='/')name='index.html';else if(/^\/(src|styles)\/[A-Za-z0-9_.\/-]+$/.test(u.pathname))name=u.pathname.slice(1)}
  if(!name)reject('not-found',404);
