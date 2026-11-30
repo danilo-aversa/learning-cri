@@ -192,3 +192,7 @@ Block icons expand on hover, keyboard focus or an open command menu, displaying 
 ## v0.5.34 — Direct diagram authoring
 
 Edit node titles and optional descriptions inside shapes. Contextual circular controls beside each selected node open the color palette, icon catalogue, shape selector and additional actions. Text persists immediately, grouped into one undo entry per focus session; the layout updates without replacing focused fields. Arrow labels are edited in a contextual field on the connection. Keyboard port activation still permits linking without dragging. Normal diagram property forms and Apply buttons have been removed.
+
+## v0.5.35 — Diagram text measurement
+
+The shared layout now calculates a single bilingual content envelope, a bounded font hierarchy and an exact inner width. Browser textarea measurements supplement the line-wrapping estimates; HTML and print use the same type sizes and shapes grow in grid increments. Editing reflows during typing, and blank optional descriptions reserve their own line. Long unbroken strings and multiline text are covered by geometry tests.

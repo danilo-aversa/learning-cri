@@ -24,3 +24,16 @@ test("shape and color are independent and legacy diagrams remain valid",()=>{
  const legacy=newDiagram();legacy.nodes[0].kind="decision";delete legacy.nodes[0].color;const n=parseDiagram(legacy).nodes[0];assert.equal(nodeShape(n),"diamond");assert.equal(nodeColor(n),"amber");
  legacy.nodes[0].color="not-a-color";assert.throws(()=>parseDiagram(legacy));
 });
+
+test("long bilingual titles and descriptions fit the same content envelope in all shapes",()=>{
+ for(const kind of NODE_TYPES){
+  const n=newNode("long",kind);n.title.it="W".repeat(120);n.title.en="A long title with multiple words ".repeat(3);n.text.it="Un testo lungo da visualizzare senza tagli. ".repeat(8);n.text.en="Line one\nLine two\n"+"W".repeat(300);n.icon="scale";
+  const it=measureNode(n,"it"),en=measureNode(n,"en"),factor=kind==="diamond"?.46:kind==="ellipse"?.68:1;
+  assert.equal(it.w,en.w);assert.equal(it.h,en.h);assert.equal(it.contentWidth,en.contentWidth);
+  for(const b of [it,en]){assert.ok(b.contentHeight+16<=b.h*16*factor+1e-8);assert.ok(b.titleFont>=14&&b.bodyFont>=13);assert.ok(b.titleHeight>=b.titleLines.length*b.titleLine);assert.ok(b.textHeight>=b.textLines.length*b.bodyLine)}
+ }
+});
+test("browser field metrics can increase the layout beyond estimated line count",()=>{
+ const n=newNode("m","rectangle");const m=(s,size)=>s.length*size*.6;m.fieldHeight=()=>240;
+ const b=measureNode(n,"it",m);assert.ok(b.titleHeight>=240);assert.ok(b.h*16>=b.titleHeight+16);
+});

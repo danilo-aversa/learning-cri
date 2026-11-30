@@ -1,6 +1,6 @@
 import {NODE_TYPES,NODE_COLORS,nodeShape,nodeColor,EDGE_TYPES,PORTS,LIMITS,newNode,parseDiagram} from "./diagram-model.js?v=0.5.32";
-import {geometryFor,createScene,translateKind} from "./diagram-view.js?v=0.5.34";
-import {port,autoArrange,labelPoint} from "./diagram-engine.js?v=0.5.32";
+import {geometryFor,createScene,translateKind} from "./diagram-view.js?v=0.5.35";
+import {port,autoArrange,labelPoint} from "./diagram-engine.js?v=0.5.35";
 import {iconNames,createIcons} from "./icons.js";
 import {guardDelete} from "./studio-delete.js";
 const copy=x=>JSON.parse(JSON.stringify(x));
@@ -24,7 +24,7 @@ export function diagramEditor(block,{h,icon,tr,language,onChange}){
    clearTimeout(layoutTimer);layoutTimer=null;
    next=parseDiagram(next,{draft:true});
    let g=null;
-   try{g=geometryFor(next,language)}catch{if(geometry||next.nodes.length>data.nodes.length)throw Error("Diagram too dense")}
+   try{g=editorGeometry(next)}catch{if(geometry||next.nodes.length>data.nodes.length)throw Error("Diagram too dense")}
    if(g)for(const node of next.nodes){const box=g.boxes.find(b=>b.id===node.id);node.x=box.x;node.y=box.y}
    next=parseDiagram(next,{draft:true});
    onChange(copy(next));data=next;
@@ -52,7 +52,7 @@ export function diagramEditor(block,{h,icon,tr,language,onChange}){
   // The moved node gets priority during collision resolution. Keep source reading order afterwards.
   const next=copy(data),i=next.nodes.findIndex(n=>n.id===id);if(i<0)return;
   const [n]=next.nodes.splice(i,1);n.x=clamp(x);n.y=clamp(y);next.nodes.unshift(n);
-  try{const boxes=geometryFor(next,language).boxes;next.nodes.splice(0,1);next.nodes.splice(i,0,n);for(const node of next.nodes){const b=boxes.find(x=>x.id===node.id);node.x=b.x;node.y=b.y}
+  try{const boxes=editorGeometry(next).boxes;next.nodes.splice(0,1);next.nodes.splice(i,0,n);for(const node of next.nodes){const b=boxes.find(x=>x.id===node.id);node.x=b.x;node.y=b.y}
    selected=id;selectedEdge=null;commit(next,["Posizione aggiornata sulla griglia.","Position updated on the grid."],focus)
   }catch{draw();say("Posizione non disponibile.","Position unavailable.")}
  }
@@ -61,6 +61,7 @@ export function diagramEditor(block,{h,icon,tr,language,onChange}){
   if(!delta)return;e.preventDefault();const n=geometry.boxes.find(b=>b.id===id);moveNode(id,n.x+delta[0],n.y+delta[1],true)
  }
  function focusField(id,key,selectAll=false){const box=[...scene.stage.querySelectorAll("[data-diagram-node]")].find(el=>el.dataset.diagramNode===id);const field=box?.querySelector('[data-node-field="'+key+'"]');if(field){field.focus({preventScroll:true});if(selectAll)field.select()}}
+ function editorGeometry(d){const sizing=copy(d);const n=sizing.nodes.find(n=>n.id===emptyDescription);if(n&&!local(n.text))n.text[language]=tr("Descrizione","Description");return geometryFor(sizing,language)}
  function withMargins(g){
   const minX=Math.min(-3,g.x),minY=Math.min(-3,g.y);
   return {...g,x:minX,y:minY,w:Math.max(48,g.x+g.w-minX+8),h:Math.max(32,g.y+g.h-minY+8)};
@@ -69,7 +70,7 @@ export function diagramEditor(block,{h,icon,tr,language,onChange}){
  function refreshLayout(){
   clearTimeout(layoutTimer);layoutTimer=null;
   try{
-   const next=copy(data),g=geometryFor(next,language);
+   const next=copy(data),g=editorGeometry(next);
    // Persist collision-resolved positions as part of the same text editing history entry.
    let moved=false;for(const n of next.nodes){const b=g.boxes.find(b=>b.id===n.id);if(n.x!==b.x||n.y!==b.y){n.x=b.x;n.y=b.y;moved=true}}
    if(moved){data=next;onChange(copy(data),{continuation:true})}
@@ -78,7 +79,7 @@ export function diagramEditor(block,{h,icon,tr,language,onChange}){
    if(g.edges.some(e=>!e.points))say("Un collegamento non ha un percorso disponibile.","A connection could not be routed.");
   }catch{say("Schema troppo denso: riduci il testo o sposta i nodi.","Diagram too dense: reduce text or move nodes.")}
  }
- function scheduleLayout(){clearTimeout(layoutTimer);layoutTimer=setTimeout(()=>{if(scene.stage.isConnected&&!gesture&&!scene.viewport.dataset.panning)refreshLayout()},90)}
+ function scheduleLayout(){if(layoutTimer)return;layoutTimer=setTimeout(()=>{layoutTimer=null;if(!scene.stage.isConnected)return;if(gesture||scene.viewport.dataset.panning){scheduleLayout();return}refreshLayout()},45)}
  function inlineSave(field,read,write,{layout=true}={}){
   let captured=false;
   field.addEventListener("focus",()=>{captured=false});
@@ -165,7 +166,7 @@ export function diagramEditor(block,{h,icon,tr,language,onChange}){
  }
  function draw(){
   clearTimeout(layoutTimer);layoutTimer=null;
-  try{geometry=withMargins(geometryFor(data,language))}catch{
+  try{geometry=withMargins(editorGeometry(data))}catch{
    geometry=null;scene.stage.replaceChildren();renderRecovery();say("Schema troppo denso: elimina un nodo per recuperare lo schema.","Diagram too dense: remove a node to recover the diagram.");return
   }
   props.replaceChildren();

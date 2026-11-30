@@ -12,9 +12,9 @@ try{
  await mkdir('qa',{recursive:true});await page.goto('http://127.0.0.1:8765/');
  const button=name=>page.getByRole('button',{name,exact:true});
  await page.getByRole('heading',{name:'Continua a studiare'}).waitFor();
- assert.equal(await page.locator('#release-version').textContent(),'v0.5.34');
- assert.equal(await page.locator('meta[name=application-version]').getAttribute('content'),'0.5.34');
- assert.ok(await page.locator('script[type=module]').getAttribute('src').then(x=>x.endsWith('?v=0.5.34')));
+ assert.equal(await page.locator('#release-version').textContent(),'v0.5.35');
+ assert.equal(await page.locator('meta[name=application-version]').getAttribute('content'),'0.5.35');
+ assert.ok(await page.locator('script[type=module]').getAttribute('src').then(x=>x.endsWith('?v=0.5.35')));
  await page.screenshot({path:'qa/home-desktop.png',fullPage:true});
  assert.ok(await page.locator('svg.lucide').count()>0,'Lucide icons rendered');
  await page.locator('.home-layout').waitFor();
@@ -545,7 +545,14 @@ await page.getByLabel('Content language',{exact:true}).selectOption('it');await 
  assert.equal(await editorDiagram.locator('.diagram-node-label').count(),2);
  assert.equal(await editorDiagram.locator('.diagram-port').count(),8);
  const diamond=editorDiagram.locator('.diagram-node-label[data-node-kind="diamond"]');
- await diamond.locator('[data-node-field="title"]').fill('Decisione aggiornata');
+ const longTitle='Un titolo molto lungo con diverse parole che deve andare a capo senza perdere nessuna parte del testo, anche con simboli.';
+ const titleField=diamond.locator('[data-node-field="title"]');
+ await titleField.fill(longTitle);
+ await page.waitForTimeout(180);
+ assert.ok(await titleField.evaluate(el=>el.scrollHeight<=el.clientHeight+1),'long inline title must be fully visible');
+ await titleField.fill('W'.repeat(120));await page.waitForTimeout(180);
+ assert.ok(await titleField.evaluate(el=>el.scrollHeight<=el.clientHeight+1&&el.scrollWidth<=el.clientWidth+1),'unbroken text must wrap');
+ await titleField.fill('Decisione aggiornata');
  await diamond.getByRole('button',{name:'Node color',exact:true}).click();
  await page.locator('.diagram-context-menu:popover-open').getByRole('button',{name:'Blue',exact:true}).click();
  await diamond.getByRole('button',{name:'Node icon',exact:true}).click();

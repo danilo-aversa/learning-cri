@@ -155,3 +155,10 @@ button.diagram-node-label:active{cursor:grabbing}
 .diagram-unrouted-tools{position:static;transform:none;flex-wrap:wrap}
 @media (hover:none){.diagram-node-label[data-selected=true] .diagram-node-context{opacity:1;pointer-events:auto}}
 @media print{.diagram-node-context,.diagram-edge-tools{display:none!important}}
+
+/* One measured content width and typography for editable and read-only diagrams. */
+.diagram-node-label{box-sizing:border-box;padding-inline:var(--diagram-shape-inset,var(--diagram-node-inset))}
+.diagram-node-title,.diagram-node-description{display:block;inline-size:var(--diagram-content-width,100%);max-inline-size:100%;flex:none;min-inline-size:0;white-space:pre-wrap;overflow-wrap:anywhere;word-break:normal;letter-spacing:normal}
+.diagram-node-label .diagram-node-title{font-size:var(--diagram-title-font);line-height:var(--diagram-title-line);font-weight:var(--weight-bold)}
+.diagram-node-label .diagram-node-description{font-size:var(--diagram-body-font);line-height:var(--diagram-body-line);font-weight:var(--weight-normal)}
+.diagram-node-label textarea.diagram-inline-text{box-sizing:border-box;padding:0;border:0;margin:0;font-family:var(--font-family);min-block-size:0;max-block-size:none;overflow-y:auto;overflow-x:hidden;field-sizing:fixed}

@@ -5,38 +5,47 @@ export const NODE_FONT=14, BODY_FONT=12;
 const even=n=>Math.ceil(n/2)*2;
 const vector={top:[0,-1],right:[1,0],bottom:[0,1],left:[-1,0]};
 const defaultMeasure=(s,size)=>Array.from(s).reduce((n,c)=>n+(c===" "?0.35:/[MW@#%]/.test(c)?0.9:/[ilI.,!]/.test(c)?0.32:0.65)*size,0);
+// Preserve explicit newlines and whitespace; break unbroken strings without losing glyphs.
 export function wrapText(text,width,size,measure=defaultMeasure,bold=false){
  const result=[];
  for(const paragraph of String(text??"").split(/\r?\n/)){
   let line="";
-  for(const word of paragraph.split(/\s+/).filter(Boolean)){
-   if(measure(word,size,bold)>width){
-    if(line){result.push(line);line=""}
-    for(const c of Array.from(word)){if(line&&measure(line+c,size,bold)>width){result.push(line);line=""}line+=c}
-   }else if(line&&measure(line+" "+word,size,bold)>width){result.push(line);line=word}
-   else line+=(line?" ":"")+word;
+  for(const word of paragraph.match(/\s+|\S+/gu)||[]){
+   if(line&&measure(line+word,size,bold)>width&&/\S/u.test(word)){result.push(line);line=""}
+   for(const c of Array.from(word)){if(line&&measure(line+c,size,bold)>width){result.push(line);line=""}line+=c}
   }
-  if(line||!paragraph.trim())result.push(line);
+  result.push(line);
  }
  return result;
 }
 export function measureNode(node,language="it",measure=defaultMeasure){
- const title=node.title[language]||node.title.it||node.title.en||"…",text=node.text?.[language]||"";
- const shape=nodeShape(node),decision=shape==="diamond",ellipse=shape==="ellipse",factor=decision?0.48:ellipse?0.68:0.86;
- const longest=Math.max(measure(title,NODE_FONT,true),measure(text,BODY_FONT,false));
- const w=Math.min(decision?24:20,Math.max(decision?14:10,even((Math.min(longest,200)+24)/factor/GRID)));
- const width=w*GRID*factor;
- const titleLines=wrapText(title,width,NODE_FONT,measure,true),textLines=text?wrapText(text,width,BODY_FONT,measure):[];
- const content=titleLines.length*20+textLines.length*17+(textLines.length?5:0)+(node.icon?28:0)+16;
- const h=Math.max(decision?8:ellipse?6:4,even(content/(decision?0.46:ellipse?0.68:1)/GRID));
- return {w,h,titleLines,textLines};
+ const shape=nodeShape(node),diamond=shape==="diamond",ellipse=shape==="ellipse";
+ const widthFactor=diamond?.50:ellipse?.68:.88,heightFactor=diamond?.46:ellipse?.68:1;
+ const langs=["it","en"],titles=langs.map(l=>node.title[l]||node.title.it||node.title.en||"…"),texts=langs.map(l=>node.text?.[l]||"");
+ const titleLength=Math.max(...titles.map(t=>Array.from(t).length)),bodyLength=Math.max(...texts.map(t=>Array.from(t).length));
+ // Bounded typography, shared by both languages; increase the box rather than shrinking below the floor.
+ const titleFont=titleLength<=30?16:titleLength<=70?15:NODE_FONT,bodyFont=bodyLength<=100?14:13;
+ const titleLine=Math.ceil(titleFont*1.4),bodyLine=Math.ceil(bodyFont*1.4);
+ const longest=Math.max(...titles.flatMap(t=>t.split(/\r?\n/).map(x=>measure(x,titleFont,true))),...texts.flatMap(t=>t.split(/\r?\n/).map(x=>measure(x,bodyFont,false))));
+ const w=Math.min(diamond?32:28,Math.max(diamond?14:ellipse?12:10,even((Math.min(longest,260)+16)/widthFactor/GRID)));
+ // Exact inner width, used in SVG print, Reader HTML and editable textareas alike.
+ const contentWidth=Math.floor(w*GRID*widthFactor)-4;
+ const sizes=langs.map((l,i)=>{
+  const titleLines=wrapText(titles[i],contentWidth-2,titleFont,measure,true),textLines=texts[i]?wrapText(texts[i],contentWidth-2,bodyFont,measure):[];
+  const actual=(text,font,line,bold,lines)=>Math.max(lines.length*line,measure.fieldHeight?.(text,contentWidth,font,line,bold)||0);
+  const titleHeight=actual(titles[i],titleFont,titleLine,true,titleLines)+2;
+  const textHeight=texts[i]?actual(texts[i],bodyFont,bodyLine,false,textLines)+2:0;
+  const contentHeight=titleHeight+textHeight+(textHeight?5:0)+(node.icon?29:0);
+  return {titleLines,textLines,titleHeight,textHeight,contentHeight};
+ });
+ const h=Math.max(diamond?8:ellipse?6:4,even((Math.max(...sizes.map(s=>s.contentHeight))+16)/heightFactor/GRID));
+ return {w,h,contentWidth,titleFont,bodyFont,titleLine,bodyLine,...sizes[language==="en"?1:0]};
 }
 const overlaps=(a,b,gap=2)=>a.x<b.x+b.w+gap&&a.x+a.w+gap>b.x&&a.y<b.y+b.h+gap&&a.y+a.h+gap>b.y;
 export function layoutDiagram(diagram,language="it",measure=defaultMeasure){
  const boxes=[];
  for(const n of diagram.nodes){
-  const localSize=measureNode(n,language,measure),otherSize=measureNode(n,language==="it"?"en":"it",measure);
-  const size={...localSize,w:Math.max(localSize.w,otherSize.w),h:Math.max(localSize.h,otherSize.h)};
+  const size=measureNode(n,language,measure);
   const base={...n,...size},valid=(x,y)=>x>=0&&y>=0&&x<=96&&y<=96&&!boxes.some(b=>overlaps({...base,x,y},b));
   let pos=null;
   for(let r=0;r<=192&&!pos;r++){
@@ -116,7 +125,7 @@ export function autoArrange(diagram,language="it",measure=defaultMeasure){
  let y=2;
  for(const layer of layers){
   let x=2,rowHeight=0;
-  for(const id of layer){const n=nodes.find(n=>n.id===id),s=measureNode(n,language,measure),other=measureNode(n,language==="it"?"en":"it",measure),w=Math.max(s.w,other.w),h=Math.max(s.h,other.h);
+  for(const id of layer){const n=nodes.find(n=>n.id===id),s=measureNode(n,language,measure),w=s.w,h=s.h;
    if(x+w>76&&x>2){x=2;y+=rowHeight+4;rowHeight=0}
    n.x=Math.min(96,x);n.y=Math.min(96,y);x+=w+4;rowHeight=Math.max(rowHeight,h)
   }

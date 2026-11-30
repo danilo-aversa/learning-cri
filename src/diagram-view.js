@@ -1,4 +1,4 @@
-import {diagramGeometry,port,roundedPath,labelPoint,GRID} from "./diagram-engine.js?v=0.5.32";
+import {diagramGeometry,port,roundedPath,labelPoint,GRID} from "./diagram-engine.js?v=0.5.35";
 import {PORTS,nodeShape,nodeColor} from "./diagram-model.js?v=0.5.32";
 import {createIcons} from "./icons.js";
 let serial=0;
@@ -33,19 +33,29 @@ function makeSvg(g,{loc,selected,selectedEdge,printing=false,edgeClick=null}){
  }
  if(printing){
   for(const b of g.boxes){
-   const lines=[...b.titleLines.map(t=>[t,"diagram-print-title",1.25]),...b.textLines.map(t=>[t,"diagram-print-body",1.0625])];
+   const lines=[...b.titleLines.map(t=>[t,"diagram-print-title",b.titleLine/GRID,b.titleFont/GRID]),...b.textLines.map(t=>[t,"diagram-print-body",b.bodyLine/GRID,b.bodyFont/GRID])];
    let y=b.y+b.h/2-lines.reduce((n,x)=>n+x[2],0)/2;
-   for(const [text,cls,height] of lines){svg.append(svgEl("text",{x:b.x+b.w/2,y:y+height*.78,"data-node-kind":nodeShape(b),"data-node-color":nodeColor(b),class:cls,"text-anchor":"middle"},text));y+=height}
+   for(const [text,cls,height,font] of lines){svg.append(svgEl("text",{x:b.x+b.w/2,y:y+height*.78,"data-node-kind":nodeShape(b),"data-node-color":nodeColor(b),class:cls,style:"font-size:"+font+"px","text-anchor":"middle"},text));y+=height}
   }
  }
  return svg;
 }
 function makeMeasure(){
  const canvas=document.createElement("canvas"),ctx=canvas.getContext("2d");if(!ctx)return undefined;
- const family=getComputedStyle(document.documentElement).getPropertyValue("--font-family").trim()||"system-ui";
- return (s,size,bold)=>{ctx.font=(bold?"700 ":"400 ")+size+"px "+family;return ctx.measureText(s).width};
+ const root=getComputedStyle(document.documentElement),family=root.getPropertyValue("--font-family").trim()||"system-ui",scale=(parseFloat(root.fontSize)||16)/GRID;
+ const probe=document.createElement("textarea");
+ probe.tabIndex=-1;probe.setAttribute("aria-hidden","true");probe.rows=1;
+ Object.assign(probe.style,{position:"fixed",left:"-10000px",top:"0",visibility:"hidden",pointerEvents:"none",boxSizing:"border-box",margin:"0",padding:"0",border:"0",height:"0",minHeight:"0",maxHeight:"none",minWidth:"0",maxWidth:"none",resize:"none",overflow:"hidden",whiteSpace:"pre-wrap",overflowWrap:"anywhere",wordBreak:"normal",letterSpacing:"normal",fontFamily:family});
+ document.body.append(probe);
+ const measure=(s,size,bold)=>{ctx.font=(bold?"700 ":"400 ")+(size*scale)+"px "+family;return ctx.measureText(s).width/scale};
+ measure.fieldHeight=(text,width,font,line,bold)=>{
+  probe.style.width=width*scale+"px";probe.style.fontSize=font*scale+"px";probe.style.lineHeight=line*scale+"px";probe.style.fontWeight=bold?"700":"400";probe.value=text;
+  return Math.ceil(probe.scrollHeight/scale);
+ };
+ measure.dispose=()=>probe.remove();
+ return measure;
 }
-export function geometryFor(b,language){try{return diagramGeometry(b,language,makeMeasure())}catch{return diagramGeometry(b,language)}}
+export function geometryFor(b,language){const measure=makeMeasure();try{return diagramGeometry(b,language,measure)}catch{return diagramGeometry(b,language)}finally{measure?.dispose()}}
 // Pan uses the existing scroll container, so scrollbars, keyboard navigation and zoom stay in sync.
 export function installDiagramPan(viewport,stage){
  let pan=null;
@@ -92,12 +102,12 @@ export function createScene({h,icon,tr,editorControls=false}){
   g=geometry;stage.style.width=rem(g.w);stage.style.height=rem(g.h);stage.dataset.editor=String(!!options.editor);setZoom(zoom);
  }
  function placeNode(box,b){
-  if(nodeShape(b)==="diamond"||nodeShape(b)==="ellipse")box.style.setProperty("--diagram-shape-inset",rem(b.w*(nodeShape(b)==="diamond"?.25:.15)));
-  else box.style.removeProperty("--diagram-shape-inset");
+  box.style.setProperty("--diagram-shape-inset",rem((b.w-b.contentWidth/GRID)/2));
+  for(const [key,value] of [["title-font",b.titleFont],["body-font",b.bodyFont],["title-line",b.titleLine],["body-line",b.bodyLine],["content-width",b.contentWidth]])box.style.setProperty("--diagram-"+key,rem(value/GRID));
   box.style.left=rem(b.x-g.x);box.style.top=rem(b.y-g.y);box.style.width=rem(b.w);box.style.height=rem(b.h);
   for(const field of box.querySelectorAll("textarea[data-node-field]")){
-   const lines=field.dataset.nodeField==="title"?b.titleLines:b.textLines;
-   field.style.blockSize="calc("+Math.max(1,lines.length)+" * var(--diagram-"+(field.dataset.nodeField==="title"?"title":"body")+"-line))";
+   const isTitle=field.dataset.nodeField==="title";
+   field.style.blockSize=rem(Math.max(isTitle?b.titleLine:b.bodyLine,isTitle?b.titleHeight:b.textHeight)/GRID);
   }
  }
  function placePort(handle,b){const p=port(b,handle.dataset.diagramPort);handle.style.left=rem(p.x-g.x);handle.style.top=rem(p.y-g.y)}
@@ -107,7 +117,7 @@ export function createScene({h,icon,tr,editorControls=false}){
   sizeStage(geometry);
   const layers=[edgeLayer()];
   for(const b of g.boxes){
-   const content=editor&&nodeContent?nodeContent(b):[b.icon?icon(b.icon):null,h("strong",{class:"diagram-node-title"},b.titleLines.map(line=>h("span",{},line))),b.textLines.length?h("span",{class:"diagram-node-description"},b.textLines.map(line=>h("span",{},line))):null];
+   const content=editor&&nodeContent?nodeContent(b):[b.icon?icon(b.icon):null,h("strong",{class:"diagram-node-title"},loc(b.title)||b.titleLines.join("\n")),b.textLines.length?h("span",{class:"diagram-node-description"},loc(b.text)):null];
    const box=h("div",{class:"diagram-node-label","data-node-kind":nodeShape(b),"data-node-color":nodeColor(b),"data-diagram-node":b.id,"data-selected":String(selected===b.id),role:editor?"group":null,tabindex:editor?"0":null,"aria-label":editor?loc(b.title)+" · "+translateKind(nodeShape(b),tr):null,onClick:editor?ev=>{if(ev.target===ev.currentTarget)nodeClick?.(b.id)}:null,onKeyDown:editor?ev=>{if(ev.target===ev.currentTarget)nodeKey?.(ev,b.id)}:null},content);
    placeNode(box,b);layers.push(box);
    if(editor)for(const side of PORTS){
