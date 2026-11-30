@@ -28,3 +28,17 @@ export function newVisualBlock(type,{uid,bi}){
  if(type==="completion")return {...base,items:[{id:uid("gap"),before:bi(),after:bi(),options:[bi(),bi()],correct:0}],feedback:bi("Corretto!","Correct!")};
  throw Error("Unknown visual component");
 }
+
+// Homework capability registry: no procedural generation or lesson practice feedback.
+export const homeworkComponents=[
+ {type:'text',it:'Testo e consegna',en:'Text and instructions',icon:'file-text'},
+ {type:'single',it:'Scelta singola',en:'Single choice',icon:'check'},
+ {type:'multiple',it:'Scelta multipla',en:'Multiple choice',icon:'list-checks'},
+ {type:'boolean',it:'Vero o falso',en:'True or false',icon:'check'},
+ {type:'matching',it:'Associazione',en:'Matching',icon:'clipboard-check'},
+ {type:'ordering',it:'Riordinamento',en:'Ordering',icon:'list-checks'},
+ {type:'completion',it:'Completamento',en:'Completion',icon:'pencil'},
+ {type:'open',it:'Risposta aperta',en:'Open response',icon:'file-text'},
+ {type:'numeric',it:'Calcolo numerico',en:'Numerical calculation',icon:'hash'},
+ {type:'table-completion',it:'Tabella da completare',en:'Table completion',icon:'list-checks'}
+];

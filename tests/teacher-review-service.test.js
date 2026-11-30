@@ -6,7 +6,7 @@ const ids={org:'d1000000-0000-4000-8000-000000000001',other:'d1000000-0000-4000-
 const bi=x=>({it:x,en:x});
 const payload=()=>parseCoursePackage(JSON.stringify({schemaVersion:1,id:'qa',version:1,title:bi('QA'),description:bi('QA'),modules:[{id:'m1',title:bi('Module')}],sources:{s1:{title:bi('Source'),file:'fixture',pages:'1'}},concepts:[{id:'c1',title:bi('Concept'),text:bi('Concept'),source:'s1'}],questions:[{id:'q1',prompt:bi('Question'),options:[bi('A'),bi('B')],correct:0,concept:'c1',moduleId:'m1'}],lessons:[{id:'l1',version:1,moduleId:'m1',title:bi('Lesson'),blocks:[{id:'b1',type:'concept',ref:'c1'}]}],readerLessons:{l1:{schemaVersion:2,lessonId:'l1',terms:{},steps:[{id:'s1',type:'theory',title:bi('Theory'),blocks:[{type:'rich',content:{it:[{text:'Theory'}],en:[{text:'Theory'}]}}]},{id:'s2',type:'final',title:bi('Final'),questions:['q1']}]}}}));
 function setup(role='teacher'){
- const p=payload(),draft={id:ids.draft,organization_id:ids.org,course_id:'qa',revision:2,payload:p},review={id:ids.review,organization_id:ids.org,draft_id:ids.draft,course_id:'qa',status:'published',payload:p};
+ const p=payload(),draft={id:ids.draft,organization_id:ids.org,course_id:'qa',revision:2,payload:p},review={id:ids.review,organization_id:ids.org,draft_id:ids.draft,course_id:'qa',status:'published',publication_scope:'practice-only',payload:p};
  const version={id:ids.version,organization_id:ids.org,course_id:'qa',course_version:1,title:p.title,description:p.description,modules:p.modules,status:'draft',unit_count:1};
  const unit={version_id:ids.version,position:1,lesson_id:'l1',lesson:p.lessons[0],reader:p.readerLessons.l1,concepts:p.concepts,questions:p.questions,sources:p.sources};
  const data={cri_memberships:[{organization_id:ids.org,user_id:ids.user,role,active:true}],cri_organizations:[{id:ids.org,name:'QA'}],cri_course_drafts:[draft],cri_course_reviews:[review],cri_course_versions:[version],cri_course_units:[unit]};
@@ -18,7 +18,7 @@ function setup(role='teacher'){
   const q={select(){return q},eq(k,v){filters.push(r=>r[k]===v);return q},in(k,vs){filters.push(r=>vs.includes(r[k]));return q},order(){return q},limit(n){b=n;return q},range(x,y){a=x;b=y+1;return q},async maybeSingle(){return ok(read()[0]||null)},then(res,rej){return Promise.resolve(ok(read())).then(res,rej)}};
   return q;
  }
- const client={auth:{getUser:async()=>ok({user:{id:ids.user,is_anonymous:false,email:'qa@example.invalid',email_confirmed_at:'confirmed'}}),stopAutoRefresh:async()=>{}},from,rpc:async(name,args)=>{
+ const client={functions:{invoke:async(name,options)=>{calls.push(['edge',name,options]);return ok({releaseId:ids.version})}},auth:{getUser:async()=>ok({user:{id:ids.user,is_anonymous:false,email:'qa@example.invalid',email_confirmed_at:'confirmed'}}),stopAutoRefresh:async()=>{}},from,rpc:async(name,args)=>{
   calls.push(['rpc',name,args]);if(name==='cri_account_access')return ok(true);
   if(name==='cri_teacher_submit_review')return ok([{...review,status:'submitted'}]);
   if(name==='cri_teacher_decide_review')return ok([{...review,status:args.p_status}]);
@@ -65,3 +65,6 @@ test('reject restore of nonpublished snapshot',async()=>{
  const x=setup('admin');x.review.status='approved';await x.service.access();
  await assert.rejects(()=>x.service.restoreReview(ids.org,ids.draft,2,ids.review),{code:'invalid-review'});
 });
+
+test('approved publication sends only review identity and rights confirmation',async()=>{const x=setup('admin');x.review.status='approved';await x.service.access();assert.equal(await x.service.publishReview(ids.org,ids.review,true),ids.version);const call=x.calls.find(c=>c[0]==='edge');assert.deepEqual(call,['edge','course-publish',{body:{reviewId:ids.review,confirmPracticeRights:true}}])});
+test('unapproved and unauthorized course publication never calls the Edge Function',async()=>{const x=setup('teacher');x.review.status='approved';await x.service.access();await assert.rejects(()=>x.service.publishReview(ids.org,ids.review,true),{code:'forbidden'});assert.equal(x.calls.filter(c=>c[0]==='edge').length,0);const a=setup('admin');a.review.status='submitted';await a.service.access();await assert.rejects(()=>a.service.publishReview(ids.org,ids.review,true),{code:'review-unavailable'});assert.equal(a.calls.filter(c=>c[0]==='edge').length,0)});

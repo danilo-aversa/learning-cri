@@ -6,7 +6,8 @@ const url=Deno.env.get('SUPABASE_URL')?.replace(/\/$/,'');
 const anon=Deno.env.get('SUPABASE_ANON_KEY');
 const privileged=Deno.env.get('SUPABASE_SERVICE_ROLE_KEY');
 const origin=Deno.env.get('COURSE_PUBLISH_ORIGIN')||'https://danilo-aversa.github.io';
-const enabled=Deno.env.get('COURSE_PUBLISH_ENABLED')==='true';
+// Explicit deployment enables the publisher; an emergency environment override can stop it.
+const enabled=Deno.env.get('COURSE_PUBLISH_ENABLED')!=='false';
 function json(status:number,body:unknown,requestOrigin:string|null){
  const headers:Record<string,string>={'Content-Type':'application/json','Cache-Control':'no-store','Vary':'Origin'};
  if(requestOrigin===origin)headers['Access-Control-Allow-Origin']=origin;
