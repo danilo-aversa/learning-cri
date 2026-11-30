@@ -1,10 +1,11 @@
 // S17: ephemeral authoritative classroom state. No learning progress or account data.
 export function newLiveState(){return {revision:0,session:null}}
 const error=code=>{throw Object.assign(new Error(code),{code})};
-export function startLive(db,{id,lessonId,count},now=Date.now()){
+export function startLive(db,{id,lessonId,count,courseId,courseVersion,language},now=Date.now()){
+ if(typeof courseId!=='string'||!courseId||courseId.length>100||!Number.isInteger(courseVersion)||courseVersion<1||!['it','en'].includes(language))error('invalid-course');
  if(typeof id!=='string'||!id||typeof lessonId!=='string'||!/^[A-Za-z0-9_-]{1,100}$/.test(lessonId)||!Number.isInteger(count)||count<1||count>1000)error('invalid-session');
  if(db.session)error('session-exists');
- db.session={id,lessonId,count,index:0,revealed:false,blank:false,timerStarted:null,timerElapsed:0,pointer:null,startedAt:now};
+ db.session={id,lessonId,count,courseId,courseVersion,language,index:0,revealed:false,blank:false,timerStarted:null,timerElapsed:0,pointer:null,startedAt:now};
  db.revision++;return snapshot(db,now);
 }
 export function snapshot(db,now=Date.now()){
