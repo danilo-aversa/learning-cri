@@ -404,4 +404,60 @@ do $$ begin
   raise exception 'QB Classroom tampered source accepted';
  exception when serialization_failure then null;end;
 end $$;
+-- QB-11: advanced selection using approved metadata only. Bridge duplicates
+-- through excluded candidates, and recover from authoritative missed items.
+do $$ declare r cri_question_private.question_revisions;q uuid;rid uuid;g uuid;t uuid;other_obj uuid;obj uuid;i int;payload jsonb;begin
+ select * into r from cri_question_private.question_revisions where id=current_setting('qbqa.b_revision')::uuid;
+ obj:=r.objective_id;
+ insert into cri_question_private.question_objectives(course_type,origin_course_uid,legacy_key,title) values('opem','fa200000-0000-4000-8000-000000000002','qa-filter-other','{"it":"Obiettivo distinto","en":"Distinct objective"}') returning id into other_obj;
+ insert into cri_question_private.question_topics(course_type,code,title) values('opem','qa-topic','{"it":"Argomento QA","en":"QA topic"}') returning id into t;
+ insert into cri_question_private.question_groups(course_type,label,created_by) values('opem','QA filtered bridge','fa000000-0000-4000-8000-000000000002') returning id into g;
+ for i in 1..5 loop
+  insert into cri_question_private.questions(course_type,origin_course_uid,custodian_id,author_id,purpose,group_id)
+  values('opem','fa200000-0000-4000-8000-000000000002','fa000000-0000-4000-8000-000000000002','fa000000-0000-4000-8000-000000000002','practice',case when i in (2,3) then g else null end) returning id into q;
+  payload:=jsonb_set(jsonb_set(r.content,'{id}',to_jsonb('qa-filter-'||i)),'{prompt}',jsonb_build_object('it','QA filtro '||case when i=2 then 1 else i end,'en','QA filter '||case when i=2 then 1 else i end));
+  insert into cri_question_private.question_revisions(question_id,course_type,revision,format,content,objective_id,source_ref,difficulty)
+  values(q,'opem',1,'legacy-single',payload,case when i=5 then other_obj else obj end,r.source_ref,case when i=2 then 1 when i=4 then null else 3 end) returning id into rid;
+  insert into cri_question_private.question_solutions(revision_id,answer_key) values(rid,'{"correct":0,"explanation":{"it":"QA","en":"QA"}}');
+  if i in (1,3,5) then insert into cri_question_private.question_topic_links(revision_id,topic_id,course_type) values(rid,t,'opem');end if;
+  insert into cri_question_private.question_shares(question_id,revision_id,authorized_by,approved_by) values(q,rid,'fa000000-0000-4000-8000-000000000002','fa000000-0000-4000-8000-000000000003');
+ end loop;
+ perform set_config('qbqa.filter_objective',obj::text,true);
+ perform set_config('qbqa.filter_other',other_obj::text,true);
+ perform set_config('qbqa.filter_topic',t::text,true);
+end $$;
+set local role authenticated;
+select set_config('request.jwt.claims','{"sub":"fa000000-0000-4000-8000-000000000004","role":"authenticated","is_anonymous":false}',true);
+do $$ declare ed uuid:='fa400000-0000-4000-8000-000000000001';a jsonb;b jsonb;c jsonb;f jsonb;aid uuid;req uuid:=gen_random_uuid();obj uuid:=current_setting('qbqa.filter_objective')::uuid;t uuid:=current_setting('qbqa.filter_topic')::uuid;begin
+ f:=public.cri_qb_practice_facets(ed);
+ if (f->>'total')::int<>5 or jsonb_array_length(f->'objectives')<>2 or jsonb_array_length(f->'topics')<>1 or (f->'topics'->0->>'count')::int<>3 or not (f->'difficulty' @> '[{"level":null,"count":1}]') or f::text like '%"correct"%' then raise exception 'QB filter facets invalid: %',f;end if;
+ begin perform public.cri_qb_practice_facets('fa400000-0000-4000-8000-000000000002');raise exception 'QB unauthorized facets';exception when insufficient_privilege then null;end;
+ begin perform public.cri_qb_start_filtered_practice(ed,gen_random_uuid(),'training',10,'{"minDifficulty":4,"maxDifficulty":2}');raise exception 'QB invalid bounds';exception when invalid_parameter_value then null;end;
+ begin perform public.cri_qb_start_filtered_practice(ed,gen_random_uuid(),'training',10,'{"includeUnclassified":"true"}');raise exception 'QB invalid boolean';exception when invalid_parameter_value then null;end;
+ begin perform public.cri_qb_start_filtered_practice(ed,gen_random_uuid(),'training',10,jsonb_build_object('objectives',jsonb_build_array(gen_random_uuid())));raise exception 'QB unauthorized objective';exception when invalid_parameter_value then null;end;
+ begin perform public.cri_qb_start_filtered_practice(ed,gen_random_uuid(),'training',10,'{"minDifficulty":5,"maxDifficulty":5,"includeUnclassified":false}');raise exception 'QB empty filter fallback';exception when invalid_parameter_value then null;end;
+ f:=jsonb_build_object('minDifficulty',3,'maxDifficulty',3,'includeUnclassified',false,'objectives',jsonb_build_array(obj,obj),'topics',jsonb_build_array(t));
+ a:=public.cri_qb_start_filtered_practice(ed,req,'training',10,f);
+ if a->>'itemCount'<>'1' or a->>'shortfall'<>'9' or a->'filters'->'objectives'<>jsonb_build_array(obj) or a->'items'->0->'prompt'->>'it' not in ('QA filtro 1','QA filtro 3') then raise exception 'QB filtered bridge or scope failed: %',a;end if;
+ if a is distinct from public.cri_qb_start_filtered_practice(ed,req,'training',10,jsonb_set(f,'{objectives}',jsonb_build_array(obj))) then raise exception 'QB canonical retry mismatch';end if;
+ begin perform public.cri_qb_start_practice(ed,req,'training',10);raise exception 'QB different filter retry';exception when serialization_failure then null;end;
+ aid:=(a->>'id')::uuid;
+ -- Leave the selected item unanswered: the server records it as missed.
+ a:=public.cri_qb_finish_practice(aid);
+ if a->>'correctCount'<>'0' then raise exception 'QB missed evidence absent';end if;
+ begin perform public.cri_qb_start_filtered_practice(ed,gen_random_uuid(),'exam',10,jsonb_build_object('recoveryFrom',aid));raise exception 'QB recovery allowed in exam';exception when invalid_parameter_value then null;end;
+ begin perform public.cri_qb_start_filtered_practice(ed,gen_random_uuid(),'training',10,jsonb_build_object('recoveryFrom',current_setting('qbqa.attempt')::uuid));raise exception 'QB perfect attempt recovery';exception when invalid_parameter_value then null;end;
+ b:=public.cri_qb_start_filtered_practice(ed,gen_random_uuid(),'training',10,jsonb_build_object('recoveryFrom',aid));
+ if b->>'itemCount'<>'2' or exists(select 1 from jsonb_array_elements(b->'items') x where x->'prompt'->>'it'='QA filtro 5') or b->'filters'->>'recoveryFrom'<>aid::text then raise exception 'QB recovery selected unrelated objective or duplicate: %',b;end if;
+ perform public.cri_qb_finish_practice((b->>'id')::uuid);
+ c:=public.cri_qb_start_filtered_practice(ed,gen_random_uuid(),'training',10,'{"minDifficulty":3,"maxDifficulty":3,"includeUnclassified":true}');
+ if c->>'itemCount'<>'3' then raise exception 'QB unclassified inclusion or full graph failed: %',c;end if;
+ perform public.cri_qb_finish_practice((c->>'id')::uuid);
+ perform set_config('qbqa.filtered_attempt',aid::text,true);
+end $$;
+select set_config('request.jwt.claims','{"sub":"fa000000-0000-4000-8000-000000000001","role":"authenticated","is_anonymous":false}',true);
+do $$ begin
+ begin perform public.cri_qb_start_filtered_practice('fa400000-0000-4000-8000-000000000001',gen_random_uuid(),'training',10,jsonb_build_object('recoveryFrom',current_setting('qbqa.filtered_attempt')::uuid));raise exception 'QB recovery other learner';exception when insufficient_privilege then null;end;
+end $$;
+reset role;
 rollback;
