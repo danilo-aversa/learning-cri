@@ -1,7 +1,7 @@
 import {normalizedPoint,positionMarker} from "./image-hotspots.js?v=0.5.87";
 import {renderSequence} from "./reader-sequence.js?v=0.5.69";
-import {visualEditor} from "./studio-visual.js?v=0.5.92";
-import {componentGroups} from "./component-registry.js?v=0.5.78";
+import {visualEditor} from "./studio-visual.js?v=0.5.95";
+import {componentGroups} from "./component-registry.js?v=0.5.95";
 import {diagramEditor} from "./diagram-editor.js?v=0.5.59";
 import {renderComparison} from "./reader-comparison.js?v=0.5.30";
 import {iconNames} from "./icons.js?v=0.5.22";
@@ -9,7 +9,7 @@ import {guardDelete} from "./studio-delete.js?v=0.5.11";
 import {richEditor,editSelection} from './studio-rich.js?v=0.5.11';
 import {visualTypes} from "./reader-visual-schema.js?v=0.5.87";
 // Teaching Studio UI. The serializable draft is the only authoring source of truth.
-import {createDraft,createStep,createBlock,blockTypes,clone,uid,bi,resourceIndex,move,duplicateStep,duplicateBlock,diagnose,compileDraft,compilePreview,historyFor,validImage,pilotFor,parseDraft,safeId} from './studio-core.js?v=0.5.87';
+import {createDraft,createStep,createBlock,blockTypes,clone,uid,bi,resourceIndex,move,duplicateStep,duplicateBlock,diagnose,compileDraft,compilePreview,historyFor,validImage,pilotFor,parseDraft,safeId} from './studio-core.js?v=0.5.95';
 import {stepTypes,termTypes} from './reader.js?v=0.5.87';
 export function createStudio(ctx){
  const {h,icon,btn,heading,stack,actions,loc,t,goto,save,render,getState,getCourse}=ctx;
@@ -115,7 +115,7 @@ export function createStudio(ctx){
   function gotoTab(tab){ui.tab=tab;ui.diagnostic=false;redraw()}
   function goStep(s){ui.step=s.id;ui.tab='lesson';redraw()}
   const stepName=s=>str(s.title)||t('step_'+s.type);
-  const blockName=type=>type==='diagram'?tr('Schema','Diagram'):visualTypes.has(type)?({timeline:tr('Linea del tempo','Timeline'),hierarchy:tr('Organigramma','Organisation chart'),flowchart:tr('Percorso decisionale','Decision path'),'site-plan':tr('Planimetria esplorabile','Explorable site plan'),formula:tr('Formula interattiva','Interactive formula'),'bar-chart':tr('Grafico quantitativo','Quantitative chart'),gallery:tr('Galleria','Gallery'),matching:tr('Esercizio di associazione','Matching exercise'),ordering:tr('Esercizio di riordinamento','Ordering exercise'),reference:tr('Riferimento documentale','Document reference'),classification:tr('Classificazione','Classification'),flashcards:tr('Flashcard','Flashcards'),checklist:tr('Checklist','Checklist'),completion:tr('Completamento','Fill in the blank')})[type]||type:type==='rich'?tr('Testo','Text'):type==='heading'?tr('Titolo','Heading'):type==='list'?tr('Elenco','List'):type==='table'?tr('Tabella','Table'):type==='image'?tr('Immagine','Image'):t('block_'+type);
+  const blockName=type=>type==='diagram'?tr('Schema','Diagram'):visualTypes.has(type)?({timeline:tr('Linea del tempo','Timeline'),hierarchy:tr('Organigramma','Organisation chart'),flowchart:tr('Percorso decisionale','Decision path'),'site-plan':tr('Planimetria esplorabile','Explorable site plan'),formula:tr('Formula interattiva','Interactive formula'),'bar-chart':tr('Grafico quantitativo','Quantitative chart'),gallery:tr('Galleria','Gallery'),matching:tr('Esercizio di associazione','Matching exercise'),ordering:tr('Esercizio di riordinamento','Ordering exercise'),reference:tr('Riferimento documentale','Document reference'),classification:tr('Classificazione','Classification'),flashcards:tr('Schede di ripasso','Flashcards'),checklist:tr('Checklist','Checklist'),completion:tr('Completamento','Fill in the blank')})[type]||type:type==='rich'?tr('Testo','Text'):type==='heading'?tr('Titolo','Heading'):type==='list'?tr('Elenco','List'):type==='table'?tr('Tabella','Table'):type==='image'?tr('Immagine','Image'):t('block_'+type);
   function addStep(type){if(d.steps.length>=50)return ctx.notify(tr('Limite di 50 step raggiunto.','50-step limit reached.'));mutate(x=>{const s=createStep(type);if(type==='final'&&x.steps.some(y=>y.type==='final'))return;const last=x.steps.findIndex(y=>y.type==='final');x.steps.splice(last<0?x.steps.length:last,0,s);ui.step=s.id;ui.tab='lesson'})}
   const blockIcon=type=>({rich:'file-text',heading:'file-text',list:'list-checks',table:'columns-2',image:'file-text','key-points':'bookmark',comparison:'columns-2',example:'lightbulb',warning:'triangle-alert',sequence:'workflow',recap:'list-checks',diagram:'workflow',timeline:'history',hierarchy:'workflow',flowchart:'workflow','site-plan':'pin',formula:'scale','bar-chart':'columns-2',gallery:'file-text',matching:'list-checks',ordering:'list-checks',reference:'scale',classification:'layout-grid',flashcards:'layers',checklist:'clipboard-check',completion:'file-text'})[type]||'book-open';
   function addBlock(type){if(!step?.blocks)return;if(step.blocks.length>=40)return ctx.notify(tr('Limite di 40 blocchi raggiunto.','40-block limit reached.'));let inserted;mutate(()=>{const b=createBlock(type);step.blocks.push(b);ui.block=b.id;ui.tab='lesson';inserted=b.id});requestAnimationFrame(()=>document.getElementById('studio-block-body-'+inserted)?.querySelector('textarea,input:not([type=file]),[contenteditable=true]')?.focus({preventScroll:true}))}
@@ -194,7 +194,7 @@ export function createStudio(ctx){
   }
   function itemControls(items,k,min=1){
    return h('div',{class:'studio-inline-controls'},
-     iconButton('Sposta su','Move up','chevron-up',()=>mutate(()=>move(items,k,-1)),{disabled:k===0}),
+     iconButton('Sposta su','Move up','arrow-up',()=>mutate(()=>move(items,k,-1)),{disabled:k===0}),
      iconButton('Sposta giù','Move down','chevron-down',()=>mutate(()=>move(items,k,1)),{disabled:k===items.length-1}),
      iconButton('Elimina voce','Delete item','trash-2',()=>mutate(()=>items.splice(k,1)),{disabled:items.length<=min}));
   }

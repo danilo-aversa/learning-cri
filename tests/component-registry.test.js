@@ -4,7 +4,7 @@ import {createBlock,createDraft,parseDraft,diagnose,compileDraft,blockTypes} fro
 import {componentTypes,dedicatedVisualTypes} from "../src/component-registry.js";
 import {visualSamples} from "../src/reader-visual-demo.js";
 test("registry covers every Reader specimen and Studio factory",()=>{
- assert.equal(componentTypes.length,25);assert.equal(new Set(componentTypes).size,25);
+ assert.equal(componentTypes.length,24);assert.equal(new Set(componentTypes).size,24);
  assert.deepEqual(new Set(blockTypes),new Set(visualSamples().map(b=>b.type)));
  for(const type of componentTypes)assert.equal(createBlock(type).type,type);
 });

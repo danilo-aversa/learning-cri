@@ -1,10 +1,10 @@
 import {renderEquation,formulaSymbols,formulaExpression} from "./formula-expression.js?v=0.5.87";
 import {renderChartGraphic} from "./reader-chart.js";
 import {calculateFormula} from "./reader-visual-schema.js?v=0.5.87";
-import {renderVisual} from "./reader-visual.js?v=0.5.92";
+import {renderVisual} from "./reader-visual.js?v=0.5.95";
 import {iconNames,createIcons} from "./icons.js";
 import {guardDelete} from "./studio-delete.js";
-import {bi,uid,validImage} from "./studio-core.js?v=0.5.87";
+import {bi,uid,validImage} from "./studio-core.js?v=0.5.95";
 
 // The draft is the only source of truth. Structural changes use the Studio history;
 // typing captures one history entry per focus session and never redraws the page.
@@ -25,7 +25,7 @@ export function visualEditor(b,{h,icon,tr,lang,mutate,capture,persist,sourceOpts
  };
  const choice=(name,values,value,fn)=>{const el=h("select",{"aria-label":name,onChange:e=>mutate(()=>fn(e.target.value))},values.map(([v,label])=>h("option",{value:v},label)));el.value=value;return h("label",{class:"studio-visual-option"},h("span",{},name),el)};
  const controls=(items,i,min=1)=>h("div",{class:"studio-visual-tools"},
-  btn(txt("Sposta su","Move up"),"chevron-up",()=>mutate(()=>{[items[i-1],items[i]]=[items[i],items[i-1]]}),i===0),
+  btn(txt("Sposta su","Move up"),"arrow-up",()=>mutate(()=>{[items[i-1],items[i]]=[items[i],items[i-1]]}),i===0),
   btn(txt("Sposta giù","Move down"),"chevron-down",()=>mutate(()=>{[items[i+1],items[i]]=[items[i],items[i+1]]}),i===items.length-1),
   remove(txt("Elimina voce","Delete item"),()=>items.splice(i,1),items.length<=min));
  const footer=(...els)=>h("div",{class:"studio-visual-tools studio-visual-footer"},els);
@@ -96,7 +96,7 @@ export function visualEditor(b,{h,icon,tr,lang,mutate,capture,persist,sourceOpts
  }else if(b.type==="completion"){
   body=h("div",{class:"studio-visual-stack"},b.items.map((n,i)=>h("div",{class:"practice-group"},h("div",{class:"practice-gap-editor"},field(n,"before",txt("Testo prima","Text before")),field({answer:n.options[n.correct]},"answer",txt("Parola corretta","Correct word"),"practice-answer-field"),field(n,"after",txt("Testo dopo","Text after"))),h("details",{},h("summary",{},txt("Alternative","Alternatives")),n.options.map((x,j)=>j===n.correct?null:h("div",{class:"practice-edit-row"},field({answer:x},"answer",txt("Alternativa","Alternative")),remove(txt("Elimina alternativa","Delete alternative"),()=>{n.options.splice(j,1);if(j<n.correct)n.correct--},n.options.length<=2))),footer(plus(txt("Aggiungi alternativa","Add alternative"),()=>n.options.push(bi()),n.options.length>=6))),controls(b.items,i))),footer(plus(txt("Aggiungi frase","Add sentence"),()=>b.items.push({id:uid("gap"),before:bi(),after:bi(),options:[bi(),bi()],correct:0}),b.items.length>=12)),field(b,"feedback",txt("Feedback positivo","Success feedback")));
  }else if(b.type==="matching"){
-  body=h("div",{class:"studio-visual-stack"},h("div",{class:"visual-match-list"},b.pairs.map((n,i)=>h("div",{class:"visual-match-row studio-visual-match"},field(n,"prompt",txt("Elemento","Item")),field(n,"answer",txt("Risposta corretta","Correct answer")),controls(b.pairs,i,2)))),footer(plus(txt("Aggiungi coppia","Add pair"),()=>b.pairs.push({id:uid("pair"),prompt:bi(),answer:bi()}),b.pairs.length>=8)),field(b,"feedback",txt("Feedback positivo","Success feedback")));
+  body=h("div",{class:"studio-visual-stack"},h("div",{class:"visual-match-list"},b.pairs.map((n,i)=>h("div",{class:"visual-match-row studio-visual-match"},field(n,"prompt",txt("Elemento","Item")),field(n,"answer",txt("Risposta o categoria","Answer or category")),controls(b.pairs,i,2)))),footer(plus(txt("Aggiungi coppia","Add pair"),()=>b.pairs.push({id:uid("pair"),prompt:bi(),answer:bi()}),b.pairs.length>=8)),field(b,"feedback",txt("Feedback positivo","Success feedback")));
  }else if(b.type==="ordering"){
   body=h("div",{class:"studio-visual-stack"},h("ol",{class:"visual-order-list"},b.items.map((n,i)=>h("li",{},h("span",{class:"visual-order-position"},i+1),field(n,"text",txt("Passaggio","Step")),controls(b.items,i,2)))),footer(plus(txt("Aggiungi passaggio","Add step"),()=>b.items.push(item()),b.items.length>=10)),field(b,"feedback",txt("Feedback positivo","Success feedback")));
  }

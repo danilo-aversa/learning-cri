@@ -17,7 +17,7 @@ export function practiceFeedback({h,icon,tr}){
 }
 export function renderPractice(b,{h,loc,icon,language,sourceDisclosure,printing=false,projection=false,revealed=false}){
  const tr=(it,en)=>language==="en"?en:it;
- const section=(...children)=>h("section",{class:"reader-visual practice-component"+(!printing&&!projection&&b.type!=="reference"?" inline-quiz":""),"data-visual":b.type},h("h3",{class:"visual-title"},loc(b.title)),children);
+ const section=(...children)=>h("section",{class:"reader-visual practice-component"+(!printing&&!projection&&!["reference","checklist","flashcards"].includes(b.type)?" inline-quiz":""),"data-visual":b.type},h("h3",{class:"visual-title"},loc(b.title)),children);
  const button=(label,fn,ico=null,attrs={})=>h("button",{type:"button",class:"btn visual-button",onClick:fn,...attrs},ico?icon(ico):null,label);
  const feedback=()=>practiceFeedback({h,icon,tr});
  const staticMode=printing||projection,showSolutions=printing&&!projection||projection&&revealed;
@@ -26,8 +26,8 @@ export function renderPractice(b,{h,loc,icon,language,sourceDisclosure,printing=
   if(staticMode)return section(h("ul",{class:"content-list"},b.items.map(x=>h("li",{},loc(x.text)))));
   const count=h("span",{class:"small muted","aria-live":"polite"}),track=h("span",{class:"practice-progress-fill"}),fields=[];
   const update=()=>{const n=fields.filter(x=>x.checked).length;count.textContent=n+"/"+fields.length;track.style.inlineSize=(100*n/fields.length)+"%"};
-  const rows=b.items.map(x=>{const input=h("input",{type:"checkbox",onChange:update});fields.push(input);return h("label",{class:"choice practice-check-row"},input,h("span",{},loc(x.text)))});
-  update();return section(h("div",{class:"practice-progress"},count,h("span",{class:"practice-progress-track","aria-hidden":"true"},track)),h("div",{class:"practice-checklist answer-list"},rows));
+  const rows=b.items.map(x=>{const input=h("input",{type:"checkbox",onChange:update});fields.push(input);return h("label",{class:"practice-check-row"},input,h("span",{},loc(x.text)))});
+  update();return section(h("div",{class:"practice-progress"},count,h("span",{class:"practice-progress-track","aria-hidden":"true"},track)),h("div",{class:"practice-checklist"},rows));
  }
  if(b.type==="flashcards"){
   if(staticMode)return section(h("dl",{class:"visual-solutions"},b.items.flatMap(x=>[h("dt",{},loc(x.front)),showSolutions?h("dd",{},loc(x.back)):null])));
@@ -47,7 +47,7 @@ export function renderPractice(b,{h,loc,icon,language,sourceDisclosure,printing=
  if(b.type==="completion"){
   if(staticMode)return section(h("ol",{class:"content-list"},b.items.map(x=>h("li",{},loc(x.before)+" "+(showSolutions?loc(x.options[x.correct]):"________")+" "+loc(x.after)))));
   const fields=[],message=feedback();
-  const rows=b.items.map(x=>{const order=practiceOrder(x.options.map((_,i)=>i));const sel=h("select",{"aria-label":tr("Parola mancante","Missing word"),onChange:()=>{message.clear();check.disabled=fields.some(f=>f.el.value==="")}},h("option",{value:""},"…"),order.map(i=>h("option",{value:String(i)},loc(x.options[i]))));fields.push({el:sel,correct:x.correct});return h("div",{class:"choice practice-gap practice-answer-row"},h("span",{},loc(x.before)),sel,h("span",{},loc(x.after)))});
+  const rows=b.items.map(x=>{const order=practiceOrder(x.options.map((_,i)=>i));const sel=h("select",{"aria-label":tr("Parola mancante","Missing word"),onChange:()=>{message.clear();check.disabled=fields.some(f=>f.el.value==="")}},h("option",{value:""},"…"),order.map(i=>h("option",{value:String(i)},loc(x.options[i]))));fields.push({el:sel,correct:x.correct});return h("div",{class:"practice-gap practice-completion-row"},h("span",{},loc(x.before)),sel,h("span",{},loc(x.after)))});
   const check=button(tr("Conferma","Submit"),()=>message.show(fields.filter(f=>Number(f.el.value)===f.correct).length,fields.length,loc(b.feedback)),"check",{class:"btn primary visual-check",disabled:true});
   return section(h("div",{class:"answer-list practice-answer-list"},rows),h("div",{class:"visual-actions quiz-action-row"},check,button(tr("Azzera","Reset"),()=>{fields.forEach(f=>f.el.value="");message.clear();check.disabled=true},null,{class:"btn visual-quiet-button"})),message.el);
  }

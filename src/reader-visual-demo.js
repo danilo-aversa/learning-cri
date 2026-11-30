@@ -1,4 +1,4 @@
-import {componentGroups} from "./component-registry.js?v=0.5.78";
+import {componentGroups} from "./component-registry.js?v=0.5.95";
 import {diagramSample} from "./diagram-model.js?v=0.5.59";
 import {parsePilot} from "./reader.js?v=0.5.87";
 // Original synthetic examples only. No CRI material or institutional procedure.
@@ -33,8 +33,7 @@ function rawSamples(){return[
  {...diagramSample(),title:bi("Schema","Diagram")},
  {type:"gallery",title:bi("Galleria","Gallery"),items:[image(png1,"Configurazione A","Layout A","Tre simboli di edificio in linea.","Three building symbols in a row."),image(png2,"Configurazione B","Layout B","Tre simboli di edificio sfalsati.","Three staggered building symbols.")]}
 ,{type:"reference",title:bi("Riferimento documentale","Document reference"),text:bi("Esempio dimostrativo di citazione di un documento. Non è una disposizione ufficiale.","Demonstration of a document reference. This is not an official provision."),source:"synthetic"},
- {type:"classification",title:bi("Classificazione","Classification"),groups:[{id:"g1",title:bi("Materiali","Materials"),items:[{id:"c1",text:bi("Quaderno","Notebook")},{id:"c2",text:bi("Penna","Pen")}]},{id:"g2",title:bi("Documenti","Documents"),items:[{id:"c3",text:bi("Calendario","Calendar")},{id:"c4",text:bi("Inventario","Inventory")}]}],feedback:bi("Classificazione corretta.","Correct classification.")},
- {type:"flashcards",title:bi("Flashcard","Flashcards"),items:[{id:"f1",front:bi("Obiettivo","Objective"),back:bi("Risultato atteso","Intended outcome")},{id:"f2",front:bi("Inventario","Inventory"),back:bi("Elenco dei materiali","List of materials")}]},
+ {type:"flashcards",title:bi("Schede di ripasso","Flashcards"),items:[{id:"f1",front:bi("Obiettivo","Objective"),back:bi("Risultato atteso","Intended outcome")},{id:"f2",front:bi("Inventario","Inventory"),back:bi("Elenco dei materiali","List of materials")}]},
  {type:"checklist",title:bi("Checklist","Checklist"),items:[{id:"k1",text:bi("Leggere la consegna","Read the instructions")},{id:"k2",text:bi("Preparare i materiali","Prepare materials")},{id:"k3",text:bi("Rivedere il risultato","Review the result")}]},
  {type:"completion",title:bi("Completamento","Fill in the blank"),items:[{id:"gap1",before:bi("Un inventario elenca i","An inventory lists the"),after:bi("disponibili.","available."),options:[bi("materiali","materials"),bi("risultati","results"),bi("obiettivi","objectives")],correct:0}],feedback:bi("Risposta corretta.","Correct answer.")}
  ]}

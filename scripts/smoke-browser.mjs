@@ -15,11 +15,11 @@ try{
  await mkdir('qa',{recursive:true});await page.goto('http://127.0.0.1:8765/');
  const button=name=>page.getByRole('button',{name,exact:true});
  await page.getByRole('heading',{name:'Continua a studiare'}).waitFor();
- assert.equal(await page.locator('#release-version').textContent(),'v0.5.94');
+ assert.equal(await page.locator('#release-version').textContent(),'v0.5.95');
  assert.ok(await page.evaluate(()=>!CSS.supports('scrollbar-color','red white')||getComputedStyle(document.documentElement).scrollbarColor.startsWith('rgb(181, 29, 53)')),'native CRI scrollbar color');
  assert.ok(await page.evaluate(()=>getComputedStyle(document.documentElement).scrollbarWidth==='auto'),'native scrollbar sizing retained');
- assert.equal(await page.locator('meta[name=application-version]').getAttribute('content'),'0.5.94');
- assert.ok(await page.locator('script[type=module]').getAttribute('src').then(x=>x.endsWith('?v=0.5.94')));
+ assert.equal(await page.locator('meta[name=application-version]').getAttribute('content'),'0.5.95');
+ assert.ok(await page.locator('script[type=module]').getAttribute('src').then(x=>x.endsWith('?v=0.5.95')));
  const settingsIcon=page.locator('.topbar').getByRole('button',{name:'Impostazioni',exact:true});assert.equal(await settingsIcon.innerText(),'');assert.equal(await settingsIcon.locator('svg').count(),1);assert.equal(await page.locator('#header-profile-label').textContent(),'Area personale');
  const brandEmblem=page.locator('.topbar .brand > img.brand-mark');
  await brandEmblem.waitFor({state:'visible'});
@@ -648,11 +648,11 @@ await page.getByLabel('Content language',{exact:true}).selectOption('it');await 
   const {geometry,widths}=await measureGallery();
   for(const key of ['panel','body','content'])assert.ok(Math.abs(actual[key]-geometry[key])<1,'Reader/gallery '+key+' mismatch at '+width+': '+actual[key]+' vs '+geometry[key]);
   for(const key of ['paddingLeft','paddingRight','lineHeight','fontSize'])assert.equal(geometry[key],actual[key],'Reader/gallery '+key+' mismatch');
-  assert.ok(widths.length===6&&widths.every(w=>Math.abs(w-actual.content)<1),'all preview blocks have the Reader content width at '+width);
+  assert.ok(widths.length===7&&widths.every(w=>Math.abs(w-actual.content)<1),'all preview blocks have the Reader content width at '+width);
  };
  for(const width of [1920,1280,768,320])await checkGalleryGeometry(width);
  await page.setViewportSize({width:1280,height:800});
- assert.equal(await gallery.locator('.visual-gallery-section').count(),6);
+ assert.equal(await gallery.locator('.visual-gallery-section').count(),7);
  assert.equal(await gallery.locator('[data-gallery-group]').count(),1);
  for(const id of ['rich','heading','list-unordered','list-ordered','table'])assert.equal(await gallery.locator('[data-sample="'+id+'"]').count(),1);
  assert.equal(await gallery.locator('[data-sample="rich"] .reader-paragraph strong').count(),1);
@@ -843,7 +843,9 @@ await page.getByLabel('Content language',{exact:true}).selectOption('it');await 
  await chooseGallery('Interactive exercises');
  await gallery.locator('[data-gallery-group="practice"]').waitFor();
  const match=gallery.locator('[data-visual="matching"]');
- assert.equal(await match.locator('.choice.visual-match-row').count(),3);
+ assert.equal(await match.locator('.practice-association-row').count(),3);
+ assert.equal(await match.locator('.choice.visual-match-row').count(),0);
+ assert.equal(await gallery.locator('[data-visual="classification"]').count(),0);
  assert.ok(await match.getByRole('button',{name:'Submit',exact:true}).isDisabled());
  assert.equal(await match.getByRole('button',{name:'Reset',exact:true}).count(),0);
  for(const [i,v] of ['a','b','c'].entries())await match.locator('select').nth(i).selectOption(v);
@@ -858,9 +860,21 @@ await page.getByLabel('Content language',{exact:true}).selectOption('it');await 
  await order.getByRole('button',{name:'Submit',exact:true}).click();
  assert.equal(await order.locator('.visual-status').getAttribute('data-outcome'),'success');
  assert.equal(await order.locator('.answer-outcome.success .outcome-symbol').count(),1);
- for(const type of ['classification','completion','checklist','flashcards']){
-  assert.ok(await gallery.locator('[data-visual="'+type+'"] .choice').count()>0,'uses shared quiz choice: '+type);
- }
+ assert.equal(await gallery.locator('[data-visual="completion"] .practice-completion-row').count(),1);
+ assert.equal(await gallery.locator('[data-visual="checklist"],[data-visual="flashcards"]').count(),0);
+ assert.equal(await order.locator('[data-grip]').count(),3);
+ assert.equal(await order.locator('[data-move$=":-1"] svg').count(),3);
+ assert.equal(await order.locator('[data-move$=":1"] svg').count(),3);
+ await order.locator('[data-grip="a"]').press('ArrowDown');
+ assert.equal(await order.locator('[data-order-id]').nth(1).getAttribute('data-order-id'),'a');
+ await order.locator('[data-grip="a"]').press('ArrowUp');
+ assert.equal(await order.locator('[data-order-id]').first().getAttribute('data-order-id'),'a');
+ const handle=order.locator('[data-grip="a"]'),drop=order.locator('[data-order-id="c"]');
+ await handle.scrollIntoViewIfNeeded();
+ const start=await handle.boundingBox(),end=await drop.boundingBox();
+ await page.mouse.move(start.x+start.width/2,start.y+start.height/2);await page.mouse.down();
+ await page.mouse.move(end.x+end.width/2,end.y+end.height/2,{steps:10});await page.mouse.up();
+ assert.equal(await order.locator('[data-order-id]').last().getAttribute('data-order-id'),'a');
  await page.screenshot({path:'qa/reader-components-desktop.png',fullPage:true});
  // The regular Gallery has no preview toolbar; QA may explicitly select a mode in the URL.
  assert.equal(await page.locator('.gallery-view-modes').count(),0);
@@ -882,7 +896,7 @@ await page.getByLabel('Content language',{exact:true}).selectOption('it');await 
  assert.equal(await page.locator('.gallery-view-modes').count(),0);
  await page.emulateMedia({media:'print'});
  assert.equal(await page.locator('.reader-gallery-page .print-only [data-gallery-group]').count(),5);
- assert.equal(await page.locator('.reader-gallery-page .print-only [data-sample]').count(),29);
+ assert.equal(await page.locator('.reader-gallery-page .print-only [data-sample]').count(),28);
  const printGallery=page.locator('.reader-gallery-page .gallery-catalog.print-only');
  assert.equal(await printGallery.locator('.diagram-print-svg .diagram-edge').count(),8);
  assert.equal(await printGallery.locator('.diagram-print-svg linearGradient').count(),0);
