@@ -272,3 +272,12 @@
 :root{--studio-block-label-max:17rem;--studio-block-tool-border:0px}
 
 :root[data-contrast=high]{--studio-block-tool-border:var(--stroke)}
+
+/* Guided learner difficulty selection */
+:root {
+ --guided-disc-size:7rem; --guided-level-width:9rem; --guided-bar-width:.6rem;
+ --guided-bar-gap:.28rem; --guided-bar-unit:.38rem; --guided-bar-opacity:.34;
+ --guided-disc-red:var(--red); --guided-disc-hover:var(--red-deep); --guided-disc-ink:var(--white);
+ --guided-disc-shadow:var(--action-shadow); --guided-disc-lift:var(--hover-lift);
+}
+:root[data-contrast=high]{--guided-disc-red:var(--text);--guided-disc-hover:var(--text);--guided-disc-ink:var(--surface);--guided-disc-shadow:none}
