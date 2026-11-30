@@ -24,7 +24,7 @@ create function cri_homework_private.staff_set(p_edition uuid,p_user uuid,p_acti
 declare e public.cri_course_editions%rowtype;
 begin
  select * into e from public.cri_course_editions where id=p_edition;
- if not found or not cri_schedule_private.member(e.organization_id,array['admin']) then perform cri_homework_private.deny();end if;
+ if not found or cri_schedule_private.member(e.organization_id,array['admin']) is distinct from true then perform cri_homework_private.deny();end if;
  perform cri_homework_private.require(p_user is not null and p_active is not null,'invalid-staff');
  if p_active and not exists(select 1 from public.cri_memberships m where m.organization_id=e.organization_id and m.user_id=p_user and m.role='teacher' and m.active) then perform cri_homework_private.deny();end if;
  if not p_active and not exists(select 1 from cri_homework_private.staff where edition_id=p_edition and user_id=p_user) then perform cri_homework_private.deny();end if;
@@ -52,7 +52,7 @@ create function cri_homework_private.document_save(p_document uuid,p_expected in
 declare d cri_homework_private.documents%rowtype;
 begin
  select * into d from cri_homework_private.documents where id=p_document for update;
- if not found or not cri_homework_private.can_author(d) then perform cri_homework_private.deny();end if;
+ if not found or cri_homework_private.can_author(d) is distinct from true then perform cri_homework_private.deny();end if;
  if p_expected is distinct from d.revision or d.state not in ('DRAFT','PUBLISHED') then perform cri_homework_private.conflict();end if;
  perform cri_homework_private.require(p_draft->>'id'=d.draft->>'id','document-identity');
  perform cri_homework_private.project_document(p_draft,d.course_id);
@@ -63,7 +63,7 @@ create function cri_homework_private.document_get(p_document uuid) returns jsonb
 declare d cri_homework_private.documents%rowtype;
 begin
  select * into d from cri_homework_private.documents where id=p_document;
- if not found or not (cri_homework_private.can_author(d) or (d.state='IN_REVIEW' and d.owner_id<>(select auth.uid()) and cri_schedule_private.member(d.organization_id,array['reviewer']))) then perform cri_homework_private.deny();end if;
+ if not found or (cri_homework_private.can_author(d) or (d.state='IN_REVIEW' and d.owner_id<>(select auth.uid()) and cri_schedule_private.member(d.organization_id,array['reviewer']))) is distinct from true then perform cri_homework_private.deny();end if;
  return jsonb_build_object('id',d.id,'revision',d.revision,'state',d.state,'draft',d.draft,'reviewNote',d.review_note);
 end $$;
 create function cri_homework_private.document_list(p_course text,p_course_version integer) returns jsonb language sql stable security definer set search_path='' as $$
@@ -74,7 +74,7 @@ create function cri_homework_private.document_request_review(p_document uuid,p_e
 declare d cri_homework_private.documents%rowtype;
 begin
  select * into d from cri_homework_private.documents where id=p_document for update;
- if not found or not cri_homework_private.can_author(d) then perform cri_homework_private.deny();end if;
+ if not found or cri_homework_private.can_author(d) is distinct from true then perform cri_homework_private.deny();end if;
  if p_expected is distinct from d.revision or d.state<>'DRAFT' then perform cri_homework_private.conflict();end if;
  perform cri_homework_private.project_document(d.draft,d.course_id);
  update cri_homework_private.documents set state='IN_REVIEW',revision=revision+1,updated_at=clock_timestamp() where id=p_document returning * into d;
@@ -85,7 +85,7 @@ create function cri_homework_private.document_decide(p_document uuid,p_expected 
 declare d cri_homework_private.documents%rowtype;v cri_homework_private.versions%rowtype;learner jsonb;next_version integer;
 begin
  select * into d from cri_homework_private.documents where id=p_document for update;
- if not found or d.owner_id=(select auth.uid()) or not cri_schedule_private.member(d.organization_id,array['reviewer']) then perform cri_homework_private.deny();end if;
+ if not found or d.owner_id=(select auth.uid()) or cri_schedule_private.member(d.organization_id,array['reviewer']) is distinct from true then perform cri_homework_private.deny();end if;
  if p_expected is distinct from d.revision or d.state<>'IN_REVIEW' then perform cri_homework_private.conflict();end if;
  perform cri_homework_private.require(p_approve is not null and p_note is not null and length(p_note)<=2000 and (p_approve or length(btrim(p_note))>0),'invalid-review');
  if p_approve then
@@ -142,4 +142,15 @@ begin
  get diagnostics n=row_count;
  perform cri_homework_private.record_audit('assignment-created',a.id,jsonb_build_object('recipientCount',n,'versionId',p_version));
  return jsonb_build_object('id',a.id,'revision',a.revision,'recipients',n);
+end $$;
+
+create function cri_homework_private.staff_candidates(p_edition uuid) returns jsonb language plpgsql stable security definer set search_path='' as $$
+declare e public.cri_course_editions%rowtype;result jsonb;
+begin
+ select * into e from public.cri_course_editions where id=p_edition;
+ if not found or cri_schedule_private.member(e.organization_id,array['admin']) is distinct from true then perform cri_homework_private.deny();end if;
+ select coalesce(jsonb_agg(jsonb_build_object('userId',m.user_id,'displayName',coalesce(nullif(p.display_name,''),m.user_id::text),'active',coalesce(s.active,false)) order by coalesce(p.display_name,''),m.user_id),'[]'::jsonb) into result
+ from public.cri_memberships m left join public.cri_profiles p on p.user_id=m.user_id left join cri_homework_private.staff s on s.edition_id=e.id and s.user_id=m.user_id
+ where m.organization_id=e.organization_id and m.role='teacher' and m.active;
+ return result;
 end $$;
