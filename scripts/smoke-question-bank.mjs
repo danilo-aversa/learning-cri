@@ -134,6 +134,46 @@ try{
  await page.getByRole('button',{name:'Recupero mirato',exact:true}).click();
  await page.waitForFunction(()=>__qb.calls.filter(c=>c[0]==='filtered-start').length===2);
  assert.ok(await page.evaluate(()=>__qb.calls.filter(c=>c[0]==='filtered-start').at(-1)[6].recoveryFrom));
+ // Typed learner UI: each control sends only a displayed answer to the mock server.
+ await page.evaluate(async()=>{
+  const {createSharedPracticeView}=await import('/src/shared-practice.js');
+  const {h,btn,icon,stack,actions,bi,calls,uuid}=__qb;
+  const scope={user:uuid(41),edition:uuid(42)},attempt=uuid(43),types=['multiple','boolean','matching','ordering','completion'];
+  const item=(type,i,more={})=>({position:i+1,questionId:uuid(50+i),revisionId:uuid(60+i),prompt:bi('QA '+type),type,response:null,...more});
+  const options=[bi('A'),bi('B'),bi('C')];
+  let state={id:attempt,mode:'training',status:'active',requestedCount:5,itemCount:5,shortfall:0,items:[item('multiple',0,{options}),item('boolean',1,{options:[bi('Vero'),bi('Falso')]}),item('matching',2,{options,left:[bi('X'),bi('Y'),bi('Z')]}),item('ordering',3,{options}),item('completion',4)]};
+  const service={latest:async()=>structuredClone(state),facets:async()=>({total:5,objectives:[],topics:[],difficulty:[{level:3,count:5}]}),answerTyped:async(user,id,q,v)=>{calls.push(['typed-answer',q.type,structuredClone(v)]);state.items[q.position-1].response=structuredClone(v);return structuredClone(state)},finish:async()=>{const keys=[[0,2],1,[1,2,0],[2,1,0],{it:['Croce Rossa'],en:['Red Cross']}];state={...state,status:'finished',correctCount:5,items:state.items.map((q,i)=>({...q,isCorrect:true,correctResponse:keys[i],explanation:bi('Correzione '+q.type)}))};return structuredClone(state)}};
+  const view=createSharedPracticeView({h,btn,icon,stack,actions,heading:name=>h('h1',{},name),language:()=> 'it',scope:()=>scope,routeActive:()=>true,service,questionChoice:({name,value,checked,disabled,onChange,label})=>h('label',{},h('input',{type:'radio',name,value,checked,disabled,onChange}),label),questionPresentation:({prompt,rows})=>stack(h('h3',{},prompt),rows),feedbackPresentation:({correction,explanation})=>stack(h('p',{},correction),h('p',{},explanation)),refreshIcons:()=>{}});
+  document.getElementById('qa').replaceChildren(view.render('training'));
+ });
+ await page.getByText('QA multiple',{exact:true}).waitFor();
+ await page.getByLabel('A',{exact:true}).check();
+ await page.getByLabel('C',{exact:true}).check();
+ await page.getByRole('button',{name:'Avanti',exact:true}).click();
+ await page.getByText(/Registra o ripristina la risposta prima di cambiare domanda/).waitFor();
+ await page.getByRole('button',{name:'Registra risposta',exact:true}).click();
+ await page.getByText('Risposta registrata.',{exact:true}).waitFor();
+ await page.getByRole('button',{name:'Avanti',exact:true}).click();
+ await page.getByLabel('Falso',{exact:true}).check();
+ await page.waitForFunction(()=>__qb.calls.some(c=>c[0]==='typed-answer'&&c[1]==='boolean'));
+ await page.getByRole('button',{name:'Avanti',exact:true}).click();
+ await page.getByLabel('X',{exact:true}).selectOption('1');
+ await page.getByLabel('Y',{exact:true}).selectOption('2');
+ await page.getByLabel('Z',{exact:true}).selectOption('0');
+ await page.getByRole('button',{name:'Registra risposta',exact:true}).click();
+ await page.getByText('Risposta registrata.',{exact:true}).waitFor();
+ await page.getByRole('button',{name:'Avanti',exact:true}).click();
+ for(const label of ['C','B','A'])await page.getByRole('button',{name:label,exact:true}).click();
+ await page.getByRole('button',{name:'Registra risposta',exact:true}).click();
+ await page.getByText('Risposta registrata.',{exact:true}).waitFor();
+ await page.getByRole('button',{name:'Avanti',exact:true}).click();
+ await page.getByLabel('Completa la risposta',{exact:true}).fill('Croce Rossa');
+ await page.getByRole('button',{name:'Registra risposta',exact:true}).click();
+ await page.getByText('Risposta registrata.',{exact:true}).waitFor();
+ await page.getByRole('button',{name:'Concludi',exact:true}).click();
+ await page.getByText('5 / 5 · 100%',{exact:true}).waitFor();
+ await page.getByText('Correzione completion',{exact:true}).waitFor();
+ assert.deepEqual(await page.evaluate(()=>__qb.calls.filter(c=>c[0]==='typed-answer').map(c=>c.slice(1))),[['multiple',[0,2]],['boolean',1],['matching',[1,2,0]],['ordering',[2,1,0]],['completion',{language:'it',text:'Croce Rossa'}]]);
  assert.deepEqual(errors,[]);
  console.log('PASS Question Bank authoring, duplicate search, equivalence exact Lesson Studio adoption and pinned Homework Builder in Chromium (mock service; SQL security separately tested)');
 }finally{await browser?.close();await new Promise(r=>server.close(r))}
