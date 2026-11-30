@@ -2,7 +2,7 @@
 alter table public.cri_courses add column archived_at timestamptz;
 alter table cri_live_private.sessions add column course_version_id uuid references public.cri_course_versions(id) on delete cascade;
 create index cri_live_sessions_course_version_idx on cri_live_private.sessions(course_version_id);
-create function cri_schedule_private.active_course_staff(org uuid,key text) returns boolean language sql stable security definer set search_path='' as $$
+create function cri_schedule_private.active_course_staff(org uuid,key text) returns boolean language sql security definer set search_path='' as $$
  select cri_schedule_private.course_staff(org,key) and exists(select 1 from public.cri_courses c where c.organization_id=org and c.course_id=key and c.archived_at is null)
 $$;
 revoke all on function cri_schedule_private.active_course_staff(uuid,text) from public,anon;
@@ -146,3 +146,7 @@ AS $function$
  and (s.course_version_id is null or exists(select 1 from public.cri_course_versions v join public.cri_courses c on c.organization_id=v.organization_id and c.course_id=v.course_id where v.id=s.course_version_id and v.organization_id=s.organization_id and v.status<>'archived' and c.archived_at is null and cri_schedule_private.staff_for(v.organization_id,v.course_id,s.owner_id,false)))
 $function$
 ;
+
+-- Prevent creating a new draft for an archived existing course.
+drop policy course_draft_create on public.cri_course_drafts;
+create policy course_draft_create on public.cri_course_drafts for insert to authenticated with check(created_by=auth.uid() and revision=1 and cri_schedule_private.active_course_staff(organization_id,course_id) and ((base_version_id is null and not exists(select 1 from public.cri_course_versions v where v.organization_id=cri_course_drafts.organization_id and v.course_id=cri_course_drafts.course_id)) or (base_version_id is not null and exists(select 1 from public.cri_course_versions v where v.id=cri_course_drafts.base_version_id and v.organization_id=cri_course_drafts.organization_id and v.course_id=cri_course_drafts.course_id and v.status in ('published','draft')))));
