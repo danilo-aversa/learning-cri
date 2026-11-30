@@ -1,5 +1,5 @@
-import {createLaserLink,createLaserPainter} from './live-cloud-laser.js';
-import {teacherClient,teacherRequest,liveToken,timerText,publishPreview,teacherLaserSignal} from './live-cloud-api.js';
+import {createLaserLink,createLaserPainter} from './live-cloud-laser.js?v=0.5.69';
+import {teacherClient,teacherRequest,liveToken,timerText,publishPreview,teacherLaserSignal} from './live-cloud-api.js?v=0.5.69';
 import {qrElement} from './live-cloud-qr.js';
 import {sanitizeSlide,makePreviewFrame,previewKey,LIVE_WIDTH,LIVE_HEIGHT} from './live-cloud-slides.js';
 export function createLiveCloud({h,btn,stack,actions,heading,goto,language,lesson,mountContent=()=>()=>{},refreshIcons=()=>{},transport={teacherClient,teacherRequest,liveToken,timerText,qrElement,publishPreview,teacherLaserSignal},platform=globalThis,slides={sanitizeSlide,makePreviewFrame,previewKey}}){
@@ -63,7 +63,7 @@ export function createLiveCloud({h,btn,stack,actions,heading,goto,language,lesso
    if(c.laserPainter)c.laserPainter.set(point,!!direct?.direct);else{laser.hidden=!point;if(point){laser.style.left=point.x*100+'%';laser.style.top=point.y*100+'%'}}
   }catch{}
  }
- function status(c,text){if(ctx===c&&c.status.textContent!==text)c.status.textContent=text}
+ function status(c,text){if(ctx!==c)return;const label=text+(c.state?.phone==='approved'&&!c.offline&&text===tr('Sessione attiva','Session active')?(c.laserLink?.ready()?' · WebRTC':tr(' · Compatibilità HTTP',' · HTTP fallback')):'');if(c.status.textContent!==label)c.status.textContent=label}
  function controls(c){
   // Never toggle native disabled during background polling/preview transfer.
   const disabled=Boolean(c.offline||!c.state||c.state.closed);
@@ -157,7 +157,7 @@ export function createLiveCloud({h,btn,stack,actions,heading,goto,language,lesso
   if(ctx?.lesson.id===id)return ctx.view;if(ctx)unmount();
   const l=lesson(id);if(!l)return stack(heading(tr('Classroom non disponibile','Classroom unavailable'),'course'));
   const c={lesson:l,state:null,busy:false,offline:false,commands:[],cache:new Map()};ctx=c;
-  if(teacherLaserSignal&&platform.RTCPeerConnection)c.laserLink=createLaserLink({role:'teacher',Peer:platform.RTCPeerConnection,signal:(a,g,s)=>teacherLaserSignal(c.client,c.state?.id,a,g,s),onChange:()=>paintLaser(c)});
+  if(teacherLaserSignal&&platform.RTCPeerConnection)c.laserLink=createLaserLink({role:'teacher',Peer:platform.RTCPeerConnection,signal:(a,g,s)=>teacherLaserSignal(c.client,c.state?.id,a,g,s),onChange:()=>{paintLaser(c);if(!c.offline&&c.state?.phone==='approved')status(c,tr('Sessione attiva','Session active'))}});
   c.status=h('p',{role:'status','aria-live':'polite'},tr('Avvio sessione…','Starting session…'));c.orgs=h('div',{class:'stack'});c.position=h('strong',{},'—');c.time=h('strong',{},'00:00');c.phoneStatus=h('p',{});c.qr=h('div',{class:'live-pair stack'});c.current=h('div',{class:'live-preview'});c.next=h('div',{class:'live-preview'});
   const command=(it,en,a,primary=false,ico=null)=>{const b=btn(tr(it,en),()=>act(c,a),primary,ico);c.commands.push(b);return b};
   c.phoneButton=iconButton('smartphone',tr('Collega smartphone','Connect phone'),()=>pair(c),'live-phone-icon');c.phoneButton.append(h('span',{class:'live-phone-revoke','aria-hidden':'true'},icon('x')));
