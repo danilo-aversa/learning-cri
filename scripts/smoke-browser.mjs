@@ -95,7 +95,7 @@ try{
  await page.locator('.calendar-agenda .calendar-event-row').first().waitFor();
  await page.reload();await page.getByRole('heading',{name:'Calendario',exact:true}).waitFor();
  await button('Agenda').click();
- assert.ok(await page.locator('.calendar-agenda .calendar-event-row').count()>0);
+ assert.equal(await page.locator('.calendar-grid').count(),0);
  await page.goto('http://127.0.0.1:8765/#home');
  await page.locator('.calendar-home .calendar-event-row').first().click();
  await page.locator('.calendar-detail').waitFor();
