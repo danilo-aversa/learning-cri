@@ -172,6 +172,7 @@ do $$ declare a jsonb;aid uuid;correct_index int;begin
  begin perform public.cri_qb_start_practice('fa400000-0000-4000-8000-000000000002','fa500000-0000-4000-8000-000000000001','training',10);raise exception 'QB unauthorized edition attempt';exception when insufficient_privilege then null;end;
  a:=public.cri_qb_start_practice('fa400000-0000-4000-8000-000000000001','fa500000-0000-4000-8000-000000000001','training',10);
  aid:=(a->>'id')::uuid;
+ if public.cri_qb_latest_practice('fa400000-0000-4000-8000-000000000001') is distinct from a then raise exception 'QB active resume mismatch';end if;
  if a->>'itemCount'<>'1' or a->>'shortfall'<>'9' or a->>'status'<>'active' or jsonb_array_length(a->'items')<>1 then raise exception 'QB dedup server selection: %',a;end if;
  if a ? 'correctCount' or a->'items'->0 ?| array['correct','correctIndex','isCorrect','explanation','answer_key'] then raise exception 'QB answer leaked before finish';end if;
  if public.cri_qb_start_practice('fa400000-0000-4000-8000-000000000001','fa500000-0000-4000-8000-000000000001','training',10) is distinct from a then raise exception 'QB start retry not idempotent';end if;
@@ -197,6 +198,7 @@ select set_config('request.jwt.claims','{"sub":"fa000000-0000-4000-8000-00000000
 do $$ declare a jsonb;aid uuid:=current_setting('qbqa.attempt')::uuid;begin
  a:=public.cri_qb_finish_practice(aid);
  if a->>'status'<>'finished' or a->>'correctCount'<>'1' or a->'items'->0->>'isCorrect'<>'true' then raise exception 'QB server grading failed: %',a;end if;
+ if public.cri_qb_latest_practice('fa400000-0000-4000-8000-000000000001') is distinct from a then raise exception 'QB finished resume mismatch';end if;
  if public.cri_qb_finish_practice(aid) is distinct from a then raise exception 'QB finish retry mismatch';end if;
  begin perform public.cri_qb_answer_practice(aid,1,0);raise exception 'QB finished answer changed';exception when object_not_in_prerequisite_state then null;end;
  begin perform public.cri_qb_start_practice('fa400000-0000-4000-8000-000000000001','fa500000-0000-4000-8000-000000000002','exam',10);raise exception 'QB revoked items selected';exception when invalid_parameter_value then null;end;
