@@ -1427,3 +1427,24 @@ ol.content-list{list-style-type:decimal}
 .practice-gap-editor>.studio-visual-field{flex:1;min-width:8rem}
 .practice-gap select{max-width:100%;width:auto}
 .practice-answer-field{background:var(--tint)!important}
+
+/* Inline text, lists, and tables use the same layout as the student view. */
+.studio-component-groups{display:grid;gap:var(--space-3)}
+.studio-component-group h4{margin:0 0 var(--space-1);font-weight:600}
+.studio-inline-item{display:block;width:100%;min-width:0;box-sizing:border-box;font:inherit;line-height:inherit;color:inherit;background:transparent;border:1px solid transparent;border-radius:var(--br-small);padding:var(--space-1);resize:none;overflow:hidden}
+.studio-inline-item:hover{background:var(--tint)}
+.studio-inline-item:focus{border-color:var(--accent);outline:2px solid var(--focus-ring);outline-offset:1px;background:var(--surface);color:var(--text)}
+.studio-inline-item::placeholder{color:var(--text-muted);opacity:.75}
+.studio-inline-list-row,.studio-inline-cell{display:flex;align-items:center;gap:var(--space-1);min-width:0}
+.studio-inline-list-row>.studio-inline-item,.studio-inline-cell>.studio-inline-item{flex:1}
+.studio-inline-controls{display:flex;gap:2px;align-items:center;flex:none}
+.studio-inline-controls .btn,.studio-table-delete{min-width:1.75rem;min-height:1.75rem;opacity:.5}
+.studio-inline-list-row:hover .studio-inline-controls .btn,.studio-inline-list-row:focus-within .studio-inline-controls .btn,.studio-inline-cell:hover .studio-table-delete,.studio-inline-cell:focus-within .studio-table-delete{opacity:1}
+.studio-inline-add,.studio-inline-list-mode{display:flex;justify-content:center;gap:var(--space-1);margin-block:var(--space-2)}
+.studio-inline-list-mode [aria-pressed=true]{background:var(--tint);color:var(--accent)}
+.studio-inline-table-row{display:flex;align-items:center;gap:var(--space-1);min-width:0}
+.studio-inline-table-row>.reader-table-wrap{flex:1;min-width:0}
+.studio-inline-table .studio-inline-cell{min-width:5rem}
+.studio-inline-items .sequence-label{width:100%;min-width:0}
+.studio-inline-items .sequence-label .studio-inline-list-row{flex-direction:column;align-items:stretch}
+.studio-inline-items .sequence-label .studio-inline-controls{justify-content:center}

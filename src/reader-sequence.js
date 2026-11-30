@@ -42,8 +42,8 @@ function apply(list,columns,rtl=false){
 }
 const NS="http://www.w3.org/2000/svg";
 function svg(tag,attrs={}){const el=document.createElementNS(NS,tag);for(const [k,v] of Object.entries(attrs))el.setAttribute(k,String(v));return el}
-export function renderSequence(items,{h,label}){
- const list=h("ol",{class:"reader-sequence",role:"list","aria-label":label},items.map((text,i)=>h("li",{class:"sequence-piece"},h("span",{class:"sequence-number","aria-hidden":"true"},String(i+1)),h("span",{class:"sequence-label"},text))));
+export function renderSequence(items,{h,label,editCell=null}){
+ const list=h("ol",{class:"reader-sequence",role:"list","aria-label":label},items.map((text,i)=>h("li",{class:"sequence-piece"},h("span",{class:"sequence-number","aria-hidden":"true"},String(i+1)),h("span",{class:"sequence-label"},editCell?editCell(text,i):text))));
  const track=svg("svg",{class:"sequence-track","aria-hidden":"true",focusable:"false"});
  apply(list,1);
  return h("div",{class:"sequence-route"},track,list);

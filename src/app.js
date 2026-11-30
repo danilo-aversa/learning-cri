@@ -1,22 +1,23 @@
+import {visualEditor} from "./studio-visual.js?v=0.5.69";
 import {diagramEditor} from "./diagram-editor.js?v=0.5.66";
 import {createClassroom,privateClassroomEnabled} from "./classroom-ui.js?v=0.5.66";
 import {createAssessment} from "./assessment-ui.js?v=0.5.68";
 import {renderComparison} from "./reader-comparison.js?v=0.5.66";
-import {renderSequence,mountSequences} from "./reader-sequence.js?v=0.5.66";
-import {visualTypes} from "./reader-visual-schema.js?v=0.5.66";
-import {renderVisual,renderReaderImage} from "./reader-visual.js?v=0.5.66";
-import {readerGalleryGroups,gallerySampleId} from "./reader-visual-demo.js?v=0.5.66";
+import {renderSequence,mountSequences} from "./reader-sequence.js?v=0.5.69";
+import {visualTypes} from "./reader-visual-schema.js?v=0.5.69";
+import {renderVisual,renderReaderImage} from "./reader-visual.js?v=0.5.69";
+import {readerGalleryGroups,gallerySampleId} from "./reader-visual-demo.js?v=0.5.69";
 import {demo} from './demo.js?v=0.5.66';import {validate,score,moveBlock,initialState,normalizeState,shuffled,stableOrder} from './core.js?v=0.5.66';import {translate,direction} from './i18n.js?v=0.5.66';
-import {parseCoursePackage,questionOrder} from './course-package.js?v=0.5.66';
+import {parseCoursePackage,questionOrder} from './course-package.js?v=0.5.69';
 import {createIcons} from './icons.js?v=0.5.66';
-import {stepTypes,termTypes,newSession,sessionFor,canVisit,answer,advance,finalScore} from './reader.js?v=0.5.66';
-import {createStudio} from './studio.js?v=0.5.66';
-import {pilotFor,compilePreview} from './studio-core.js?v=0.5.66';
+import {stepTypes,termTypes,newSession,sessionFor,canVisit,answer,advance,finalScore} from './reader.js?v=0.5.69';
+import {createStudio} from './studio.js?v=0.5.69';
+import {pilotFor,compilePreview} from './studio-core.js?v=0.5.69';
 import {writeSnapshot} from './storage.js?v=0.5.66';
 import {readPreferenceHandoff,clearPreferenceHandoff} from './supabase-preferences.js';
 import {createLiveCloud} from './live-cloud-ui.js?v=0.5.67';
 import {planLiveFrames} from './live-cloud-slides.js';
-const RELEASE = '0.5.68';
+const RELEASE = '0.5.69';
 const cloudAccountEnabled=document.querySelector('meta[name=cloud-auth]')?.content==='enabled';
 function bootstrap({demo,validate,score,moveBlock,initialState,normalizeState,shuffled,translate,direction}){
  const root=document.getElementById("app"), publicDemo=demo, packageKey="learning-cri-local-course-v1";
@@ -518,11 +519,26 @@ function bootstrap({demo,validate,score,moveBlock,initialState,normalizeState,sh
      },"aria-pressed":"false"},icon("pencil"),label("Prova editor","Try editor"));
      return h("div",{class:"gallery-diagram-demo"},h("div",{class:"gallery-demo-actions screen-only"},toggle),preview,editor);
    }
+   function visualPreview(b){
+     const preview=h("div",{class:"gallery-diagram-preview"},renderSample(b)),editor=h("div",{class:"gallery-diagram-workspace",hidden:true});
+     let sandbox=null;
+     const renderEditor=()=>{
+       editor.replaceChildren(visualEditor(sandbox,{h,icon,tr:label,lang:state.language,mutate:fn=>{fn();renderEditor()},capture:()=>{},persist:()=>{},sourceOpts:()=>[["",label("Seleziona fonte","Select source")],["synthetic",label("Esempio dimostrativo","Demo specimen")]],notify:message=>{notice.textContent=message},sourceDisclosure}));
+       createIcons(editor);
+     };
+     const notice=h("p",{class:"small muted",role:"status"});
+     const toggle=h("button",{type:"button",class:"btn studio-tool","aria-label":label("Prova editor","Try editor")+": "+loc(b.title),"aria-pressed":"false",onClick:()=>{
+       const editing=editor.hidden;editor.hidden=!editing;preview.hidden=editing;toggle.setAttribute("aria-pressed",String(editing));
+       toggle.replaceChildren(icon(editing?"eye":"pencil"),label(editing?"Anteprima Reader":"Prova editor",editing?"Reader preview":"Try editor"));createIcons(toggle);
+       if(editing){sandbox=structuredClone(b);renderEditor()}else{editor.replaceChildren();sandbox=null;notice.textContent=""}
+     }},icon("pencil"),label("Prova editor","Try editor"));
+     return h("div",{class:"gallery-visual-demo"},h("div",{class:"gallery-demo-actions screen-only"},toggle),preview,editor,notice);
+   }
    const selfTitled=b=>visualTypes.has(b.type)||["key-points","comparison","example","warning","recap"].includes(b.type);
    const renderGroup=(g,printing=false)=>{
      const specimens=g.samples.map(b=>h("section",{class:"visual-gallery-section gallery-specimen",id:printing?null:"visual-sample-"+gallerySampleId(b),"data-sample":gallerySampleId(b)},
        selfTitled(b)?null:h("header",{class:"gallery-specimen-header"},h("h3",{},loc(b.title))),
-       h("div",{class:"gallery-specimen-preview"},!printing&&b.type==="diagram"?diagramPreview(b):renderSample(b,printing))));
+       h("div",{class:"gallery-specimen-preview"},!printing&&b.type==="diagram"?diagramPreview(b):!printing&&visualTypes.has(b.type)?visualPreview(b):renderSample(b,printing))));
      if(!printing)return readerDocument(readerHeader(loc(g.title),null,null,"gallery-group-"+g.id),specimens,{class:"gallery-group","data-gallery-group":g.id});
      return h("section",{class:"gallery-group","data-gallery-group":g.id},
        h("header",{class:"gallery-group-header"},h("div",{class:"gallery-category-title"},h("h2",{},loc(g.title)),h("span",{class:"small muted"},count(g.samples.length))),h("p",{class:"muted small"},loc(g.description))),
