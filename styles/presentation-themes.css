@@ -2,7 +2,7 @@
    pagination or source order. The base renderer lives in live-cloud.css. */
 .live-slide.live-editorial{--e-paper:#fff;--e-solid:#B51D35;--e-on-solid:#fff;--e-table-stripe:#FFF3F5}
 .live-slide.live-editorial[data-presentation-theme=essential]{--e-red:#9C1930;--e-red-deep:#681126;--e-ink:#18212B;--e-muted:#475569;--e-pink:#F9F0F1;--e-line:#DCE0E3;--e-paper:#fff;--e-solid:#9C1930;--e-table-stripe:#F8FAFC}
-.live-editorial[data-presentation-theme=essential][data-tone=cover]{background:linear-gradient(90deg,#fff 0%,#fff 94%,#9C1930 94%);box-shadow:inset 0 8px #9C1930}
+.live-editorial[data-presentation-theme=essential][data-tone=cover]{background:linear-gradient(90deg,#fff 0%,#fff 97%,#9C1930 97%);box-shadow:inset 0 8px #9C1930}
 .live-editorial[data-presentation-theme=essential][data-tone=cover] .live-slide-footer span:last-child{color:#681126}
 .live-editorial[data-presentation-theme=essential] .live-v2-comparison-grid[data-count="2"] .live-v2-comparison-card{background:transparent;color:var(--e-ink);box-shadow:inset 0 3px var(--e-red)}
 .live-editorial[data-presentation-theme=essential] .live-v2-comparison-grid[data-count="2"] .live-v2-comparison-card :is(h4,.icon,.lucide){color:var(--e-red-deep)}
@@ -18,7 +18,6 @@
 .live-slide.live-editorial[data-presentation-theme=night]{background:#171C25;color:#F5F7FA;--e-paper:#171C25;--e-red:#FF9DAF;--e-red-deep:#FFBBC8;--e-ink:#F5F7FA;--e-muted:#C3CBD5;--e-pink:#372732;--e-line:#4A5363;--e-solid:#A91D35;--e-on-solid:#fff;--e-table-stripe:#222B37;--text:#F5F7FA;--text-muted:#C3CBD5;--surface:#171C25;--accent:#FF9DAF;--border:#4A5363;color-scheme:dark}
 .live-editorial[data-presentation-theme=night][data-tone=cover]{background:linear-gradient(100deg,#171C25 0%,#171C25 69%,#A91D35 69%,#A91D35 100%)}
 .live-editorial[data-presentation-theme=night] .live-slide-heading h2{color:#F5F7FA}
-.live-editorial[data-presentation-theme=night] .live-v2-comparison-grid[data-count="2"] .live-v2-comparison-card:first-child{background:var(--e-solid);color:#fff}
 .live-editorial[data-presentation-theme=night] .live-v2-table th{background:var(--e-solid);color:#fff}
 .live-editorial[data-presentation-theme=night] .live-v2-table tbody tr:nth-child(even){background:var(--e-table-stripe)}
 .live-editorial[data-presentation-theme=night] .live-e-tree-branch[data-depth="0"]>.live-e-tree-node{background:var(--e-solid);color:#fff}
@@ -58,3 +57,9 @@
 .live-editorial[data-presentation-theme=essential][data-tone=exercise]{box-shadow:none}
 
 .live-theme-dialog{width:min(720px,calc(100vw - 32px));max-width:720px}.live-theme-dialog .presentation-theme-picker{margin-block-start:18px}.live-theme-dialog .presentation-theme-option{min-width:0}
+
+.live-slide.live-editorial[data-presentation-theme=night]{--e-success:#A8E3B8;--e-success-bg:#244F3D;--e-success-ink:#EAF8EE}
+.live-editorial[data-presentation-theme=night] .live-v2-options>li[data-correct=true]{background:var(--e-success-bg);color:var(--e-success-ink);border-color:var(--e-success)}
+.live-editorial[data-presentation-theme=night] .live-v2-options>li[data-correct=true] .live-v2-option-letter{color:var(--e-success-ink)}
+.live-editorial[data-presentation-theme=essential] .live-v2-comparison-grid[data-count="2"] .live-v2-comparison-card{border-block-start-color:var(--e-line);box-shadow:none}
+.live-editorial[data-presentation-theme=night] .live-v2-cover-header{color:var(--e-red)}

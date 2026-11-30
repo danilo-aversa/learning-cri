@@ -178,7 +178,7 @@ export function createLiveCloud({h,btn,stack,actions,heading,goto,language,lesso
  }
  function setup(c,orgs){
   c.orgPicker=h('select',{'aria-label':tr('Comitato','Committee'),class:'live-theme-organization'},orgs.map(o=>h('option',{value:o.id},o.name)));
-  c.startButton=btn(tr('Avvia Classroom','Start Classroom'),()=>start(c,c.orgPicker.value),true,'presentation');
+  c.startButton=btn(tr('Avvia Classroom','Start Classroom'),()=>start(c,c.orgPicker.value||orgs[0].id),true,'presentation');
   c.orgs.replaceChildren(h('section',{class:'panel stack'},h('label',{class:'field'},tr('Comitato','Committee'),c.orgPicker),actions(btn(tr('Annulla','Cancel'),()=>goto('lesson/'+c.lesson.id)),c.startButton)));
   status(c,tr('Scegli il Comitato','Choose a committee'));
  }
@@ -192,7 +192,7 @@ export function createLiveCloud({h,btn,stack,actions,heading,goto,language,lesso
    const available=await teacherRequest(c.client,'organizations');if(ctx!==c)return;
    const orgs=c.lesson.organization?available.filter(o=>o.id===c.lesson.organization):available;
    if(!orgs.length){closeScreen(c);status(c,tr('Serve un ruolo docente o amministratore attivo.','An active teacher or admin role is required.'));return}
-   if(orgs.length===1){await start(c,orgs[0].id);return}setup(c,orgs);
+   if(orgs.length===1){await start(c,orgs[0].id);if(ctx===c&&!c.state)setup(c,orgs);return}setup(c,orgs);
   }catch(e){if(ctx!==c)return;closeScreen(c);status(c,e.message==='login'?tr('Accedi prima di avviare Classroom.','Sign in before starting Classroom.'):tr('Servizio Classroom non disponibile.','Classroom service unavailable.'));c.orgs.replaceChildren(h('a',{href:'./account.html',class:'btn'},tr('Account','Account')))}
  }
  function render(id){

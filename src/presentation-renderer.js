@@ -1,5 +1,5 @@
-import {normalizePresentationTheme} from './presentation-themes.js?v=hygiene1';
-import {GRAPHIC_TYPES,renderProjectionGraphic} from './presentation-graphics.js?v=hygiene1';
+import {normalizePresentationTheme} from './presentation-themes.js?v=hygiene2';
+import {GRAPHIC_TYPES,renderProjectionGraphic} from './presentation-graphics.js?v=hygiene2';
 // Explicit, testable coverage of the authoring registry, plus historical compatibility.
 export const PROJECTION_ELEMENT_TYPES=Object.freeze(['rich','heading','list','table','reference','checklist','key-points','comparison','example','warning','recap','flashcards','sequence','timeline','hierarchy','diagram','site-plan','image','gallery','bar-chart','formula','matching','ordering','completion','flowchart','classification','text','concept','question']);
 export function renderPresentationSlide(frames,index,revealed,lessonTitle,ctx){
@@ -42,7 +42,7 @@ export function renderPresentationSlide(frames,index,revealed,lessonTitle,ctx){
    case 'list':case 'key-points':case 'recap':return points(b,offset);
    case 'checklist':return h('section',{class:'live-v2-checklist'},title(b.title),points(b,offset));
    case 'comparison':
-    return h('section',{class:'live-v2-comparison'},h('h3',{class:'live-v2-component-title'},label('comparison')),h('div',{class:'live-v2-comparison-grid','data-count':b.items.length},b.items.map(x=>h('section',{class:'live-v2-comparison-card'},h('h4',{},x.icon&&icon?icon(x.icon):null,L(x.title)),h('p',{},L(x.text))))));
+    return h('section',{class:'live-v2-comparison'},h('h3',{class:'live-v2-component-title'},label('comparison')),h('div',{class:'live-v2-comparison-grid','data-count':b.items.length},b.items.map(x=>h('section',{class:'live-v2-comparison-card'},h('h4',{},x.icon&&icon?icon(x.icon):null,h('span',{},L(x.title))),h('p',{},L(x.text))))));
    case 'example':case 'warning':
     return h('section',{class:'live-v2-callout','data-kind':b.type},h('h3',{class:'live-v2-component-title'},iconFor(b.type==='warning'?'triangle-alert':'lightbulb'),label(b.type)),h('p',{},L(b.text)));
    case 'reference':
