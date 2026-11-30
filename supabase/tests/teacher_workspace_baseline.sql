@@ -13,6 +13,7 @@ insert into public.cri_memberships(organization_id,user_id,role) values
 ('e9100000-0000-4000-8000-000000000001','e9000000-0000-4000-8000-000000000002','learner'),
 ('e9100000-0000-4000-8000-000000000002','e9000000-0000-4000-8000-000000000003','teacher'),
 ('e9100000-0000-4000-8000-000000000001','e9000000-0000-4000-8000-000000000004','learner');
+insert into public.cri_courses(organization_id,course_id,owner_id) values ('e9100000-0000-4000-8000-000000000001','tw-qa','e9000000-0000-4000-8000-000000000001');
 insert into public.cri_course_versions(id,organization_id,course_id,course_version,title,description,modules,unit_count,status) values
 ('e9200000-0000-4000-8000-000000000001','e9100000-0000-4000-8000-000000000001','tw-qa',1,'{"it":"QA","en":"QA"}','{"it":"QA","en":"QA"}','[{"id":"qa","title":{"it":"QA","en":"QA"}}]',1,'published'),
 ('e9200000-0000-4000-8000-000000000002','e9100000-0000-4000-8000-000000000001','tw-qa',2,'{"it":"QA","en":"QA"}','{"it":"QA","en":"QA"}','[{"id":"qa","title":{"it":"QA","en":"QA"}}]',1,'draft');
