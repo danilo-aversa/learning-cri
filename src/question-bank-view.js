@@ -1,8 +1,12 @@
 // Uses the existing Teacher Workspace components and auth-scoped service.
-export function createQuestionBankPanel({h,btn,icon,actions,language,service,org,role,current,refreshIcons,setBusy}){
+export function createQuestionBankPanel({h,btn,icon,actions,language,service,org,role,current,refreshIcons,setBusy,setDirty=()=>{}}){
  const tr=(it,en)=>language()==='en'?en:it,loc=v=>typeof v==='string'?v:v?.[language()]||v?.it||'';
  const root=h('div',{class:'stack compact'}),courses=h('div',{class:'stack compact'}),list=h('div',{class:'teacher-list'}),queue=h('div',{class:'teacher-list'});
- let selected=null,request=0,reviewRequest=0,locked=false,cursors=[null],reviewCursors=[null];
+ let selected=null,request=0,reviewRequest=0,locked=false,cursors=[null],reviewCursors=[null],metadata=null,formDirty=false;
+ const editor=h('div',{class:'stack compact'});
+ const markDirty=value=>{formDirty=value;setDirty(value)};
+ const discard=()=>!formDirty||confirm(tr('Abbandonare le modifiche della domanda?','Discard question edits?'));
+ function closeEditor(){if(!locked&&discard()){markDirty(false);replace(editor)}}
  const notice=(v,error=false)=>h('p',{class:'small muted',role:error?'alert':'status'},v);
  const error=e=>e?.code==='forbidden'?tr('Accesso non autorizzato.','Access denied.'):e?.code==='revision-conflict'?tr('La revisione è cambiata. Ricarica la banca.','The revision changed. Reload the bank.'):tr('Operazione non riuscita. Riprova.','Operation failed. Retry.');
  const replace=(el,...nodes)=>{if(current()){el.replaceChildren(...nodes.flat(Infinity).filter(x=>x!=null&&x!==false));refreshIcons(root)}};
@@ -13,7 +17,7 @@ export function createQuestionBankPanel({h,btn,icon,actions,language,service,org
   const correct=payload.correct;
   return h('div',{class:'stack compact'},h('ol',{class:'content-list'},options.map((o,i)=>h('li',{},loc(o.label||o),typeof correct==='number'&&i===correct||Array.isArray(correct)&&correct.includes(o.id)?h('strong',{class:'small'},' · '+tr('Corretta','Correct')):null))),
    payload.explanation?h('p',{class:'small'},loc(payload.explanation)):null,
-   row.source?.source?h('p',{class:'small muted'},tr('Fonte: ','Source: ')+loc(row.source.source.title)):null,
+   row.source?.reference?h('p',{class:'small muted'},tr('Fonte: ','Source: ')+row.source.reference):row.source?.source?h('p',{class:'small muted'},tr('Fonte: ','Source: ')+loc(row.source.source.title)):null,
    row.source?.concept?h('p',{class:'small muted'},tr('Obiettivo: ','Objective: ')+loc(row.source.concept.title)):null,
    row.authorId===null?h('p',{class:'small muted'},tr('Autore storico non documentato.','Historical author not documented.')):null);
  }
@@ -24,8 +28,8 @@ export function createQuestionBankPanel({h,btn,icon,actions,language,service,org
   finally{locked=false;if(current())setBusy(false)}
  }
  function pageButtons(rows,history,load){
-  return actions(history.length>1?btn(tr('Indietro','Previous'),()=>{if(!locked){history.pop();load()}},false,'chevron-left'):null,
-   rows.length===50?btn(tr('Avanti','Next'),()=>{if(!locked){history.push(rows.at(-1).id);load()}},false,'chevron-right'):null);
+  return actions(history.length>1?btn(tr('Indietro','Previous'),()=>{if(!locked&&discard()){markDirty(false);replace(editor);history.pop();load()}},false,'chevron-left'):null,
+   rows.length===50?btn(tr('Avanti','Next'),()=>{if(!locked&&discard()){markDirty(false);replace(editor);history.push(rows.at(-1).id);load()}},false,'chevron-right'):null);
  }
  function card(row){
   const feedback=h('div',{role:'status'}),visibility=row.visibility==='reserved'?tr('Riservata','Reserved'):row.sharedRevisionId?tr('Condivisa','Shared'):row.pendingRequestId?tr('In revisione','In review'):tr('Privata','Private');
@@ -34,15 +38,63 @@ export function createQuestionBankPanel({h,btn,icon,actions,language,service,org
     row.format==='legacy-single'?btn(tr('Proponi condivisione','Propose sharing'),()=>{if(confirm(tr('Confermi di avere il diritto di condividere questa domanda e che è materiale di esercitazione, non una domanda riservata?','Confirm that you have permission to share this practice question and that it is not confidential assessment material.')))mutate(()=>service.requestQuestionShare(org,row.id,row.revisionId,true),reload,feedback)},false,'globe'):null):null;
   return h('details',{class:'panel stack compact'},h('summary',{},h('strong',{},textFor(row)),h('span',{class:'small muted'},' · '+visibility+' · '+tr('Rev. ','Rev. ')+row.revision)),questionDetails(row),
     row.sharedRevisionId&&row.sharedRevisionId!==row.revisionId?notice(tr('È condivisa una revisione precedente.','An older revision is shared.')):null,
-    control,feedback);
+    actions(row.format==='legacy-single'&&row.visibility!=='reserved'?btn(tr('Modifica','Edit'),()=>openEditor(row),false,'pencil',{disabled:!!row.pendingRequestId}):null,selected?.owner&&row.visibility!=='reserved'?btn(tr('Equivalenza','Equivalence'),()=>openGroup(row),false,'git-merge'):null,control),feedback);
+ }
+ function openEditor(row=null){
+  if(locked||!current()||!metadata||!selected||!discard())return;
+  markDirty(false);
+  const existing=row?.payload||{},feedback=h('div',{role:'status'}),suggestions=h('div',{class:'stack compact'}),optionArea=h('div',{class:'stack compact'});
+  const field=(label,value='',max=4000,multiline=false)=>{const input=h(multiline?'textarea':'input',{maxlength:max,rows:multiline?3:null,type:multiline?null:'text',onInput:()=>{markDirty(true);replace(suggestions)}});input.value=value;return {input,node:h('label',{class:'field'},h('span',{},label),input)}};
+  const bilingual=(label,value={},max=4000,multiline=true)=>{const it=field(label+' (IT)',value?.it||'',max,multiline),en=field(label+' (EN)',value?.en||'',max,multiline);return {nodes:[it.node,en.node],read:()=>({it:it.input.value.trim(),en:en.input.value.trim()})}};
+  const prompt=bilingual(tr('Domanda','Question'),existing.prompt),explanation=bilingual(tr('Spiegazione','Explanation'),existing.explanation,8000);
+  const source=field(tr('Riferimento alla fonte','Source reference'),row?.source?.reference||'',2000,false);
+  const objective=h('select',{'aria-label':tr('Obiettivo didattico','Learning objective'),onChange:()=>{markDirty(true);objectiveNew.hidden=objective.value!=='new'}},h('option',{value:'new'},tr('Nuovo obiettivo','New objective')),metadata.objectives.map(o=>h('option',{value:o.id},loc(o.title))));
+  objective.value=row?.objectiveId&&metadata.objectives.some(o=>o.id===row.objectiveId)?row.objectiveId:'new';
+  const objectiveTitle=bilingual(tr('Titolo obiettivo','Objective title'),{},500,false);
+  const objectiveNew=h('div',{class:'stack compact',hidden:objective.value!=='new'},objectiveTitle.nodes);
+  const difficulty=h('select',{'aria-label':tr('Difficoltà','Difficulty'),onChange:()=>markDirty(true)},h('option',{value:''},tr('Non classificata','Unclassified')),[1,2,3,4,5].map(x=>h('option',{value:String(x)},String(x))));
+  difficulty.value=row?.difficulty==null?'':String(row.difficulty);
+  let options=Array.isArray(existing.options)&&existing.options.length>=2?existing.options.map(o=>({it:o.it,en:o.en})):[{it:'',en:''},{it:'',en:''}];
+  let correct=Number.isInteger(existing.correct)?existing.correct:0,optionFields=[];
+  const readOptions=()=>optionFields.map(f=>f.read());
+  function drawOptions(){
+   optionFields=options.map((o,i)=>bilingual(tr('Risposta ','Option ')+(i+1),o,2000,false));
+   replace(optionArea,optionFields.map((f,i)=>h('div',{class:'panel stack compact'},h('div',{class:'list-row'},h('strong',{},tr('Risposta ','Option ')+(i+1)),btn(tr('Rimuovi','Remove'),()=>{options=readOptions();options.splice(i,1);if(correct===i)correct=0;else if(correct>i)correct--;markDirty(true);drawOptions()},false,'trash-2',{disabled:options.length<=2})),f.nodes,h('label',{class:'choice'},h('input',{type:'radio',name:'qb-correct',checked:correct===i,onChange:()=>{correct=i;markDirty(true)}}),tr('Risposta corretta','Correct answer')))),btn(tr('Aggiungi risposta','Add option'),()=>{options=readOptions();options.push({it:'',en:''});markDirty(true);drawOptions()},false,'plus',{disabled:options.length>=8}));
+  }
+  drawOptions();
+  const validBi=v=>!!v.it&&!!v.en;
+  async function checkDuplicates(){
+   if(locked||!current())return;const p=prompt.read();
+   if(!validBi(p)){replace(suggestions,notice(tr('Inserisci la domanda in entrambe le lingue.','Enter both prompt languages.'),true));return}
+   locked=true;setBusy(true);
+   try{const rows=await service.duplicateCandidates(org,selected.id,p,row?.id||null);if(current())replace(suggestions,notice(rows.length?tr('Possibili duplicati: verifica prima di salvare.','Possible duplicates: review before saving.'):tr('Nessuna corrispondenza testuale esatta.','No exact textual match.')),rows.map(x=>h('p',{class:'small'},loc(x.prompt)+' · '+(x.own?tr('Mio corso','My course'):tr('Condivisa','Shared')))))}
+   catch(e){if(current())replace(suggestions,notice(error(e),true))}
+   finally{locked=false;if(current())setBusy(false)}
+  }
+  async function save(){
+   const payload={prompt:prompt.read(),options:readOptions(),correct,explanation:explanation.read()},obj=objective.value==='new'?null:objective.value,objTitle=obj?null:objectiveTitle.read();
+   if(!validBi(payload.prompt)||!validBi(payload.explanation)||!payload.options.every(validBi)||!obj&&!validBi(objTitle)||!row&&!source.input.value.trim()){replace(feedback,notice(tr('Completa domanda, risposte, spiegazione, obiettivo e fonte.','Complete the question, options, explanation, objective and source.'),true));return}
+   const value={question:row?.id||null,expected:row?.revisionId||null,payload,objective:obj,objectiveTitle:objTitle,source:source.input.value.trim()||null,difficulty:difficulty.value?Number(difficulty.value):null};
+   await mutate(()=>service.saveQuestion(org,selected.id,value),async()=>{markDirty(false);replace(editor);cursors=[null];await loadQuestions()},feedback);
+  }
+  replace(editor,h('section',{class:'panel stack'},h('h3',{},row?tr('Nuova revisione della domanda','New question revision'):tr('Nuova domanda','New question')),row?notice(tr('Le revisioni pubblicate non saranno modificate.','Published revisions will not change.')):null,prompt.nodes,btn(tr('Verifica duplicati','Check duplicates'),checkDuplicates,false,'search'),suggestions,optionArea,explanation.nodes,h('label',{class:'field'},tr('Obiettivo didattico','Learning objective'),objective),objectiveNew,h('label',{class:'field'},tr('Difficoltà','Difficulty'),difficulty),source.node,row?.source&&!row.source.reference?notice(tr('Lascia vuoto per mantenere la fonte originale.','Leave blank to retain the original source.')):null,feedback,actions(btn(tr('Salva revisione','Save revision'),save,true,'save'),btn(tr('Annulla','Cancel'),closeEditor,false,'x'))));
+ }
+ function openGroup(row){
+  if(locked||!current()||!metadata||!selected?.owner||!discard())return;
+  markDirty(false);const feedback=h('div',{role:'status'}),label=h('input',{type:'text',maxlength:200,onInput:()=>markDirty(true)});
+  const select=h('select',{'aria-label':tr('Gruppo di equivalenza','Equivalence group'),onChange:()=>{markDirty(true);newField.hidden=select.value!=='new'}},h('option',{value:''},tr('Nessun gruppo','No group')),metadata.groups.map(g=>h('option',{value:g.id},g.label)),h('option',{value:'new'},tr('Crea gruppo','Create group')));
+  select.value=metadata.groups.some(g=>g.id===row.groupId)?row.groupId:'';
+  const newField=h('label',{class:'field',hidden:true},tr('Nome del nuovo gruppo','New group name'),label);
+  const save=()=>{const v=select.value,name=v==='new'?label.value.trim():null;if(v==='new'&&!name){replace(feedback,notice(tr('Inserisci un nome.','Enter a name.'),true));return}mutate(()=>service.setQuestionGroup(org,selected.id,row.id,row.groupId||null,v&&v!=='new'?v:null,name),async()=>{markDirty(false);replace(editor);await loadQuestions()},feedback)};
+  replace(editor,h('section',{class:'panel stack compact'},h('h3',{},tr('Gruppo di equivalenza','Equivalence group')),h('strong',{},textFor(row)),notice(tr('Assegna allo stesso gruppo solo domande che verificano la stessa conoscenza.','Group only questions that test the same knowledge.')),h('label',{class:'field'},tr('Gruppo','Group'),select),newField,feedback,actions(btn(tr('Salva gruppo','Save group'),save,true,'save'),btn(tr('Annulla','Cancel'),closeEditor,false,'x'))));
  }
  async function loadQuestions(){
   if(!selected||!current())return;const token=++request,course=selected;
   replace(list,notice(tr('Caricamento domande…','Loading questions…')));
   try{
-   const rows=await service.questionBank(org,course.id,cursors.at(-1));if(!current()||request!==token||selected!==course)return;
+   const [rows,meta]=await Promise.all([service.questionBank(org,course.id,cursors.at(-1)),service.bankMetadata(org,course.id)]);if(!current()||request!==token||selected!==course)return;metadata=meta;
    const cards=rows.map(card),search=h('input',{type:'search',class:'search-input',placeholder:tr('Cerca in questa pagina','Search this page'),'aria-label':tr('Cerca in questa pagina','Search this page'),onInput:e=>{const value=e.target.value.trim().toLocaleLowerCase();cards.forEach((card,i)=>{card.hidden=!textFor(rows[i]).toLocaleLowerCase().includes(value)})}});
-   replace(list,h('h3',{},course.label),rows.length?search:null,rows.length?cards:notice(tr('Nessuna domanda in questa pagina.','No questions on this page.')),pageButtons(rows,cursors,loadQuestions));
+   replace(list,h('h3',{},course.label),actions(btn(tr('Nuova domanda','New question'),()=>openEditor(),true,'plus')),rows.length?search:null,rows.length?cards:notice(tr('Nessuna domanda in questa pagina.','No questions on this page.')),pageButtons(rows,cursors,loadQuestions));
   }catch(e){if(current()&&request===token)replace(list,notice(error(e),true),btn(tr('Riprova','Retry'),loadQuestions))}
  }
  async function loadCourses(){
@@ -53,7 +105,7 @@ export function createQuestionBankPanel({h,btn,icon,actions,language,service,org
    const drafts=await service.listDrafts(org,0).catch(()=>[]);if(!current())return;
    const names=new Map();for(const v of versions)if(!names.has(v.course_id))names.set(v.course_id,loc(v.title));for(const d of drafts)if(!names.has(d.course_id))names.set(d.course_id,loc(d.title));
    const records=rows.map(c=>({...c,label:names.get(c.courseId)||c.courseId}));
-   const buttons=records.map(c=>btn(c.label+' · '+c.type,()=>{if(locked||!current())return;selected=c;cursors=[null];loadQuestions()},false,'book-open'));
+   const buttons=records.map(c=>btn(c.label+' · '+c.type,()=>{if(locked||!current()||!discard())return;markDirty(false);replace(editor);selected=c;metadata=null;cursors=[null];loadQuestions()},false,'book-open'));
    const search=h('input',{type:'search',class:'search-input',placeholder:tr('Cerca un corso','Search a course'),'aria-label':tr('Cerca un corso','Search a course'),onInput:e=>{const v=e.target.value.trim().toLocaleLowerCase();buttons.forEach((b,i)=>b.hidden=!(records[i].label+' '+records[i].type).toLocaleLowerCase().includes(v))}});
    replace(courses,records.length?search:null,records.length?h('div',{class:'actions flex flex-wrap'},buttons):notice(tr('Nessun corso personale attivo.','No active personal courses.')));
    if(records.length===1){selected=records[0];cursors=[null];loadQuestions()}
@@ -70,7 +122,7 @@ export function createQuestionBankPanel({h,btn,icon,actions,language,service,org
   try{const rows=await service.questionShareQueue(org,reviewCursors.at(-1));if(current()&&token===reviewRequest)replace(queue,rows.length?rows.map(reviewCard):notice(tr('Nessuna richiesta da revisionare.','No requests to review.')),pageButtons(rows,reviewCursors,loadQueue))}
   catch(e){if(current()&&token===reviewRequest)replace(queue,notice(error(e),true),btn(tr('Riprova','Retry'),loadQueue))}
  }
- root.append(...[editable?h('section',{class:'stack compact'},h('h3',{},tr('Le domande dei miei corsi','Questions from my courses')),notice(tr('Seleziona un corso. Le revisioni e le soluzioni sono custodite nell’archivio cloud.','Select a course. Revisions and solutions are held in the cloud archive.')),courses,list):null,
+ root.append(...[editable?h('section',{class:'stack compact'},h('h3',{},tr('Le domande dei miei corsi','Questions from my courses')),notice(tr('Seleziona un corso. Le revisioni e le soluzioni sono custodite nell’archivio cloud.','Select a course. Revisions and solutions are held in the cloud archive.')),courses,editor,list):null,
   reviewer?h('section',{class:'stack compact'},h('h3',{},tr('Richieste di condivisione','Sharing requests')),queue):null].filter(Boolean));
  if(editable)loadCourses();if(reviewer)loadQueue();return root;
 }
