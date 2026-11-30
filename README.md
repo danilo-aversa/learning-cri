@@ -272,3 +272,6 @@ Four-panel home retains the shared theme and stable navigation. The study panel 
 
 ## Minimal Atelier v0.5.98
 The home keeps four surfaces but reduces their content to course/lesson/progress, one navigation action per secondary card, and encyclopedia search. Search suggestions are anchored, hidden until interaction, and dismiss on Escape or focus leaving the search area. Practice keeps the existing adaptive action priorities. No duplicate progress, fixed hero height, or always-visible suggestions.
+
+## Primary button hover v0.5.101
+Primary buttons keep a constant gradient over an opaque background color and animate only that color and border. Dark and high-contrast variants retain solid fills. Browser smoke regression samples both hover directions.
