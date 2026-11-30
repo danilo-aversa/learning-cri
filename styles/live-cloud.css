@@ -254,3 +254,5 @@ html.live-preview-document{font-size:100%!important;background:var(--white);colo
 @media screen and (max-width:48rem){html[data-scrollbar-frame] #app .live-desktop-nav-inner{padding-inline:var(--mobile-gutter)}}
 
 .live-composed{display:grid;gap:20px;align-content:start}.live-layout-diagnostic{font-size:.875rem;color:var(--text-muted);border-inline-start:3px solid var(--accent);padding-inline-start:10px}
+
+.studio-slide-preview{max-inline-size:100%;margin-inline:auto;width:100%}.studio-slide-preview-frame{aspect-ratio:16/9;width:100%;height:auto;min-height:0}.studio-slide-preview [hidden]{display:none!important}

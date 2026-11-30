@@ -1,3 +1,5 @@
 # Classroom Engine v2
 
 Projection derives from Reader v2 or the legacy lesson. No separate presentation record. Missing visibility metadata means visible. Metadata is occurrence-scoped: classroomVisible on blocks and steps; classroomHiddenQuestions on final steps. Recovery branches remain Reader-only. Hidden headings still delimit subjects. Only adjacent short text/list/key-point blocks under an explicit visible heading can combine after measurement; images and complex structures stay separate. Charts and graph relationships are not sliced. Pagination uses existing initial limits and retries measured overflow for safe arrays and rich text. Dense indivisible blocks produce presenter diagnostics. Source is never mutated. Classification uses deterministic projection order. No AI, database migration, or slide editor.
+
+The existing Studio preview also includes a read-only Slides toggle, using the same presentation plan and sandboxed preview renderer as Live Classroom. Classification uses a seeded stable permutation, not an ordered reversal.
