@@ -67,7 +67,7 @@ begin
   raise exception 'review_snapshot_immutable' using errcode='42501';
  end if;
  -- Promotion is possible only from the checked private publication function, not via a column update.
- if new.status='published' and old.status='approved' and current_user not in ('authenticated','anon') then
+ if new.status='published' and old.status='approved' and current_user='service_role' then
   if new.release_id is null or new.published_by is null or new.published_at is null then raise exception 'publication_invalid' using errcode='42501';end if;
   return new;
  end if;
@@ -75,7 +75,7 @@ begin
  if old.status='submitted' and new.status in ('approved','rejected') and caller is not null and caller<>old.submitted_by and caller<>old.author_id and cri_schedule_private.member(old.organization_id,array['admin','reviewer']) then
   new.reviewed_by:=caller;new.reviewed_at:=now();
  elsif old.status in ('submitted','approved') and new.status='withdrawn' and caller is not null and (caller=old.submitted_by or cri_schedule_private.member(old.organization_id,array['admin'])) then
-  null;
+  new.review_note:=old.review_note;
  else
   raise exception 'review_transition_forbidden' using errcode='42501';
  end if;
@@ -129,7 +129,7 @@ grant select,update on public.cri_course_drafts to service_role;
 grant select on public.cri_memberships to service_role;
 grant select,insert on public.cri_course_versions,public.cri_course_units to service_role;
 create function public.cri_teacher_commit_release(p_actor uuid,p_review uuid,p_source jsonb,p_bundle jsonb,p_validator text)
-returns uuid language plpgsql security invoker set search_path='' as $
+returns uuid language plpgsql security invoker set search_path='' as $$
 declare r public.cri_course_reviews; d public.cri_course_drafts; latest uuid; expected uuid; n integer; new_id uuid; u jsonb; pos integer:=0; count_units integer;
 begin
  -- This grant is the capability boundary. No user JWT may execute it directly.
@@ -167,7 +167,7 @@ begin
    or u->'lesson'->>'id' is distinct from u->>'lesson_id'
    or u->'reader'->>'lessonId' is distinct from u->>'lesson_id'
    or u->'lesson' is distinct from r.payload->'lessons'->(pos-1)
-   or u->'reader' is distinct from case when r.payload ? 'readerLessons' then r.payload->'readerLessons'->(u->>'lesson_id') when r.payload ? 'readerPilots' then (select x from jsonb_array_elements(r.payload->'readerPilots') x where x->>'lessonId'=u->>'lesson_id') else r.payload->'readerPilot' end then raise exception 'projection_mismatch' using errcode='22023';end if;
+   or u->'reader' is distinct from (case when r.payload ? 'readerLessons' then r.payload->'readerLessons'->(u->>'lesson_id') when r.payload ? 'readerPilots' then (select x from jsonb_array_elements(r.payload->'readerPilots') x where x->>'lessonId'=u->>'lesson_id') else r.payload->'readerPilot' end) then raise exception 'projection_mismatch' using errcode='22023';end if;
   insert into public.cri_course_units(version_id,position,lesson_id,lesson,reader,concepts,questions,sources)
   values(new_id,pos,u->>'lesson_id',u->'lesson',u->'reader',u->'concepts',u->'questions',u->'sources');
  end loop;
@@ -182,12 +182,12 @@ begin
  insert into cri_schedule_private.course_release_receipts(review_id,version_id,validator_version) values(r.id,new_id,p_validator);
  update public.cri_course_reviews set status='published',release_id=new_id,published_by=p_actor,published_at=now() where id=r.id;
  return new_id;
-end $;
+end $$;
 revoke all on function public.cri_teacher_commit_release(uuid,uuid,jsonb,jsonb,text) from public,anon,authenticated,service_role;
 grant execute on function public.cri_teacher_commit_release(uuid,uuid,jsonb,jsonb,text) to service_role;
 -- Protect only releases produced by the new workflow. Legacy imports are not changed.
 create function cri_schedule_private.managed_course_release_guard() returns trigger
-language plpgsql security invoker set search_path='' as $
+language plpgsql security invoker set search_path='' as $$
 declare v uuid;
 begin
  if tg_table_name='cri_course_versions' then
@@ -201,7 +201,7 @@ begin
  if exists(select 1 from cri_schedule_private.course_release_receipts where version_id=v) then raise exception 'release_immutable' using errcode='42501';end if;
  if tg_op='DELETE' then return old;end if;
  return new;
-end $;
+end $$;
 revoke all on function cri_schedule_private.managed_course_release_guard() from public,anon,authenticated;
 create trigger managed_course_version_guard before update or delete on public.cri_course_versions for each row execute function cri_schedule_private.managed_course_release_guard();
 create trigger managed_course_unit_guard before insert or update or delete on public.cri_course_units for each row execute function cri_schedule_private.managed_course_release_guard();
