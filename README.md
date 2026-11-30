@@ -185,3 +185,6 @@ Block command buttons use the stepper's red/white palette, circular geometry and
 ## v0.5.32 — Freeform diagram shapes and palette
 
 Rectangle, diamond and ellipse are independent of six semantic palette choices. All shapes support a searchable visual Lucide picker. Existing semantic node records remain valid and map to the corresponding shape and default color. Selecting a connection focuses its bilingual arrow text field; labels appear above horizontal segments or beside vertical segments. Diagram layout and graph identities remain data-driven.
+
+## v0.5.33 — Expandable block commands
+Block icons expand on hover, keyboard focus or an open command menu, displaying the localized section type. The icon remains anchored and the document width does not change. Near the viewport edge the label expands inward instead of overflowing. Actions were not dispatched or re-enabled.

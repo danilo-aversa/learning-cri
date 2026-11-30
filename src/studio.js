@@ -1,4 +1,4 @@
-import {diagramEditor} from "./diagram-editor.js?v=0.5.32";
+import {diagramEditor} from "./diagram-editor.js?v=0.5.33";
 import {renderComparison} from "./reader-comparison.js?v=0.5.30";
 import {iconNames} from "./icons.js?v=0.5.22";
 import {guardDelete} from "./studio-delete.js?v=0.5.11";
@@ -111,7 +111,7 @@ export function createStudio(ctx){
   function gotoTab(tab){ui.tab=tab;ui.diagnostic=false;redraw()}
   function goStep(s){ui.step=s.id;ui.tab='lesson';redraw()}
   const stepName=s=>str(s.title)||t('step_'+s.type);
-  const blockName=type=>type==='diagram'?tr('Schema libero','Freeform diagram'):visualTypes.has(type)?type:type==='rich'?tr('Testo','Text'):type==='heading'?tr('Titolo','Heading'):type==='list'?tr('Elenco','List'):type==='table'?tr('Tabella','Table'):type==='image'?tr('Immagine','Image'):t('block_'+type);
+  const blockName=type=>type==='diagram'?tr('Schema libero','Freeform diagram'):visualTypes.has(type)?({timeline:tr('Linea del tempo','Timeline'),hierarchy:tr('Organigramma','Organisation chart'),flowchart:tr('Diagramma di flusso','Flowchart'),'site-plan':tr('Planimetria esplorabile','Explorable site plan'),formula:tr('Formula interattiva','Interactive formula'),'bar-chart':tr('Grafico quantitativo','Quantitative chart'),gallery:tr('Galleria comparativa','Comparison gallery'),matching:tr('Esercizio di associazione','Matching exercise'),ordering:tr('Esercizio di riordinamento','Ordering exercise')})[type]||type:type==='rich'?tr('Testo','Text'):type==='heading'?tr('Titolo','Heading'):type==='list'?tr('Elenco','List'):type==='table'?tr('Tabella','Table'):type==='image'?tr('Immagine','Image'):t('block_'+type);
   function addStep(type){if(d.steps.length>=50)return ctx.notify(tr('Limite di 50 step raggiunto.','50-step limit reached.'));mutate(x=>{const s=createStep(type);if(type==='final'&&x.steps.some(y=>y.type==='final'))return;const last=x.steps.findIndex(y=>y.type==='final');x.steps.splice(last<0?x.steps.length:last,0,s);ui.step=s.id;ui.tab='lesson'})}
   const blockIcon=type=>({rich:'file-text',heading:'file-text',list:'list-checks',table:'columns-2',image:'file-text','key-points':'bookmark',comparison:'columns-2',example:'lightbulb',warning:'triangle-alert',sequence:'workflow',recap:'list-checks',diagram:'workflow',timeline:'history',hierarchy:'workflow',flowchart:'workflow','site-plan':'pin',formula:'scale','bar-chart':'columns-2',gallery:'file-text',matching:'list-checks',ordering:'list-checks'})[type]||'book-open';
   function addBlock(type){if(!step?.blocks)return;if(step.blocks.length>=40)return ctx.notify(tr('Limite di 40 blocchi raggiunto.','40-block limit reached.'));mutate(()=>{const b=createBlock(type);step.blocks.push(b);ui.block=b.id;ui.tab='lesson'})}
@@ -193,7 +193,18 @@ export function createStudio(ctx){
    trigger.draggable=true;
    trigger.addEventListener('dragstart',e=>{e.stopPropagation();if(menu.matches(':popover-open'))menu.hidePopover();ui.drag={kind:'block',id:b.id};e.dataTransfer.effectAllowed='move';e.dataTransfer.setData('text/plain',b.id);trigger.closest('.studio-block')?.classList.add('studio-dragging')});
    trigger.addEventListener('dragend',e=>{e.stopPropagation();clearDrag()});
+   const label=h('span',{class:'studio-block-command-label','aria-hidden':'true'},h('span',{},name));
+   trigger.append(label);
    const tool=h('div',{class:'studio-block-tools',role:'group','aria-label':commandsLabel},trigger,menu);
+   const alignLabel=()=>{
+    if(getComputedStyle(tool).position!=='absolute')return;
+    const r=tool.getBoundingClientRect(),rtl=getComputedStyle(tool).direction==='rtl';
+    const available=rtl?r.left:document.documentElement.clientWidth-r.right;
+    tool.dataset.expandInward=String(available<label.scrollWidth);
+   };
+   trigger.addEventListener('pointerenter',alignLabel);
+   trigger.addEventListener('focus',alignLabel);
+   menu.addEventListener('beforetoggle',e=>{if(e.newState==='open')alignLabel()});
    let content;
    if(b.type==='diagram'){content=diagramEditor(b,{h,icon,tr,language:lang,onChange:next=>mutate(()=>Object.assign(b,next),false)})}else if(visualTypes.has(b.type)){content=stack(h('strong',{},str(b.title)||b.type),h('p',{class:'small muted'},tr('Componente Reader conservato. Per modificarne i dati sono necessari i controlli di authoring dedicati.','Reader component preserved. Dedicated authoring controls are required to edit its data.')))}else if(b.type==='rich'||b.type==='heading'){
     b.content[lang]??=[{text:''}];

@@ -268,3 +268,7 @@
 :root{--studio-block-rail-gap:var(--space-1);--studio-block-tool-size:var(--step-size);--studio-block-tool-glyph:var(--icon-size);--studio-block-tool-hover:var(--red-deep)}
 
 :root{--dialog-backdrop:color-mix(in srgb,var(--black) 40%,transparent)}
+
+:root{--studio-block-label-max:17rem;--studio-block-tool-border:0px}
+
+:root[data-contrast=high]{--studio-block-tool-border:var(--stroke)}

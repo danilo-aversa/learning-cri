@@ -970,3 +970,27 @@ ol.content-list{list-style-type:decimal}
 /* On narrow viewports the Reader itself has no lateral rail. Keep controls in flow rather than clip them. */
 @media(max-width:67.999rem){.studio-block-tools{position:static;translate:none;justify-content:flex-end;margin-block-start:var(--space-1)}}
 :root[data-contrast=high] .studio-block-tools>.studio-block-command{border:var(--stroke) solid var(--text)}
+
+/* Expanding section controls: the icon slot stays fixed, and the label extends outside the reading area. */
+.studio-block-tools>.studio-block-command{display:inline-flex;justify-content:flex-start;inline-size:max-content;max-inline-size:none;gap:0;overflow:hidden;flex:none;transition:background var(--motion) var(--motion-ease),box-shadow var(--motion)}
+.studio-block-tools>.studio-block-command .icon{flex:none;margin-inline:calc((var(--studio-block-tool-size) - var(--studio-block-tool-glyph))/2 - var(--studio-block-tool-border))}
+.studio-block-command-label{display:block;min-inline-size:0;max-inline-size:0;opacity:0;overflow:hidden;font-size:var(--font-small);font-weight:var(--weight-medium);white-space:nowrap;transition:max-inline-size var(--motion) var(--motion-ease),opacity var(--motion) var(--motion-ease)}
+.studio-block-command-label>span{display:block;inline-size:max-content;padding-inline-end:var(--space-3)}
+.studio-block-tools>.studio-block-command:is(:hover,:focus-visible,[aria-expanded=true]) .studio-block-command-label{max-inline-size:var(--studio-block-label-max);opacity:1}
+.studio-block-tools:has(.studio-block-command:is(:hover,:focus-visible,[aria-expanded=true])){z-index:var(--reader-nav-z)}
+@media(min-width:68rem) and (hover:hover) and (pointer:fine){
+ :root:not([data-large-text=true]) .studio-block-tools{inline-size:var(--studio-block-tool-size);justify-content:flex-start;flex-wrap:nowrap}
+ :root:not([data-large-text=true]) .studio-block-tools[data-expand-inward=true]{justify-content:flex-end}
+ :root:not([data-large-text=true]) .studio-block-tools[data-expand-inward=true]>.studio-block-command{flex-direction:row-reverse}
+ :root:not([data-large-text=true]) .studio-block-tools[data-expand-inward=true] .studio-block-command-label>span{padding-inline-start:var(--space-3);padding-inline-end:0}
+}
+@media(max-width:67.999rem),(hover:none),(pointer:coarse){
+ .studio-block-tools>.studio-block-command{flex-direction:row-reverse;max-inline-size:100%}
+ .studio-block-command-label>span{padding-inline-start:var(--space-3);padding-inline-end:0}
+ .studio-block-tools>.studio-block-command:is(:hover,:focus-visible,[aria-expanded=true]) .studio-block-command-label{white-space:normal}
+ .studio-block-tools>.studio-block-command:is(:hover,:focus-visible,[aria-expanded=true]) .studio-block-command-label>span{inline-size:auto;overflow-wrap:anywhere}
+}
+:root[data-large-text=true] .studio-block-tools>.studio-block-command{flex-direction:row-reverse;max-inline-size:100%}
+:root[data-large-text=true] .studio-block-command-label>span{padding-inline-start:var(--space-3);padding-inline-end:0}
+:root[data-large-text=true] .studio-block-tools>.studio-block-command:is(:hover,:focus-visible,[aria-expanded=true]) .studio-block-command-label{white-space:normal}
+:root[data-large-text=true] .studio-block-tools>.studio-block-command:is(:hover,:focus-visible,[aria-expanded=true]) .studio-block-command-label>span{inline-size:auto;overflow-wrap:anywhere}
