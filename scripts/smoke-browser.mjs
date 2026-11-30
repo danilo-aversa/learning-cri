@@ -12,11 +12,11 @@ try{
  await mkdir('qa',{recursive:true});await page.goto('http://127.0.0.1:8765/');
  const button=name=>page.getByRole('button',{name,exact:true});
  await page.getByRole('heading',{name:'Continua a studiare'}).waitFor();
- assert.equal(await page.locator('#release-version').textContent(),'v0.5.51');
+ assert.equal(await page.locator('#release-version').textContent(),'v0.5.52');
  assert.ok(await page.evaluate(()=>!CSS.supports('scrollbar-color','red white')||getComputedStyle(document.documentElement).scrollbarColor.startsWith('rgb(181, 29, 53)')),'native CRI scrollbar color');
  assert.ok(await page.evaluate(()=>getComputedStyle(document.documentElement).scrollbarWidth==='auto'),'native scrollbar sizing retained');
- assert.equal(await page.locator('meta[name=application-version]').getAttribute('content'),'0.5.51');
- assert.ok(await page.locator('script[type=module]').getAttribute('src').then(x=>x.endsWith('?v=0.5.51')));
+ assert.equal(await page.locator('meta[name=application-version]').getAttribute('content'),'0.5.52');
+ assert.ok(await page.locator('script[type=module]').getAttribute('src').then(x=>x.endsWith('?v=0.5.52')));
  await page.screenshot({path:'qa/home-desktop.png',fullPage:true});
  assert.ok(await page.locator('svg.lucide').count()>0,'Lucide icons rendered');
  await page.locator('.home-layout').waitFor();
@@ -533,6 +533,10 @@ await page.getByLabel('Content language',{exact:true}).selectOption('it');await 
  await seq.evaluate(el=>el.style.inlineSize='min(100%,32rem)');
  await page.waitForFunction(()=>{const el=document.querySelector('.gallery-catalog.screen-only .reader-sequence');return Number(el.dataset.columns)>1&&Number(el.dataset.columns)<7});
  assert.ok(await seq.locator('[data-outlet="bottom"]').count()>0);
+ const track=gallery.locator('[data-sample="sequence"] .sequence-track');
+ assert.ok((await track.locator('.sequence-track-line').getAttribute('d')).includes(' C '),'continuous rounded row turns');
+ assert.equal(await track.locator('.sequence-turn-arrow').count(),await seq.locator('[data-outlet="bottom"]').count());
+ assert.ok(await seq.locator('.sequence-piece').evaluateAll(nodes=>nodes.every(el=>getComputedStyle(el).backgroundColor==='rgba(0, 0, 0, 0)')),'no card backgrounds');
  await seq.evaluate(el=>el.style.removeProperty('inline-size'));
  const styledTable=gallery.locator('[data-sample="table"] .reader-table');
  assert.equal(await styledTable.getAttribute('data-striped'),'true');
@@ -616,6 +620,8 @@ await page.getByLabel('Content language',{exact:true}).selectOption('it');await 
  await page.setViewportSize({width:320,height:800});
  await page.waitForFunction(()=>document.querySelector('.gallery-catalog.screen-only .reader-sequence')?.dataset.columns==='1');
  assert.equal(await gallery.locator('.reader-sequence [data-outlet="bottom"]').count(),6);
+ assert.equal(await gallery.locator('[data-sample="sequence"] .sequence-turn-arrow').count(),0);
+ assert.ok(await gallery.locator('[data-sample="sequence"] .reader-sequence .sequence-piece').evaluateAll(nodes=>nodes.every(el=>getComputedStyle(el).flexDirection==='row')),'vertical labels beside markers');
  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth+1),'visual gallery reflows at 320px/200%');
  await page.screenshot({path:'qa/reader-components-mobile-contrast.png',fullPage:true});
 

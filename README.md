@@ -238,3 +238,7 @@ Reader and Studio scenes start with the existing Fit-to-space zoom once their vi
 ## v0.5.47 — Native CRI scrollbars
 
 Browser-native scrollbars inherit institutional red and theme-aware track colors through CSS scrollbar-color, with a WebKit pseudo-element fallback. Native dimensions, scrolling, keyboard and touch behavior remain unchanged. High contrast and forced colors prioritize system colors. No custom scrollbar markup or JavaScript is used.
+
+## v0.5.52 — Continuous Sequence route
+
+Replaces interlocking sequence pieces with a continuous red serpentine path, numbered circular markers and unboxed labels. The route uses actual marker positions, smooth row turns and direction indicators. Narrow layouts become vertical with labels beside the markers. Existing bilingual sequence data, reading order, RTL layout, print and contrast modes remain supported.

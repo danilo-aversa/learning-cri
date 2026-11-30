@@ -235,28 +235,24 @@
 }
 :root[data-contrast=high]{--comparison-divider-ink:var(--text);--comparison-divider-line:var(--text);--comparison-first-ink:var(--text);--comparison-second-ink:var(--text)}
 
-/* Detached serpentine sequence; minimum cell width is expressed in rem units. */
+/* Continuous sequence path; the min cell width and turn reach are expressed in rem. */
 :root{
- --sequence-min-cell:9.5;
- --sequence-tip-half:1.65rem;
- /* 5–12–13 right triangle: a shallow 5:12 slope, with an exact parallel offset for the receiving notch. */
- --sequence-tip-rise:5;
- --sequence-tip-run:12;
- --sequence-tip-hypotenuse:13;
- --sequence-tip-depth:calc(var(--sequence-tip-half) * var(--sequence-tip-rise) / var(--sequence-tip-run));
- --sequence-notch-extra:calc(var(--sequence-piece-gap) * (var(--sequence-tip-hypotenuse) - var(--sequence-tip-run)) / var(--sequence-tip-run));
- --sequence-notch-depth:calc(var(--sequence-tip-depth) + var(--sequence-notch-extra));
- --sequence-notch-half:calc(var(--sequence-tip-half) + var(--sequence-notch-extra) * var(--sequence-tip-run) / var(--sequence-tip-rise));
- --sequence-piece-gap:.35rem;
- --sequence-piece-gap-half:calc(var(--sequence-piece-gap) / 2);
- --sequence-piece-padding:var(--space-3);
- --sequence-piece-min-height:5.25rem;
- --sequence-ink:var(--term-role-ink);
- --sequence-fill:var(--term-role-bg);
- --sequence-fill-alt:color-mix(in srgb,var(--term-role-ink) 13%,var(--term-role-bg));
- --sequence-number-ink:var(--sequence-ink);
+ --sequence-min-cell:7.5;
+ --sequence-turn-reach:1.75rem;
+ --sequence-edge-padding:var(--space-3);
+ --sequence-row-gap:var(--space-6);
+ --sequence-column-gap:var(--space-2);
+ --sequence-vertical-gap:var(--space-4);
+ --sequence-label-gap:var(--space-2);
+ --sequence-marker-size:2rem;
+ --sequence-marker-bg:var(--step-selected-bg);
+ --sequence-number-ink:var(--step-selected-ink);
+ --sequence-ink:var(--text);
+ --sequence-track-ink:color-mix(in srgb,var(--accent) 45%,var(--surface));
+ --sequence-arrow-ink:var(--accent);
+ --sequence-track-width:2px;
 }
-:root[data-contrast=high]{--sequence-ink:var(--surface);--sequence-fill:var(--text);--sequence-fill-alt:var(--text);--sequence-number-ink:var(--surface)}
+:root[data-contrast=high]{--sequence-marker-bg:var(--text);--sequence-number-ink:var(--surface);--sequence-track-ink:var(--text);--sequence-arrow-ink:var(--text)}
 
 /* Inline comparison authoring, shared Reader palette. */
 :root{--studio-comparison-field-pad:var(--space-1);--studio-comparison-tool-size:var(--studio-section-tool-size);--studio-comparison-picker-width:18rem;--studio-comparison-picker-height:16rem;--studio-comparison-picker-gap:var(--space-1);--studio-comparison-tool-bg:var(--studio-context-glass);--studio-comparison-field-pad-block:var(--space-0);--studio-comparison-hover-bg:color-mix(in srgb,var(--surface) 45%,transparent);--studio-comparison-add-opacity:.7}

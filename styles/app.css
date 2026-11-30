@@ -840,24 +840,24 @@ ol.content-list{list-style-type:decimal}
  .block-comparison>.reader-comparison[data-layout=pair] .comparison-divider::before{inset-block:0;inset-inline-start:50%;inset-inline-end:auto;border:0;border-inline-start:var(--stroke) solid var(--print-line)}
 }
 
-/* Standalone sequence. Pseudo shapes overlap grid bounds, not neighbouring paint. */
-.reader-sequence{display:grid;grid-template-columns:repeat(var(--sequence-columns,1),minmax(0,1fr));grid-auto-rows:auto;gap:0;list-style:none;padding:0;margin:0;inline-size:100%;min-inline-size:0;overflow:clip;isolation:isolate}
-.sequence-piece{
- --seq-left:calc(var(--sequence-tip-depth) + var(--sequence-piece-gap-half));
- --seq-right:calc(100% - var(--sequence-tip-depth) - var(--sequence-piece-gap-half));
- --seq-top:var(--seq-left);--seq-bottom:var(--seq-right);
- position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:var(--space-1);
- min-inline-size:0;min-block-size:var(--sequence-piece-min-height);
- padding:calc(var(--sequence-notch-depth) + var(--sequence-piece-gap-half) + var(--sequence-piece-padding));
- color:var(--sequence-ink);overflow-wrap:anywhere;isolation:isolate;
-}
-.sequence-piece::before{content:"";position:absolute;inset:calc(-1 * var(--sequence-tip-depth));clip-path:var(--sequence-shape);background:var(--sequence-fill);z-index:-1;pointer-events:none}
-.sequence-piece:nth-child(even)::before{background:var(--sequence-fill-alt)}
-.sequence-number{color:var(--sequence-number-ink);font-size:var(--font-small);font-weight:var(--weight-medium);line-height:var(--leading-heading)}
-.sequence-label{font-weight:var(--weight-bold);line-height:var(--leading-heading);max-inline-size:100%}
+/* A continuous procedural route, without cards or interlocking pieces. */
+.sequence-route{position:relative;min-inline-size:0;inline-size:100%;isolation:isolate}
+.sequence-track{position:absolute;inset:0;inline-size:100%;block-size:100%;overflow:visible;pointer-events:none;z-index:0}
+.sequence-track-line{fill:none;stroke:var(--sequence-track-ink);stroke-width:var(--sequence-track-width);stroke-linecap:round;stroke-linejoin:round;vector-effect:non-scaling-stroke}
+.sequence-turn-arrow{fill:none;stroke:var(--sequence-arrow-ink);stroke-width:var(--sequence-track-width);stroke-linecap:round;stroke-linejoin:round;vector-effect:non-scaling-stroke}
+.reader-sequence{position:relative;z-index:1;display:grid;grid-template-columns:repeat(var(--sequence-columns,1),minmax(0,1fr));grid-auto-rows:auto;gap:var(--sequence-row-gap) var(--sequence-column-gap);list-style:none;padding:var(--sequence-edge-padding);margin:0;inline-size:100%;min-inline-size:0;box-sizing:border-box}
+.sequence-piece{display:flex;flex-direction:column;align-items:center;justify-content:flex-start;text-align:center;gap:var(--sequence-label-gap);min-inline-size:0;color:var(--sequence-ink);overflow-wrap:anywhere}
+.sequence-piece[data-row-parity=odd]{flex-direction:column-reverse;justify-content:flex-start}
+.sequence-number{display:grid;place-items:center;flex:none;inline-size:var(--sequence-marker-size);block-size:var(--sequence-marker-size);border-radius:var(--br-pill);background:var(--sequence-marker-bg);color:var(--sequence-number-ink);font-size:var(--font-small);font-weight:var(--weight-bold);line-height:1;font-variant-numeric:tabular-nums}
+.sequence-label{font-weight:var(--weight-medium);line-height:var(--leading-heading);max-inline-size:100%}
+.reader-sequence[data-columns="1"]{gap:var(--sequence-vertical-gap);padding-inline:var(--sequence-label-gap)}
+.reader-sequence[data-columns="1"] .sequence-piece{flex-direction:row;align-items:center;justify-content:flex-start;text-align:start;gap:var(--space-3);min-block-size:var(--sequence-marker-size)}
+.reader-sequence[data-columns="1"] .sequence-label{flex:1;min-inline-size:0}
 @media print{
- .reader-sequence{break-inside:avoid;--sequence-fill:var(--paper);--sequence-fill-alt:var(--line);--sequence-ink:var(--print-ink);--sequence-number-ink:var(--print-ink)}
- .sequence-piece::before{print-color-adjust:exact;-webkit-print-color-adjust:exact}
+ .sequence-route{break-inside:avoid}
+ .reader-sequence{--sequence-marker-bg:var(--print-ink);--sequence-number-ink:var(--white);--sequence-ink:var(--print-ink)}
+ .sequence-track{--sequence-track-ink:var(--print-ink);--sequence-arrow-ink:var(--print-ink)}
+ .sequence-number{print-color-adjust:exact;-webkit-print-color-adjust:exact}
 }
 
 /* Studio edits the actual comparison specimen, not a second form layout. */
