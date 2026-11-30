@@ -2119,14 +2119,15 @@ ol.content-list{list-style-type:decimal}
 
 
 /* Teacher workspace: activity-first navigation and course-scoped tools. */
-.teacher-area-tabs,.teacher-course-tabs{flex-wrap:wrap;gap:var(--space-2)}
-.teacher-metrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,10rem),1fr));gap:var(--space-3)}
-.teacher-metric{display:grid;align-content:start;justify-items:start;gap:var(--space-2);min-inline-size:0;padding:var(--space-4);border:var(--stroke) solid var(--border);border-radius:var(--br-large);background:var(--surface)}
-.teacher-metric-value{font-size:var(--font-heading);font-weight:var(--weight-bold);font-variant-numeric:tabular-nums}
 .teacher-course-filters{gap:var(--space-2)}
 .teacher-course-filters input,.teacher-course-detail input[type=search]{inline-size:100%;min-inline-size:0}
 .teacher-course-detail>.teacher-section{padding:var(--space-3) 0}
 .teacher-course-detail .list-row{flex-wrap:wrap}
 .teacher-course-detail .teacher-section>.actions{flex-wrap:wrap}
-.teacher-area-tabs .teacher-tab[aria-current=page]{background:var(--tint);color:var(--accent);border-color:var(--accent)}
-@media(max-width:600px){.teacher-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.teacher-course-row{flex-wrap:wrap;gap:var(--space-2)}.teacher-course-row>.teacher-course-copy{flex:1 1 10rem}.teacher-course-row>.btn{max-inline-size:100%}.teacher-area-tabs .btn,.teacher-course-tabs .btn{flex:1 1 auto;min-inline-size:0;white-space:normal}}
+
+
+/* Teacher sections use the shared gallery Stepper; no parallel card design. */
+.teacher-overview-copy{flex:1;min-inline-size:0;overflow-wrap:anywhere}
+.teacher-dashboard .reader-step-content>.list-row{flex-wrap:wrap;gap:var(--space-3)}
+.teacher-dashboard .reader-step-content>.list-row>.btn{max-inline-size:100%}
+.teacher-dashboard .reader-step-content>.list-row>.symbol{border-radius:var(--br-pill)}

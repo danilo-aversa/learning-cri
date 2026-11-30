@@ -2,8 +2,9 @@ import {createHomeworkCloud} from './homework-cloud.js?v=personal2';
 import {createHomeworkCloudUI} from './homework-cloud-ui.js?v=personal2';
 import {createHomework} from './homework-ui.js?v=homework-dev8';
 import {createCourseCloud} from './course-cloud.js?v=teacherarea1';
-import {createPersonalCourseView} from './course-personal-ui.js?v=teacherarea2';
-import {createTeacherOverview,createTeacherNavigation} from './teacher-area-ui.js?v=1';
+import {createPersonalCourseView} from './course-personal-ui.js?v=stepper1';
+import {createTeacherOverview,createTeacherNavigation} from './teacher-area-ui.js?v=stepper1';
+import {createCategoryStepper} from './category-stepper.js?v=1';
 import {createCalendarCloud} from './calendar-cloud.js?v=teacherarea2';
 import {createCalendar} from './calendar-ui.js?v=teacherarea2';
 import {createWikiUI} from './wiki-ui.js?v=navpill1';
@@ -35,7 +36,7 @@ import {createAccountService} from './supabase-auth-service.js?v=0.5.79';
 import {personalGreeting} from './personal-greeting.js?v=0.5.79';
 import {createTeacherWorkspace} from './teacher-workspace-service.js?v=teacherarea1';
 import {createTeacherWorkspaceView} from './teacher-workspace-ui.js?v=teacherarea1';
-const RELEASE = '0.5.118';
+const RELEASE = '0.5.119';
 const cloudAccountEnabled=document.querySelector('meta[name=cloud-auth]')?.content==='enabled';
 const homeworkCloudEnabled=cloudAccountEnabled&&document.querySelector('meta[name=homework-cloud]')?.content==='enabled';
 function bootstrap({demo,validate,score,moveBlock,initialState,normalizeState,shuffled,translate,direction}){
@@ -725,7 +726,7 @@ function bootstrap({demo,validate,score,moveBlock,initialState,normalizeState,sh
        h("header",{class:"gallery-group-header"},h("div",{class:"gallery-category-title"},h("h2",{},loc(g.title)),h("span",{class:"small muted"},count(g.samples.length))),h("p",{class:"muted small"},loc(g.description))),
        h("div",{class:"gallery-specimens"},specimens));
    };
-   const categories=h("nav",{class:"step-strip gallery-category-nav screen-only","aria-label":label("Categorie della galleria","Gallery categories")},h("div",{class:"step-track"},groups.map(g=>h("div",{class:"step-slot"},h("button",{type:"button",class:"step-tile completed"+(g.id===active.id?" current":""),"data-gallery-category":g.id,"aria-current":g.id===active.id?"page":null,"aria-label":loc(g.title),title:loc(g.title),onClick:()=>{if(g.id!==requestedCategory)goto(routeFor(g.id))}},icon(icons[g.id]))))));
+   const categories=createCategoryStepper({h,icon,label:label("Categorie della galleria","Gallery categories"),items:groups.map(g=>({id:g.id,label:loc(g.title),icon:icons[g.id]})),selected:active.id,dataAttribute:'data-gallery-category',onSelect:id=>{if(id!==requestedCategory)goto(routeFor(id))}});
    const panel=renderGroup(active),body=panel.querySelector(".reader-step-content"),header=panel.querySelector(".reader-step-header-content");
    const view=h("article",{class:"reading stack lesson-view reader2 reader-gallery-page","data-preview-mode":galleryPreviewMode},heading(label("Galleria componenti","Component gallery"),back),
      categories,readerStage(panel,null,null,"gallery-catalog screen-only"),
@@ -1028,7 +1029,7 @@ function bootstrap({demo,validate,score,moveBlock,initialState,normalizeState,sh
    const restricted=cloudActive&&['teacher','teacher-preview','teacher-studio','teacher-studio-preview','teacher-studio-gallery','import','studio','editor','draft','studio-preview','reader-gallery','studio-gallery','classroom','assessment-bank','assessment-class'].includes(page);
     const view=restricted?stack(heading(tr('Corso cloud in sola lettura','Read-only cloud course'),'course'),h('p',{class:'muted'},tr('Questa funzione non è disponibile nell’anteprima cloud.','This feature is unavailable in the cloud preview.'))):page==="live"&&cloudAccountEnabled?live.render(id):page==="classroom"?classroom.render():assessmentPage?assessment.render(page,id):(Object.hasOwn(routes,page)?routes[page]:home)(id);freshOutcome=null;
    if(!cloudActive&&(page==="assessment"||page==="assessment-class")&&privateClassroomEnabled())view.append(actions(btn(state.language==="en"?"Private classroom":"Classe privata",()=>goto("classroom"),true,"users")));
-   if(teacherAllowed&&((page==='teacher'&&id&&id!=='overview')||teacherTrail&&((page.startsWith('homework-cloud')&&page!=='homework-cloud'&&page!=='homework-cloud-run')||page==='calendar'||page==='wiki-cloud'))){const selected=page.startsWith('homework-cloud')?'homework':page==='wiki-cloud'?'wiki':page==='calendar'||id==='calendar'?'calendar':id==='reviews'?'overview':'courses';view.prepend(createTeacherNavigation({h,icon,language:()=>state.language,selected,onNavigate:teacherNavigate,reviewerOnly:!teacherAccessSnapshot?.organizations.some(o=>['teacher','admin'].includes(o.role)),homeworkEnabled:homeworkCloudEnabled}))}
+   if(teacherAllowed&&((page==='teacher'&&id&&id!=='overview')||teacherTrail&&((page.startsWith('homework-cloud')&&page!=='homework-cloud'&&page!=='homework-cloud-run')||page==='calendar'||page==='wiki-cloud'))){const selected=page.startsWith('homework-cloud')?'homework':page==='wiki-cloud'?'wiki':page==='calendar'||id==='calendar'?'calendar':id==='reviews'?'overview':'courses';const navigation=createTeacherNavigation({h,icon,language:()=>state.language,selected,onNavigate:teacherNavigate,reviewerOnly:!teacherAccessSnapshot?.organizations.some(o=>['teacher','admin'].includes(o.role)),homeworkEnabled:homeworkCloudEnabled});const pageHeading=view.querySelector('.page-heading');if(pageHeading)pageHeading.after(navigation);else view.prepend(navigation)}
    if(page==='live'&&homeworkCloudEnabled&&cloudActive?.staff)view.append(actions(btn(tr('Compiti','Homework'),()=>goto('homework-cloud-studio'),false,'clipboard')));
    if(page==="lesson"&&lBy(id)&&!studioSandbox){
      if(cloudAccountEnabled&&cloudLesson(id)){const classroomButton=btn("Classroom",()=>live.launch(id),true,"presentation",{class:"btn primary teacher-command"});view.querySelector(".page-heading-actions")?.append(classroomButton)}
