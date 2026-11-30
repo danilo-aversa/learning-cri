@@ -12,9 +12,9 @@ try{
  await mkdir('qa',{recursive:true});await page.goto('http://127.0.0.1:8765/');
  const button=name=>page.getByRole('button',{name,exact:true});
  await page.getByRole('heading',{name:'Continua a studiare'}).waitFor();
- assert.equal(await page.locator('#release-version').textContent(),'v0.5.43');
- assert.equal(await page.locator('meta[name=application-version]').getAttribute('content'),'0.5.43');
- assert.ok(await page.locator('script[type=module]').getAttribute('src').then(x=>x.endsWith('?v=0.5.43')));
+ assert.equal(await page.locator('#release-version').textContent(),'v0.5.44');
+ assert.equal(await page.locator('meta[name=application-version]').getAttribute('content'),'0.5.44');
+ assert.ok(await page.locator('script[type=module]').getAttribute('src').then(x=>x.endsWith('?v=0.5.44')));
  await page.screenshot({path:'qa/home-desktop.png',fullPage:true});
  assert.ok(await page.locator('svg.lucide').count()>0,'Lucide icons rendered');
  await page.locator('.home-layout').waitFor();
@@ -692,6 +692,20 @@ await page.getByLabel('Content language',{exact:true}).selectOption('it');await 
  await connectionMenu.getByRole('button',{name:'Bidirectional',exact:true}).click();
  assert.equal(await connectionMenu.count(),0);
  assert.equal(await editorDiagram.locator('[data-edge-kind="bidirectional"]').count(),1);
+ await edgeHit.focus();
+ assert.ok(await edgeHit.evaluate(el=>{const s=getComputedStyle(el);return s.outlineStyle==='none'&&s.boxShadow==='none'}),'SVG edge focus has no bounding rectangle');
+ await page.keyboard.press('Shift+F10');
+ await connectionMenu.getByRole('button',{name:/^Connection type/}).hover();
+ await connectionMenu.getByRole('button',{name:'Indirect relation',exact:true}).click();
+ await edgeHit.focus();await page.keyboard.press('Shift+F10');
+ assert.ok(await connectionMenu.locator('.diagram-menu-main .studio-menu-item').evaluateAll(rows=>rows.every(row=>{
+  const label=[...row.children].find(el=>el.tagName==='SPAN'&&!el.classList.contains('diagram-menu-value'));
+  if(!label)return true;
+  const r=document.createRange();r.selectNodeContents(label);
+  return getComputedStyle(label).whiteSpace==='nowrap'&&r.getClientRects().length===1&&row.scrollWidth<=row.clientWidth+1;
+ })),'long connection labels and values remain on a single line');
+ await page.keyboard.press('Escape');
+
  await edgeHit.focus();await page.keyboard.press('Shift+F10');
  await connectionMenu.getByRole('button',{name:'Edit text',exact:true}).click();
  assert.equal(await connectionMenu.count(),0);

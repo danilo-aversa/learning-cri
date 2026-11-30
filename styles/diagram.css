@@ -201,5 +201,18 @@ button.diagram-node-label:active{cursor:grabbing}
 .diagram-menu-panel .diagram-icon-grid .studio-icon-button{border:0;box-shadow:none;background:transparent}
 .diagram-menu-panel .diagram-icon-grid .studio-icon-button:is(:hover,[aria-pressed=true]){background:var(--tint);color:var(--accent)}
 .diagram-menu-panel .diagram-icon-grid .studio-icon-button:focus-visible{outline:var(--focus-width) solid var(--focus-ring)}
-.diagram-edge-hit:focus-visible{stroke:var(--focus-ring);stroke-opacity:.35}
+/* SVG path focus follows the actual connector, never its rectangular bounds.
+   Override the global HTML focus ring even in strong/high-contrast focus modes. */
+:root .diagram-stage .diagram-edge-hit:is(:focus,:focus-visible){outline:none!important;box-shadow:none!important;stroke:transparent;stroke-opacity:1}
+.diagram-stage [data-edge-kind]:has(.diagram-edge-hit:focus-visible) .diagram-edge{stroke:var(--focus-ring);stroke-width:var(--diagram-selection-stroke)}
+/* Fit complete labels + current values, rather than forcing them into 16rem.
+   On very narrow screens keep rows intact and allow horizontal scrolling. */
+:root{--diagram-menu-viewport-margin:16px;--diagram-menu-row-gap:var(--space-2)}
+.diagram-menu-root .diagram-menu-main,.diagram-menu-root .diagram-menu-sub:not(:has(.diagram-icon-grid,.diagram-color-palette)){inline-size:max-content;min-inline-size:min(var(--studio-menu-width),calc(100vw - var(--diagram-menu-viewport-margin)));max-inline-size:calc(100vw - var(--diagram-menu-viewport-margin));overflow:auto}
+.diagram-menu-root .diagram-menu-panel .studio-menu-group{min-inline-size:max-content}
+.diagram-menu-root .diagram-menu-panel .studio-menu-item{inline-size:100%;min-inline-size:max-content;white-space:nowrap;overflow-wrap:normal;word-break:normal;gap:var(--diagram-menu-row-gap)}
+.diagram-menu-root .diagram-menu-panel .studio-menu-item>*,.diagram-menu-root .diagram-menu-value>*{flex-shrink:0;white-space:nowrap;overflow-wrap:normal;word-break:normal}
+.diagram-menu-root .diagram-menu-panel .studio-menu-item>span:not(.diagram-menu-value){white-space:nowrap}
+.diagram-menu-root .diagram-menu-value{margin-inline-start:auto}
+
 .diagram-edge-tools{display:block}

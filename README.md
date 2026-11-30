@@ -226,3 +226,7 @@ Connections now use the same context-menu system as nodes, with inline text edit
 ## v0.5.42 — Dropdown elevation and dismissal
 
 Custom dropdowns share a dedicated light/dark elevation token, with high contrast retaining visible borders instead of shadows. Diagram context menus use explicit dismissal on outside click, Escape or selection; wheel/scroll, focus changes and resizing no longer dismiss them. Internal menu scrolling is contained. Native Studio action and icon popovers continue to use browser light dismissal.
+
+## v0.5.44 — Connector focus and menu sizing
+
+SVG connectors no longer receive rectangular HTML focus outlines or shadows, including strong-focus and high-contrast modes; keyboard focus is shown on the actual connector stroke. Diagram action menus measure their full labels and values at intrinsic width, keeping rows on one line. The viewport limits the menu width and allows horizontal scrolling on very narrow screens; icon and color galleries keep their existing compact size. Added regression assertions for indirect-relation labels and SVG focus styling.
