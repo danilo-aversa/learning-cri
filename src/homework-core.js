@@ -65,6 +65,7 @@ export function learnerDocument(d){
   const {correct,accepted,rubric,pairs,...publicBlock}=clone(b);
   return {...publicBlock,...(pairs?{pairs:pairs.map(({id,prompt})=>({id,prompt}))}:{})}
  })}))}
+}
 export function createAssignment(version,{label,availableAt,dueAt,allowLate=false,lateUntil=null},now=Date.now()){
  if(!version?.id||!str(label,200)||!Number.isFinite(availableAt)||(dueAt!==null&&(!Number.isFinite(dueAt)||dueAt<availableAt))||typeof allowLate!=='boolean'||(lateUntil!==null&&(!allowLate||dueAt===null||!Number.isFinite(lateUntil)||lateUntil<dueAt)))throw Error('invalid-assignment');
  return {id:uid(),versionId:version.id,label,availableAt,dueAt,allowLate,lateUntil,createdAt:now,cancelled:false,cycle:1,step:0,responses:{},submissions:[],review:null,status:'ASSIGNED',revision:0};
