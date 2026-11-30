@@ -1,6 +1,6 @@
 import {buildWiki,wikiTopics,wikiTypes,wikiRelations,wikiArticleRoute,parseWikiRoute,normalizeWikiPreferences} from './wiki-core.js?v=wiki1';
 import {createWikiSearch,normalize,wikiExcerpt} from './wiki-search.js?v=wiki1';
-import {renderWikiEditor} from './wiki-editor.js?v=wiki1';
+import {renderWikiEditor} from './wiki-editor.js?v=wiki2';
 export function createWikiUI(ctx){
  const {h,icon,t,loc,heading,course,language,readPrefs,writePrefs,activeBlock,richSegment,source,createIcons,exportPackage,practice}=ctx;
  const tr=(it,en)=>language()==='en'?en:it;

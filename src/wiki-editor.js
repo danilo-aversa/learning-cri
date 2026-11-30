@@ -15,7 +15,7 @@ export function renderWikiEditor({h,icon,language,loc,heading,model,article:a,ex
  const status=h('p',{class:'wiki-editor-status',role:'status','aria-live':'polite'}),blockList=h('div',{class:'stack compact'}),metaList=h('div',{class:'stack compact'});
  const bi=()=>({it:'',en:''});
  const button=(label,ico,fn)=>h('button',{type:'button',class:'btn',onClick:fn},icon(ico),label);
- const field=(label,el)=>h('label',{class:'field'},h('span',{},label),el);
+ const field=(label,el)=>{el.setAttribute('aria-label',label);return h('label',{class:'field'},h('span',{},label),el)};
  const input=(v,change,multi=false)=>{const e=h(multi?'textarea':'input',{...(multi?{rows:3}:{type:'text'}),onInput:e=>change(e.target.value)});e.value=v??'';return e};
  const bilingual=(label,obj,multi=false)=>h('div',{class:'wiki-editor-grid'},...['it','en'].map(l=>field(label+' · '+l.toUpperCase(),input(obj[l],v=>obj[l]=v,multi))));
  const select=(value,options,change)=>{const s=h('select',{onChange:e=>change(e.target.value)},options.map(([v,n])=>h('option',{value:v},n)));s.value=value;return s};

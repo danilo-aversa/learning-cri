@@ -74,6 +74,7 @@ try{
  await page.goto(origin+'#library');await search().waitFor();
  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=document.documentElement.clientWidth+1),'mobile catalogue has no horizontal page overflow');
  await page.screenshot({path:'qa/wiki-catalogue-mobile.png',fullPage:true});
+ console.log('PASS responsive article and catalogue at 320px');
  await page.setViewportSize({width:1280,height:800});
  await page.getByRole('link',{name:'Nuova voce',exact:true}).click();
  await page.getByRole('heading',{name:'Nuova voce',exact:true}).waitFor();
@@ -82,6 +83,7 @@ try{
  await page.getByLabel('Sintesi · IT',{exact:true}).fill('Definizione di prova.');
  await page.getByLabel('Sintesi · EN',{exact:true}).fill('Test definition.');
  await page.locator('.wiki-editor details summary').first().click();
+ await page.locator('.wiki-editor details[open]').first().waitFor();
  await page.getByLabel('Fonte principale',{exact:true}).selectOption('prevention');
  await page.getByRole('button',{name:'Paragrafo',exact:true}).click();
  await page.getByRole('textbox',{name:'Testo · IT',exact:true}).fill('Paragrafo di prova.');
