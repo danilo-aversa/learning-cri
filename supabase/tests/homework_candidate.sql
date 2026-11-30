@@ -1,4 +1,4 @@
--- Execute only after candidate 01–05, in the same disposable transaction. No COMMIT.
+-- Execute only after candidate 01–07, in the same disposable transaction. No COMMIT.
 insert into auth.users(id,email,created_at,updated_at) select ('e0000000-0000-4000-8000-00000000000'||n)::uuid,'hw-qa-'||n||'@example.invalid',now(),now() from generate_series(1,7) n;
 insert into public.cri_organizations(id,slug,name) values ('e1000000-0000-4000-8000-000000000001','hw-qa-a','Synthetic A'),('e1000000-0000-4000-8000-000000000002','hw-qa-b','Synthetic B');
 insert into public.cri_memberships(organization_id,user_id,role) select 'e1000000-0000-4000-8000-000000000001'::uuid,('e0000000-0000-4000-8000-00000000000'||n)::uuid,r from (values (1,'admin'),(2,'teacher'),(3,'reviewer'),(4,'learner'),(5,'learner'),(6,'teacher'),(7,'learner')) t(n,r);
@@ -21,6 +21,7 @@ begin
  perform set_config('request.jwt.claims',jsonb_build_object('sub',admin,'role','authenticated')::text,true);
  begin perform public.cri_homework_staff_set(ed,teacher,true);raise exception 'missing anonymous claim allowed';exception when insufficient_privilege then null;end;
  perform set_config('request.jwt.claims',jsonb_build_object('sub',admin,'role','authenticated','is_anonymous',false)::text,true);
+ if jsonb_array_length(public.cri_homework_admin_editions('hw-qa',1))<>2 then raise exception 'admin edition scope';end if;
  x:=public.cri_homework_staff_candidates(ed);if jsonb_array_length(x)<>2 then raise exception 'candidate count';end if;
  perform public.cri_homework_staff_set(ed,teacher,true);perform public.cri_homework_staff_set(ed_b,teacher_b,true);
  begin perform public.cri_homework_staff_set(ed_c,teacher,true);raise exception 'cross-org admin';exception when insufficient_privilege then null;end;
@@ -42,6 +43,9 @@ begin
  x:=public.cri_homework_document_decide(doc_id,2,true,'');ver:=(x->>'versionId')::uuid;
  perform set_config('request.jwt.claims',jsonb_build_object('sub',teacher,'role','authenticated','is_anonymous',false)::text,true);
  if jsonb_array_length(public.cri_homework_versions_list(ed))<>1 then raise exception 'versions list';end if;
+ if jsonb_array_length(public.cri_homework_admin_editions('hw-qa',1))<>0 then raise exception 'teacher admin access';end if;
+ x:=public.cri_homework_assignment_options(ed);if jsonb_array_length(x->'roster')<>2 or x->'roster' @> jsonb_build_array(jsonb_build_object('id',unenrolled)) then raise exception 'roster scope';end if;
+ begin perform public.cri_homework_assignment_options(ed_b);raise exception 'other edition options';exception when insufficient_privilege then null;end;
  begin perform public.cri_homework_assignment_create(ed,ver,null,array[learner_a,unenrolled],avail,due,false,null,gen_random_uuid());raise exception 'unenrolled assigned';exception when invalid_parameter_value then null;end;
  x:=public.cri_homework_assignment_create(ed,ver,null,null,avail,due,false,null,request);assignment:=(x->>'id')::uuid;
  if (x->>'recipients')::int<>2 then raise exception 'recipient materialization';end if;
@@ -60,6 +64,7 @@ begin
  begin perform public.cri_homework_submission_create(ra,0,op,'it');raise exception 'missing required';exception when invalid_parameter_value then null;end;
  begin perform public.cri_homework_responses_save(ra,0,'{"unknown":"x"}',op);raise exception 'unknown response';exception when invalid_parameter_value then null;end;
  begin perform public.cri_homework_responses_save(ra,0,'{"b1":"bad"}',op);raise exception 'invalid option';exception when invalid_parameter_value then null;end;
+ begin perform public.cri_homework_responses_save(ra,0,jsonb_set(resp,'{b2}',to_jsonb(E' \t\n'::text)),gen_random_uuid());perform public.cri_homework_submission_create(ra,1,gen_random_uuid(),'it');raise exception 'whitespace final answer';exception when invalid_parameter_value then null;end;
  x:=public.cri_homework_responses_save(ra,0,resp,op);if (x->>'revision')::int<>1 then raise exception 'save revision';end if;
  y:=public.cri_homework_responses_save(ra,0,resp,op);if x<>y then raise exception 'save replay';end if;
  begin perform public.cri_homework_responses_save(ra,0,resp,gen_random_uuid());raise exception 'stale response';exception when serialization_failure then null;end;
