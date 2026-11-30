@@ -15,6 +15,11 @@ export function splitStudioPayload(payload){
  if(document)document.updatedAt=Number.isFinite(studioWork.document.updatedAt)?studioWork.document.updatedAt:0;
  return {course,document};
 }
+export function discardStudioDocument(payload,expectedId){
+ if(!safeId(expectedId)||payload?.studioWork?.document?.id!==expectedId)fail('unfinished-lesson');
+ const {course}=splitStudioPayload(payload);
+ return course;
+}
 export function beginStudioDocument(payload,{lessonId=null,moduleId=null,mode='guided'}={}){
  const {course,document}=splitStudioPayload(payload);
  if(document){
@@ -68,11 +73,12 @@ export function previewStudioDocument(course,document){
 }
 export function createStudioDraftSession({service,organization,row,document,course}){
  if(!service||!row||row.course_id!==course.id||!Number.isSafeInteger(row.revision))fail('invalid-session');
- let live=true,busy=false,revision=row.revision,baseline=encode(row.payload),error=null,work=clone(document),applied=false;
+ let live=true,busy=false,revision=row.revision,baseline=encode(row.payload),error=null,work=clone(document),applied=false,changed=!row.payload.studioWork;
+ if(!changed){try{changed=encode(stageStudioDocument(course,work))!==baseline}catch{changed=true}}
  const read=()=>work;
  const snapshot=()=>stageStudioDocument(course,work);
- function change(next){if(!live||applied)return false;work=next;error=null;return true}
- function dirty(){if(!live||applied)return false;try{return encode(snapshot())!==baseline}catch{return true}}
+ function change(next){if(!live||applied||busy)return false;work=next;changed=true;return true}
+ function dirty(){return live&&!applied&&changed}
  async function commit({apply=false}={}){
   if(!live||busy||applied)fail('studio-busy');
   const current=work;
@@ -82,11 +88,12 @@ export function createStudioDraftSession({service,organization,row,document,cour
    const saved=await service.saveDraft(organization,row.id,course.id,revision,payload);
    if(!live)fail('stale-request');
    if(!saved||saved.id!==row.id||saved.organization_id!==organization||saved.course_id!==course.id||saved.revision!==revision+1||!equal(saved.payload,payload))fail('save-unconfirmed');
-   revision=saved.revision;baseline=encode(payload);applied=apply;
+   revision=saved.revision;baseline=encode(payload);applied=apply;changed=false;
+   if(!apply){try{changed=encode(snapshot())!==baseline}catch{changed=true}}
    return saved;
   }catch(e){if(live)error=e.code||'save-failed';throw e}
   finally{busy=false}
  }
- function invalidate(){live=false;work=null;baseline='';service.invalidate?.()}
+ function invalidate(){live=false;work=null;baseline='';changed=false;service.invalidate?.()}
  return {read,change,dirty,commit,invalidate,status:()=>({live,busy,error,revision,applied})};
 }
