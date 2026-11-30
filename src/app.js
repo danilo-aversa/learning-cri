@@ -25,7 +25,7 @@ import {beginStudioDocument,createStudioDraftSession,previewStudioDocument} from
 import {pilotFor,compilePreview} from './studio-core.js?v=classroom2';
 import {writeSnapshot} from './storage.js?v=0.5.66';
 import {readPreferenceHandoff,clearPreferenceHandoff} from './supabase-preferences.js';
-import {createLiveCloud} from './live-cloud-ui.js?v=classroom21';
+import {createLiveCloud} from './live-cloud-ui.js?v=classroom21-clean1';
 import {planLiveFrames,measureSlide,makePreviewFrame,PRESENTATION_ENGINE,MIN_CONTENT_SCALE} from './live-cloud-slides.js?v=classroom21';
 import {renderPresentationSlide} from './presentation-renderer.js?v=classroom21';
 import {loadLiveSdk} from './live-cloud-api.js?v=0.5.74';

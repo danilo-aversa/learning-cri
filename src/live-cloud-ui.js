@@ -236,12 +236,11 @@ export function createLiveCloud({h,btn,stack,actions,heading,goto,language,lesso
   c.previousButton=command('Precedente','Previous','previous',false,'arrow-left');c.nextButton=command('Continua','Next','next',true,'arrow-right');
   c.headerActions=h('div',{class:'live-desktop-header-actions',hidden:true},h('div',{class:'live-session-status'},c.time,c.breakTime),h('div',{class:'live-session-icons'},iconButton('presentation',tr('Apri proiezione','Open projection'),()=>{if(!openScreen())status(c,tr('Consenti le finestre popup.','Allow popups.'))}),c.phoneButton,end));
   c.body=h('section',{class:'stack',hidden:true},
-   l.diagnostics?.length?h('p',{class:'live-layout-diagnostic',role:'status'},tr('Controlla la leggibilità: ','Review readability: ')+l.diagnostics.length+' '+tr('contenuti complessi o non disponibili.','complex or unavailable items.')):null,
    h('aside',{class:'live-desktop-dock','aria-label':tr('Strumenti didattici','Teaching tools')},c.toolToggle,c.toolMenu),
    h('nav',{class:'live-desktop-nav','aria-label':tr('Navigazione','Navigation')},h('div',{class:'live-desktop-nav-inner'},c.previousButton,c.position,c.nextButton)),
    h('div',{class:'live-present-grid'},h('section',{class:'panel stack'},h('h2',{},tr('Corrente','Current')),c.current),h('section',{class:'panel stack'},h('h2',{},tr('Successiva','Next')),c.next)),
    h('label',{class:'field'},tr('Note docente (solo in questa finestra)','Presenter notes (this window only)'),h('textarea',{rows:3})),c.dialog);
-  c.view=stack(h('div',{class:'live-desktop-heading'},heading('Classroom — '+l.title),c.headerActions),c.status,l.engine?h('p',{class:'live-engine-status'},'Classroom '+l.engine+' · '+l.count+' '+tr('diapositive','slides')+' · '+(l.composed||0)+' '+tr('composte','composed')):null,c.orgs,c.body);c.view.classList.add('live-classroom');
+  c.view=stack(h('div',{class:'live-desktop-heading'},heading('Classroom — '+l.title),c.headerActions),c.status,c.orgs,c.body);c.view.classList.add('live-classroom');
   c.ticker=setInterval(()=>{if(ctx===c&&c.state){updateClocks(c);drawScreen(c);if(c.pairUntil&&Date.now()>c.pairUntil&&c.state.phone==='none')draw(c)}},250);
   controls(c);init(c);return c.view;
  }
