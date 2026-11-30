@@ -483,7 +483,7 @@ function bootstrap({demo,validate,score,moveBlock,initialState,normalizeState,sh
        toggle("contrast",t("contrast")),toggle("strongFocus",t("strongFocus")),toggle("motion",t("motion"))),
      group("reader",t("readerTerms"),"book-open",
        toggle("termBackground",t("termBackground")),toggle("termBorder",t("termBorder"))),
-     group("data",tr("Account e dati","Account and data"),"hard-drive",
+     group("data",tr("Account e dati","Account and data"),"settings",
        cloudAccountEnabled?h("a",{href:"./account.html",class:"settings-row settings-action"},h("span",{class:"settings-action-label"},icon("user-round"),tr("Preferenze account cloud","Cloud account settings")),icon("chevron-right")):null,
        action(t("importCourse"),"upload",()=>goto("import")),
        action(t("reset"),"trash-2",reset,{danger:true})),
