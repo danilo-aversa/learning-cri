@@ -1,6 +1,6 @@
 // Projection-specific planning, never mutate authored data.
 export const LIVE_WIDTH=1280,LIVE_HEIGHT=720;
-export const PRESENTATION_ENGINE='2.1', MIN_CONTENT_SCALE=.94;
+export const PRESENTATION_ENGINE='2.2', MIN_CONTENT_SCALE=.94;
 // A presentation is a fixed logical widescreen slide, independent of the screen resolution.
 export function canvasPlacement(width,height){
  const scale=Math.max(0,Math.min(width/LIVE_WIDTH,height/LIVE_HEIGHT));
@@ -32,8 +32,8 @@ export function planLiveFrames(lesson,pilot,questionBy,{language='it',fits=null,
  const frames=[],diagnostics=[];
  const visible=b=>b?.classroomVisible!==false;
  const titleFor=b=>b.content?Object.fromEntries(['it','en'].map(lang=>[lang,(b.content[lang]||[]).map(s=>s.text??s.label??'').join('')])):b.text;
- const keyFor=(b,legacy)=>b.type==='table'?'rows':b.type==='sequence'&&legacy?'refs':['sequence','timeline','list','gallery','flashcards','checklist','completion','key-points','recap'].includes(b.type)?'items':null;
- const limits={sequence:3,timeline:3,list:6,table:5,gallery:1,flashcards:4,checklist:6,completion:4,'key-points':6,recap:6};
+ const keyFor=(b,legacy)=>b.type==='table'?'rows':b.type==='image'&&b.hotspots?.length?'hotspots':b.type==='sequence'&&legacy?'refs':['sequence','timeline','list','gallery','flashcards','checklist','completion','key-points','recap','comparison'].includes(b.type)?'items':null;
+ const limits={sequence:3,timeline:3,list:6,table:5,gallery:1,flashcards:4,checklist:6,completion:4,'key-points':6,recap:6,comparison:6,image:20};
  const layouts={rich:'text',heading:'text',text:'text',concept:'text',list:'points','key-points':'points',recap:'recap',comparison:'comparison',example:'example',warning:'warning',reference:'reference',table:'table',sequence:'sequence',timeline:'timeline',image:'image',gallery:'image',diagram:'diagram',hierarchy:'diagram',flowchart:'diagram','site-plan':'diagram','bar-chart':'chart',formula:'formula',matching:'exercise',ordering:'exercise',classification:'exercise',completion:'exercise',flashcards:'exercise',checklist:'checklist'};
  const words=value=>String(value??'').trim().split(/\s+/u).filter(Boolean).length;
  const local=v=>typeof v==='string'?v:v?.[language]??v?.it??'';
@@ -84,6 +84,7 @@ export function planLiveFrames(lesson,pilot,questionBy,{language='it',fits=null,
   function append(block,offset,depth=0){
    const f={...make(block,title,legacy,step,offset),original:b,...(heading?{headingSourceId:heading.id??null}:{})};
    if(fit(f)){parts.push(f);return}
+   if(fits&&['timeline','sequence'].includes(b.type)){const alternate={...f,variant:'vertical'};if(fit(alternate)){parts.push(alternate);return}}
    if(depth<12&&key&&block[key]?.length>1&&b.type!=='gallery'){
     const mid=Math.ceil(block[key].length/2);
     append({...block,[key]:block[key].slice(0,mid)},offset,depth+1);
@@ -96,8 +97,9 @@ export function planLiveFrames(lesson,pilot,questionBy,{language='it',fits=null,
   if(arr?.length&&size){
    // With actual measurement, try the complete list/table first. Galleries and flashcards
    // stay bounded; every fallback divides only at original item boundaries.
-   const cap=fits&&b.type!=='gallery'&&b.type!=='flashcards'&&b.type!=='completion'?arr.length:size;
-   for(let i=0;i<arr.length;i+=cap)append({...b,[key]:arr.slice(i,i+cap)},i);
+   // Gallery previews travel through a bounded private payload; only group small images.
+   if(fits&&b.type==='gallery'){let i=0;while(i<arr.length){let end=i+1,bytes=arr[i].src?.length||0;while(end<arr.length&&end-i<3&&bytes+(arr[end].src?.length||0)<300000){bytes+=arr[end].src?.length||0;end++}const group=arr.slice(i,end);const trial=make({...b,items:group},title,legacy,step,i);if(group.length>1&&fit(trial)){append(trial.block,i);i=end}else{append({...b,items:[arr[i]]},i);i++}}}
+   else {const cap=fits&&b.type!=='gallery'&&b.type!=='flashcards'&&b.type!=='completion'?arr.length:size;for(let i=0;i<arr.length;i+=cap)append({...b,[key]:arr.slice(i,i+cap)},i);}
   }
   else append(b,0);
   return parts.map((f,i)=>({...f,part:i+1,total:parts.length}));
@@ -151,7 +153,7 @@ export function planLiveFrames(lesson,pilot,questionBy,{language='it',fits=null,
 }
 // Preview markup is inert. Permit only structural text/graphics and local data images.
 // Both publisher and receiver sanitize, and the receiving iframe is sandboxed without scripts.
-const HTML=new Set('article header footer section div span p h1 h2 h3 h4 h5 h6 strong b em i u s small ol ul li dl dt dd table thead tbody tr th td figure figcaption img output br hr blockquote details summary'.split(' '));
+const HTML=new Set('article header footer section div span p h1 h2 h3 h4 h5 h6 strong b em i u s small sup sub ol ul li dl dt dd table thead tbody tr th td figure figcaption img output br hr blockquote details summary'.split(' '));
 const SVG=new Set('svg g path rect circle ellipse line polyline polygon text tspan defs marker lineargradient radialgradient stop clippath title desc'.split(' '));
 const ATTR=new Set('class role title lang dir colspan rowspan start scope alt width height viewbox preserveaspectratio d x y x1 y1 x2 y2 cx cy r rx ry points transform fill stroke stroke-width stroke-linecap stroke-linejoin stroke-dasharray opacity text-anchor dominant-baseline font-size font-weight marker-end marker-start markerwidth markerheight markerunits refx refy orient offset stop-color stop-opacity clip-path id open'.split(' '));
 const STYLE=new Set('left top grid-column grid-row grid-template-columns grid-template-rows inline-size block-size width height max-width max-height min-width min-height font-size font-weight text-align transform transform-origin color background-color fill stroke stroke-width --live-fit --live-offset-x --diagram-paint'.split(' '));
@@ -179,7 +181,7 @@ export function sanitizeSlide(markup,doc=globalThis.document){
 export function previewKey(s){return s&&s.phone==='approved'?s.index+'/'+Boolean(s.revealed):null}
 export function previewDocument(markup,base,doc=globalThis.document){
  const root=new URL('.',base),origin=root.origin;
- const style=['tokens.css','app.css','diagram.css','live-cloud.css'].map(n=>'<link rel="stylesheet" href="'+new URL('styles/'+n+'?v=classroom21',root).href+'">').join('');
+ const style=['tokens.css','app.css','diagram.css','live-cloud.css'].map(n=>'<link rel="stylesheet" href="'+new URL('styles/'+n+'?v=editorial1',root).href+'">').join('');
  const csp="default-src 'none'; script-src 'none'; style-src "+origin+" 'unsafe-inline'; img-src data:; font-src "+origin+"; object-src 'none'; base-uri 'none'; form-action 'none'";
  return '<!doctype html><html class="live-preview-document"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="'+csp+'">'+style+'</head><body class="live-preview-body">'+sanitizeSlide(markup,doc)+'</body></html>';
 }
