@@ -12,11 +12,12 @@ try{
  await mkdir('qa',{recursive:true});await page.goto('http://127.0.0.1:8765/');
  const button=name=>page.getByRole('button',{name,exact:true});
  await page.getByRole('heading',{name:'Continua a studiare'}).waitFor();
- assert.equal(await page.locator('#release-version').textContent(),'v0.5.78');
+ assert.equal(await page.locator('#release-version').textContent(),'v0.5.79');
  assert.ok(await page.evaluate(()=>!CSS.supports('scrollbar-color','red white')||getComputedStyle(document.documentElement).scrollbarColor.startsWith('rgb(181, 29, 53)')),'native CRI scrollbar color');
  assert.ok(await page.evaluate(()=>getComputedStyle(document.documentElement).scrollbarWidth==='auto'),'native scrollbar sizing retained');
- assert.equal(await page.locator('meta[name=application-version]').getAttribute('content'),'0.5.78');
- assert.ok(await page.locator('script[type=module]').getAttribute('src').then(x=>x.endsWith('?v=0.5.78')));
+ assert.equal(await page.locator('meta[name=application-version]').getAttribute('content'),'0.5.79');
+ assert.ok(await page.locator('script[type=module]').getAttribute('src').then(x=>x.endsWith('?v=0.5.79')));
+ const settingsIcon=page.locator('.topbar').getByRole('button',{name:'Impostazioni',exact:true});assert.equal(await settingsIcon.innerText(),'');assert.equal(await settingsIcon.locator('svg').count(),1);assert.equal(await page.locator('#header-profile-label').textContent(),'Area personale');
  await page.screenshot({path:'qa/home-desktop.png',fullPage:true});
  // Exercise the common native details rule, without a component-specific wrapper.
  const accordionMotion=await page.evaluate(async()=>{

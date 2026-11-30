@@ -1,6 +1,6 @@
-import {withBreakClock,breakText,attachBreakControl} from './live-cloud-break.js?v=0.5.79';
-import {createInkModel,paintInk,inkKey,pinchViewport,clampViewport,slidePoint,connectionHealth} from './live-cloud-ink.js?v=0.5.79';
-import {createLaserLink,LASER_INTERVAL} from './live-cloud-laser.js?v=0.5.79';
+import {withBreakClock,breakText,attachBreakControl} from './live-cloud-break.js?v=0.5.80';
+import {createInkModel,paintInk,inkKey,pinchViewport,clampViewport,slidePoint,connectionHealth} from './live-cloud-ink.js?v=0.5.80';
+import {createLaserLink,LASER_INTERVAL} from './live-cloud-laser.js?v=0.5.80';
 import {phoneRequest,liveToken,liveTokenPattern,timerText,fetchPreview,phoneLaserSignal} from './live-cloud-api.js?v=0.5.74';
 import {makePreviewFrame,previewKey} from './live-cloud-slides.js';
 const $=id=>document.getElementById(id);

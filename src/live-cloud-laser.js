@@ -1,4 +1,4 @@
-import {decodeInk,normalizeInk,inkKey} from './live-cloud-ink.js?v=0.5.79';
+import {decodeInk,normalizeInk,inkKey} from './live-cloud-ink.js?v=0.5.80';
 // Only ephemeral laser coordinates use WebRTC. All classroom commands remain authoritative RPCs.
 export const LASER_INTERVAL=33, LASER_HEARTBEAT=650, LASER_TIMEOUT=2500;
 const AUTH_TIMEOUT=2500, RETRY=12000, CONNECT_TIMEOUT=18000, SIGNAL_LIMIT=32768;

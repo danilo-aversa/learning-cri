@@ -1,7 +1,7 @@
-import {withBreakClock,breakText,attachBreakControl} from './live-cloud-break.js?v=0.5.79';
+import {withBreakClock,breakText,attachBreakControl} from './live-cloud-break.js?v=0.5.80';
 import {projectionWindowFeatures,attachProjectionFullscreen} from './live-cloud-projection.js?v=0.5.77';
-import {paintInk} from './live-cloud-ink.js?v=0.5.79';
-import {createLaserLink,createLaserPainter} from './live-cloud-laser.js?v=0.5.79';
+import {paintInk} from './live-cloud-ink.js?v=0.5.80';
+import {createLaserLink,createLaserPainter} from './live-cloud-laser.js?v=0.5.80';
 import {teacherClient,teacherRequest,liveToken,timerText,publishPreview,teacherLaserSignal} from './live-cloud-api.js?v=0.5.74';
 import {qrElement} from './live-cloud-qr.js';
 import {sanitizeSlide,makePreviewFrame,previewKey,measureSlide,LIVE_WIDTH,LIVE_HEIGHT} from './live-cloud-slides.js?v=0.5.75';
@@ -18,7 +18,7 @@ export function createLiveCloud({h,btn,stack,actions,heading,goto,language,lesso
    screen=window.open('about:blank','_blank',projectionWindowFeatures(window.screen));if(!screen)return null;
    const d=screen.document;d.title='Learning CRI — Classroom';d.documentElement.lang=language();
    for(const name of ['tokens.css','app.css','diagram.css','live-cloud.css']){
-    const l=d.createElement('link');l.rel='stylesheet';l.href=new URL('./styles/'+name+'?v=0.5.79',location.href).href;d.head.append(l);
+    const l=d.createElement('link');l.rel='stylesheet';l.href=new URL('./styles/'+name+'?v=0.5.80',location.href).href;d.head.append(l);
    }
    d.body.className='live-screen-body';
    const stage=d.createElement('main');stage.className='live-screen-stage';
@@ -83,7 +83,7 @@ export function createLiveCloud({h,btn,stack,actions,heading,goto,language,lesso
    const key=s.index+'/'+s.revealed;
    if(c.previewKey!==key){c.previewCleanup?.();const a=slides.makePreviewFrame(c.current,slide(c,s.index,s.revealed),location.href),b=slides.makePreviewFrame(c.next,slide(c,s.index+1,false),location.href);c.previewCleanup=()=>{a();b()};c.previewKey=key}
    c.blank.checked=c.blankDesired??!!s.blank;c.blank.disabled=c.offline||s.closed||!!s.pauseUntil;
-   c.breakButton.setAttribute('aria-pressed',String(!!s.pauseUntil));c.breakButton.textContent=s.pauseUntil?tr('Termina pausa','End break'):tr('Pausa','Break')+' · '+(s.pauseMinutes||5)+' min';
+   c.breakButton.setAttribute('aria-pressed',String(!!s.pauseUntil));c.breakButton.textContent=s.pauseUntil?tr('Termina pausa','End break')+' · '+breakText(s):tr('Pausa','Break')+' · '+(s.pauseMinutes||5)+' min';c.breakButton.setAttribute('aria-label',s.pauseUntil?tr('Termina pausa','End break'):tr('Pausa','Break'));
    c.phoneButton.dataset.connected=String(s.phone==='approved');c.phoneButton.title=s.phone==='approved'?tr('Revoca smartphone','Revoke phone'):tr('Collega smartphone','Connect phone');c.phoneButton.setAttribute('aria-label',c.phoneButton.title);
    c.phoneStatus.textContent=s.phone==='pending'?tr('Richiesta ricevuta. Approva il dispositivo.','Request received. Approve the device.'):s.phone==='approved'?tr('Smartphone collegato','Phone connected'):tr('Scansiona il QR con lo smartphone.','Scan the QR with your phone.');
    c.approve.hidden=s.phone!=='pending';c.qr.hidden=s.phone==='pending'||s.phone==='approved';
@@ -183,7 +183,7 @@ export function createLiveCloud({h,btn,stack,actions,heading,goto,language,lesso
    h('div',{class:'live-present-grid'},h('section',{class:'panel stack'},h('h2',{},tr('Corrente','Current')),c.current),h('section',{class:'panel stack'},h('h2',{},tr('Successiva','Next')),c.next)),
    h('label',{class:'field'},tr('Note docente (solo in questa finestra)','Presenter notes (this window only)'),h('textarea',{rows:3})),c.dialog);
   c.view=stack(heading('Classroom — '+l.title,'lesson/'+id),c.status,c.orgs,c.body);c.view.classList.add('live-classroom');
-  c.ticker=setInterval(()=>{if(ctx===c&&c.state){c.time.textContent=timerText(c.state);drawScreen(c);if(c.pairUntil&&Date.now()>c.pairUntil&&c.state.phone==='none')draw(c)}},250);
+  c.ticker=setInterval(()=>{if(ctx===c&&c.state){c.time.textContent=timerText(c.state);if(c.state.pauseUntil)c.breakButton.textContent=tr('Termina pausa','End break')+' · '+breakText(c.state);drawScreen(c);if(c.pairUntil&&Date.now()>c.pairUntil&&c.state.phone==='none')draw(c)}},250);
   controls(c);init(c);return c.view;
  }
  function launch(id){openScreen();goto('live/'+id)}

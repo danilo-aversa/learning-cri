@@ -26,6 +26,13 @@ export function createAccountService(client){
     if(state.status!=='active'||state.user.id!==expected)fail('access-revoked');
     return state.user;
   }
+  // Only fetch the current verified account's display name for the portal greeting.
+  async function displayName(){
+    const state=await access();
+    if(state.status!=='active')return '';
+    const p=result(await client.from('cri_profiles').select('display_name').eq('user_id',state.user.id).maybeSingle());
+    return typeof p?.display_name==='string'?p.display_name.trim():'';
+  }
   async function snapshot(){
     const state=await access();if(state.status!=='active')return state;
     const id=state.user.id;
@@ -70,5 +77,5 @@ export function createAccountService(client){
     const updated=result(await query.select('preferences,revision').maybeSingle(),'conflict');
     if(!updated)fail('conflict');return {preferences:validatePreferences(updated.preferences),revision:updated.revision};
   }
-  return Object.freeze({verifiedUser,access,snapshot,login,logout,reset,changePassword,saveProfile,savePreferences});
+  return Object.freeze({verifiedUser,access,displayName,snapshot,login,logout,reset,changePassword,saveProfile,savePreferences});
 }
