@@ -1,6 +1,7 @@
 import {createCalendarCloud} from './calendar-cloud.js?v=6';
 import {createCalendar} from './calendar-ui.js?v=10';
-import {createWikiUI} from './wiki-ui.js?v=wiki5';
+import {createWikiUI} from './wiki-ui.js?v=wiki7';
+import {createWikiCloudUI} from './wiki-cloud-ui.js?v=2';
 import {wikiArticleRoute,boundedWikiQuery,WIKI_QUERY_LIMIT} from './wiki-core.js?v=wiki2';
 import {createClassroom,privateClassroomEnabled} from "./classroom-ui.js?v=0.5.66";
 import {createAssessment} from "./assessment-ui.js?v=0.5.99";
@@ -13,7 +14,7 @@ import {demo} from './demo.js?v=0.5.66';import {validate,score,moveBlock,initial
 import {parseCoursePackage,questionOrder} from './course-package.js?v=0.5.105';
 import {createIcons} from './icons.js?v=0.5.105';
 import {stepTypes,termTypes,newSession,sessionFor,canVisit,answer,advance,finalScore} from './reader.js?v=0.5.87';
-import {createStudio} from './studio.js?v=0.5.105';
+import {createStudio} from './studio.js?v=wiki-cloud1';
 import {pilotFor,compilePreview} from './studio-core.js?v=0.5.99';
 import {writeSnapshot} from './storage.js?v=0.5.66';
 import {readPreferenceHandoff,clearPreferenceHandoff} from './supabase-preferences.js';
@@ -23,7 +24,7 @@ import {loadLiveSdk} from './live-cloud-api.js?v=0.5.74';
 import {createPortalClient} from './supabase-auth-client.js';
 import {createAccountService} from './supabase-auth-service.js?v=0.5.79';
 import {personalGreeting} from './personal-greeting.js?v=0.5.79';
-const RELEASE = '0.5.110';
+const RELEASE = '0.5.111';
 const cloudAccountEnabled=document.querySelector('meta[name=cloud-auth]')?.content==='enabled';
 function bootstrap({demo,validate,score,moveBlock,initialState,normalizeState,shuffled,translate,direction}){
  const root=document.getElementById("app"), publicDemo=demo, packageKey="learning-cri-local-course-v1";
@@ -95,8 +96,8 @@ function bootstrap({demo,validate,score,moveBlock,initialState,normalizeState,sh
  const completedCount=()=>state.completed.filter(id=>lBy(id)).length;
  const progress=()=>h("progress",{class:"progress",max:demo.lessons.length,value:completedCount(),"aria-label":t("progress")});
  const status=msg=>{const el=document.getElementById("status");if(el)el.textContent=msg};
- function source(id,printing=false){
-   const s=demo.sources[id];if(!s)return null;
+ function source(id,printing=false,sources=demo.sources){
+   const s=sources[id];if(!s)return null;
    return h("p",{class:"small muted "+(printing?"print-source":"")},t("source")+": ",s.url?h("a",{href:s.url,target:"_blank",rel:"noopener noreferrer"},loc(s.title)):loc(s.title),printing&&s.url?" — "+s.url:null);
  }
  function home(){
@@ -171,8 +172,8 @@ function bootstrap({demo,validate,score,moveBlock,initialState,normalizeState,sh
    if(b.type==="question"){const q=qBy(b.ref);if(q&&printing)return stack(h("h3",{},loc(q.prompt)),h("ol",{class:"content-list list-decimal"},q.options.map(o=>h("li",{},"□ "+loc(o)))));}
    return null;
  }
- function sourceDisclosure(id){
-   const ref=demo.sources[id];return ref?h("details",{class:"popover-source"},h("summary",{title:loc(ref.title)},icon("file-text"),h("span",{},t("source")+(ref.pages?" · "+ref.pages:""))),h("div",{class:"popover-source-detail"},source(id),ref.file&&!loc(ref.title).includes(ref.file)?h("p",{},ref.file):null)):null;
+ function sourceDisclosure(id,sources=demo.sources){
+   const ref=sources[id];return ref?h("details",{class:"popover-source"},h("summary",{title:loc(ref.title)},icon("file-text"),h("span",{},t("source")+(ref.pages?" · "+ref.pages:""))),h("div",{class:"popover-source-detail"},source(id,false,sources),ref.file&&!loc(ref.title).includes(ref.file)?h("p",{},ref.file):null)):null;
  }
  // Shared Reader/assessment presentation: one DOM structure and one CSS contract.
  function questionChoice({name,value,checked,disabled,onChange,label,multiple=false}){
@@ -385,8 +386,8 @@ function bootstrap({demo,validate,score,moveBlock,initialState,normalizeState,sh
    return h("article",{class:"reading stack lesson-view reader2"},heading(loc(l.title),studioSandbox?"editor/"+id:"course"),h("div",{class:"screen-only stack compact"},strip,readerStage(readerDocument(stepHeader,[content,extra],{"data-reader-step":step.id}),back,forward)),paper);
  }
    function richSegment(seg,printing=false){let value=seg.text;if(seg.bold)value=h("strong",{},value);if(seg.italic)value=h("em",{},value);if(seg.href)value=printing?h("span",{},value," ("+seg.href+")"):h("a",{href:seg.href,target:"_blank",rel:"noopener noreferrer"},value);return value}
- function activeBlock(b,renderInline,printing=false){
-     const ctx={h,loc,icon,language:state.language,sourceDisclosure,printing};
+ function activeBlock(b,renderInline,printing=false,disclosure=sourceDisclosure){
+     const ctx={h,loc,icon,language:state.language,sourceDisclosure:disclosure,printing};
      if(visualTypes.has(b.type))return renderVisual(b,ctx);
      if(b.type==="rich")return renderInline(b);
      if(b.type==="heading"){const el=renderInline(b);return h("h3",{class:"reader-content-heading"},...el.childNodes)}
@@ -438,6 +439,7 @@ function bootstrap({demo,validate,score,moveBlock,initialState,normalizeState,sh
    return h("article",{class:"reading stack lesson-view"},heading(loc(l.title),"course"),h("div",{class:"lesson-position screen-only"},h("p",{class:"muted small"},(isLocal()?moduleTitle(l)+" · ":"")+t("lesson")+" "+(n+1)+" / "+demo.lessons.length),h("progress",{class:"progress",max:demo.lessons.length,value:n+1,"aria-label":t("progress")})),h("div",{class:"lesson-document stack"},blocks),actions(complete),notes,more);
  }
  function library(){return wiki.render(location.hash)}
+ function cloudLibrary(){return wikiCloud.render(location.hash)}
  function startQuiz(mode,moduleId=null){
    if(state.attempt&&!confirm(t("replaceAttempt")))return;
    const order=questionOrder(demo,mode,moduleId,shuffled);
@@ -570,7 +572,7 @@ function bootstrap({demo,validate,score,moveBlock,initialState,normalizeState,sh
    const solutions=demo.questions.filter(q=>questionIds.has(q.id)).map(q=>h("p",{},loc(q.prompt)+" — "+loc(q.options[q.correct])));
    return h("article",{class:"reading stack"},heading(t("printTitle"),"course"),h("p",{},courseTitle()),h("p",{class:"small muted"},disclaimer()),actions(btn(t("print"),()=>window.print(),true,"printer")),sections,h("section",{class:"stack"},h("h2",{},t("solutions")),solutions,h("h2",{},t("sources")),Object.keys(demo.sources).map(id=>source(id,true))));
  }
- const studio=createStudio({h,icon,btn,heading,stack,actions,loc,t,goto,save,render,getState:()=>state,getCourse:()=>demo,saveStatus:()=>({error:storageError,reason:saveReason}),notify:status});
+ const studio=createStudio({h,icon,btn,heading,stack,actions,loc,t,goto,save,render,getState:()=>state,getCourse:()=>demo,saveStatus:()=>({error:storageError,reason:saveReason}),notify:status,cloudWikiEnabled:cloudAccountEnabled});
  function previewStudio(id){
    if(!studioSandbox)return studio.editor(id);
    return h("div",{class:"stack"},h("div",{class:"studio-preview-banner screen-only"},h("div",{},h("strong",{},t("studioPreview")),h("p",{class:"small"},t("studioPreviewNote")),studioSandbox.missingComparisonFields?h("p",{class:"small",role:"status"},t("studioComparisonPreviewIncomplete")):null),btn(t("studioReturn"),()=>goto("editor/"+id),false,"arrow-left")),pilotLesson(id));
@@ -676,6 +678,7 @@ function bootstrap({demo,validate,score,moveBlock,initialState,normalizeState,sh
  let previousRoute=null,unmountSequences=()=>{},galleryNavigation=null;
  const assessment=createAssessment({h,btn,panel,stack,actions,heading,goto,icon,ring,readerHeader,readerNavButton,questionChoice,questionPresentation,feedbackPresentation,sourceDisclosure,course:()=>demo,language:()=>state.language,refresh:()=>render(false)});
  const wiki=createWikiUI({h,icon,t,loc,heading,readerHeader,readerDocument,readerStage,searchBox,course:()=>demo,language:()=>state.language,readPrefs:()=>state.wiki,
+   catalogueAction:cloudAccountEnabled?()=>h('a',{class:'btn atelier-icon-button wiki-action',href:'#wiki-cloud','aria-label':state.language==='en'?'Shared encyclopedia':'Enciclopedia condivisa',title:state.language==='en'?'Shared encyclopedia':'Enciclopedia condivisa'},icon('cloud')):null,
    writePrefs:next=>{const before=state.wiki;state.wiki=next;if(save())return true;state.wiki=before;return false},
    activeBlock,richSegment,source,createIcons,practice:id=>assessment.reviewTopic(id),
    exportPackage:(id,title,text,wikiMeta,sourceId)=>{
@@ -689,6 +692,7 @@ function bootstrap({demo,validate,score,moveBlock,initialState,normalizeState,sh
     const blob=new Blob([json],{type:"application/json"});if(blob.size>2000000)throw Error("Package exceeds the local import size limit");
     const url=URL.createObjectURL(blob),a=h("a",{href:url,download:pkg.id+"-v"+pkg.version+"-wiki.json"});document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);
    }});
+ const wikiCloud=createWikiCloudUI({enabled:cloudAccountEnabled,h,icon,t,loc,heading,readerHeader,readerDocument,readerStage,searchBox,language:()=>state.language,activeBlock,richSegment,source,sourceDisclosure,createIcons,localCourse:()=>demo,practice:id=>assessment.reviewTopic(id),refresh:()=>render(false),goto});
  // Dedicated projection adapter: split long visual blocks, preserve the authored Reader.
    const local=(it,en)=>state.language==="en"?en:it;
    const items=(values,offset=0)=>h("ol",{class:"live-sequence-cards"},values.map((v,i)=>h("li",{},h("span",{class:"live-sequence-number"},offset+i+1),h("div",{},v))));
@@ -746,9 +750,10 @@ function bootstrap({demo,validate,score,moveBlock,initialState,normalizeState,sh
    }
    preferences();
    const route=location.hash.slice(1)||"home";const [path,id]=route.split("/");const page=path.split("?")[0];const routeChanged=previousRoute!==null&&previousRoute!==route;const sameRoute=previousRoute===route;previousRoute=route;
-   const routes={home,courses,course,lesson,calendar:calendar.render,"reader-gallery":studio.hub,"studio-gallery":readerGallery,"print-lesson":printLesson,library,practice,quiz,result,profile,settings,manual,studio:studio.hub,editor:studio.editor,draft:studio.editor,"studio-preview":previewStudio,present:presentation,import:importCourse};
+   const routes={home,courses,course,lesson,calendar:calendar.render,"reader-gallery":studio.hub,"studio-gallery":readerGallery,"print-lesson":printLesson,library,'wiki-cloud':cloudLibrary,practice,quiz,result,profile,settings,manual,studio:studio.hub,editor:studio.editor,draft:studio.editor,"studio-preview":previewStudio,present:presentation,import:importCourse};
    const assessmentPage=["practice-level","assessment","assessment-bank","assessment-run","assessment-result","assessment-report","assessment-history","assessment-mastery","assessment-analytics","assessment-class"].includes(page);
    if(page!=='library')wiki.unmount();
+   if(page!=='wiki-cloud')wikiCloud.leave();
    if(routeChanged&&page!=='calendar')calendar.leave();
    if(!assessmentPage)assessment.unmount();
    if(page!=="classroom")classroom.unmount();
@@ -796,7 +801,7 @@ function bootstrap({demo,validate,score,moveBlock,initialState,normalizeState,sh
  render();
  if(cloudAccountEnabled){
    window.addEventListener('pageshow',e=>{if(e.persisted)calendar.invalidateCloud(true)});
-   document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&['home','calendar'].includes((location.hash.slice(1)||'home').split('/')[0]))calendar.invalidateCloud()});
+   document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&location.hash.startsWith('#wiki-cloud'))wikiCloud.revalidate();if(document.visibilityState==='visible'&&['home','calendar'].includes((location.hash.slice(1)||'home').split('/')[0]))calendar.invalidateCloud()});
    refreshProfileGreeting();
    window.addEventListener('pageshow',e=>{if(e.persisted)refreshProfileGreeting()});
    document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')refreshProfileGreeting()});
