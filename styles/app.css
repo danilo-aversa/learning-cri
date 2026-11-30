@@ -1807,3 +1807,9 @@ ol.content-list{list-style-type:decimal}
 .homework-order-row>.actions{flex-wrap:nowrap}
 @media(max-width:480px){.homework-row>.actions{margin-inline-start:0}.homework-row{align-items:flex-start}}
 @media print{.homework-stepper,.homework-order-row .actions{display:none!important}}
+
+.homework-step.current{color:var(--on-accent)}
+.homework-error{color:var(--error)}
+.homework-exercise .visual-match-row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+.homework-exercise .visual-match-row select{min-width:0;max-width:100%;width:100%}
+@media(max-width:48rem){.homework-exercise .visual-match-row{grid-template-columns:minmax(0,1fr)}}

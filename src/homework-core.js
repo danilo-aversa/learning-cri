@@ -4,9 +4,9 @@ export const clone=x=>JSON.parse(JSON.stringify(x));
 export const uid=()=>globalThis.crypto.randomUUID();
 export const types=['text','single','multiple','boolean','matching','ordering','completion','open'];
 const str=(x,n=12000)=>typeof x==='string'&&x.length<=n&&x.trim().length>0;
-const id=x=>typeof x==='string'&&/^[a-zA-Z0-9_-]{1,100}$/.test(x);
+const id=x=>typeof x==='string'&&/^[a-zA-Z0-9_-]{1,100}$/.test(x)&&!['__proto__','constructor','prototype'].includes(x);
 const distinct=x=>new Set(x).size===x.length;
-const validList=x=>Array.isArray(x)&&x.length>=2&&x.length<=30&&x.every(o=>o&&id(o.id)&&str(o.text,1000))&&distinct(x.map(o=>o.id));
+const validList=x=>Array.isArray(x)&&x.length>=2&&x.length<=30&&x.every(o=>o&&id(o.id)&&str(o.text,1000))&&distinct(x.map(o=>o.id))&&distinct(x.map(o=>o.text.trim().normalize('NFKC').toLowerCase()));
 const own=(o,k)=>Object.hasOwn(o,k);
 export function createDocument(courseId){return {schema:1,id:uid(),courseId,title:'',instructions:'',modules:[],minutes:30,scored:true,steps:[{id:uid(),title:'',blocks:[]}]}}
 export function createBlock(type){
@@ -61,10 +61,11 @@ export function publish(d,versions,courseId,now=Date.now()){
  return {id:uid(),version,publishedAt:now,document:clone(d)};
 }
 export function learnerDocument(d){
- return {...clone(d),steps:d.steps.map(s=>({...clone(s),blocks:s.blocks.map(b=>{
-  const {correct,accepted,rubric,pairs,...publicBlock}=clone(b);
-  return {...publicBlock,...(pairs?{pairs:pairs.map(({id,prompt})=>({id,prompt}))}:{})}
- })}))}
+ return {schema:d.schema,id:d.id,courseId:d.courseId,title:d.title,instructions:d.instructions,modules:clone(d.modules),minutes:d.minutes,scored:d.scored,steps:d.steps.map(s=>({id:s.id,title:s.title,blocks:s.blocks.map(b=>({
+  id:b.id,type:b.type,prompt:b.prompt,required:b.required,points:b.points,
+  ...(b.options?{options:b.options.map(({id,text})=>({id,text}))}:{}),
+  ...(b.pairs?{pairs:b.pairs.map(({id,prompt})=>({id,prompt}))}:{})
+ }))}))};
 }
 export function createAssignment(version,{label,availableAt,dueAt,allowLate=false,lateUntil=null},now=Date.now()){
  if(!version?.id||!str(label,200)||!Number.isFinite(availableAt)||(dueAt!==null&&(!Number.isFinite(dueAt)||dueAt<availableAt))||typeof allowLate!=='boolean'||(lateUntil!==null&&(!allowLate||dueAt===null||!Number.isFinite(lateUntil)||lateUntil<dueAt)))throw Error('invalid-assignment');
@@ -129,5 +130,28 @@ export function returnForRevision(a,{reason,dueAt},now=Date.now()){
 export const reviewTotal=r=>r?.released?{points:r.items.reduce((s,i)=>s+i.points,0),max:r.items.reduce((s,i)=>s+i.max,0)}:null;
 export function parseDocument(text,courseId){
  if(typeof text!=='string'||text.length>500000)throw Error('invalid-size');
- const d=JSON.parse(text);if(diagnose(d,courseId).length)throw Error('invalid-content');return d;
+ const d=parseDraft(text,courseId);if(diagnose(d,courseId).length)throw Error('invalid-content');return d;
+}
+
+export function parseDraft(text,courseId){
+ if(typeof text!=='string'||text.length>500000)throw Error('invalid-size');
+ const d=JSON.parse(text),isText=(x,n=12000)=>typeof x==='string'&&x.length<=n;
+ const bad=()=>{throw Error('invalid-draft-shape')};
+ if(!d||d.schema!==1||!id(d.id)||d.courseId!==courseId||!isText(d.title,200)||!isText(d.instructions)||!Number.isInteger(d.minutes)||d.minutes<0||d.minutes>600||typeof d.scored!=='boolean'||!Array.isArray(d.modules)||d.modules.length>100||!d.modules.every(id)||!Array.isArray(d.steps)||d.steps.length>50)bad();
+ const ids=new Set(),checkId=x=>{if(!id(x)||ids.has(x))bad();ids.add(x)};
+ return {schema:1,id:d.id,courseId:d.courseId,title:d.title,instructions:d.instructions,modules:[...new Set(d.modules)],minutes:d.minutes,scored:d.scored,steps:d.steps.map(s=>{
+  if(!s||!isText(s.title,200)||!Array.isArray(s.blocks)||s.blocks.length>100)bad();checkId(s.id);
+  return {id:s.id,title:s.title,blocks:s.blocks.map(b=>{
+   if(!b||!types.includes(b.type)||!isText(b.prompt)||typeof b.required!=='boolean'||!Number.isInteger(b.points)||b.points<0||b.points>100)bad();checkId(b.id);
+   const out={id:b.id,type:b.type,prompt:b.prompt,required:b.required,points:b.points};
+   if(['single','multiple','boolean','matching','ordering'].includes(b.type)){
+    if(!Array.isArray(b.options)||b.options.length>30||!Array.isArray(b.correct)||b.correct.length>30||!b.correct.every(id))bad();
+    out.options=b.options.map(o=>{if(!o||!isText(o.text,1000))bad();checkId(o.id);return {id:o.id,text:o.text}});out.correct=[...b.correct];
+   }
+   if(b.type==='matching'){if(!Array.isArray(b.pairs)||b.pairs.length>30)bad();out.pairs=b.pairs.map(p=>{if(!p||!isText(p.prompt,1000)||!(p.answer===''||id(p.answer)))bad();checkId(p.id);return {id:p.id,prompt:p.prompt,answer:p.answer}})}
+   if(b.type==='completion'){if(!b.accepted||!['it','en'].every(l=>Array.isArray(b.accepted[l])&&b.accepted[l].length<=30&&b.accepted[l].every(x=>isText(x,500))))bad();out.accepted={it:[...b.accepted.it],en:[...b.accepted.en]}}
+   if(b.type==='open'){if(!isText(b.rubric))bad();out.rubric=b.rubric}
+   return out;
+  })};
+ })};
 }
