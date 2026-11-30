@@ -102,3 +102,11 @@ html.live-preview-document{font-size:100%!important;background:var(--white);colo
 .live-hold-tooltip{position:absolute;inset-inline:var(--space-3);bottom:calc(100% + var(--space-2));background:var(--surface);border:var(--stroke) solid var(--border);border-radius:var(--br-standard);padding:var(--space-3);box-shadow:var(--hero-shadow);pointer-events:none;display:grid;gap:var(--space-2)}
 .live-hold-tooltip strong{font-size:var(--font-small);color:var(--text-muted)}
 @media(max-width:48rem){.live-present-grid{grid-template-columns:1fr}.live-session-bar{gap:var(--space-2)}.live-tools{align-items:stretch}.live-tools .btn{flex:1 1 auto}}
+
+/* Match the Reader stack even inside a preview document without Tailwind utilities. */
+.live-slide .stack{display:flex;flex-direction:column;gap:var(--space-3)}
+.live-slide .stack.compact{gap:var(--space-2)}
+.live-slide{overflow-wrap:break-word;--space-1:4px;--space-2:8px;--space-3:12px;--space-4:16px;--space-5:20px;--space-6:24px;--space-8:32px;--space-10:40px}
+.live-slide .live-slide-inner :is(.visual-zone,.visual-org-node,.visual-timeline-description,.visual-detail){word-break:normal;overflow-wrap:break-word}
+.live-slide .visual-bars{gap:var(--space-3)}
+.live-slide .visual-bar-fill{min-height:var(--space-3)}
