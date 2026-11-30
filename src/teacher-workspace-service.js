@@ -253,15 +253,18 @@ export function createTeacherWorkspace({clientFactory}){
     return scoped(org,async(c,user,role)=>{
       if(role==='reviewer')fail('forbidden');
       const value=result(await c.rpc('cri_qb_authoring_metadata',{p_course:course}));
-      if(!value||!Array.isArray(value.objectives)||!Array.isArray(value.groups))fail('request-failed');
+      if(!value||!Array.isArray(value.objectives)||!Array.isArray(value.groups)||value.topics!==undefined&&(!Array.isArray(value.topics)||value.topics.some(t=>!uuid(t.id)||typeof t.title?.it!=='string'||typeof t.title?.en!=='string')))fail('request-failed');
       return value;
     });
   }
-  function saveQuestion(org,course,{question=null,expected=null,payload,objective=null,objectiveTitle=null,source=null,difficulty=null}){
+  function saveQuestion(org,course,{question=null,expected=null,payload,objective=null,objectiveTitle=null,source=null,difficulty=null,topics=null,newTopics=null}){
     if(!uuid(course)||question!==null&&!uuid(question)||expected!==null&&!uuid(expected)||(question===null)!==(expected===null)||objective!==null&&!uuid(objective))fail('invalid-question');
+    const classified=topics!==null||newTopics!==null;
+    if(classified&&(!Array.isArray(topics)||topics.length>20||!topics.every(uuid)||!Array.isArray(newTopics)||newTopics.length>10||newTopics.some(t=>typeof t?.it!=='string'||typeof t?.en!=='string'||!t.it.trim()||!t.en.trim()||t.it.length>200||t.en.length>200)))fail('invalid-question');
     return scoped(org,async(c,user,role)=>{
       if(role==='reviewer')fail('forbidden');
-      const value=result(await c.rpc('cri_qb_save_question',{p_course:course,p_question:question,p_expected:expected,p_payload:payload,p_objective:objective,p_objective_title:objectiveTitle,p_source:source,p_difficulty:difficulty}));
+      const args={p_course:course,p_question:question,p_expected:expected,p_payload:payload,p_objective:objective,p_objective_title:objectiveTitle,p_source:source,p_difficulty:difficulty};
+      const value=result(await c.rpc(classified?'cri_qb_save_classified_question':'cri_qb_save_question',classified?{...args,p_topic_ids:topics,p_new_topics:newTopics}:args));
       if(!uuid(value?.id)||!uuid(value?.revisionId)||!validRev(value?.revision)||question&&value.id!==question)fail('request-failed');
       return value;
     });

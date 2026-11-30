@@ -19,6 +19,7 @@ export function createQuestionBankPanel({h,btn,icon,actions,language,service,org
    payload.explanation?h('p',{class:'small'},loc(payload.explanation)):null,
    row.source?.reference?h('p',{class:'small muted'},tr('Fonte: ','Source: ')+row.source.reference):row.source?.source?h('p',{class:'small muted'},tr('Fonte: ','Source: ')+loc(row.source.source.title)):null,
    row.source?.concept?h('p',{class:'small muted'},tr('Obiettivo: ','Objective: ')+loc(row.source.concept.title)):null,
+   Array.isArray(row.topics)&&row.topics.length?h('p',{class:'small muted'},tr('Argomenti: ','Topics: ')+row.topics.map(t=>loc(t.title)).join(' · ')):null,
    row.authorId===null?h('p',{class:'small muted'},tr('Autore storico non documentato.','Historical author not documented.')):null);
  }
  async function mutate(fn,reload,feedback){
@@ -54,6 +55,27 @@ export function createQuestionBankPanel({h,btn,icon,actions,language,service,org
   const objectiveNew=h('div',{class:'stack compact',hidden:objective.value!=='new'},objectiveTitle.nodes);
   const difficulty=h('select',{'aria-label':tr('Difficoltà','Difficulty'),onChange:()=>markDirty(true)},h('option',{value:''},tr('Non classificata','Unclassified')),[1,2,3,4,5].map(x=>h('option',{value:String(x)},String(x))));
   difficulty.value=row?.difficulty==null?'':String(row.difficulty);
+  const existingTags=Array.isArray(metadata.topics)?metadata.topics:[],topicIds=new Set((row?.topics||[]).map(t=>t.id)),newTopics=[];
+  const topicsArea=h('div',{class:'stack compact'}),tagMatches=h('div',{class:'stack compact'}),tagSelected=h('div',{class:'actions flex flex-wrap'});
+  const tagSearch=h('input',{type:'search',placeholder:tr('Cerca argomento','Search topic'),'aria-label':tr('Cerca argomento','Search topic'),onInput:()=>drawTags()});
+  const newTagIt=h('input',{type:'text',maxlength:200,'aria-label':tr('Nuovo argomento (IT)','New topic (IT)')});
+  const newTagEn=h('input',{type:'text',maxlength:200,'aria-label':tr('Nuovo argomento (EN)','New topic (EN)')});
+  const tagProblem=h('p',{class:'small muted',role:'status'});
+  const topicTitle=id=>existingTags.find(t=>t.id===id)?.title||(row?.topics||[]).find(t=>t.id===id)?.title;
+  function drawTags(){
+   const needle=tagSearch.value.trim().toLocaleLowerCase();
+   const matches=existingTags.filter(t=>!topicIds.has(t.id)&&(!needle||loc(t.title).toLocaleLowerCase().includes(needle)));
+   replace(tagSelected,[...topicIds].map(id=>btn(loc(topicTitle(id))+' ×',()=>{topicIds.delete(id);markDirty(true);drawTags()},false,'x',{'aria-label':tr('Rimuovi argomento ','Remove topic ')+loc(topicTitle(id))})),newTopics.map((t,i)=>btn(loc(t)+' ×',()=>{newTopics.splice(i,1);markDirty(true);drawTags()},false,'x')));
+   replace(tagMatches,matches.slice(0,20).map(t=>btn(loc(t.title),()=>{if(topicIds.size+newTopics.length>=20){tagProblem.textContent=tr('Massimo 20 argomenti.','Maximum 20 topics.');return}topicIds.add(t.id);markDirty(true);drawTags()},false,'plus')),matches.length>20?notice(tr('Affina la ricerca per altre voci.','Refine search for more entries.')):null);
+  }
+  function addTag(){
+   const it=newTagIt.value.trim(),en=newTagEn.value.trim();
+   if(!it||!en||newTopics.length>=10||topicIds.size+newTopics.length>=20){tagProblem.textContent=tr('Inserisci entrambe le lingue; massimo 20 argomenti e 10 nuovi per revisione.','Enter both languages; maximum 20 topics and 10 new per revision.');return}
+   if(newTopics.some(t=>t.it.toLocaleLowerCase()===it.toLocaleLowerCase()&&t.en.toLocaleLowerCase()===en.toLocaleLowerCase()))return;
+   newTopics.push({it,en});newTagIt.value='';newTagEn.value='';tagProblem.textContent='';markDirty(true);drawTags();
+  }
+  topicsArea.append(h('h3',{},tr('Argomenti','Topics')),notice(tr('Puoi riutilizzare argomenti del tuo corso o già approvati nella banca condivisa. I nuovi argomenti restano privati fino all’approvazione della revisione.','Reuse topics from your course or already approved in the shared bank. New topics remain private until the revision is approved.')),tagSelected,tagSearch,tagMatches,h('div',{class:'two-grid'},h('label',{class:'field'},tr('Nuovo argomento (IT)','New topic (IT)'),newTagIt),h('label',{class:'field'},tr('Nuovo argomento (EN)','New topic (EN)'),newTagEn)),btn(tr('Aggiungi argomento','Add topic'),addTag,false,'plus'),tagProblem);
+  drawTags();
   let options=Array.isArray(existing.options)&&existing.options.length>=2?existing.options.map(o=>({it:o.it,en:o.en})):[{it:'',en:''},{it:'',en:''}];
   let correct=Number.isInteger(existing.correct)?existing.correct:0,optionFields=[];
   const readOptions=()=>optionFields.map(f=>f.read());
@@ -74,10 +96,10 @@ export function createQuestionBankPanel({h,btn,icon,actions,language,service,org
   async function save(){
    const payload={prompt:prompt.read(),options:readOptions(),correct,explanation:explanation.read()},obj=objective.value==='new'?null:objective.value,objTitle=obj?null:objectiveTitle.read();
    if(!validBi(payload.prompt)||!validBi(payload.explanation)||!payload.options.every(validBi)||!obj&&!validBi(objTitle)||!row&&!source.input.value.trim()){replace(feedback,notice(tr('Completa domanda, risposte, spiegazione, obiettivo e fonte.','Complete the question, options, explanation, objective and source.'),true));return}
-   const value={question:row?.id||null,expected:row?.revisionId||null,payload,objective:obj,objectiveTitle:objTitle,source:source.input.value.trim()||null,difficulty:difficulty.value?Number(difficulty.value):null};
+   const value={question:row?.id||null,expected:row?.revisionId||null,payload,objective:obj,objectiveTitle:objTitle,source:source.input.value.trim()||null,difficulty:difficulty.value?Number(difficulty.value):null,topics:[...topicIds],newTopics:[...newTopics]};
    await mutate(()=>service.saveQuestion(org,selected.id,value),async()=>{markDirty(false);replace(editor);cursors=[null];await loadQuestions()},feedback);
   }
-  replace(editor,h('section',{class:'panel stack'},h('h3',{},row?tr('Nuova revisione della domanda','New question revision'):tr('Nuova domanda','New question')),row?notice(tr('Le revisioni pubblicate non saranno modificate.','Published revisions will not change.')):null,prompt.nodes,btn(tr('Verifica duplicati','Check duplicates'),checkDuplicates,false,'search'),suggestions,optionArea,explanation.nodes,h('label',{class:'field'},tr('Obiettivo didattico','Learning objective'),objective),objectiveNew,h('label',{class:'field'},tr('Difficoltà','Difficulty'),difficulty),source.node,row?.source&&!row.source.reference?notice(tr('Lascia vuoto per mantenere la fonte originale.','Leave blank to retain the original source.')):null,feedback,actions(btn(tr('Salva revisione','Save revision'),save,true,'save'),btn(tr('Annulla','Cancel'),closeEditor,false,'x'))));
+  replace(editor,h('section',{class:'panel stack'},h('h3',{},row?tr('Nuova revisione della domanda','New question revision'):tr('Nuova domanda','New question')),row?notice(tr('Le revisioni pubblicate non saranno modificate.','Published revisions will not change.')):null,prompt.nodes,btn(tr('Verifica duplicati','Check duplicates'),checkDuplicates,false,'search'),suggestions,optionArea,explanation.nodes,h('label',{class:'field'},tr('Obiettivo didattico','Learning objective'),objective),objectiveNew,h('label',{class:'field'},tr('Difficoltà','Difficulty'),difficulty),topicsArea,source.node,row?.source&&!row.source.reference?notice(tr('Lascia vuoto per mantenere la fonte originale.','Leave blank to retain the original source.')):null,feedback,actions(btn(tr('Salva revisione','Save revision'),save,true,'save'),btn(tr('Annulla','Cancel'),closeEditor,false,'x'))));
  }
  function openGroup(row){
   if(locked||!current()||!metadata||!selected?.owner||!discard())return;
