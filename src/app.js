@@ -705,7 +705,7 @@ function bootstrap({demo,validate,score,moveBlock,initialState,normalizeState,sh
      cancelAnimations();body.inert=false;
      if(duration)animations=targets.map((el,i)=>el.animate([{opacity:changed?0:opacity[i]},{opacity:1}],{duration,easing:"ease-out"}));
    }
-   galleryNavigation={view,returnId:returnId||"",navigate,dispose:()=>{revision++;cancelAnimations();disposePreviews();body.inert=false}};
+   galleryNavigation={view,teacherMode,returnId:returnId||"",navigate,dispose:()=>{revision++;cancelAnimations();disposePreviews();body.inert=false}};
    mountPreviews();
    return view;
  }
@@ -883,8 +883,9 @@ function bootstrap({demo,validate,score,moveBlock,initialState,normalizeState,sh
  }
  function render(focus=false,fadeReader=false){
    const galleryRoute=location.hash.slice(1)||"home";
-   if(galleryNavigation?.view.isConnected&&previousRoute!==galleryRoute&&galleryRoute.startsWith("studio-gallery/")){
-     const [category,returnId=""]=galleryRoute.slice("studio-gallery/".length).split("~");
+   const galleryPrefix=galleryNavigation?.teacherMode?"teacher-studio-gallery/":"studio-gallery/";
+   if(galleryNavigation?.view.isConnected&&previousRoute!==galleryRoute&&galleryRoute.startsWith(galleryPrefix)){
+     const [category,returnId=""]=galleryRoute.slice(galleryPrefix.length).split("~");
      if(returnId===galleryNavigation.returnId){
        for(const entry of [...conceptCards.values()])entry.close(false);
        previousRoute=galleryRoute;galleryNavigation.navigate(category);return;
@@ -904,7 +905,8 @@ function bootstrap({demo,validate,score,moveBlock,initialState,normalizeState,sh
    for(const entry of [...conceptCards.values()])if(!entry.pinned()||previousRoute!==upcomingRoute)entry.close(false);
    if(previousRoute!==upcomingRoute)releaseNav();
    if(studioSandbox&&studioSandbox.route!==upcomingRoute){demo=studioSandbox.demo;state=studioSandbox.state;if(studioSandbox.teacher)teacherPreview=null;studioSandbox=null}
-    if(teacherEditing&&!teacherStudioRoute(upcomingRoute))clearTeacherEditing();
+    if(!teacherStudioRoute(upcomingRoute)&&(teacherEditing||previousRoute==='teacher'&&upcomingRoute!=='teacher'))clearTeacherEditing();
+    if(upcomingRoute!=='teacher'&&!teacherStudioRoute(upcomingRoute))teacherResume=null;
     if(!cloudActive&&!studioSandbox&&teacherEditing?.preview&&teacherEditing.scope===teacherScopeKey&&teacherAllowed&&upcomingRoute==='teacher-studio-preview/'+teacherEditing.id){const p=teacherEditing.preview;const isolated={...initialState(),...prefs()};studioSandbox={route:upcomingRoute,demo,state,teacherStudio:true,returnRoute:'teacher-studio/'+teacherEditing.id,missingComparisonFields:p.missingComparisonFields};demo=p.package;state=isolated;}
     if(!cloudActive&&!studioSandbox&&upcomingRoute.startsWith('teacher-preview/')&&teacherPreview&&teacherPreview.scope===teacherScopeKey&&teacherAllowed&&upcomingRoute==='teacher-preview/'+teacherPreview.id){
       const isolated={...initialState(),...prefs()};studioSandbox={route:upcomingRoute,demo,state,teacher:true,returnRoute:'teacher'};demo=teacherPreview.course;state=isolated;
@@ -966,7 +968,7 @@ function bootstrap({demo,validate,score,moveBlock,initialState,normalizeState,sh
     if(previousRoute?.split(/[/?]/)[0]==='teacher'&&previousRoute!==(location.hash.slice(1)||'home')&&!teacherWorkspace.canLeave()){
       history.replaceState(history.state,'','#'+previousRoute);return;
     }
-    if(teacherEditing&&teacherStudioRoute(previousRoute)&&!teacherStudioRoute(location.hash.slice(1))){const s=teacherEditing.session.status();if(s.busy||teacherEditing.session.dirty()&&!confirm(tr('Abbandonare le modifiche della lezione non salvate?','Discard unsaved lesson changes?'))){history.replaceState(history.state,'','#'+previousRoute);return}}
+    if(teacherEditing&&teacherStudioRoute(previousRoute)){const s=teacherEditing.session.status();if(s.busy&&previousRoute!==location.hash.slice(1)||!teacherStudioRoute(location.hash.slice(1))&&teacherEditing.session.dirty()&&!confirm(tr('Abbandonare le modifiche della lezione non salvate?','Discard unsaved lesson changes?'))){history.replaceState(history.state,'','#'+previousRoute);return}}
      if(location.hash.startsWith("#present/"))presentIndex=0;render(true)
   });
   window.addEventListener('beforeunload',event=>{if(teacherWorkspace.isDirty()||teacherEditing&&(teacherEditing.session.dirty()||teacherEditing.session.status().busy)){event.preventDefault();event.returnValue=''}});
