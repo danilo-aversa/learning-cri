@@ -175,7 +175,7 @@ export function createHomeworkCloudUI(ctx){
    return actions(button(tr('Anteprima corsista','Learner preview'),()=>{if(diagnostic()){a.preview={document:learnerDocument(a.draft),responses:{},step:0};refresh()}},false,'eye',!!a.pending),button(tr('Esporta bozza','Export draft'),exportDraft,false,'download'),saveBtn,reviewBtn);
   };
   if(busy||a.pending)return stack(status,h('p',{class:'small muted'},tr('Le modifiche sono bloccate finché il salvataggio non è confermato.','Editing is locked until the save is confirmed.')),footer(()=>false));
-  return controls.draftEditor(d,{status,history:a.history,commit,replaceDraft:next=>a.draft=next,onDiagnostic:errors=>{status.textContent=errors.map(e=>e.path+': '+e.message).join('\n');status.classList.add('homework-error')},header:h('h2',{},d.title||tr('Nuovo compito','New homework')),info:model.reviewNote?h('p',{class:'homework-text'},model.reviewNote):null,extra:bankPanel(),footer});
+  return controls.draftEditor(d,{status,history:a.history,commit,replaceDraft:next=>a.draft=next,onDiagnostic:errors=>{status.textContent=errors.map(e=>e.path+': '+e.message).join('\n');status.classList.add('homework-error')},header:h('h2',{},d.title||tr('Nuovo compito','New homework')),info:model.reviewNote?h('p',{class:'homework-text'},model.reviewNote):null,extra:bankPanel(),courseContext:{id:d.courseId,modules:course().id===d.courseId?course().modules:null},footer});
  }
  function newDocument(edition){
   const key='homework-cloud-new/'+edition,fetch=async u=>{const editions=await get(api.editions(course(),u),u);const e=editions.find(e=>e.id===edition);if(!e)throw Error('42501');return {revision:0,state:'DRAFT',courseId:e.courseId||course().id}};
