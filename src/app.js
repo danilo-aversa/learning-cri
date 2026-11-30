@@ -155,7 +155,7 @@ function bootstrap({demo,validate,score,moveBlock,initialState,normalizeState,sh
  function lessonQuestion(l,b){
    const q=qBy(b.ref),key=l.id+"/"+b.id, answer=state.lessonAnswers[key], committed=answer!==undefined;
    let selected=committed?answer:null;
-   const control=btn(t("check"),()=>{if(selected===null)return;state.lessonAnswers[key]=selected;freshOutcome="question-"+b.id;save();render(false);document.getElementById("feedback-"+b.id)?.focus()},true,null,{disabled:true});
+   const control=btn(t("check"),()=>{if(selected===null)return;state.lessonAnswers[key]=selected;if(!studioSandbox)assessment.recordReader(q,selected,{lessonId:l.id,mode:"training",order});freshOutcome="question-"+b.id;save();render(false);document.getElementById("feedback-"+b.id)?.focus()},true,null,{disabled:true});
    const order=optionOrder(state,"lesson/"+key,q);save();
    const box=h("div",{class:"panel stack compact screen-only"},choices(q,"question-"+b.id,selected,committed,i=>{selected=i;control.disabled=false},true,order));
    if(committed){box.append(h("div",{id:"feedback-"+b.id,tabindex:"-1"},explanation(q,answer)));if(answer!==q.correct)box.append(btn(t("retry"),()=>{delete state.lessonAnswers[key];delete state.presentationOrder?.["options/lesson/"+key+"/"+q.id];save();render(false);document.getElementById("block-"+b.id)?.querySelector("input")?.focus()}));}
@@ -262,7 +262,7 @@ function bootstrap({demo,validate,score,moveBlock,initialState,normalizeState,sh
    let content,forward,extra=null;
    function questionView(q,answerKey,onConfirm,showFeedback){
      let selected=null;const committed=Object.hasOwn(s.answers,answerKey);
-     const submit=btn(t("check"),()=>{if(answer(s,answerKey,q,selected)){freshOutcome="pilot-"+answerKey;onConfirm();redraw()}},true,null,{disabled:true});
+     const submit=btn(t("check"),()=>{if(answer(s,answerKey,q,selected)){if(!studioSandbox)assessment.recordReader(q,selected,{lessonId:id,mode:"training",order});freshOutcome="pilot-"+answerKey;onConfirm();redraw()}},true,null,{disabled:true});
      const order=optionOrder(s,answerKey,q);save();
      return stack(choices(q,"pilot-"+answerKey,committed?s.answers[answerKey]:null,committed,i=>{selected=i;submit.disabled=false},showFeedback,order),committed?(showFeedback?explanation(q,s.answers[answerKey]):null):actions(submit));
    }
@@ -285,6 +285,7 @@ function bootstrap({demo,validate,score,moveBlock,initialState,normalizeState,sh
      let selected=null;
      const submit=btn(t("confirmAnswer"),()=>{
        if(transitioning||!answer(s,answerKey,q,selected))return;
+       if(!studioSandbox)assessment.recordReader(q,selected,{lessonId:id,mode:"verification",order});
        if(i===step.questions.length-1){if(advance(s,steps)&&!state.completed.includes(id))state.completed.push(id)}
        else s.finalIndex=i+1;
        redraw(true);
@@ -380,6 +381,7 @@ function bootstrap({demo,validate,score,moveBlock,initialState,normalizeState,sh
    const committed=a.answers[q.id]!==undefined&&a.mode==="practice";
    const control=btn(t(committed||a.mode==="exam"?"next":"check"),()=>{
      if(selected===null)return;
+     if(!committed&&!studioSandbox)assessment.recordReader(q,selected,{mode:a.mode==="exam"?"exam":"training",order});
      a.answers[q.id]=selected;save();
      if(a.mode==="practice"&&!committed){freshOutcome="quiz";render(false);document.getElementById("quizfeedback")?.focus();return}
      if(a.index<a.order.length-1){a.index++;save();render(true)}
@@ -505,10 +507,10 @@ function bootstrap({demo,validate,score,moveBlock,initialState,normalizeState,sh
    preferences();
    const route=location.hash.slice(1)||"home";const [page,id]=route.split("/");const routeChanged=previousRoute!==null&&previousRoute!==route;const sameRoute=previousRoute===route;previousRoute=route;
    const routes={home,courses,course,lesson,"reader-gallery":readerGallery,"print-lesson":printLesson,library,practice,quiz,result,profile,settings,manual,studio:studio.hub,editor:studio.editor,draft:studio.editor,"studio-preview":previewStudio,present:presentation,import:importCourse};
-   const assessmentPage=["assessment","assessment-bank","assessment-run","assessment-result","assessment-history","assessment-mastery","assessment-analytics"].includes(page);
+   const assessmentPage=["assessment","assessment-bank","assessment-run","assessment-result","assessment-history","assessment-mastery","assessment-analytics","assessment-class"].includes(page);
    if(!assessmentPage)assessment.unmount();
    const view=assessmentPage?assessment.render(page,id):(Object.hasOwn(routes,page)?routes[page]:home)(id);freshOutcome=null;
-   if(page==="lesson"&&lBy(id))view.append(actions(btn(state.language==="en"?"Practice this lesson":"Esercitati su questa lezione",()=>goto("assessment/"+id),false,"clipboard-check")));
+   if(page==="lesson"&&lBy(id)&&!studioSandbox)view.append(actions(btn(state.language==="en"?"Practice this lesson":"Esercitati su questa lezione",()=>goto("assessment/"+id),false,"clipboard-check")));
    const nav=h("nav",{class:"header-actions","aria-label":t("home")},h("button",{type:"button",class:"header-button",onClick:()=>goto("profile")},icon("user-round"),t("profile")),h("button",{type:"button",class:"header-button",onClick:()=>goto("settings")},icon("settings"),t("settings")));
    const head=h("header",{class:"topbar screen-only"},h("div",{class:"top-inner flex items-center justify-between"},h("a",{href:"#home",class:"brand"},h("span",{class:"brand-mark"},icon("book-open")),t("brand")),nav));
    const main=h("main",{id:"main",class:"shell",tabindex:"-1"},view,h("div",{id:"status",role:"status","aria-live":"polite",class:"small muted"},storageError?t(saveReason==="conflict"?"studioConflict":"localFail"):""));
