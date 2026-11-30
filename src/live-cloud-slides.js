@@ -123,7 +123,7 @@ export function planLiveFrames(lesson,pilot,questionBy,{language='it',fits=null}
 // Both publisher and receiver sanitize, and the receiving iframe is sandboxed without scripts.
 const HTML=new Set('article header footer section div span p h1 h2 h3 h4 h5 h6 strong b em i u s small ol ul li dl dt dd table thead tbody tr th td figure figcaption img output br hr blockquote details summary'.split(' '));
 const SVG=new Set('svg g path rect circle ellipse line polyline polygon text tspan defs marker lineargradient radialgradient stop clippath title desc'.split(' '));
-const ATTR=new Set('class role title lang dir colspan rowspan scope alt width height viewbox preserveaspectratio d x y x1 y1 x2 y2 cx cy r rx ry points transform fill stroke stroke-width stroke-linecap stroke-linejoin stroke-dasharray opacity text-anchor dominant-baseline font-size font-weight marker-end marker-start markerwidth markerheight markerunits refx refy orient offset stop-color stop-opacity clip-path id open'.split(' '));
+const ATTR=new Set('class role title lang dir colspan rowspan start scope alt width height viewbox preserveaspectratio d x y x1 y1 x2 y2 cx cy r rx ry points transform fill stroke stroke-width stroke-linecap stroke-linejoin stroke-dasharray opacity text-anchor dominant-baseline font-size font-weight marker-end marker-start markerwidth markerheight markerunits refx refy orient offset stop-color stop-opacity clip-path id open'.split(' '));
 const STYLE=new Set('left top grid-column grid-row grid-template-columns grid-template-rows inline-size block-size width height max-width max-height min-width min-height font-size font-weight text-align transform transform-origin color background-color fill stroke stroke-width --live-fit --live-offset-x --diagram-paint'.split(' '));
 export function sanitizeSlide(markup,doc=globalThis.document){
  const t=doc.createElement('template');t.innerHTML=String(markup??'');
@@ -149,7 +149,7 @@ export function sanitizeSlide(markup,doc=globalThis.document){
 export function previewKey(s){return s&&s.phone==='approved'?s.index+'/'+Boolean(s.revealed):null}
 export function previewDocument(markup,base,doc=globalThis.document){
  const root=new URL('.',base),origin=root.origin;
- const style=['tokens.css','app.css','diagram.css','live-cloud.css'].map(n=>'<link rel="stylesheet" href="'+new URL('styles/'+n+'?v=0.5.75',root).href+'">').join('');
+ const style=['tokens.css','app.css','diagram.css','live-cloud.css'].map(n=>'<link rel="stylesheet" href="'+new URL('styles/'+n+'?v=classroom2',root).href+'">').join('');
  const csp="default-src 'none'; script-src 'none'; style-src "+origin+" 'unsafe-inline'; img-src data:; font-src "+origin+"; object-src 'none'; base-uri 'none'; form-action 'none'";
  return '<!doctype html><html class="live-preview-document"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="'+csp+'">'+style+'</head><body class="live-preview-body">'+sanitizeSlide(markup,doc)+'</body></html>';
 }

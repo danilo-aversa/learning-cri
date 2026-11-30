@@ -1,5 +1,5 @@
-import {prepareCourseRelease} from './course-release.js?v=tw1';
-import {assembleCourse} from './course-cloud.js?v=2';
+import {prepareCourseRelease} from './course-release.js?v=classroom2';
+import {assembleCourse} from './course-cloud.js?v=classroom2';
 // Shared teacher access and draft transport. Never trust a cached role for a mutation.
 export class TeacherWorkspaceError extends Error {
   constructor(code){super(code);this.code=code;}

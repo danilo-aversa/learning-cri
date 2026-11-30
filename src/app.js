@@ -1,7 +1,7 @@
 import {createHomeworkCloud} from './homework-cloud.js?v=personal2';
 import {createHomeworkCloudUI} from './homework-cloud-ui.js?v=personal2';
 import {createHomework} from './homework-ui.js?v=homework-dev8';
-import {createCourseCloud} from './course-cloud.js?v=4';
+import {createCourseCloud} from './course-cloud.js?v=classroom2';
 import {createPersonalCourseView} from './course-personal-ui.js?v=1';
 import {createCalendarCloud} from './calendar-cloud.js?v=homework2';
 import {createCalendar} from './calendar-ui.js?v=homework2';
@@ -13,24 +13,24 @@ import {createAssessment} from "./assessment-ui.js?v=0.5.112";
 import {renderComparison} from "./reader-comparison.js?v=0.5.66";
 import {renderSequence,mountSequences} from "./reader-sequence.js?v=0.5.69";
 import {visualTypes} from "./reader-visual-schema.js?v=0.5.87";
-import {renderVisual,renderReaderImage} from "./reader-visual.js?v=0.5.97";
+import {renderVisual,renderReaderImage} from "./reader-visual.js?v=classroom2";
 import {readerGalleryGroups,gallerySampleId} from "./reader-visual-demo.js?v=0.5.96";
 import {demo} from './demo.js?v=0.5.66';import {validate,score,moveBlock,initialState,normalizeState,shuffled,stableOrder} from './core.js?v=0.5.66';import {translate,direction} from './i18n.js?v=0.5.81';
-import {parseCoursePackage,questionOrder} from './course-package.js?v=wiki-intro1';
+import {parseCoursePackage,questionOrder} from './course-package.js?v=classroom2';
 import {createIcons} from './icons.js?v=0.5.105';
-import {stepTypes,termTypes,newSession,sessionFor,canVisit,answer,advance,finalScore} from './reader.js?v=0.5.87';
-import {createStudio} from './studio.js?v=tw4';
-import {beginStudioDocument,createStudioDraftSession,previewStudioDocument} from './teacher-studio-session.js?v=tw4';
-import {pilotFor,compilePreview} from './studio-core.js?v=wiki-intro1';
+import {stepTypes,termTypes,newSession,sessionFor,canVisit,answer,advance,finalScore} from './reader.js?v=classroom2';
+import {createStudio} from './studio.js?v=classroom2';
+import {beginStudioDocument,createStudioDraftSession,previewStudioDocument} from './teacher-studio-session.js?v=classroom2';
+import {pilotFor,compilePreview} from './studio-core.js?v=classroom2';
 import {writeSnapshot} from './storage.js?v=0.5.66';
 import {readPreferenceHandoff,clearPreferenceHandoff} from './supabase-preferences.js';
-import {createLiveCloud} from './live-cloud-ui.js?v=personal1';
-import {planLiveFrames,measureSlide,makePreviewFrame} from './live-cloud-slides.js?v=0.5.75';
+import {createLiveCloud} from './live-cloud-ui.js?v=classroom2';
+import {planLiveFrames,measureSlide,makePreviewFrame} from './live-cloud-slides.js?v=classroom2';
 import {loadLiveSdk} from './live-cloud-api.js?v=0.5.74';
 import {createPortalClient} from './supabase-auth-client.js';
 import {createAccountService} from './supabase-auth-service.js?v=0.5.79';
 import {personalGreeting} from './personal-greeting.js?v=0.5.79';
-import {createTeacherWorkspace} from './teacher-workspace-service.js?v=publish2';
+import {createTeacherWorkspace} from './teacher-workspace-service.js?v=classroom2';
 import {createTeacherWorkspaceView} from './teacher-workspace-ui.js?v=publish3';
 const RELEASE = '0.5.117';
 const cloudAccountEnabled=document.querySelector('meta[name=cloud-auth]')?.content==='enabled';
@@ -752,6 +752,7 @@ function bootstrap({demo,validate,score,moveBlock,initialState,normalizeState,sh
      const b=f.block;let body;
      if(f.q){const q=f.q;body=stack(h("h3",{class:"live-question"},loc(q.prompt)),h("ol",{class:"live-options"},q.options.map(o=>h("li",{},loc(o)))),revealed?h("p",{class:"live-answer"},t("answer")+": "+loc(q.options[q.correct])):null)}
      else if(b.type==="sequence"){body=items((f.legacy?b.refs.map(ref=>loc(cBy(ref)?.title)):b.items.map(loc)),f.offset)}
+     else if(b.type==="list"&&b.ordered){body=h("ol",{class:"content-list reader-content-list",start:(f.offset||0)+1},b.items.map(x=>h("li",{},loc(x))))}
      else if(b.type==="timeline"){body=items(b.items.map(v=>h("div",{class:"live-timeline-item"},h("strong",{class:"live-date"},loc(v.date)),h("strong",{},loc(v.title)),h("p",{},loc(v.text)))),f.offset)}
      else if(b.type==="flowchart"){body=renderVisual(b,{h,loc,icon,language:state.language,sourceDisclosure,printing:true,projection:true})}
      else if(b.type==="matching"){body=stack(h("h3",{},loc(b.title)),h("div",{class:"live-match-grid"},h("div",{},b.pairs.map(x=>h("p",{},loc(x.prompt)))),h("div",{},[...b.pairs].reverse().map(x=>h("p",{},loc(x.answer))))),revealed?h("div",{class:"live-answer"},b.pairs.map(x=>h("p",{},loc(x.prompt)+" → "+loc(x.answer)))):null)}
