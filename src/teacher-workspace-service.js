@@ -158,6 +158,23 @@ export function createTeacherWorkspace({clientFactory}){
       return rows[0];
     });
   }
+  function publishReview(org,id,confirmPracticeRights){
+    if(!uuid(id)||confirmPracticeRights!==true)fail('invalid-review');
+    return scoped(org,async(c,user,role)=>{
+      if(role!=='admin')fail('forbidden');
+      const review=result(await c.from('cri_course_reviews').select(reviewColumns+',payload').eq('organization_id',org).eq('id',id).maybeSingle());
+      if(!review||!['approved','published'].includes(review.status)||review.publication_scope!=='practice-only')fail('review-unavailable');
+      prepareCourseRelease(review.payload,'practice-only');
+      const response=await c.functions.invoke('course-publish',{body:{reviewId:id,confirmPracticeRights:true}});
+      if(response.error){
+        const body=await response.error.context?.json?.().catch(()=>null);
+        const code=body?.code;
+        fail(['forbidden','review-conflict','publisher-unavailable','publication-unconfirmed','invalid-course','missing-reader','noncanonical-course','unit-capacity'].includes(code)?code:'publication-unconfirmed');
+      }
+      if(!uuid(response.data?.releaseId))fail('publication-unconfirmed');
+      return response.data.releaseId;
+    });
+  }
   function adoptVersion(org,versionId){
     if(!uuid(versionId))fail('invalid-version');
     return scoped(org,async(c,user,role)=>{
@@ -231,5 +248,5 @@ export function createTeacherWorkspace({clientFactory}){
       return true;
     });
   }
-  return Object.freeze({access,invalidate,listVersions,listDrafts,loadDraft,createDraft,saveDraft,listReviews,loadReview,submitReview,decideReview,adoptVersion,restoreReview,listBankCourses,questionBank,questionShareQueue,requestQuestionShare,decideQuestionShare,revokeQuestionShare});
+  return Object.freeze({access,invalidate,listVersions,listDrafts,loadDraft,createDraft,saveDraft,listReviews,loadReview,submitReview,decideReview,publishReview,adoptVersion,restoreReview,listBankCourses,questionBank,questionShareQueue,requestQuestionShare,decideQuestionShare,revokeQuestionShare});
 }

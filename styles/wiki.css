@@ -125,3 +125,14 @@
 @media(max-width:48rem){.wiki-editor-pagebar{align-items:flex-start}.wiki-editor-toolbar{margin-inline-start:0;justify-content:flex-start}.wiki-editor .wiki-editor-section{gap:var(--space-3)}.wiki-editor-add-component{flex-basis:100%}}
 
 .wiki-editor .wiki-editor-metadata>.wiki-editor-section{gap:var(--space-3)}.wiki-editor .wiki-editor-intro+.wiki-editor-metadata{border-block-start:var(--stroke) solid var(--border);padding-block-start:var(--space-4)}.wiki-editor .wiki-editor-metadata .field>span{font-size:var(--font-small)}.wiki-editor .wiki-picker>label{font-size:var(--font-small)}.wiki-tag-chip .wiki-picker-remove{inline-size:calc(var(--target) - var(--space-2));block-size:calc(var(--target) - var(--space-2))}.wiki-picker-list{position:relative}
+
+/* Intro fields share Studio's contextual formatting, with normal-weight text. */
+.wiki-intro-field{display:grid;gap:var(--space-2);min-inline-size:0;font-weight:var(--weight-normal)}
+.wiki-intro-label{font-size:var(--font-small);font-weight:var(--weight-medium);color:var(--text-muted)}
+.wiki-editor .wiki-intro-field .studio-writing{font-weight:var(--weight-normal);border:var(--stroke) solid var(--control-border);border-radius:var(--br-standard);padding:var(--space-3);min-block-size:var(--target);background:var(--surface);line-height:var(--read-line)}
+.wiki-editor .wiki-intro-title .studio-writing{min-block-size:var(--target)}
+.wiki-editor .wiki-intro-summary .studio-writing{min-block-size:5rem}
+.wiki-editor .wiki-intro-field .studio-writing-span:not(.studio-bold){font-weight:var(--weight-normal)}
+.wiki-formatted-title{font-weight:var(--weight-normal)}
+.wiki-editor .studio-underline,.wiki-document .studio-underline{text-decoration:underline;text-underline-offset:var(--space-1)}
+.wiki-summary{white-space:pre-wrap}

@@ -1,6 +1,6 @@
 import {createPortalClient} from './supabase-auth-client.js';
 import {loadLiveSdk} from './live-cloud-api.js?v=0.5.74';
-import {parseWikiMeta} from './wiki-core.js?v=wiki2';
+import {parseWikiMeta} from './wiki-core.js?v=wiki3';
 const result=r=>{if(r.error)throw Error(r.error.code||'wiki-cloud');return r.data};
 const id=x=>typeof x==='string'&&/^[a-zA-Z0-9][a-zA-Z0-9_-]{0,80}$/.test(x)&&!Object.hasOwn(Object.prototype,x)&&x!=='prototype';
 const uuid=x=>typeof x==='string'&&/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(x);
@@ -15,7 +15,8 @@ export function cleanSources(raw){
 export function normalizeCloudPayload(p,concepts,self,revision){
  if(!p||!id(p.source))throw Error('wiki-payload');
  const sources=cleanSources(p.sources);if(!Object.hasOwn(sources,p.source))throw Error('wiki-source');
- return {title:bi(p.title),text:bi(p.text),source:p.source,sources,wiki:parseWikiMeta({...p.wiki,revision},concepts,sources,self)};
+ const title=bi(p.title),text=bi(p.text),own=[...concepts.filter(c=>c.id!==self),{id:self,title,text}];
+ return {title,text,source:p.source,sources,wiki:parseWikiMeta({...p.wiki,revision},own,sources,self)};
 }
 export function makeWikiPayload(title,summary,meta,primary,course,self,revision){
  const used=new Set([primary,...meta.citations.map(c=>c.sourceId)]);

@@ -4,7 +4,7 @@ import {parseDiagram,newDiagram} from "./diagram-model.js?v=0.5.59";
 import {hasIcon} from "./icons.js?v=0.5.16";
 import {visualTypes,parseVisual} from "./reader-visual-schema.js?v=0.5.87";
 // Proprietary, serializable draft model. No DOM, AI, HTML or persistence dependency.
-import {parseCoursePackage} from './course-package.js?v=0.5.105';
+import {parseCoursePackage} from './course-package.js?v=wiki-intro1';
 import {stepTypes,termTypes} from './reader.js?v=0.5.87';
 const visualBlock=(b,draft=false)=>parseVisual(b,{draft,bi:x=>{if(!x||typeof x.it!=="string"||typeof x.en!=="string"||(!draft&&(!x.it.trim()||!x.en.trim()))||x.it.length>12000||x.en.length>12000)throw Error("Invalid visual translation");return {it:x.it,en:x.en}},list:(x,n)=>{if(!Array.isArray(x)||!x.length||x.length>n)throw Error("Invalid visual list");return x},id:safeId,fail:()=>{throw Error("Invalid visual block")}});
 export const blockTypes=componentTypes;

@@ -22,6 +22,29 @@ const bi=x=>{if(!x||typeof x!=='object'||Array.isArray(x))fail();return{it:str(x
 const arr=(x,max,fn)=>{if(!Array.isArray(x)||x.length>max)fail();return x.map(fn)};
 const unique=(xs,key=x=>x)=>{if(new Set(xs.map(key)).size!==xs.length)fail();return xs};
 export const wikiBlockTypes=new Set(['rich','heading','list','table','image','reference','key-points','comparison','example','warning','recap','sequence','timeline','hierarchy','diagram','flowchart','site-plan','gallery','bar-chart','formula','checklist','flashcards']);
+// Intro formatting is optional, strictly text-only, and must match the plain
+// title and summary retained for indexing, references and older clients.
+export function parseWikiIntro(raw,plain){
+ if(!raw||typeof raw!=='object'||Array.isArray(raw))fail();
+ const out={};
+ for(const key of Object.keys(raw)){
+  if(!['title','summary'].includes(key))fail();
+  const localized=raw[key];if(!localized||typeof localized!=='object'||Array.isArray(localized))fail();
+  out[key]={};
+  for(const lang of Object.keys(localized)){
+   if(!['it','en'].includes(lang))fail();
+   const segs=arr(localized[lang],100,s=>{
+    if(!s||typeof s!=='object'||Array.isArray(s)||Object.keys(s).some(k=>!['text','bold','italic','underline'].includes(k))||typeof s.text!=='string'||!s.text.length||s.text.length>12000||['bold','italic','underline'].some(k=>s[k]!==undefined&&typeof s[k]!=='boolean'))fail();
+    return {text:s.text,...(s.bold?{bold:true}:{}),...(s.italic?{italic:true}:{}),...(s.underline?{underline:true}:{})};
+   });
+   const text=segs.map(s=>s.text).join('');
+   if(!text.trim()||text.length>12000||key==='title'&&/[\r\n]/.test(text)||plain?.[key]?.[lang]!==undefined&&plain[key][lang]!==text)fail();
+   if(segs.some(s=>s.bold||s.italic||s.underline))out[key][lang]=segs;
+  }
+  if(!Object.keys(out[key]).length)delete out[key];
+ }
+ return out;
+}
 // Preserve schema-v1 concept identities. Wiki is an optional strictly validated extension.
 export function parseWikiMeta(raw,concepts,sources,self){
  if(!raw||typeof raw!=='object'||Array.isArray(raw))fail();
@@ -46,8 +69,9 @@ export function parseWikiMeta(raw,concepts,sources,self){
   const p=parsePilot({schemaVersion:2,lessonId:'wiki-validation',terms,steps:[{id:a,type:'theory',title:{it:'Voce',en:'Entry'},blocks:chunk},{id:z,type:'final',title:{it:'Fine',en:'End'},questions:['wiki-validation-q']}]},concepts,[{id:'wiki-validation-q'}],[{id:'wiki-validation'}]);
   for(const b of p.steps[0].blocks){if(['rich','heading'].includes(b.type)&&!['it','en'].every(l=>b.content[l].some(s=>s.text?.trim()||s.label?.trim())))fail();if(['image','reference'].includes(b.type)&&!sourceOK(b.source))fail();if(b.type==='gallery'&&b.items.some(x=>!sourceOK(x.source)))fail();normalized.push(b)}
  }
+ const own=concepts.find(c=>c.id===self),intro=raw.intro!==undefined?parseWikiIntro(raw.intro,{title:own?.title,summary:own?.text}):{};
  const updatedAt=raw.updatedAt;if(updatedAt!==undefined&&(typeof updatedAt!=='string'||!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/.test(updatedAt)||!Number.isFinite(Date.parse(updatedAt))||new Date(updatedAt).toISOString()!==updatedAt))fail();
- return{type,revision,topics,aliases,fields,relations,citations,blocks:normalized,...(raw.expanded!==undefined?{expanded:bi(raw.expanded)}:{}),...(updatedAt?{updatedAt}:{})};
+ return{type,revision,topics,aliases,fields,relations,citations,blocks:normalized,...(Object.keys(intro).length?{intro}:{}),...(raw.expanded!==undefined?{expanded:bi(raw.expanded)}:{}),...(updatedAt?{updatedAt}:{})};
 }
 export function normalizeWikiPreferences(raw,ids){
  const valid=x=>typeof x==='string'&&ids.has(x);

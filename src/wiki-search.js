@@ -1,4 +1,4 @@
-import {wikiTopics,boundedWikiQuery} from './wiki-core.js?v=wiki2';
+import {wikiTopics,boundedWikiQuery} from './wiki-core.js?v=wiki3';
 export const normalize=s=>String(s??'').normalize('NFD').replace(/\p{M}/gu,'').toLowerCase().replace(/(^|[^\p{L}\p{N}])(\p{L}(?:\s*\.\s*\p{L})+)\.?(?=$|[^\p{L}\p{N}])/gu,(_,prefix,letters)=>prefix+letters.replace(/[.\s]/g,'')).replace(/[^\p{L}\p{N}]+/gu,' ').trim();
 const tokens=s=>normalize(s).split(/\s+/).filter(Boolean);
 const queryTokens=q=>[...new Set(tokens(boundedWikiQuery(q)))].slice(0,24);
