@@ -205,3 +205,7 @@ The assessment candidate adds a local quiz engine, authoring, mastery and classr
 ## v0.5.36 — Diagram node context menu
 
 Node commands are now in a native context popover styled like the Studio Actions dropdown, opened by right-click or Shift+F10/ContextMenu; the toolbar provides a selected-node command button for touch and keyboard. Color, icon, shape, description and deletion remain available. No permanent node-side controls cover the ports, and ports are stacked above selected nodes. The browser smoke now exercises the context menu and a right-port connection.
+
+## Live Classroom — S17 local candidate
+
+Run `npm run serve:live` to enable the presenter and projection routes at `http://127.0.0.1:8781`. Opt in to trusted LAN phone control with `CRI_LIVE_LAN=1`. Pairing uses a local QR URL, PIN and explicit approval. See [Live Classroom setup and acceptance](docs/LIVE-CLASSROOM.md). No Supabase, external runtime services or GitHub Actions required for local preview; public Pages remains unchanged.
