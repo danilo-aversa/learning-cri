@@ -1421,14 +1421,25 @@ ol.content-list{list-style-type:decimal}
 .practice-flashcard-rotor{display:grid;min-inline-size:0;transform-style:preserve-3d;transition:transform 480ms cubic-bezier(.45,.05,.25,1);transform:rotateY(0deg)}
 .practice-flashcard-rotor[data-flipped=true]{transform:rotateY(180deg)}
 .practice-flashcard-face{grid-area:1/1;display:grid;place-items:center;align-content:center;gap:var(--space-3);min-block-size:10rem;min-inline-size:0;padding:var(--space-4);background:var(--canvas);color:var(--text);border:var(--stroke) solid var(--border);border-radius:var(--br-large);overflow-wrap:anywhere;backface-visibility:hidden;-webkit-backface-visibility:hidden}
-.practice-flashcard-face.is-back{transform:rotateY(180deg);background:var(--surface);border-color:var(--accent)}
+.practice-flashcard-face.is-back{transform:rotateY(180deg)}
+/* Study cards use the same gradient and surface contract as the other learning aids. */
+.practice-flashcard-face,.practice-flashcard-side{
+ --block-ink:var(--block-recap-ink);--block-tint:var(--block-recap-tint);
+ background:linear-gradient(var(--block-gradient-angle),color-mix(in srgb,var(--block-tint) var(--block-gradient-strength),transparent),transparent),var(--block-surface);
+ border:var(--stroke) solid color-mix(in srgb,var(--block-ink) var(--block-edge-strength),var(--border));
+ border-radius:var(--block-radius);
+}
+.practice-flashcard-face>.muted:first-child{color:var(--block-ink);font-weight:var(--weight-medium)}
+:root[data-contrast=high] :is(.practice-flashcard-face,.practice-flashcard-side){--block-ink:var(--text);background:var(--surface);border-color:var(--text)}
+@media print{.practice-flashcard-face,.practice-flashcard-side{background:var(--white);border-color:var(--print-line)}}
 :root[data-motion=reduce] .practice-flashcard-rotor{transition:none}
 @media(prefers-reduced-motion:reduce){.practice-flashcard-rotor{transition:none}}
 .practice-flashcard strong{font-size:1.3em}
 .practice-card-nav{display:flex;align-items:center;justify-content:space-between;margin-block-start:var(--space-3);gap:var(--space-2)}
 .practice-flashcard-edit,.practice-groups{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,12rem),1fr));gap:var(--space-2)}
 .practice-flashcard-edit>.studio-visual-tools{grid-column:1/-1}
-.practice-flashcard-side,.practice-group{padding:var(--space-3);border-radius:var(--br-standard);background:var(--canvas);min-width:0}
+.practice-flashcard-side,.practice-group{padding:var(--space-3);min-width:0}
+.practice-group{border-radius:var(--br-standard);background:var(--canvas)}
 .practice-gap,.practice-gap-editor{display:flex;gap:var(--space-2);align-items:center;flex-wrap:wrap}
 .practice-gap-editor>.studio-visual-field{flex:1;min-width:8rem}
 .practice-gap select{max-width:100%;width:auto}

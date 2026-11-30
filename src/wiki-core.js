@@ -57,6 +57,7 @@ export function parseWikiRoute(route){
  const decode=s=>{try{return decodeURIComponent(s||'')}catch{return ''}};
  if(parts[0]!=='library')return{view:'index',params};
  if(parts[1]==='article'&&parts.length===3)return{view:'article',id:decode(parts[2]),params};
+ if(parts[1]==='new'&&parts.length===2)return{view:'new',params};
  if(parts[1]==='edit'&&parts.length===3)return{view:'edit',id:decode(parts[2]),params};
  if(parts.length===2&&['bookmarks','recent'].includes(parts[1]))return{view:parts[1],params};
  if(parts.length===2&&parts[1])params.set('q',decode(parts[1]));

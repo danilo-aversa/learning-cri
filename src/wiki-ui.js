@@ -1,5 +1,5 @@
 import {buildWiki,wikiTopics,wikiTypes,wikiRelations,wikiArticleRoute,parseWikiRoute,normalizeWikiPreferences} from './wiki-core.js?v=wiki1';
-import {createWikiSearch,normalize} from './wiki-search.js?v=wiki1';
+import {createWikiSearch,normalize,wikiExcerpt} from './wiki-search.js?v=wiki1';
 import {renderWikiEditor} from './wiki-editor.js?v=wiki1';
 export function createWikiUI(ctx){
  const {h,icon,t,loc,heading,course,language,readPrefs,writePrefs,activeBlock,richSegment,source,createIcons,exportPackage,practice}=ctx;
@@ -8,8 +8,8 @@ export function createWikiUI(ctx){
  const link=(route,...children)=>h('a',{href:'#'+route},children);
  const button=(label,ico,fn,attrs={})=>h('button',{type:'button',class:'wiki-action',title:label,'aria-label':label,onClick:fn,...attrs},icon(ico),attrs['data-label']?label:null);
  const articleLink=(a,label=loc(a.title))=>h('a',{class:'wiki-article-link',href:'#'+wikiArticleRoute(a.id)},label);
- let cache=null,lastIndex='library';
- function getModel(){const c=course(),lang=language();if(cache?.course!==c||cache.lang!==lang){if(cache?.course!==c)lastIndex='library';const model=buildWiki(c);cache={course:c,lang,model,search:createWikiSearch(model,lang)}}return cache}
+ let cache=null,lastIndex='library',observer=null;const positions=new Map();
+ function getModel(){const c=course(),lang=language();if(cache?.course!==c||cache.lang!==lang){if(cache?.course!==c){lastIndex='library';positions.clear()}const model=buildWiki(c);cache={course:c,lang,model,search:createWikiSearch(model,lang)}}return cache}
  function prefs(model){return normalizeWikiPreferences(readPrefs(),new Set(model.byId.keys()))}
  function search(q){return getModel().search({q,sort:'relevance'})}
  function routeWith(view,params){return 'library'+(view==='index'?'':'/'+view)+(params.toString()?'?'+params:'')}
@@ -43,10 +43,15 @@ export function createWikiUI(ctx){
    limit=60;const path=routeWith(view,p);history.replaceState(history.state,'','#'+path);lastIndex=path;draw();
   }
   const clear=button(tr('Azzera filtri','Reset filters'),'x',()=>{for(const key of ['q','topic','type','module','source','letter','sort'])p.delete(key);q.value='';limit=60;const path=routeWith(view,p);history.replaceState(history.state,'','#'+path);lastIndex=path;draw()},{'data-label':'true'});
+  function highlight(value){
+   const s=String(value||''),words=normalize(q.value).split(' ').filter(Boolean);if(!words.length)return s;
+   let folded='',offsets=[];for(let i=0;i<s.length;){const ch=String.fromCodePoint(s.codePointAt(i)),part=ch.normalize('NFD').replace(/\p{M}/gu,'').toLocaleLowerCase();for(let j=0;j<part.length;j++)offsets.push([i,i+ch.length]);folded+=part;i+=ch.length}
+   const ranges=[];for(const w of words){let at=folded.indexOf(w);while(at>=0){ranges.push([offsets[at][0],offsets[at+w.length-1][1]]);at=folded.indexOf(w,at+w.length)}}ranges.sort((a,b)=>a[0]-b[0]);const merged=[];for(const r of ranges){const last=merged.at(-1);if(last&&r[0]<=last[1])last[1]=Math.max(last[1],r[1]);else merged.push(r)}let end=0;const out=[];for(const [a,b] of merged){out.push(s.slice(end,a),h('mark',{},s.slice(a,b)));end=b}out.push(s.slice(end));return out;
+  }
   function row(a){
-   return h('a',{class:'wiki-result',href:'#'+wikiArticleRoute(a.id),'data-wiki-id':a.id},
+   return h('a',{class:'wiki-result',href:'#'+wikiArticleRoute(a.id),'data-wiki-id':a.id,onClick:()=>positions.set(lastIndex,window.scrollY)},
     h('span',{class:'wiki-type-icon term-'+a.type},icon(wikiTypes[a.type]||'file-text')),
-    h('div',{class:'wiki-result-body'},h('strong',{},loc(a.title)),a.expanded&&loc(a.expanded)!==loc(a.title)?h('span',{class:'wiki-expanded'},loc(a.expanded)):null,h('p',{class:'wiki-excerpt'},loc(a.summary)),h('small',{class:'wiki-meta'},[typeLabel(a.type),...a.topics.map(k=>loc(wikiTopics[k]))].filter(Boolean).join(' · '))),
+    h('div',{class:'wiki-result-body'},h('strong',{},highlight(loc(a.title))),a.expanded&&loc(a.expanded)!==loc(a.title)?h('span',{class:'wiki-expanded'},loc(a.expanded)):null,h('p',{class:'wiki-excerpt'},highlight(wikiExcerpt(a,language(),q.value))),h('small',{class:'wiki-meta'},[typeLabel(a.type),...a.topics.map(k=>loc(wikiTopics[k]))].filter(Boolean).join(' · '))),
     h('span',{class:'wiki-result-end'},prefs(model).bookmarks.includes(a.id)?icon('bookmark'):null,icon('chevron-right')));
   }
   function draw(){
@@ -62,8 +67,8 @@ export function createWikiUI(ctx){
    refreshCategories();createIcons(list);
   }
   q.addEventListener('input',()=>update('q',q.value));more.addEventListener('click',()=>{limit+=60;draw()});
-  lastIndex=routeWith(view,p);draw();
-  return h('section',{class:'wiki-index stack'},heading(t('library'),'home'),form,tabs,
+  lastIndex=routeWith(view,p);draw();if(positions.has(lastIndex)){const y=positions.get(lastIndex);requestAnimationFrame(()=>window.scrollTo(0,y))}
+  return h('section',{class:'wiki-index stack'},heading(t('library'),'home'),form,h('div',{class:'wiki-index-navigation'},tabs,h('a',{class:'wiki-action',href:'#library/new',title:tr('Nuova voce','New entry'),'aria-label':tr('Nuova voce','New entry')},icon('plus'))),
    h('div',{class:'wiki-catalog'},presentTopics.length?h('aside',{class:'wiki-categories screen-only'},h('h2',{},tr('Argomenti','Topics')),categoryNav):null,
     h('div',{class:'wiki-catalog-main'},h('div',{class:'wiki-controls screen-only'},filters,field(tr('Ordina','Sort'),sort)),letters,h('div',{class:'wiki-results-head'},count,clear),list,more)));
  }
@@ -92,11 +97,13 @@ export function createWikiUI(ctx){
    a.questions.size?h('div',{class:'wiki-study screen-only'},h('button',{type:'button',class:'btn',onClick:()=>practice(a.id)},icon('clipboard-check'),tr('Esercitati su questo argomento','Practice this topic'))):null);
   const jump=id=>{const el=document.getElementById(id);if(!el)return;const p=new URLSearchParams();p.set('section',id);history.replaceState(history.state,'','#'+wikiArticleRoute(a.id)+'?'+p);el.scrollIntoView({block:'start'});el.focus({preventScroll:true})};
   const tocNav=h('nav',{'aria-label':tr('In questa pagina','On this page')},toc.map(([id,label])=>h('a',{href:'#'+wikiArticleRoute(a.id)+'?section='+encodeURIComponent(id),onClick:e=>{e.preventDefault();jump(id)}},label)));
-  const tocBox=toc.length>1?h('details',{class:'wiki-toc screen-only',open:true},h('summary',{},tr('In questa pagina','On this page')),tocNav):null;
+  const tocBox=toc.length>1?h('details',{class:'wiki-toc wiki-toc-desktop screen-only',open:true},h('summary',{},tr('In questa pagina','On this page')),tocNav):null;
+  if(tocBox){const mobileNav=h('nav',{'aria-label':tr('In questa pagina','On this page')},toc.map(([id,label])=>h('a',{href:'#'+wikiArticleRoute(a.id)+'?section='+encodeURIComponent(id),onClick:e=>{e.preventDefault();jump(id)}},label)));const mobile=h('details',{class:'wiki-toc wiki-toc-mobile screen-only'},h('summary',{},tr('In questa pagina','On this page')),mobileNav);content.querySelector('.wiki-summary').after(mobile)}
   const tools=h('div',{class:'wiki-article-tools screen-only'},h('a',{href:'#'+lastIndex,class:'back-link'},icon('arrow-left'),t('library')),h('div',{class:'wiki-tools-right'},status,book,copy,button(tr('Stampa','Print'),'printer',()=>window.print()),h('a',{class:'wiki-action',href:'#library/edit/'+encodeURIComponent(a.id),title:tr('Editor locale','Local editor'),'aria-label':tr('Editor locale','Local editor')},icon('pencil'))));
   const layout=h('div',{class:'wiki-article-layout'},menu,tocBox,content);
+  if(tocBox&&typeof IntersectionObserver!=='undefined')requestAnimationFrame(()=>{if(!layout.isConnected)return;observer=new IntersectionObserver(entries=>{const visible=entries.filter(e=>e.isIntersecting).sort((a,b)=>a.boundingClientRect.top-b.boundingClientRect.top)[0];if(!visible)return;for(const link of layout.querySelectorAll('.wiki-toc a')){if(link.getAttribute('href').endsWith('section='+encodeURIComponent(visible.target.id)))link.setAttribute('aria-current','location');else link.removeAttribute('aria-current')}},{rootMargin:'-10% 0px -70% 0px'});toc.forEach(([id])=>{const el=document.getElementById(id);if(el)observer.observe(el)})});
   if(route.params.get('section')&&toc.some(([id])=>id===route.params.get('section')))requestAnimationFrame(()=>jump(route.params.get('section')));
   return h('section',{class:'wiki-article stack'},tools,layout);
  }
- return{search,render(route){const r=parseWikiRoute(route);if(r.view==='article')return articleView(r);if(r.view==='edit'){const {model}=getModel();const a=model.byId.get(r.id);return a?renderWikiEditor({...ctx,model,article:a,exportPackage}):missing()}return indexView(r)}};
+ return{search,unmount(){observer?.disconnect();observer=null},render(route){observer?.disconnect();observer=null;const r=parseWikiRoute(route);if(r.view==='new'){const {model}=getModel();const bi=()=>({it:'',en:''});const a={id:'wiki-'+crypto.randomUUID(),title:bi(),summary:bi(),type:'concept',topics:[],aliases:{it:[],en:[]},fields:[],relations:[],citations:[],blocks:[],revision:0,source:'',conflicts:[]};return renderWikiEditor({...ctx,model,article:a,exportPackage,isNew:true})}if(r.view==='article')return articleView(r);if(r.view==='edit'){const {model}=getModel();const a=model.byId.get(r.id);return a?renderWikiEditor({...ctx,model,article:a,exportPackage}):missing()}return indexView(r)}};
 }

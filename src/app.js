@@ -11,7 +11,7 @@ import {demo} from './demo.js?v=0.5.66';import {validate,score,moveBlock,initial
 import {parseCoursePackage,questionOrder} from './course-package.js?v=0.5.99';
 import {createIcons} from './icons.js?v=0.5.82';
 import {stepTypes,termTypes,newSession,sessionFor,canVisit,answer,advance,finalScore} from './reader.js?v=0.5.87';
-import {createStudio} from './studio.js?v=0.5.99';
+import {createStudio} from './studio.js?v=0.5.100';
 import {pilotFor,compilePreview} from './studio-core.js?v=0.5.99';
 import {writeSnapshot} from './storage.js?v=0.5.66';
 import {readPreferenceHandoff,clearPreferenceHandoff} from './supabase-preferences.js';
@@ -21,7 +21,7 @@ import {loadLiveSdk} from './live-cloud-api.js?v=0.5.74';
 import {createPortalClient} from './supabase-auth-client.js';
 import {createAccountService} from './supabase-auth-service.js?v=0.5.79';
 import {personalGreeting} from './personal-greeting.js?v=0.5.79';
-const RELEASE = '0.5.99';
+const RELEASE = '0.5.100';
 const cloudAccountEnabled=document.querySelector('meta[name=cloud-auth]')?.content==='enabled';
 function bootstrap({demo,validate,score,moveBlock,initialState,normalizeState,shuffled,translate,direction}){
  const root=document.getElementById("app"), publicDemo=demo, packageKey="learning-cri-local-course-v1";
@@ -288,7 +288,8 @@ function bootstrap({demo,validate,score,moveBlock,initialState,normalizeState,sh
      return h("p",{class:"reader-paragraph"},block.content[state.language].map(seg=>seg.text!==undefined?richSegment(seg,print):print?seg.label:term(seg)));
    }
    function term(seg){
-     const c=cBy(seg.ref),meta=p.terms[seg.ref];
+     const c=cBy(seg.ref),localMeta=p.terms[seg.ref],canonical=c.wiki;
+     const meta=canonical?{...localMeta,category:Object.hasOwn(termTypes,canonical.type)?canonical.type:localMeta.category,expanded:canonical.expanded||localMeta.expanded,fields:canonical.fields?.length?canonical.fields:localMeta.fields}:localMeta;
      const trigger=h("button",{type:"button",class:"term-pill term-"+meta.category,"data-concept":c.id,"aria-label":seg.label+" — "+t("term_"+meta.category),"aria-haspopup":"dialog","aria-expanded":String(conceptCards.has(c.id)),onClick:()=>openTerm(c,meta,trigger)},icon(termTypes[meta.category]),seg.label);
      let timer;trigger.addEventListener("pointerenter",e=>{if(e.pointerType==="mouse")timer=setTimeout(()=>{if(trigger.isConnected)openTerm(c,meta,trigger,false)},timeToken("--term-open-delay"))});trigger.addEventListener("pointerleave",()=>clearTimeout(timer));return trigger;
    }
@@ -672,13 +673,13 @@ function bootstrap({demo,validate,score,moveBlock,initialState,normalizeState,sh
  const wiki=createWikiUI({h,icon,t,loc,heading,course:()=>demo,language:()=>state.language,readPrefs:()=>state.wiki,
    writePrefs:next=>{const before=state.wiki;state.wiki=next;if(save())return true;state.wiki=before;return false},
    activeBlock,richSegment,source,createIcons,practice:id=>assessment.reviewTopic(id),
-   exportPackage:(id,title,text,wikiMeta)=>{
+   exportPackage:(id,title,text,wikiMeta,sourceId)=>{
     const pkg=copy(demo),fallback={id:"demo-module",title:{it:"Modulo dimostrativo",en:"Demo module"}};
     pkg.modules=pkg.modules||[fallback];pkg.title=pkg.title||{it:"Protezione civile — Demo",en:"Civil protection — Demo"};pkg.description=pkg.description||copy(pkg.title);
     pkg.sources=Object.fromEntries(Object.entries(pkg.sources).map(([k,s])=>[k,{title:s.title,file:s.file||s.url||s.title.it,pages:s.pages||"N/A"}]));
     pkg.lessons=pkg.lessons.map(l=>({...l,moduleId:l.moduleId||pkg.modules[0].id}));
     pkg.questions=pkg.questions.map(q=>({...q,moduleId:q.moduleId||pkg.modules[0].id}));
-    pkg.concepts=pkg.concepts.map(c=>c.id===id?{...c,title,text,wiki:wikiMeta}:c);
+    if(pkg.concepts.some(c=>c.id===id))pkg.concepts=pkg.concepts.map(c=>c.id===id?{...c,title,text,source:sourceId||c.source,wiki:wikiMeta}:c);else pkg.concepts.push({id,title,text,source:sourceId,wiki:wikiMeta});
     pkg.version++;const validated=parseCoursePackage(JSON.stringify(pkg)),json=JSON.stringify(validated);
     const blob=new Blob([json],{type:"application/json"});if(blob.size>2000000)throw Error("Package exceeds the local import size limit");
     const url=URL.createObjectURL(blob),a=h("a",{href:url,download:pkg.id+"-v"+pkg.version+"-wiki.json"});document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);
@@ -741,6 +742,7 @@ function bootstrap({demo,validate,score,moveBlock,initialState,normalizeState,sh
    const route=location.hash.slice(1)||"home";const [path,id]=route.split("/");const page=path.split("?")[0];const routeChanged=previousRoute!==null&&previousRoute!==route;const sameRoute=previousRoute===route;previousRoute=route;
    const routes={home,courses,course,lesson,"reader-gallery":studio.hub,"studio-gallery":readerGallery,"print-lesson":printLesson,library,practice,quiz,result,profile,settings,manual,studio:studio.hub,editor:studio.editor,draft:studio.editor,"studio-preview":previewStudio,present:presentation,import:importCourse};
    const assessmentPage=["practice-level","assessment","assessment-bank","assessment-run","assessment-result","assessment-report","assessment-history","assessment-mastery","assessment-analytics","assessment-class"].includes(page);
+   if(page!=='library')wiki.unmount();
    if(!assessmentPage)assessment.unmount();
    if(page!=="classroom")classroom.unmount();
    if(page!=="live"||!cloudAccountEnabled)live.unmount();

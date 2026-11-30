@@ -33,3 +33,14 @@ export function createWikiSearch(model,lang){
   return result.sort((x,y)=>{const a=x.article,b=y.article;return (sort==='recent'&&position?position.get(a.id)-position.get(b.id):sort==='updated'?(b.updatedAt||'').localeCompare(a.updatedAt||''):sort==='za'?-collator.compare(loc(a.title),loc(b.title)):sort==='relevance'||!sort&&query?y.score-x.score:0)||collator.compare(loc(a.title),loc(b.title))||a.id.localeCompare(b.id)}).map(x=>x.article);
  }
 }
+
+// Return relevant body context when a match is not present in the short definition.
+export function wikiExcerpt(a,lang,q){
+ const loc=v=>v?.[lang]??v?.it??'',summary=loc(a.summary),terms=tokens(q);
+ if(!terms.length||terms.some(w=>normalize(summary).includes(w)))return summary;
+ const body=(texts(a.blocks,lang)+' '+texts(a.fields,lang)).replace(/\s+/g,' ').trim();
+ if(!body)return summary;
+ const words=body.split(' '),i=words.findIndex(w=>terms.some(t=>normalize(w).includes(t)));
+ if(i<0)return summary;const start=Math.max(0,i-8),end=Math.min(words.length,i+22);
+ return (start?'… ':'')+words.slice(start,end).join(' ')+(end<words.length?' …':'');
+}

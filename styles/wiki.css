@@ -90,3 +90,17 @@
 @media print{.wiki-article-layout{display:block}.wiki-document{max-inline-size:none}.wiki-article-nav,.wiki-toc,.wiki-article-tools,.wiki-study{display:none!important}.wiki-section-heading{break-after:avoid}.wiki-document a{color:inherit;text-decoration:underline}}
 
 .wiki-index [hidden],.wiki-article [hidden]{display:none!important}
+
+.wiki-index-navigation{display:flex;align-items:center;justify-content:space-between;gap:var(--space-2)}
+.wiki-index-navigation .wiki-tabs{flex:1}
+.wiki-result mark{color:inherit;background:var(--tint);font-weight:var(--weight-medium);text-decoration:underline;text-decoration-color:var(--accent)}
+.wiki-toc a[aria-current=location]{color:var(--accent);font-weight:var(--weight-medium)}
+.wiki-toc-desktop{display:none}
+.wiki-toc-mobile{display:block}
+@media(min-width:64rem){:root:not([data-large-text=true]) .wiki-toc-desktop{display:block}:root:not([data-large-text=true]) .wiki-toc-mobile{display:none}}
+.wiki-editor-lang{display:flex;align-items:center;gap:var(--space-2)}
+.wiki-editor .studio-writing-wrap{min-inline-size:0}
+.wiki-editor .studio-writing{min-block-size:4rem}
+.wiki-editor .studio-visual-editor{max-inline-size:100%}
+
+.wiki-editor-image{max-inline-size:100%;max-block-size:18rem;object-fit:contain;align-self:start}
