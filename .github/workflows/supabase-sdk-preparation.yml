@@ -1,0 +1,48 @@
+name: Supabase SDK preparation
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'auth-sdk/package.json'
+      - '.github/workflows/supabase-sdk-preparation.yml'
+permissions:
+  contents: read
+jobs:
+  prepare:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Resolve and verify pinned official SDK
+        working-directory: auth-sdk
+        run: |
+          npm install --package-lock-only --ignore-scripts --no-audit --no-fund
+          npm ci --ignore-scripts --no-audit --no-fund
+          node --input-type=commonjs <<'NODE'
+          const fs=require('node:fs'),crypto=require('node:crypto');
+          const base='node_modules/@supabase/supabase-js/';
+          const p=JSON.parse(fs.readFileSync(base+'package.json','utf8'));
+          const lock=JSON.parse(fs.readFileSync('package-lock.json','utf8'));
+          const entry=lock.packages['node_modules/@supabase/supabase-js'];
+          if(p.version!=='2.119.2'||entry.version!==p.version||!entry.integrity.startsWith('sha512-'))throw Error('SDK version or integrity mismatch');
+          const bundle=fs.readFileSync(base+'dist/umd/supabase.js');
+          const licensePath=['LICENSE','LICENSE.md','LICENSE.txt'].find(x=>fs.existsSync(base+x));
+          if(!licensePath||bundle.length<10000)throw Error('Bundle or license missing');
+          const files={LOCK:fs.readFileSync('package-lock.json'),BUNDLE:bundle,LICENSE:fs.readFileSync(base+licensePath)};
+          for(const [name,bytes] of Object.entries(files)){
+            console.log('CRI_SDK_'+name+'_SHA256='+crypto.createHash('sha256').update(bytes).digest('hex'));
+            const data=bytes.toString('base64');
+            for(let i=0;i<data.length;i+=4096)console.log('CRI_SDK_'+name+'_PART_'+String(i/4096).padStart(4,'0')+'='+data.slice(i,i+4096));
+            console.log('CRI_SDK_'+name+'_END='+Math.ceil(data.length/4096));
+          }
+          fs.mkdirSync('verified',{recursive:true});fs.writeFileSync('verified/supabase.js',bundle);fs.copyFileSync(base+licensePath,'verified/SUPABASE-LICENSE');fs.copyFileSync('package-lock.json','verified/package-lock.json');
+          NODE
+      - name: Upload public SDK build receipt
+        uses: actions/upload-artifact@v4
+        with:
+          name: verified-supabase-sdk
+          path: auth-sdk/verified/
