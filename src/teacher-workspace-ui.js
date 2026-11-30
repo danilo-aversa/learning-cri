@@ -1,3 +1,4 @@
+import {blankCourseDraft,appendCourseModule,renameCourseModule,moveCourseModule,moduleReferenced,removeCourseModule,validateCourseDraftMetadata} from './teacher-course-draft.js?v=tw1';
 // The workspace consumes the same portal DOM helpers; no separate UI framework.
 export function createTeacherWorkspaceView({h,btn,heading,stack,actions,icon,service,language,refreshIcons,enabled}){
   let generation=0,active=null,dirty=false;
@@ -11,7 +12,9 @@ export function createTeacherWorkspaceView({h,btn,heading,stack,actions,icon,ser
     'revision-conflict':tr('La revisione è cambiata. Le modifiche restano nel modulo; riapri la bozza per confrontarle.','The revision changed. Your edits remain in the form; reopen the draft to compare.'),
     'schema-unavailable':tr('Archivio bozze cloud non ancora attivo.','Cloud draft storage is not active yet.'),
     'draft-unavailable':tr('Bozza non disponibile.','Draft unavailable.'),
-    'invalid-draft':tr('Bozza non valida.','Invalid draft.')
+    'invalid-draft':tr('Completa i titoli e le descrizioni richiesti.','Complete the required titles and descriptions.'),
+    'invalid-modules':tr('Struttura dei moduli non valida.','Invalid module structure.'),
+    'module-referenced':tr('Il modulo contiene lezioni o domande e non può essere eliminato.','The module contains lessons or questions and cannot be removed.')
   })[code]||tr('Operazione non riuscita. Riprova.','Operation failed. Retry.');
   function leave(){
     generation++;service?.invalidate();dirty=false;
@@ -30,42 +33,60 @@ export function createTeacherWorkspaceView({h,btn,heading,stack,actions,icon,ser
     if(!enabled){redraw(body,notice(errors('forbidden'),true));return view}
     let org=null,request=0,editing=null, busy=false;
     const same=(id,token)=>current()&&org===id&&request===token;
-    const section=h('div',{class:'stack'}), editor=h('div',{class:'stack compact'});
+    const editor=h('div',{class:'stack compact'});
     const draftList=h('div',{class:'stack compact'}), releaseList=h('div',{class:'stack compact'});
     const newDraft=btn(tr('Nuovo corso','New course'),()=>openForm(null),true,'plus',{disabled:true});
     function openForm(row,discardApproved=false){
       if(!current()||busy||(!discardApproved&&!canLeave()))return;
       editing=row;dirty=false;
-      const initial=row?.payload||{};
       const courseId=row?.course_id||('course-'+globalThis.crypto.randomUUID());
+      const initial=row?.payload||blankCourseDraft(courseId);
+      let working=initial;
       const inputs={};
       const field=(key,label,value,multiline=false)=>{
-        const input=h(multiline?'textarea':'input',{id:'teacher-'+key,required:true,maxlength:multiline?12000:200,type:multiline?null:'text',onInput:()=>{dirty=true}});
+        const input=h(multiline?'textarea':'input',{id:'teacher-'+key,required:true,maxlength:12000,type:multiline?null:'text',onInput:()=>{dirty=true}});
         input.value=value||'';inputs[key]=input;
         return h('label',{class:'stack compact',for:'teacher-'+key},h('span',{},label),input);
       };
       const state=h('div',{role:'status','aria-live':'polite',class:'small'});
+      const modules=h('div',{class:'stack compact'});
+      function paintModules(focusId=null){
+        if(!Array.isArray(working.modules)){redraw(modules,notice(errors('invalid-modules'),true));return}
+        const fieldFor=(m,lang)=>h('label',{class:'stack compact'},tr('Titolo','Title')+' ('+lang.toUpperCase()+')',h('input',{id:'module-'+m.id+'-'+lang,type:'text',required:true,maxlength:12000,value:m.title[lang],onInput:e=>{working=renameCourseModule(working,m.id,lang,e.target.value);dirty=true}}));
+        const move=(id,delta)=>{if(busy)return;working=moveCourseModule(working,id,delta);dirty=true;paintModules(id)};
+        const remove=id=>{if(busy)return;try{working=removeCourseModule(working,id);dirty=true;paintModules()}catch(e){state.textContent=errors(e.code)}};
+        const add=()=>{if(busy)return;try{const id='module-'+globalThis.crypto.randomUUID();working=appendCourseModule(working,id);dirty=true;paintModules(id)}catch(e){state.textContent=errors(e.code)}};
+        redraw(modules,h('h3',{},tr('Moduli','Modules')),working.modules.map((m,i)=>h('div',{class:'stack compact'},h('div',{class:'list-row'},h('strong',{},tr('Modulo ','Module ')+(i+1)),actions(
+          btn('',()=>move(m.id,-1),false,'arrow-up',{disabled:i===0,'aria-label':tr('Sposta su','Move up'),title:tr('Sposta su','Move up')}),
+          btn('',()=>move(m.id,1),false,'arrow-down',{disabled:i===working.modules.length-1,'aria-label':tr('Sposta giù','Move down'),title:tr('Sposta giù','Move down')}),
+          btn('',()=>remove(m.id),false,'trash-2',{disabled:moduleReferenced(working,m.id),'aria-label':tr('Elimina modulo vuoto','Remove empty module'),title:tr('Elimina modulo vuoto','Remove empty module')}))),fieldFor(m,'it'),fieldFor(m,'en'))),btn(tr('Aggiungi modulo','Add module'),add,false,'plus',{disabled:working.modules.length>=100}));
+        if(focusId)modules.querySelector('#module-'+focusId+'-it')?.focus();
+      }
       const save=btn(tr('Salva bozza','Save draft'),()=>{},true,'save',{type:'submit'});
       const cancel=btn(tr('Chiudi','Close'),()=>{if(!busy&&canLeave()){dirty=false;editing=null;redraw(editor)}},false,'x');
       const form=h('form',{class:'stack compact',onSubmit:async e=>{
         e.preventDefault();if(busy||!current())return;
-        const id=org,token=request;busy=true;save.disabled=true;cancel.disabled=true;
+        const id=org,token=request;
         const values=Object.fromEntries(Object.entries(inputs).map(([k,v])=>[k,v.value.trim()]));
-        if(Object.values(values).some(v=>!v)){state.textContent=errors('invalid-draft');busy=false;save.disabled=false;cancel.disabled=false;return}
-        Object.values(inputs).forEach(input=>{input.disabled=true});
-        const payload={schemaVersion:1,id:courseId,version:1,modules:[],sources:{},concepts:[],questions:[],lessons:[],...initial,title:{it:values.titleIt,en:values.titleEn},description:{it:values.descIt,en:values.descEn}};
+        const payload={...working,title:{...working.title,it:values.titleIt,en:values.titleEn},description:{...working.description,it:values.descIt,en:values.descEn}};
+        try{validateCourseDraftMetadata(payload)}catch(e){state.textContent=errors(e.code);return}
+        busy=true;
+        const controls=[...form.querySelectorAll('input,textarea,button,select')].map(el=>[el,el.disabled]);
+        controls.forEach(([el])=>{el.disabled=true});
         try{
-          await (editing?await service.saveDraft(id,editing.id,courseId,editing.revision,payload):await service.createDraft(id,courseId,payload));
+          if(editing)await service.saveDraft(id,editing.id,courseId,editing.revision,payload);
+          else await service.createDraft(id,courseId,payload);
           if(!same(id,token))return;
           dirty=false;editing=null;redraw(editor,notice(tr('Bozza salvata.','Draft saved.')));await loadDrafts(id,token);
         }catch(e){if(same(id,token))state.textContent=errors(e.code)}
-        finally{if(same(id,token)){busy=false;save.disabled=false;cancel.disabled=false;Object.values(inputs).forEach(input=>{input.disabled=false})}}
+        finally{if(same(id,token)){busy=false;controls.forEach(([el,disabled])=>{el.disabled=disabled})}}
       }},h('h2',{},row?tr('Modifica dati del corso','Edit course details'):tr('Nuovo corso','New course')),
       field('titleIt',tr('Titolo (italiano)','Title (Italian)'),initial.title?.it),
       field('titleEn',tr('Titolo (inglese)','Title (English)'),initial.title?.en),
       field('descIt',tr('Descrizione (italiano)','Description (Italian)'),initial.description?.it,true),
       field('descEn',tr('Descrizione (inglese)','Description (English)'),initial.description?.en,true),
-      state,actions(save,cancel));
+      modules,state,actions(save,cancel));
+      try{paintModules()}catch(e){save.disabled=true;state.textContent=errors(e.code)}
       redraw(editor,form);inputs.titleIt.focus();
     }
     function listRow(label,meta,control){return h('div',{class:'list-row'},h('div',{class:'stack compact'},h('strong',{},label),h('span',{class:'small muted'},meta)),control)}
