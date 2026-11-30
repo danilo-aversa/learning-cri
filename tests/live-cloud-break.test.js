@@ -8,7 +8,7 @@ test('break countdown uses the authoritative deadline and remains at zero',()=>{
 });
 test('short tap toggles, long hold selects without toggling, cancel does not trigger a break',()=>{
  const events={},jobs=new Map();let id=0,toggles=0,selected=0,active=false;
- class El{constructor(){this.children=[];this.events={};this.open=false}append(...x){this.children.push(...x)}setAttribute(k,v){this[k]=v}addEventListener(k,v){this.events[k]=v}showModal(){this.open=true}close(){this.open=false;this.events.close?.()}remove(){}focus(){}}
+ class El{constructor(){this.children=[];this.events={};this.open=false}append(...x){this.children.push(...x)}prepend(...x){this.children.unshift(...x)}querySelectorAll(){return []}setAttribute(k,v){this[k]=v}addEventListener(k,v){this.events[k]=v}showModal(){this.open=true}close(){this.open=false;this.events.close?.()}remove(){}focus(){}}
  const body=new El(),button=new El();button.ownerDocument={body,createElement:()=>new El()};button.addEventListener=(k,v)=>events[k]=v;
  const win={setTimeout:fn=>{jobs.set(++id,fn);return id},clearTimeout:n=>jobs.delete(n)};
  const c=attachBreakControl(button,{tr:it=>it,state:()=>({pauseMinutes:5,pauseUntil:active?'deadline':null}),toggle:()=>toggles++,select:n=>selected=n,win});
