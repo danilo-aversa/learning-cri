@@ -320,4 +320,4 @@
 :root[data-theme=dark],:root[data-contrast=high]{--quiz-result-section-heading-bg:var(--accent)}
 :root[data-contrast=high]{--quiz-result-skipped:var(--surface);--quiz-result-topic-edge:var(--text)}
 
-:root{--quiz-review-row-padding:var(--space-2) var(--space-3);--quiz-review-lesson-indent:var(--space-6)}
+:root{--quiz-review-row-inline-pad:var(--space-3);--quiz-review-row-padding:var(--space-2) var(--quiz-review-row-inline-pad);--quiz-review-lesson-indent:var(--space-6);--quiz-review-row-stripe:var(--reader-table-stripe);--quiz-review-book-size:calc(var(--font-body) * var(--leading) + var(--font-small) * var(--leading-heading) + var(--space-1))}
