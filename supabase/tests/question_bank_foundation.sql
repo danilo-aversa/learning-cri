@@ -599,4 +599,47 @@ do $$ declare ed uuid:='fa400000-0000-4000-8000-000000000001';a jsonb;b jsonb;i 
  if b->>'correctCount'<>'0' then raise exception 'QB cross-language approximate grading';end if;
 end $$;
 reset role;
+-- QB-14: exact typed Homework adoption, review, immutable pins and grading.
+set local role authenticated;
+select set_config('request.jwt.claims','{"sub":"fa000000-0000-4000-8000-000000000001","role":"authenticated","is_anonymous":false}',true);
+do $$ declare ed uuid:='fa400000-0000-4000-8000-000000000001';a jsonb;doc jsonb;blocks jsonb:='[]';x record;d uuid;rows jsonb;responses jsonb:='{}';v jsonb;b jsonb;
+begin
+ rows:=public.cri_qb_homework_catalog(ed,null,'qa-hw-typed','QA tipo',null);
+ if jsonb_array_length(rows)<>5 or exists(select 1 from jsonb_array_elements(rows) x where x ?| array['correct','accepted','solution','options']) then raise exception 'QB typed Homework catalog: %',rows;end if;
+ for x in select * from jsonb_each(current_setting('qbqa.typed')::jsonb) loop
+  a:=public.cri_qb_adopt_homework(ed,null,'qa-hw-typed',(x.value->>'id')::uuid,(x.value->>'revisionId')::uuid,'it');
+  if a->'block'->>'type'<>x.key or a->>'revisionId'<>x.value->>'revisionId' then raise exception 'QB wrong typed Homework receipt';end if;
+  b:=a->'block';blocks:=blocks||jsonb_build_array(b);
+  v:=case x.key when 'boolean' then b->'correct'->0 when 'completion' then to_jsonb('  CROCE   ROSSA '::text) when 'matching' then (select jsonb_object_agg(p->>'id',p->>'answer') from jsonb_array_elements(b->'pairs') p) else b->'correct' end;
+  responses:=responses||jsonb_build_object(b->>'id',v);
+ end loop;
+ doc:=jsonb_build_object('schema',1,'id','qa-hw-typed','courseId','qb-qa-a','title','QB typed homework','instructions','','modules',jsonb_build_array('m1'),'minutes',10,'scored',true,'steps',jsonb_build_array(jsonb_build_object('id','s-typed','title','QA section','blocks',blocks)));
+ begin perform public.cri_homework_document_create(ed,jsonb_set(doc,'{steps,0,blocks,0,prompt}','"Tampered"'));raise exception 'QB typed Homework source mutable';exception when invalid_parameter_value then null;end;
+ d:=(public.cri_homework_document_create(ed,doc)->>'id')::uuid;
+ perform public.cri_homework_document_request_review(d,1);
+ perform set_config('qbqa.typed_hw_doc',d::text,true);
+ perform set_config('qbqa.typed_hw_responses',responses::text,true);
+end $$;
+select set_config('request.jwt.claims','{"sub":"fa000000-0000-4000-8000-000000000005","role":"authenticated","is_anonymous":false}',true);
+select set_config('qbqa.typed_hw_version',public.cri_homework_document_decide(current_setting('qbqa.typed_hw_doc')::uuid,2,true,'QA typed Homework approval')->>'versionId',true);
+select set_config('request.jwt.claims','{"sub":"fa000000-0000-4000-8000-000000000001","role":"authenticated","is_anonymous":false}',true);
+select public.cri_homework_assignment_create('fa400000-0000-4000-8000-000000000001',current_setting('qbqa.typed_hw_version')::uuid,null,null,now()-interval '1 minute',now()+interval '1 day',false,null,gen_random_uuid());
+select set_config('request.jwt.claims','{"sub":"fa000000-0000-4000-8000-000000000004","role":"authenticated","is_anonymous":false}',true);
+do $$ declare a jsonb;rid uuid;begin
+ select (x->>'id')::uuid into strict rid from jsonb_array_elements(public.cri_homework_learner_list(null,null,null,'fa400000-0000-4000-8000-000000000001')) x where x->>'title'='QB typed homework';
+ a:=public.cri_homework_learner_get(rid);
+ if jsonb_array_length(a->'document'->'steps'->0->'blocks')<>5 or exists(select 1 from jsonb_array_elements(a->'document'->'steps'->0->'blocks') b where b ?| array['correct','accepted'] or exists(select 1 from jsonb_array_elements(coalesce(b->'pairs','[]')) p where p ? 'answer')) then raise exception 'QB typed Homework key leak';end if;
+ perform public.cri_homework_responses_save(rid,0,current_setting('qbqa.typed_hw_responses')::jsonb,gen_random_uuid());
+ perform public.cri_homework_submission_create(rid,1,gen_random_uuid(),'it');
+ perform set_config('qbqa.typed_hw_recipient',rid::text,true);
+end $$;
+select set_config('request.jwt.claims','{"sub":"fa000000-0000-4000-8000-000000000001","role":"authenticated","is_anonymous":false}',true);
+do $$ declare a jsonb;begin
+ a:=public.cri_homework_review_start(current_setting('qbqa.typed_hw_recipient')::uuid,2,null);
+ if jsonb_array_length(a->'review'->'items')<>5 or exists(select 1 from jsonb_array_elements(a->'review'->'items') x where x->>'points' is distinct from '1') then raise exception 'QB typed Homework grade: %',a->'review'->'items';end if;
+end $$;
+reset role;
+do $$ begin
+ if (select count(*) from cri_question_private.homework_version_pins where version_id=current_setting('qbqa.typed_hw_version')::uuid)<>5 then raise exception 'QB typed Homework version pins missing';end if;
+end $$;
 rollback;
