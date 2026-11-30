@@ -77,4 +77,33 @@ as $$ select 1 $$;
 revoke all on function public.cri_foundation_version() from public, anon, authenticated;
 grant execute on function public.cri_foundation_version() to anon, authenticated;
 
+-- Abort the entire migration if these minimum privilege invariants do not hold.
+do $
+declare t text;
+begin
+  foreach t in array array['cri_profiles','cri_organizations','cri_memberships','cri_user_preferences']
+  loop
+    if not exists (
+      select 1 from pg_catalog.pg_class c join pg_catalog.pg_namespace n on n.oid=c.relnamespace
+      where n.nspname='public' and c.relname=t and c.relrowsecurity
+    ) then raise exception 'RLS missing on %', t; end if;
+    if pg_catalog.has_any_column_privilege('anon','public.'||t,'SELECT,INSERT,UPDATE,REFERENCES')
+       or pg_catalog.has_table_privilege('anon','public.'||t,'DELETE,TRUNCATE,TRIGGER')
+    then raise exception 'Unexpected anonymous privilege on %', t; end if;
+  end loop;
+  foreach t in array array['cri_organizations','cri_memberships']
+  loop
+    if pg_catalog.has_any_column_privilege('authenticated','public.'||t,'INSERT,UPDATE')
+       or pg_catalog.has_table_privilege('authenticated','public.'||t,'DELETE,TRUNCATE,TRIGGER')
+    then raise exception 'Unexpected membership administration privilege on %', t; end if;
+  end loop;
+  if pg_catalog.has_column_privilege('authenticated','public.cri_profiles','user_id','UPDATE')
+     or pg_catalog.has_column_privilege('authenticated','public.cri_user_preferences','user_id','UPDATE')
+  then raise exception 'Identity column must not be editable'; end if;
+  if public.cri_foundation_version() <> 1 then raise exception 'Version mismatch'; end if;
+end $;
+
 commit;
+
+-- Expected visible result in the SQL Editor.
+select public.cri_foundation_version() as learning_cri_foundation_version;
