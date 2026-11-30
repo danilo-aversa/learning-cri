@@ -10,7 +10,7 @@ class Element {
  addEventListener(k,v){this.events[k]=v}
  showModal(){this.open=true}
  close(){this.open=false}
- click(){if(!this.disabled)return this.attrs.onClick?.()}
+ click(){if(!this.disabled)return this.attrs.onClick?this.attrs.onClick():this.events.click?.({preventDefault(){}})}
  change(){return this.attrs.onChange?.()}
  set textContent(v){this.children=[String(v)]}
  get textContent(){return this.children.map(x=>typeof x==='object'?x.textContent:String(x)).join('')}
@@ -42,6 +42,9 @@ function harness(){
    if(a==='previous'){state.index=Math.max(0,state.index-1);state.revealed=false;state.revision++}
    if(a==='reveal'){state.revealed=!state.revealed;state.revision++}
    if(a==='blank'){state.blank=!state.blank;state.revision++}
+   if(a==='timer'){state.timerStarted=state.timerStarted?null:new Date().toISOString();state.revision++}
+   if(a==='reset-timer'){state.timerStarted=null;state.timerSeconds=0;state.revision++}
+   if(a==='pause'){state.pauseUntil=state.pauseUntil?null:new Date(Date.now()+300000).toISOString();state.revision++}
    if(a==='end'){state.closed=true;state.revision++}
    return {...state};
  },liveToken:()=> 'ABCDEFGHIJKLMNOPQRSTUVWXYZ012345',timerText:()=> '00:00',qrElement:()=>h('svg',{class:'live-qr'}),publishPreview:async(client,sid,s,frames)=>{publications.push({sid,index:s.index,revealed:s.revealed,frames});return true}};
@@ -52,7 +55,7 @@ function harness(){
 test('Presenter icon modal, no polling flicker, private preview scope, switch and cleanup',async()=>{
  const x=harness();x.api.launch('l1');assert.equal(x.route,'live/l1');const view=x.api.render('l1');await settle();
  const button=label=>view.all().find(e=>e.tag==='button'&&(e.textContent===label||e.title===label||e.attrs['aria-label']===label));
- const stage=()=>x.doc.querySelector('.live-screen-content'),dialog=view.all().find(e=>e.tag==='dialog'),blank=view.all().find(e=>e.attrs.role==='switch'),phone=view.querySelector('.live-phone-icon');
+ const stage=()=>x.doc.querySelector('.live-screen-content'),dialog=view.all().find(e=>e.tag==='dialog'),blank=view.all().find(e=>e.attrs['aria-label']==='Schermo nero'),phone=view.querySelector('.live-phone-icon');
  assert.ok(stage());assert.equal(stage().textContent,'Frame 0');assert.equal(dialog.open,false);assert.equal(view.querySelector('.live-qr'),null);assert.equal(x.publications.length,0);
  await phone.click();await settle();assert.equal(dialog.open,true);assert.ok(view.querySelector('.live-qr'));
  x.state.phone='pending';x.state.revision++;await x.poll();assert.equal(button('Approva smartphone').hidden,false);assert.equal(x.publications.length,0);
@@ -60,11 +63,24 @@ test('Presenter icon modal, no polling flicker, private preview scope, switch an
  const release=x.holdPoll(),inFlight=x.poll();await settle();
  assert.equal(button('Continua').disabled,false);assert.equal(phone.disabled,false);await button('Continua').click();release();await inFlight;await settle();assert.equal(stage().textContent,'Frame 1');assert.equal(button('Continua').disabled,false);
  await button('Mostra/nascondi risposta').click();await settle();assert.equal(stage().textContent,'Frame 1 answer');assert.deepEqual(x.publications.at(-1).frames,{current:'Frame 1 answer',previous:'Frame 0',next:'Frame 2'});
- blank.checked=true;await blank.change();await settle();assert.equal(blank.checked,true);assert.equal(stage().textContent,'');blank.checked=false;await blank.change();await settle();assert.equal(stage().textContent,'Frame 1 answer');
+ await blank.click();await settle();assert.equal(blank.attrs['aria-pressed'],'true');assert.equal(stage().textContent,'');await blank.click();await settle();assert.equal(blank.attrs['aria-pressed'],'false');assert.equal(stage().textContent,'Frame 1 answer');
  x.setOnline(false);await x.poll();assert.equal(stage().textContent,'');assert.equal(button('Continua').disabled,true);
  x.setOnline(true);await x.poll();assert.equal(stage().textContent,'Frame 1 answer');assert.equal(button('Continua').disabled,false);
  await phone.click();await settle();assert.equal(x.state.phone,'none');assert.equal(phone.dataset.connected,'false');
  await phone.click();await settle();assert.equal(dialog.open,true);assert.ok(view.querySelector('.live-qr'));await button('Chiudi').click();await settle();assert.equal(dialog.open,false);assert.equal(view.querySelector('.live-qr'),null);assert.equal(x.calls.at(-1).a,'revoke');
  await button('Termina sessione').click();await settle();assert.equal(x.route,'lesson/l1');assert.equal(x.screen.closed,true);
  x.api.unmount();await settle();assert.equal(x.timers.size,0);assert.equal(x.stopped,1);
+});
+
+test('Desktop session header, expandable teaching rail, centered position, timer and break states',async()=>{
+ const x=harness(),view=x.api.render('l1');await settle();
+ const nav=view.querySelector('.live-desktop-nav'),dock=view.querySelector('.live-desktop-dock'),cascade=view.querySelector('.live-desktop-cascade'),toggle=view.querySelector('.live-desktop-tool-toggle'),clock=view.querySelector('.live-desktop-clock'),status=view.all().find(e=>e.attrs.role==='status');
+ assert.ok(nav&&dock&&cascade);assert.equal(nav.querySelector('.live-desktop-position').textContent,'1 / 3');assert.equal(cascade.hidden,true);assert.equal(clock.hidden,true);assert.equal(status.hidden,true);
+ toggle.click();assert.equal(cascade.hidden,false);assert.equal(toggle.attrs['aria-expanded'],'true');
+ const timer=view.querySelector('.live-desktop-timer');await timer.click();await settle();assert.equal(clock.hidden,false);assert.equal(timer.attrs['aria-pressed'],'true');
+ await timer.click();await settle();assert.equal(clock.hidden,true);
+ const br=view.querySelector('.live-break-tool');await br.click();await settle();assert.equal(br.attrs['aria-pressed'],'true');assert.equal(nav.all().filter(e=>e.tag==='button').every(e=>e.disabled),true);
+ await br.click();await settle();assert.equal(br.attrs['aria-pressed'],'false');
+ toggle.click();assert.equal(cascade.hidden,true);
+ x.api.unmount();await settle();assert.equal(x.timers.size,0);
 });

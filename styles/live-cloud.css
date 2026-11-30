@@ -7,8 +7,8 @@
 .live-session-icons .live-icon-button,.live-modal-head .live-icon-button{position:relative;display:grid;place-items:center;inline-size:var(--live-icon-target);block-size:var(--live-icon-target);min-inline-size:var(--live-icon-target);padding:0;border-radius:var(--br-pill)}
 .live-icon-button .icon{inline-size:var(--icon-large);block-size:var(--icon-large)}
 .live-phone-icon{background:var(--surface);color:var(--accent)}
-.live-phone-icon[data-connected=true]{background:var(--accent);color:var(--on-accent);border-color:var(--accent);isolation:isolate}
-.live-phone-icon[data-connected=true]::before{content:"";position:absolute;inset:calc(-1 * var(--space-1));border:var(--stroke) solid var(--accent);border-radius:var(--br-pill);pointer-events:none;animation:live-droplet var(--live-pulse-duration) ease-out infinite}
+.live-phone-icon[data-connected=true]{background:var(--live-connected-bg);color:var(--white);border-color:var(--live-connected-bg);isolation:isolate}
+.live-phone-icon[data-connected=true]::before{content:"";position:absolute;inset:calc(-1 * var(--space-1));border:var(--stroke) solid var(--live-status-green);border-radius:var(--br-pill);pointer-events:none;animation:live-droplet var(--live-pulse-duration) ease-out infinite}
 .live-phone-revoke{display:none;place-items:center}
 .live-phone-icon[data-connected=true]:is(:hover,:focus-visible)>.icon{display:none}
 .live-phone-icon[data-connected=true]:is(:hover,:focus-visible)>.live-phone-revoke{display:grid}
@@ -197,3 +197,30 @@ html.live-preview-document{font-size:100%!important;background:var(--white);colo
 .live-break-mobile svg{width:var(--icon-size);height:var(--icon-size)}
 .live-break-mobile #break-preset{font-size:.65rem;line-height:1;font-variant-numeric:tabular-nums}
 .live-tool-dock{top:max(var(--space-2),min(50%,calc(100dvh - var(--live-mobile-nav-height) - 4 * var(--live-mobile-icon) - 4 * var(--space-2) - env(safe-area-inset-bottom))))}
+
+/* Presenter-only navigation and teaching tools. Mobile companion is unchanged. */
+.live-classroom{padding-block-end:calc(var(--live-desktop-nav-height) + var(--space-4));padding-inline-end:calc(var(--live-icon-target) + var(--space-4))}
+.live-desktop-heading{display:flex;align-items:flex-end;justify-content:space-between;gap:var(--space-4)}
+.live-desktop-heading>.page-heading{min-inline-size:0;flex:1}
+.live-desktop-header-actions{display:flex;align-items:center;justify-content:flex-end;flex-wrap:wrap;gap:var(--space-3);padding-block-end:var(--space-2)}
+.live-desktop-clock{white-space:nowrap;font-variant-numeric:tabular-nums;color:var(--text);font-size:var(--font-heading)}
+.live-desktop-nav{position:fixed;inset:auto 0 0;z-index:10;background:var(--surface);border-block-start:var(--stroke) solid var(--border);box-shadow:var(--surface-shadow);padding:var(--space-3) var(--space-4) calc(var(--space-3) + env(safe-area-inset-bottom))}
+.live-desktop-nav-inner{max-inline-size:var(--max-width);margin-inline:auto;display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:var(--space-3)}
+.live-desktop-nav-inner .btn{min-inline-size:0;min-block-size:var(--live-control-height);justify-content:center;text-align:center}
+.live-desktop-position{min-inline-size:var(--live-desktop-position-width);text-align:center;white-space:nowrap;font-variant-numeric:tabular-nums;color:var(--text)}
+.live-desktop-dock{position:fixed;inset-inline-end:var(--space-4);inset-block-start:max(var(--space-3),min(36vh,calc(100dvh - var(--live-desktop-nav-height) - 5 * var(--live-icon-target) - 5 * var(--space-2))));z-index:9;display:grid;justify-items:end;gap:var(--space-2);pointer-events:none;max-inline-size:min(var(--live-desktop-tool-width),calc(100vw - var(--space-8)))}
+.live-desktop-cascade{display:grid;justify-items:end;gap:var(--space-2);max-block-size:calc(100dvh - var(--live-desktop-nav-height) - var(--live-icon-target) - var(--space-8));overflow-y:auto;overflow-x:hidden;pointer-events:auto;padding:var(--space-1);margin:calc(-1 * var(--space-1))}
+.live-desktop-cascade:not([hidden]){animation:live-tools-in var(--live-tool-motion) ease-out both}
+.live-classroom .live-desktop-tool{position:relative;display:flex;align-items:center;justify-content:flex-end;gap:0;inline-size:var(--live-icon-target);min-inline-size:var(--live-icon-target);block-size:var(--live-icon-target);min-block-size:var(--live-icon-target);padding:var(--space-2);border-radius:var(--br-pill);box-shadow:var(--surface-shadow);background:var(--surface);color:var(--accent);overflow:hidden;pointer-events:auto;touch-action:manipulation;user-select:none;transition:inline-size var(--motion) var(--motion-ease),gap var(--motion),background var(--motion),color var(--motion)}
+.live-desktop-tool .icon{flex:none;inline-size:var(--icon-large);block-size:var(--icon-large);position:relative;z-index:1;margin-inline:auto}
+.live-desktop-tool-label{position:relative;z-index:1;max-inline-size:0;white-space:nowrap;overflow:hidden;opacity:0;font-size:var(--font-small);transition:max-inline-size var(--motion),opacity var(--motion)}
+.live-desktop-tool:is(:hover,:focus-visible):not(:disabled){inline-size:var(--live-desktop-tool-width);gap:var(--space-2);justify-content:space-between;padding-inline-start:var(--space-3)}
+.live-desktop-tool:is(:hover,:focus-visible):not(:disabled) .live-desktop-tool-label{max-inline-size:var(--live-desktop-tool-width);opacity:1}
+.live-desktop-tool:is(:hover,:focus-visible):not(:disabled) .icon{margin-inline:0}
+.live-classroom .live-desktop-tool-toggle,.live-classroom .live-desktop-tool[aria-pressed=true]{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+.live-desktop-timer{touch-action:none!important}
+.live-desktop-timer.holding .live-timer-fill{animation:live-timer-fill 3s linear forwards}
+@media(min-width:80rem){.live-classroom{padding-inline-end:0}}
+@media(max-width:48rem){.live-desktop-heading{align-items:flex-start;flex-wrap:wrap}.live-desktop-header-actions{inline-size:100%;justify-content:space-between}.live-desktop-nav{padding-inline:var(--mobile-gutter)}.live-desktop-nav-inner{gap:var(--space-2)}.live-desktop-position{min-inline-size:0}.live-desktop-dock{inset-inline-end:var(--space-2)}.live-classroom{padding-inline-end:calc(var(--live-icon-target) + var(--space-2))}}
+@media(prefers-reduced-motion:reduce){.live-classroom .live-desktop-tool,.live-desktop-tool-label{transition:none}.live-desktop-cascade:not([hidden]){animation:none}}
+:root[data-motion=reduce] .live-desktop-cascade:not([hidden]){animation:none}
