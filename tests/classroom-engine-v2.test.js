@@ -1,0 +1,11 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {planLiveFrames} from '../src/live-cloud-slides.js';
+import {visibilityFields,questionVisibilityFields} from '../src/classroom-visibility.js';
+const lesson={title:'Lesson',blocks:[]};
+const rich=t=>({type:'rich',content:{it:[{text:t}],en:[{text:t}]}});
+const heading=t=>({...rich(t),type:'heading'});
+test('explicit headings bound composition and hidden headings remain barriers',()=>{const p={steps:[{id:'s',title:'S',blocks:[heading('A'),rich('one'),rich('two'),{...heading('B'),classroomVisible:false},rich('three'),rich('four'),{...rich('secret'),classroomVisible:false}]},{id:'q',title:'Quiz',questions:['a','b'],classroomHiddenQuestions:['a']}]};const before=JSON.stringify(p);const f=planLiveFrames(lesson,p,id=>({id}),{fits:()=>true});assert.equal(f.length,4);assert.equal(f[0].blocks.length,2);assert.equal(f[1].block.content.it[0].text,'three');assert.equal(f[3].q.id,'b');assert.equal(JSON.stringify(p),before)});
+test('graphs and charts remain intact',()=>{const graph={type:'flowchart',nodes:[1,2,3,4],start:1};const f=planLiveFrames(lesson,{steps:[{title:'s',blocks:[graph,{type:'bar-chart',items:Array(16).fill(1)}]}]},()=>null);assert.equal(f.length,2);assert.equal(f[0].block.nodes.length,4);assert.equal(f[1].block.items.length,16)});
+test('adaptive rich text split preserves exact characters',()=>{const b=rich('a long paragraph with several words that must remain unchanged');const f=planLiveFrames(lesson,{steps:[{title:'s',blocks:[b]}]},()=>null,{fits:x=>x.block.content.it.map(s=>s.text).join('').length<20});assert.equal(f.map(x=>x.block.content.it.map(s=>s.text).join('')).join(''),b.content.it[0].text)});
+test('metadata strict and optional',()=>{const fail=()=>{throw Error('invalid')};assert.deepEqual(visibilityFields({},fail),{});assert.deepEqual(visibilityFields({classroomVisible:false},fail),{classroomVisible:false});assert.throws(()=>visibilityFields({classroomVisible:'false'},fail));assert.deepEqual(questionVisibilityFields({questions:['a','b'],classroomHiddenQuestions:['a']},fail),{classroomHiddenQuestions:['a']});assert.throws(()=>questionVisibilityFields({questions:['a'],classroomHiddenQuestions:['b']},fail))});

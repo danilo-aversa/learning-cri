@@ -49,7 +49,7 @@ export function renderPractice(b,{h,loc,icon,language,sourceDisclosure,printing=
   draw();return section(face,h("div",{class:"practice-card-nav"},prev,counter,next));
  }
  if(b.type==="classification"){
-  const all=b.groups.flatMap(g=>g.items.map(x=>({...x,group:g.id}))),mixed=practiceOrder(all);
+  const all=b.groups.flatMap(g=>g.items.map(x=>({...x,group:g.id}))),mixed=projection?[...all].reverse():practiceOrder(all);
   if(staticMode)return section(showSolutions?h("dl",{class:"visual-solutions"},b.groups.flatMap(g=>[h("dt",{},loc(g.title)),h("dd",{},g.items.map(x=>loc(x.text)).join(" · "))])):h("div",{},h("p",{},b.groups.map(g=>loc(g.title)).join(" / ")),h("ul",{class:"content-list"},mixed.map(x=>h("li",{},loc(x.text))))));
   const fields=[],message=feedback();
   const rows=mixed.map(x=>{const sel=h("select",{"aria-label":loc(x.text),onChange:()=>{message.clear();check.disabled=fields.some(f=>!f.el.value)}},h("option",{value:""},tr("Scegli categoria","Choose category")),b.groups.map(g=>h("option",{value:g.id},loc(g.title))));fields.push({el:sel,group:x.group});return h("label",{class:"choice visual-match-row practice-answer-row"},h("span",{},loc(x.text)),sel)});

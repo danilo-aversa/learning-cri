@@ -236,6 +236,7 @@ export function createLiveCloud({h,btn,stack,actions,heading,goto,language,lesso
   c.previousButton=command('Precedente','Previous','previous',false,'arrow-left');c.nextButton=command('Continua','Next','next',true,'arrow-right');
   c.headerActions=h('div',{class:'live-desktop-header-actions',hidden:true},h('div',{class:'live-session-status'},c.time,c.breakTime),h('div',{class:'live-session-icons'},iconButton('presentation',tr('Apri proiezione','Open projection'),()=>{if(!openScreen())status(c,tr('Consenti le finestre popup.','Allow popups.'))}),c.phoneButton,end));
   c.body=h('section',{class:'stack',hidden:true},
+   l.diagnostics?.length?h('p',{class:'live-layout-diagnostic',role:'status'},tr('Controlla la leggibilità: ','Review readability: ')+l.diagnostics.length+' '+tr('contenuti complessi o non disponibili.','complex or unavailable items.')):null,
    h('aside',{class:'live-desktop-dock','aria-label':tr('Strumenti didattici','Teaching tools')},c.toolToggle,c.toolMenu),
    h('nav',{class:'live-desktop-nav','aria-label':tr('Navigazione','Navigation')},h('div',{class:'live-desktop-nav-inner'},c.previousButton,c.position,c.nextButton)),
    h('div',{class:'live-present-grid'},h('section',{class:'panel stack'},h('h2',{},tr('Corrente','Current')),c.current),h('section',{class:'panel stack'},h('h2',{},tr('Successiva','Next')),c.next)),

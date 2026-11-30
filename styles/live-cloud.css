@@ -252,3 +252,5 @@ html.live-preview-document{font-size:100%!important;background:var(--white);colo
  html[data-scrollbar-frame] .live-mobile-nav{left:50vw;inline-size:min(var(--page-frame-width),var(--live-phone-width))}
 }
 @media screen and (max-width:48rem){html[data-scrollbar-frame] #app .live-desktop-nav-inner{padding-inline:var(--mobile-gutter)}}
+
+.live-composed{display:grid;gap:20px;align-content:start}.live-layout-diagnostic{font-size:.875rem;color:var(--text-muted);border-inline-start:3px solid var(--accent);padding-inline-start:10px}
