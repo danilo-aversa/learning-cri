@@ -117,7 +117,7 @@ reset role;
 select set_config('qbqa.b_revision',(select revision_id::text from cri_question_private.course_question_revisions where version_id='fa300000-0000-4000-8000-000000000003'),true);
 set local role authenticated;
 select set_config('request.jwt.claims','{"sub":"fa000000-0000-4000-8000-000000000002","role":"authenticated","is_anonymous":false}',true);
-do $ declare r uuid;rows jsonb;begin
+do $$ declare r uuid;rows jsonb;begin
  if not public.cri_qb_revoke_share(current_setting('qbqa.shared_question')::uuid,current_setting('qbqa.b_revision')::uuid) then raise exception 'QB revoke failed';end if;
  begin perform public.cri_qb_request_share(current_setting('qbqa.shared_question')::uuid,current_setting('qbqa.b_revision')::uuid,false);raise exception 'QB share without consent';exception when insufficient_privilege then null;end;
  r:=public.cri_qb_request_share(current_setting('qbqa.shared_question')::uuid,current_setting('qbqa.b_revision')::uuid,true);
@@ -126,27 +126,27 @@ do $ declare r uuid;rows jsonb;begin
  if not exists(select 1 from jsonb_array_elements(rows) x where x->>'pendingRequestId'=r::text and x->>'visibility'='private') then raise exception 'QB owner request missing';end if;
  begin perform public.cri_qb_request_share(current_setting('qbqa.shared_question')::uuid,current_setting('qbqa.b_revision')::uuid,true);raise exception 'QB duplicate request accepted';exception when unique_violation then null;end;
  begin perform public.cri_qb_review_share(r,'approved','self');raise exception 'QB self approval allowed';exception when insufficient_privilege then null;end;
-end $;
+end $$;
 select set_config('request.jwt.claims','{"sub":"fa000000-0000-4000-8000-000000000005","role":"authenticated","is_anonymous":false}',true);
-do $ begin
+do $$ begin
  begin perform public.cri_qb_share_review_queue('fa100000-0000-4000-8000-000000000002');raise exception 'QB other org queue leaked';exception when insufficient_privilege then null;end;
  begin perform public.cri_qb_review_share(current_setting('qbqa.share_request')::uuid,'approved','other org');raise exception 'QB other org decision allowed';exception when insufficient_privilege then null;end;
-end $;
+end $$;
 select set_config('request.jwt.claims','{"sub":"fa000000-0000-4000-8000-000000000003","role":"authenticated","is_anonymous":false}',true);
-do $ declare r uuid:=current_setting('qbqa.share_request')::uuid;rows jsonb;begin
+do $$ declare r uuid:=current_setting('qbqa.share_request')::uuid;rows jsonb;begin
  rows:=public.cri_qb_share_review_queue('fa100000-0000-4000-8000-000000000002');
  if jsonb_array_length(rows)<>1 or rows->0->>'id'<>r::text or rows->0->>'canDecide'<>'true' then raise exception 'QB review queue';end if;
  if public.cri_qb_review_share(r,'approved','QA approval')<>r then raise exception 'QB approval receipt missing';end if;
  begin perform public.cri_qb_review_share(r,'rejected','late');raise exception 'QB repeated decision accepted';exception when serialization_failure then null;end;
-end $;
+end $$;
 select set_config('request.jwt.claims','{"sub":"fa000000-0000-4000-8000-000000000004","role":"authenticated","is_anonymous":false}',true);
-do $ declare rows jsonb;begin
+do $$ declare rows jsonb;begin
  rows:=public.cri_qb_practice_pool('fa400000-0000-4000-8000-000000000001');
  if jsonb_array_length(rows)<>1 or rows->0->>'id'<>current_setting('qbqa.shared_question') then raise exception 'QB approved share not in pool';end if;
-end $;
+end $$;
 reset role;
-do $ begin
+do $$ begin
  if (select count(*) from cri_question_private.question_shares where question_id=current_setting('qbqa.shared_question')::uuid)<>2 then raise exception 'QB old share audit lost';end if;
  if (select status from cri_question_private.question_share_requests where id=current_setting('qbqa.share_request')::uuid)<>'approved' then raise exception 'QB approval history missing';end if;
-end $;
+end $$;
 rollback;
