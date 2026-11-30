@@ -12,9 +12,9 @@ try{
  await mkdir('qa',{recursive:true});await page.goto('http://127.0.0.1:8765/');
  const button=name=>page.getByRole('button',{name,exact:true});
  await page.getByRole('heading',{name:'Continua a studiare'}).waitFor();
- assert.equal(await page.locator('#release-version').textContent(),'v0.5.37');
- assert.equal(await page.locator('meta[name=application-version]').getAttribute('content'),'0.5.37');
- assert.ok(await page.locator('script[type=module]').getAttribute('src').then(x=>x.endsWith('?v=0.5.37')));
+ assert.equal(await page.locator('#release-version').textContent(),'v0.5.38');
+ assert.equal(await page.locator('meta[name=application-version]').getAttribute('content'),'0.5.38');
+ assert.ok(await page.locator('script[type=module]').getAttribute('src').then(x=>x.endsWith('?v=0.5.38')));
  await page.screenshot({path:'qa/home-desktop.png',fullPage:true});
  assert.ok(await page.locator('svg.lucide').count()>0,'Lucide icons rendered');
  await page.locator('.home-layout').waitFor();
@@ -31,9 +31,21 @@ try{
  await page.locator('.answer-outcome.failure').waitFor();await button('Riprova').click();
  await page.locator('.quiz-options').first().locator('input[type=radio][value="'+firstDemoQ.correct+'"]').check();await button('Verifica').click();await page.locator('.answer-outcome.success').waitFor();
  await button('Completa lezione').click();await page.getByRole('heading',{name:'Le attività di protezione civile'}).waitFor();
- await page.goto('http://127.0.0.1:8765/#practice');await button('Inizia').last().click();
- for(let i=0;i<6;i++){await page.getByRole('radio').first().check();await button('Continua').click()}
- await page.getByRole('heading',{name:'Risultato',exact:true}).waitFor();
+ await page.goto('http://127.0.0.1:8765/#practice');
+ assert.equal(await page.locator('.guided-practice-modes .mode-card').count(),2);
+ assert.equal(await page.getByText('Motore quiz e test',{exact:true}).count(),0);
+ await button('Inizia').last().click();
+ await page.getByRole('heading',{name:'Scegli la difficoltà'}).waitFor();
+ assert.equal(await page.locator('.guided-level-button').count(),5);
+ for(const label of ['Facile','Intermedio','Difficile','Esperto','Sfida'])assert.ok(await button(label).isEnabled());
+ await page.screenshot({path:'qa/guided-levels.png',fullPage:true});
+ await button('Personalizza').click();
+ await page.getByRole('heading',{name:'Configurazione',exact:true}).waitFor();
+ await page.goto('http://127.0.0.1:8765/#practice-level/exam');
+ await button('Facile').click();
+ await page.waitForURL('**/#assessment-run');
+ for(let i=0;i<6;i++){await page.getByRole('radio').first().check();await button('Conferma').click()}
+ await page.getByRole('heading',{name:'Risultato test',exact:true}).waitFor();
  await page.goto('http://127.0.0.1:8765/#settings');
  await page.getByLabel('Lingua',{exact:true}).selectOption('en');
  await page.getByLabel('Text size',{exact:true}).selectOption('200');
