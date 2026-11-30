@@ -460,4 +460,63 @@ do $$ begin
  begin perform public.cri_qb_start_filtered_practice('fa400000-0000-4000-8000-000000000001',gen_random_uuid(),'training',10,jsonb_build_object('recoveryFrom',current_setting('qbqa.filtered_attempt')::uuid));raise exception 'QB recovery other learner';exception when insufficient_privilege then null;end;
 end $$;
 reset role;
+-- QB-12: authors classify new immutable revisions; private topic names stay
+-- private until the exact revision has independent sharing approval.
+set local role authenticated;
+select set_config('request.jwt.claims','{"sub":"fa000000-0000-4000-8000-000000000001","role":"authenticated","is_anonymous":false}',true);
+do $$ declare c uuid:='fa200000-0000-4000-8000-000000000001';a jsonb;b jsonb;row jsonb;tag uuid;q uuid;r uuid;obj uuid;payload jsonb:='{"prompt":{"it":"QA classificazione","en":"QA classification"},"options":[{"it":"A","en":"A"},{"it":"B","en":"B"}],"correct":0,"explanation":{"it":"QA","en":"QA"}}';begin
+ a:=public.cri_qb_save_classified_question(c,null,null,payload,null,'{"it":"QA obiettivo tag","en":"QA tag objective"}','QA',2,array[]::uuid[],'[{"it":"Tag privato QA","en":"Private QA tag"},{"it":"TAG PRIVATO QA!","en":"PRIVATE QA TAG!"}]');
+ q:=(a->>'id')::uuid;r:=(a->>'revisionId')::uuid;
+ select x into strict row from jsonb_array_elements(public.cri_qb_course_bank(c)) x where x->>'id'=q::text;
+ if jsonb_array_length(row->'topics')<>1 then raise exception 'QB exact own topic duplicate: %',row;end if;
+ tag:=(row->'topics'->0->>'id')::uuid;obj:=(row->>'objectiveId')::uuid;
+ if not exists(select 1 from jsonb_array_elements(public.cri_qb_authoring_metadata(c)->'topics') x where x->>'id'=tag::text) then raise exception 'QB own topic missing';end if;
+ b:=public.cri_qb_save_question(c,q,r,payload,obj,null,null,3);
+ select x into strict row from jsonb_array_elements(public.cri_qb_course_bank(c)) x where x->>'id'=q::text;
+ if row->'topics'->0->>'id'<>tag::text or b->>'revision'<>'2' then raise exception 'QB legacy update lost tags';end if;
+ begin perform public.cri_qb_save_classified_question(c,q,r,payload,obj,null,null,3,array[tag],'[]');raise exception 'QB stale topic revision';exception when serialization_failure then null;end;
+ perform set_config('qbqa.tag_id',tag::text,true);
+ perform set_config('qbqa.tag_question',q::text,true);
+ perform set_config('qbqa.tag_first_revision',r::text,true);
+ perform set_config('qbqa.tag_revision',b->>'revisionId',true);
+ perform set_config('qbqa.tag_objective',obj::text,true);
+end $$;
+select set_config('request.jwt.claims','{"sub":"fa000000-0000-4000-8000-000000000002","role":"authenticated","is_anonymous":false}',true);
+do $$ declare c uuid:='fa200000-0000-4000-8000-000000000002';tag uuid:=current_setting('qbqa.tag_id')::uuid;p jsonb:='{"prompt":{"it":"QA B","en":"QA B"},"options":[{"it":"A","en":"A"},{"it":"B","en":"B"}],"correct":0,"explanation":{"it":"QA","en":"QA"}}';begin
+ if exists(select 1 from jsonb_array_elements(public.cri_qb_authoring_metadata(c)->'topics') x where x->>'id'=tag::text) then raise exception 'QB private topic leaked';end if;
+ begin perform public.cri_qb_save_classified_question(c,null,null,p,null,'{"it":"QA","en":"QA"}','QA',2,array[tag],'[]');raise exception 'QB foreign private tag accepted';exception when invalid_parameter_value then null;end;
+end $$;
+select set_config('request.jwt.claims','{"sub":"fa000000-0000-4000-8000-000000000001","role":"authenticated","is_anonymous":false}',true);
+select set_config('qbqa.tag_request',public.cri_qb_request_share(current_setting('qbqa.tag_question')::uuid,current_setting('qbqa.tag_revision')::uuid,true)::text,true);
+select set_config('request.jwt.claims','{"sub":"fa000000-0000-4000-8000-000000000005","role":"authenticated","is_anonymous":false}',true);
+do $$ declare row jsonb;begin
+ select x into strict row from jsonb_array_elements(public.cri_qb_share_review_queue('fa100000-0000-4000-8000-000000000001')) x where x->>'id'=current_setting('qbqa.tag_request');
+ if row->'topics'->0->>'id'<>current_setting('qbqa.tag_id') then raise exception 'QB reviewer cannot inspect exact tags';end if;
+ perform public.cri_qb_review_share(current_setting('qbqa.tag_request')::uuid,'approved','QA tag review');
+end $$;
+select set_config('request.jwt.claims','{"sub":"fa000000-0000-4000-8000-000000000004","role":"authenticated","is_anonymous":false}',true);
+do $$ declare f jsonb;a jsonb;tag uuid:=current_setting('qbqa.tag_id')::uuid;ed uuid:='fa400000-0000-4000-8000-000000000001';begin
+ f:=public.cri_qb_practice_facets(ed);
+ if not exists(select 1 from jsonb_array_elements(f->'topics') x where x->>'id'=tag::text) then raise exception 'QB approved tag not discoverable';end if;
+ a:=public.cri_qb_start_filtered_practice(ed,gen_random_uuid(),'training',10,jsonb_build_object('topics',jsonb_build_array(tag)));
+ if a->>'itemCount'<>'1' or a->'items'->0->>'revisionId'<>current_setting('qbqa.tag_revision') then raise exception 'QB tag filtered wrong revision';end if;
+ perform public.cri_qb_finish_practice((a->>'id')::uuid);
+end $$;
+select set_config('request.jwt.claims','{"sub":"fa000000-0000-4000-8000-000000000002","role":"authenticated","is_anonymous":false}',true);
+do $$ declare c uuid:='fa200000-0000-4000-8000-000000000002';tag uuid:=current_setting('qbqa.tag_id')::uuid;begin
+ if not exists(select 1 from jsonb_array_elements(public.cri_qb_authoring_metadata(c)->'topics') x where x->>'id'=tag::text) then raise exception 'QB approved topic not reusable';end if;
+end $$;
+select set_config('request.jwt.claims','{"sub":"fa000000-0000-4000-8000-000000000001","role":"authenticated","is_anonymous":false}',true);
+do $$ declare c uuid:='fa200000-0000-4000-8000-000000000001';q uuid:=current_setting('qbqa.tag_question')::uuid;row jsonb;a jsonb;begin
+ select x into strict row from jsonb_array_elements(public.cri_qb_course_bank(c)) x where x->>'id'=q::text;
+ a:=public.cri_qb_save_classified_question(c,q,(row->>'revisionId')::uuid,(row->'payload')-'id'-'concept'-'moduleId',(row->>'objectiveId')::uuid,null,null,3,array[]::uuid[],'[]');
+ select x into strict row from jsonb_array_elements(public.cri_qb_course_bank(c)) x where x->>'id'=q::text;
+ if jsonb_array_length(row->'topics')<>0 or row->>'sharedRevisionId'<>current_setting('qbqa.tag_revision') then raise exception 'QB historical shared tags altered';end if;
+end $$;
+reset role;
+do $$ declare r uuid:=current_setting('qbqa.tag_revision')::uuid;tag uuid:=current_setting('qbqa.tag_id')::uuid;begin
+ if not exists(select 1 from cri_question_private.question_topic_links where revision_id=r and topic_id=tag) then raise exception 'QB historical tag link lost';end if;
+ begin delete from cri_question_private.question_topic_links where revision_id=r;raise exception 'QB tag history mutable';exception when insufficient_privilege then null;end;
+ begin insert into cri_question_private.question_topic_links(revision_id,topic_id,course_type) values(r,current_setting('qbqa.filter_topic')::uuid,'opem');raise exception 'QB post-review tag mutation accepted';exception when insufficient_privilege then null;end;
+end $$;
 rollback;
