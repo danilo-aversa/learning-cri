@@ -29,3 +29,10 @@ A separate presentation host, independent of Supabase, AI, and the private asses
 ## Verification
 
 Run npm run check and npm run test:live. The test suite contains deterministic state/QR tests and real HTTP integration tests (loopback and LAN if a non-loopback IPv4 interface is available). Run npm test and npm run build/smoke when dependencies and Chromium are installed. Manual acceptance: Windows PC with a projector and one Android/iOS device; test Wi-Fi pairing, rejection/revoke, stale/repeated commands, pointer bounds and timeout, disconnect/reconnect, blank/reveal, long content, keyboard and accessibility. Verify the public preview remains unchanged. Do not mark the feature verified without the physical test.
+
+## Candidate verification receipt — 2026-11-30
+
+- Exact published domain and host blobs were reconstructed in an isolated runtime and matched against Git blob SHA-1: live-core.js `c478bf356614c4deaa5dbbf47109eda0e34688ef`; live-server.js `2c56ad692bbe991dd84c511e56c2a8d72fb24c86`.
+- Node.js 22.16.0 syntax check passed for both exact files. Seven domain cases passed in a separate V8 harness against the committed domain source. The offline QR matrix matched an independent Python QR implementation, all 841 modules (version 3-L, mask 0).
+- Real Node HTTP service checks passed on loopback and an actual non-loopback container IPv4 interface. Checked capability/CSP injection (synthetic HTML fixture), header and origin rejection, local start/navigation, LAN opt-in, remote source rejection, unauthenticated rejection, one-use PIN, explicit approval, redacted remote state, navigation, stale revision, forbidden remote end, remote disconnect and teacher revoke. The host processes terminated after checks.
+- This was a targeted HTTP harness using synthetic static fixtures, not the complete repository's npm test/build/smoke or a physical Android/projector test. Direct repository cloning was unavailable in the test runtime. The full browser integration and physical acceptance remain NOT_RUN; do not merge on the basis of this receipt alone.
