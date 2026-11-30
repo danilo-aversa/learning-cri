@@ -93,7 +93,9 @@ export function createLaserLink({role,signal,onChange=()=>{},now=()=>performance
     }
    }else{
     const r=await signal('read',null,null);
-    if(stamp!==epoch||!allowed()||!r||!validSdp(r.offer)||typeof r.generation!=='string')return;
+    if(stamp!==epoch||!allowed())return;
+    if(!r){if(pc)disconnect();return}
+    if(!validSdp(r.offer)||typeof r.generation!=='string')return;
     if(generation===r.generation)return;
     if(r.answered)return; // Phone will retry with a new generation if its peer is gone.
     if(pc){disconnect();stamp=epoch}
@@ -112,9 +114,9 @@ export function createLaserLink({role,signal,onChange=()=>{},now=()=>performance
   const visible=!!p?.on&&!state.blank&&Number.isFinite(p.x)&&Number.isFinite(p.y)&&p.x>=0&&p.x<=1&&p.y>=0&&p.y<=1;
   const payload={r:state.revision,on:visible,x:visible?p.x:0,y:visible?p.y:0};
   const key=JSON.stringify(payload),elapsed=now()-lastTx;
-  if(elapsed<31||key===lastPayload&&elapsed<LASER_HEARTBEAT)return false;
-  if(!safeSend({t:'p',n:sent+1,...payload}))return false;
-  sent++;lastPayload=key;lastTx=now();return true;
+  if((elapsed<31&&visible)||key===lastPayload&&elapsed<LASER_HEARTBEAT)return false;
+  sent++;if(!safeSend({t:'p',n:sent,...payload})){sent--;return false}
+  lastPayload=key;lastTx=now();return true;
  }
  return {update,sync,send,ready,view,close};
 }
