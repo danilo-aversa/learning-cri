@@ -13,9 +13,9 @@ import {createStudio} from './studio.js?v=0.5.76';
 import {pilotFor,compilePreview} from './studio-core.js?v=0.5.69';
 import {writeSnapshot} from './storage.js?v=0.5.66';
 import {readPreferenceHandoff,clearPreferenceHandoff} from './supabase-preferences.js';
-import {createLiveCloud} from './live-cloud-ui.js?v=0.5.75';
+import {createLiveCloud} from './live-cloud-ui.js?v=0.5.77';
 import {planLiveFrames,measureSlide,makePreviewFrame} from './live-cloud-slides.js?v=0.5.75';
-const RELEASE = '0.5.76';
+const RELEASE = '0.5.77';
 const cloudAccountEnabled=document.querySelector('meta[name=cloud-auth]')?.content==='enabled';
 function bootstrap({demo,validate,score,moveBlock,initialState,normalizeState,shuffled,translate,direction}){
  const root=document.getElementById("app"), publicDemo=demo, packageKey="learning-cri-local-course-v1";

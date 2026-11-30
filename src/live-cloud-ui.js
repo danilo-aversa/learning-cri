@@ -1,3 +1,4 @@
+import {projectionWindowFeatures,attachProjectionFullscreen} from './live-cloud-projection.js?v=0.5.77';
 import {paintInk} from './live-cloud-ink.js?v=0.5.74';
 import {createLaserLink,createLaserPainter} from './live-cloud-laser.js?v=0.5.74';
 import {teacherClient,teacherRequest,liveToken,timerText,publishPreview,teacherLaserSignal} from './live-cloud-api.js?v=0.5.74';
@@ -13,17 +14,17 @@ export function createLiveCloud({h,btn,stack,actions,heading,goto,language,lesso
  function openScreen(){
   if(screen&&!screen.closed){screen.focus();return screen}
   try{
-   screen=window.open('about:blank','_blank','popup');if(!screen)return null;
+   screen=window.open('about:blank','_blank',projectionWindowFeatures(window.screen));if(!screen)return null;
    const d=screen.document;d.title='Learning CRI — Classroom';d.documentElement.lang=language();
    for(const name of ['tokens.css','app.css','diagram.css','live-cloud.css']){
-    const l=d.createElement('link');l.rel='stylesheet';l.href=new URL('./styles/'+name+'?v=0.5.75',location.href).href;d.head.append(l);
+    const l=d.createElement('link');l.rel='stylesheet';l.href=new URL('./styles/'+name+'?v=0.5.77',location.href).href;d.head.append(l);
    }
    d.body.className='live-screen-body';
    const stage=d.createElement('main');stage.className='live-screen-stage';
    const inner=d.createElement('div');inner.className='live-screen-content';stage.append(inner);
    const ink=d.createElement('canvas');ink.className='live-ink live-projected-ink';ink.width=1280;ink.height=720;ink.setAttribute('aria-hidden','true');stage.append(ink);
    const laser=d.createElement('div');laser.className='live-laser';laser.hidden=true;stage.append(laser);
-   const full=d.createElement('button');full.className='live-fullscreen';full.textContent=tr('Schermo intero','Fullscreen');full.onclick=()=>d.documentElement.requestFullscreen?.().catch(()=>{});
+   const full=d.createElement('button');full.className='live-fullscreen';attachProjectionFullscreen(screen,full,tr);
    d.body.replaceChildren(stage,full);if(ctx)drawScreen(ctx,true);return screen;
   }catch{screen=null;return null}
  }
