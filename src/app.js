@@ -1,3 +1,4 @@
+import {liveFrames} from "./live-frames.js";
 import {createLive,liveEnabled} from "./live-ui.js";
 import {createClassroom,privateClassroomEnabled} from "./classroom-ui.js";
 import {createAssessment} from "./assessment-ui.js";
@@ -455,12 +456,20 @@ function bootstrap({demo,validate,score,moveBlock,initialState,normalizeState,sh
    if(!studioSandbox)return studio.editor(id);
    return h("div",{class:"stack"},h("div",{class:"studio-preview-banner screen-only"},h("div",{},h("strong",{},t("studioPreview")),h("p",{class:"small"},t("studioPreviewNote")),studioSandbox.missingComparisonFields?h("p",{class:"small",role:"status"},t("studioComparisonPreviewIncomplete")):null),btn(t("studioReturn"),()=>goto("editor/"+id),false,"arrow-left")),pilotLesson(id));
  }
- function presentationFrames(id){const l=lBy(id);if(!l)return [];const p=pilotFor(demo,id);return p?p.steps:l.blocks}
+ function presentationFrames(id){const l=lBy(id);return liveFrames(l,l?pilotFor(demo,id):null,qBy)}
  function presentationFrame(id,index,revealed=false){
-   const l=lBy(id);if(!l)return null;const p=pilotFor(demo,id),frames=presentationFrames(id),b=frames[index];if(!b)return null;
+   const f=presentationFrames(id)[index];if(!f)return null;
+   const tr=(it,en)=>state.language==="en"?en:it;
    const question=ref=>{const q=qBy(ref);if(!q)return null;return stack(h("h3",{},loc(q.prompt)),h("ol",{class:"content-list list-decimal"},q.options.map(o=>h("li",{},loc(o)))),revealed?h("div",{class:"feedback"},h("strong",{},t("answer")+": "+loc(q.options[q.correct])),q.explanation?h("p",{},loc(q.explanation)):null):null)};
-   if(p)return stack(h("h2",{},loc(b.title)),b.blocks?b.blocks.map(x=>activeBlock(x,z=>h("p",{class:"reader-paragraph"},z.content[state.language].map(seg=>seg.text!==undefined?richSegment(seg):seg.label)))):(b.questions||[b.question]).map(question));
-   return b.type==="question"?question(b.ref):renderBlock(b);
+   const inline=z=>h("p",{class:"reader-paragraph"},z.content[state.language].map(seg=>seg.text!==undefined?richSegment(seg,true):seg.label));
+   const block=b=>{
+    if(!revealed&&b.type==="matching")return stack(h("h3",{},loc(b.title)||tr("Associa le voci","Match the items")),h("p",{},tr("Associa ogni voce alla risposta corretta.","Match each item to its correct answer.")),h("div",{class:"two-grid"},h("ol",{class:"content-list"},b.pairs.map(x=>h("li",{},loc(x.prompt)))),h("ul",{class:"content-list"},[...b.pairs.slice(1),b.pairs[0]].map(x=>h("li",{},loc(x.answer))))));
+    if(!revealed&&b.type==="ordering")return stack(h("h3",{},loc(b.title)||tr("Riordina i passaggi","Arrange the steps")),h("ul",{class:"content-list"},[...b.items].reverse().map(x=>h("li",{},loc(x.text)))));
+    return activeBlock(b,inline,true);
+   };
+   if(f.kind==="question")return stack(f.stepTitle?h("h2",{},loc(f.stepTitle)):null,question(f.ref));
+   if(f.kind==="content")return stack(h("h2",{},loc(f.step.title)),f.step.blocks.map(block));
+   return renderBlock(f.block,true);
  }
  const live=createLive({h,btn,stack,panel,heading,actions,loc,lesson:lBy,course:()=>demo,language:()=>state.language,frames:presentationFrames,frame:presentationFrame,render,goto});
  function presentation(id){
