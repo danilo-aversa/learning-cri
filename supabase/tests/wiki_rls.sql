@@ -63,6 +63,7 @@ do $$ begin
  begin update public.cri_wiki_revisions set payload=jsonb_set(payload,'{wiki,blocks}','[{"id":"unsafe","type":"rich","content":{"it":[{"text":"x","href":"javascript:alert(1)"}],"en":[{"text":"x"}]}}]') where organization_id='d1000000-0000-4000-8000-000000000001' and status='draft';raise exception 'unexpected unsafe link';exception when raise_exception then if sqlerrm<>'wiki_link_invalid' then raise;end if;end;
 end $$;
 reset role;
+insert into public.cri_courses(organization_id,course_id,owner_id) values ('d1000000-0000-4000-8000-000000000001','qa-course','d0000000-0000-4000-8000-000000000001');
 insert into public.cri_course_versions(id,organization_id,course_id,course_version,title,description,modules,unit_count) values('d2000000-0000-4000-8000-000000000001','d1000000-0000-4000-8000-000000000001','qa-course',1,'{"it":"Corso","en":"Course"}','{"it":"Test","en":"Test"}','[{"id":"m","title":{"it":"M","en":"M"}}]',1);
 insert into public.cri_course_units(version_id,position,lesson_id,lesson,reader,concepts,questions,sources) values('d2000000-0000-4000-8000-000000000001',1,'l','{"id":"l"}','{"lessonId":"l","terms":{"qa-import":{"category":"acronym","fields":[]}}}','[{"id":"qa-import","title":{"it":"Import","en":"Import"},"text":{"it":"Testo","en":"Text"},"source":"s"}]','[{"id":"q"}]','{"s":{"title":{"it":"Fonte","en":"Source"},"file":"qa.pdf","pages":"1"}}');
 set local role authenticated;
