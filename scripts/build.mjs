@@ -5,3 +5,5 @@ await cp('supabase-check.html','dist/supabase-check.html');await cp('styles/supa
 
 await cp('styles/live-cloud.css','dist/styles/live-cloud.css');
 await cp('styles/wiki.css','dist/styles/wiki.css');
+
+await cp('styles/presentation-themes.css','dist/styles/presentation-themes.css');

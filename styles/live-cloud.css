@@ -321,7 +321,7 @@ html.live-preview-document{font-size:100%!important;background:var(--white);colo
 .live-v2-table{width:100%;border-collapse:separate;border-spacing:0;table-layout:fixed;font-size:25px;line-height:1.25;color:var(--e-ink)}
 .live-v2-table :is(th,td){padding:12px 15px;text-align:start;vertical-align:top;overflow-wrap:anywhere;border-block-end:1px solid var(--e-line)}
 .live-v2-table th{background:var(--e-red);color:#fff;font-weight:720}
-.live-v2-table tbody tr:nth-child(even){background:#FFF3F5}
+.live-v2-table tbody tr:nth-child(even){background:var(--e-table-stripe,#FFF3F5)}
 .live-v2-table td:first-child{font-weight:650}.live-v2-table[data-columns="5"],.live-v2-table[data-columns="6"]{font-size:23px}
 .live-v2-step-cards{display:grid;grid-template-columns:1fr;gap:13px;list-style:none;padding:0;margin:0}
 .live-v2-step-cards>li{display:grid;grid-template-columns:68px minmax(0,1fr);gap:18px;align-items:baseline;border-block-end:1px solid var(--e-line);padding:0 0 12px;min-width:0}
