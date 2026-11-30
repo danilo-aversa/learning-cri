@@ -12,12 +12,35 @@ try{
  await mkdir('qa',{recursive:true});await page.goto('http://127.0.0.1:8765/');
  const button=name=>page.getByRole('button',{name,exact:true});
  await page.getByRole('heading',{name:'Continua a studiare'}).waitFor();
- assert.equal(await page.locator('#release-version').textContent(),'v0.5.72');
+ assert.equal(await page.locator('#release-version').textContent(),'v0.5.73');
  assert.ok(await page.evaluate(()=>!CSS.supports('scrollbar-color','red white')||getComputedStyle(document.documentElement).scrollbarColor.startsWith('rgb(181, 29, 53)')),'native CRI scrollbar color');
  assert.ok(await page.evaluate(()=>getComputedStyle(document.documentElement).scrollbarWidth==='auto'),'native scrollbar sizing retained');
- assert.equal(await page.locator('meta[name=application-version]').getAttribute('content'),'0.5.72');
- assert.ok(await page.locator('script[type=module]').getAttribute('src').then(x=>x.endsWith('?v=0.5.72')));
+ assert.equal(await page.locator('meta[name=application-version]').getAttribute('content'),'0.5.73');
+ assert.ok(await page.locator('script[type=module]').getAttribute('src').then(x=>x.endsWith('?v=0.5.73')));
  await page.screenshot({path:'qa/home-desktop.png',fullPage:true});
+ // Exercise the common native details rule, without a component-specific wrapper.
+ const accordionMotion=await page.evaluate(async()=>{
+  const supported=CSS.supports('selector(details::details-content)')&&CSS.supports('interpolate-size:allow-keywords')&&CSS.supports('transition-behavior:allow-discrete');
+  if(!supported)return {supported};
+  const fixture=document.createElement('details'),head=document.createElement('summary'),body=document.createElement('div');
+  head.textContent='Accordion motion fixture';body.style.height='240px';body.textContent='Content';fixture.append(head,body);document.querySelector('main').append(fixture);
+  const height=()=>fixture.getBoundingClientRect().height,wait=ms=>new Promise(r=>setTimeout(r,ms)),old=document.documentElement.getAttribute('data-motion');
+  try{
+   document.documentElement.dataset.motion='normal';const closed=height();
+   head.click();const nativeOpen=fixture.open;await wait(75);const opening=height();await wait(300);const opened=height();
+   const overflow=getComputedStyle(fixture,'::details-content').overflow;
+   head.click();const nativeClosed=!fixture.open;await wait(75);const closing=height();await wait(300);const closedAgain=height();
+   head.click();await wait(70);head.click();await wait(350);const reversed=height();
+   document.documentElement.dataset.motion='reduce';head.click();const reduced=height();head.click();const reducedClosed=height();
+   return {supported,nativeOpen,nativeClosed,closed,opening,opened,closing,closedAgain,reversed,overflow,reduced,reducedClosed};
+  }finally{fixture.remove();if(old===null)document.documentElement.removeAttribute('data-motion');else document.documentElement.setAttribute('data-motion',old)}
+ });
+ if(accordionMotion.supported){
+  const m=accordionMotion;assert.ok(m.nativeOpen&&m.nativeClosed);
+  assert.ok(m.opening>m.closed&&m.opening<m.opened&&m.closing>m.closed&&m.closing<m.opened,'shared accordion expands and contracts progressively');
+  assert.ok(Math.abs(m.closedAgain-m.closed)<1&&Math.abs(m.reversed-m.closed)<1,'accordion settles after reversal');
+  assert.equal(m.overflow,'visible');assert.ok(Math.abs(m.reduced-m.opened)<1&&Math.abs(m.reducedClosed-m.closed)<1,'reduced motion is immediate');
+ }
  assert.ok(await page.locator('svg.lucide').count()>0,'Lucide icons rendered');
  await page.locator('.home-layout').waitFor();
  assert.equal(await page.locator('.resource-card').count(),3);
