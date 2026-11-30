@@ -1,4 +1,5 @@
 import {blankCourseDraft,appendCourseModule,renameCourseModule,moveCourseModule,moduleReferenced,removeCourseModule,validateCourseDraftMetadata,moveCourseLesson,renameCourseLesson} from './teacher-course-draft.js?v=tw2';
+import {discardStudioDocument} from './teacher-studio-session.js?v=tw3';
 import {prepareCourseRelease} from './course-release.js?v=tw1';
 // The workspace consumes the same portal DOM helpers; no separate UI framework.
 export function createTeacherWorkspaceView({h,btn,heading,stack,actions,icon,service,language,refreshIcons,enabled,onPreview,onEditLesson,takeResume}){
@@ -83,6 +84,19 @@ export function createTeacherWorkspaceView({h,btn,heading,stack,actions,icon,ser
         catch(e){if(current())state.textContent=errors(e.code)}
         finally{if(current())busy=false}
       }
+      async function discardLesson(id){
+        if(!row||busy||!current()||!canEdit())return;
+        if(dirty){state.textContent=tr('Salva le modifiche del corso prima di eliminare la lezione in lavorazione.','Save course changes before discarding the unfinished lesson.');return}
+        if(!globalThis.confirm(tr('Eliminare le modifiche della lezione non applicate? Le lezioni già salvate nel corso non cambieranno.','Discard unapplied lesson changes? Existing course lessons will remain unchanged.')))return;
+        const organization=org,token=request;busy=true;
+        try{
+          const payload=discardStudioDocument(working,id);
+          const saved=await service.saveDraft(organization,row.id,courseId,row.revision,payload);
+          if(!same(organization,token))return;
+          busy=false;openForm(saved,true);await loadDrafts(organization,token);
+        }catch(e){if(same(organization,token))state.textContent=errors(e.code)}
+        finally{if(same(organization,token))busy=false}
+      }
       function paintLessons(focusId=null){
         if(!Array.isArray(working.lessons))return;
         const pending=working.studioWork?.document;
@@ -96,7 +110,7 @@ export function createTeacherWorkspaceView({h,btn,heading,stack,actions,icon,ser
             lessonEditAllowed?btn(tr('Modifica','Edit'),()=>editLesson(l.id,m.id),false,'pencil'):null
           ))));
         });
-        redraw(lessons,h('h3',{},tr('Lezioni','Lessons')),pending?listRow(loc(pending.title)||tr('Lezione senza titolo','Untitled lesson'),tr('Modifiche da applicare al corso','Unapplied lesson changes'),btn(tr('Riprendi nello Studio','Resume in Studio'),()=>editLesson(pending.id),true,'pencil')):null,groups);
+        redraw(lessons,h('h3',{},tr('Lezioni','Lessons')),pending?listRow(loc(pending.title)||tr('Lezione senza titolo','Untitled lesson'),tr('Modifiche da applicare al corso','Unapplied lesson changes'),actions(btn(tr('Riprendi nello Studio','Resume in Studio'),()=>editLesson(pending.id),true,'pencil'),btn(tr('Elimina modifiche','Discard changes'),()=>discardLesson(pending.id),false,'trash-2'))):null,groups);
         if(focusId)lessons.querySelector('#teacher-lesson-'+focusId)?.focus();
       }
       const save=btn(tr('Salva bozza','Save draft'),()=>{},true,'save',{type:'submit'});
