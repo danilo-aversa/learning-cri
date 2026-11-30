@@ -1,5 +1,5 @@
 import {buildWiki,wikiTopics,wikiTypes,wikiRelations,wikiArticleRoute,parseWikiRoute,normalizeWikiPreferences,boundedWikiQuery,WIKI_QUERY_LIMIT} from './wiki-core.js?v=wiki3';
-import {createWikiSearch,normalize,wikiExcerpt} from './wiki-search.js?v=wiki2';
+import {createWikiSearch,normalize,wikiExcerpt} from './wiki-search.js?v=wiki-intro1';
 import {renderWikiEditor} from './wiki-editor.js?v=wiki8';
 export function createWikiUI(ctx){
  const {h,icon,t,loc,heading,readerHeader,readerDocument,readerStage,searchBox,course,language,readPrefs,writePrefs,activeBlock,richSegment,source,createIcons,exportPackage,practice}=ctx;

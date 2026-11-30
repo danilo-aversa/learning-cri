@@ -1,6 +1,6 @@
 import {guardDelete} from "./studio-delete.js?v=0.5.11";
 // Authoring operates on typed text segments, not on HTML stored in the course.
-import {createIcons} from './icons.js';
+import {createIcons} from './icons.js?v=wiki-format1';
 export const segmentText=s=>typeof s.text==='string'?s.text:s.label||'';
 export function compactSegments(segments){
  const out=[];for(const s of segments){if(typeof s.text==='string'){if(!s.text)continue;const prev=out.at(-1),same=prev&&typeof prev.text==='string'&&!!prev.bold===!!s.bold&&!!prev.italic===!!s.italic&&!!prev.underline===!!s.underline&&(prev.href||'')===(s.href||'');if(same&&prev.text.length+s.text.length<=12000)prev.text+=s.text;else out.push({text:s.text,...(s.bold?{bold:true}:{}),...(s.italic?{italic:true}:{}),...(s.underline?{underline:true}:{}),...(s.href?{href:s.href}:{})})}else if(s.ref&&s.label)out.push({ref:s.ref,label:s.label})}
