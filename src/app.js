@@ -27,8 +27,9 @@ import {loadLiveSdk} from './live-cloud-api.js?v=0.5.74';
 import {createPortalClient} from './supabase-auth-client.js';
 import {createAccountService} from './supabase-auth-service.js?v=0.5.79';
 import {personalGreeting} from './personal-greeting.js?v=0.5.79';
-import {createTeacherWorkspace} from './teacher-workspace-service.js?v=personal1';
-import {createTeacherWorkspaceView} from './teacher-workspace-ui.js?v=dashboard1';
+import {createTeacherWorkspace} from './teacher-workspace-service.js?v=qb1';
+import {createTeacherWorkspaceView} from './teacher-workspace-ui.js?v=qb1';
+import {createSharedPracticeService,createSharedPracticeView} from './shared-practice.js?v=qb1';
 const RELEASE = '0.5.115';
 const cloudAccountEnabled=document.querySelector('meta[name=cloud-auth]')?.content==='enabled';
 function bootstrap({demo,validate,score,moveBlock,initialState,normalizeState,shuffled,translate,direction}){
@@ -496,7 +497,7 @@ function bootstrap({demo,validate,score,moveBlock,initialState,normalizeState,sh
    const resume=overview.active||state.attempt?panel(sectionHead(t("attemptInProgress"),"history"),actions(overview.active?btn(t("continue"),()=>goto("assessment-run"),true,"arrow-right"):null,state.attempt?btn(overview.active?(state.language==="en"?"Resume previous quiz":"Riprendi quiz precedente"):t("continue"),()=>goto("quiz"),!overview.active,"arrow-right"):null)):null;
    const english=state.language==="en";
    const modes=[
-    [english?"Practice":"Esercitazione",english?"Study at your own pace with feedback after each answer.":"Allenati con una spiegazione dopo ogni risposta.","training","clipboard-check"],
+    [english?"Practice":"Esercitazione",cloudActive?.edition?tr('Domande approvate dalla banca condivisa, con correzione finale.','Approved shared bank questions, with final grading.'):english?"Study at your own pace with feedback after each answer.":"Allenati con una spiegazione dopo ogni risposta.","training","clipboard-check"],
     [english?"Exam simulation":"Simulazione",english?"Test your preparation and discover your result at the end.":"Metti alla prova la tua preparazione e scopri il risultato alla fine.","exam","list-checks"]
    ];
    return stack(heading(t("practice"),"home"),resume,h("div",{class:"two-grid guided-practice-modes"},modes.map(([name,desc,mode,ico])=>h("section",{class:"panel mode-card stack"},sectionHead(name,ico),h("p",{class:"muted"},desc),actions(btn(t("start"),()=>goto("practice-level/"+mode),true,"arrow-right"))))));
@@ -775,6 +776,8 @@ function bootstrap({demo,validate,score,moveBlock,initialState,normalizeState,sh
    }catch{if(ticket===cloudGeneration){render(false);status(tr('Impossibile aprire la bozza. Verifica i permessi.','Cannot open the draft. Check permissions.'))}}
  }
  const teacherClient=async()=>createPortalClient(await loadLiveSdk());
+ const sharedRoute=(route=location.hash.slice(1))=>!!cloudActive?.edition&&(route==='shared-practice'||/^shared-practice\/(training|exam)$/.test(route)||/^practice-level\/(training|exam)$/.test(route));
+ const sharedPractice=createSharedPracticeView({h,btn,stack,actions,heading,icon,language:()=>state.language,scope:()=>cloudActive,routeActive:()=>sharedRoute(),service:cloudAccountEnabled?createSharedPracticeService({clientFactory:teacherClient}):null,questionChoice,questionPresentation,feedbackPresentation,refreshIcons:createIcons});
  const teacherNavService=cloudAccountEnabled?createTeacherWorkspace({clientFactory:teacherClient}):null;
  let teacherPreview=null,teacherEditing=null,teacherOpening=0,teacherResume=null;
   const teacherStudioRoute=route=>['teacher-studio','teacher-studio-preview','teacher-studio-gallery'].includes(String(route||'').split(/[/?]/)[0]);
@@ -941,11 +944,12 @@ function bootstrap({demo,validate,score,moveBlock,initialState,normalizeState,sh
     if(routeChanged&&page!=='teacher')teacherWorkspace.leave();
    if(page!=='wiki-cloud')wikiCloud.leave();
    if(routeChanged&&page!=='calendar')calendar.leave();
-   if(!assessmentPage)assessment.unmount();
+   if(!assessmentPage||sharedRoute(route))assessment.unmount();
+   if(!sharedRoute(route))sharedPractice.leave();
    if(page!=="classroom")classroom.unmount();
    if(page!=="live"||!cloudAccountEnabled)live.unmount();
    const restricted=cloudActive&&['teacher','teacher-preview','teacher-studio','teacher-studio-preview','teacher-studio-gallery','import','studio','editor','draft','studio-preview','reader-gallery','studio-gallery','classroom','assessment-bank','assessment-class'].includes(page);
-    const view=restricted?stack(heading(tr('Corso cloud in sola lettura','Read-only cloud course'),'course'),h('p',{class:'muted'},tr('Questa funzione non è disponibile nell’anteprima cloud.','This feature is unavailable in the cloud preview.'))):page==="live"&&cloudAccountEnabled?live.render(id):page==="classroom"?classroom.render():assessmentPage?assessment.render(page,id):(Object.hasOwn(routes,page)?routes[page]:home)(id);freshOutcome=null;
+    const view=restricted?stack(heading(tr('Corso cloud in sola lettura','Read-only cloud course'),'course'),h('p',{class:'muted'},tr('Questa funzione non è disponibile nell’anteprima cloud.','This feature is unavailable in the cloud preview.'))):page==="live"&&cloudAccountEnabled?live.render(id):page==="classroom"?classroom.render():sharedRoute(route)?sharedPractice.render(id):assessmentPage?assessment.render(page,id):page==='shared-practice'?stack(heading(tr('Esercitazioni condivise','Shared practice'),'courses'),h('p',{class:'small muted'},tr('Apri un corso con iscrizione attiva.','Open a course with an active enrollment.'))):(Object.hasOwn(routes,page)?routes[page]:home)(id);freshOutcome=null;
    if(!cloudActive&&(page==="assessment"||page==="assessment-class")&&privateClassroomEnabled())view.append(actions(btn(state.language==="en"?"Private classroom":"Classe privata",()=>goto("classroom"),true,"users")));
    if(page==="lesson"&&lBy(id)&&!studioSandbox){
      if(cloudAccountEnabled&&cloudLesson(id))view.prepend(actions(btn("Classroom",()=>live.launch(id),true,"presentation")));
@@ -955,7 +959,7 @@ function bootstrap({demo,validate,score,moveBlock,initialState,normalizeState,sh
    updateTeacherButton(nav);
     const head=h("header",{class:"topbar screen-only"},h("div",{class:"top-inner flex items-center justify-between"},h("a",{href:"#home",class:"brand"},h("img",{class:"brand-mark",src:"./src/brand-emblem.svg?v=0.5.86",alt:"","aria-hidden":"true",width:48,height:48}),t("brand")),nav));
    const main=h("main",{id:"main",class:"shell",tabindex:"-1"},view,cloudActive?h('p',{id:'cloud-progress-status',class:'small muted',role:'status'}):null,h("div",{id:"status",role:"status","aria-live":"polite",class:"small muted"},storageError?t(saveReason==="conflict"?"studioConflict":"localFail"):""));
-   root.dataset.page=assessmentPage||page==="classroom"||page==="live"&&cloudAccountEnabled?page:Object.hasOwn(routes,page)?page:"home";
+   root.dataset.page=sharedRoute(route)?'practice':assessmentPage||page==="classroom"||page==="live"&&cloudAccountEnabled?page:Object.hasOwn(routes,page)?page:"home";
    unmountSequences();
    root.replaceChildren(head,main,h("footer",{class:"footer screen-only"},h("span",{class:"release-version",id:"release-version","aria-label":t("version")+" "+RELEASE},"v"+RELEASE)));
    unmountSequences=mountSequences(root);
