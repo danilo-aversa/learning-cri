@@ -181,7 +181,7 @@ export function sanitizeSlide(markup,doc=globalThis.document){
 export function previewKey(s){return s&&s.phone==='approved'?s.index+'/'+Boolean(s.revealed):null}
 export function previewDocument(markup,base,doc=globalThis.document){
  const root=new URL('.',base),origin=root.origin;
- const style=['tokens.css','app.css','diagram.css','live-cloud.css','presentation-themes.css'].map(n=>'<link rel="stylesheet" href="'+new URL('styles/'+n+'?v=hygiene1',root).href+'">').join('');
+ const style=['tokens.css','app.css','diagram.css','live-cloud.css','presentation-themes.css'].map(n=>'<link rel="stylesheet" href="'+new URL('styles/'+n+'?v=hygiene2',root).href+'">').join('');
  const csp="default-src 'none'; script-src 'none'; style-src "+origin+" 'unsafe-inline'; img-src data:; font-src "+origin+"; object-src 'none'; base-uri 'none'; form-action 'none'";
  return '<!doctype html><html class="live-preview-document"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="'+csp+'">'+style+'</head><body class="live-preview-body">'+sanitizeSlide(markup,doc)+'</body></html>';
 }
@@ -191,3 +191,7 @@ export function makePreviewFrame(host,markup,base=location.href){
  const resize=()=>{const p=canvasPlacement(host.clientWidth,host.clientHeight);frame.style.left=p.x+'px';frame.style.top=p.y+'px';frame.style.transform='scale('+p.scale+')'};
  const Observer=doc.defaultView?.ResizeObserver||ResizeObserver;const obs=new Observer(resize);obs.observe(host);resize();return ()=>obs.disconnect();
 }
+
+// Only the receiving phone uses the opaque server preview version. The teacher's
+// publish key remains based on slide index/reveal and local theme, preventing loops.
+export function phonePreviewKey(s){const k=previewKey(s);return k&&Object.hasOwn(s,'previewVersion')?s.previewVersion==null?null:k+'/'+String(s.previewVersion):k}

@@ -27,10 +27,10 @@ import {beginStudioDocument,createStudioDraftSession,previewStudioDocument} from
 import {pilotFor,compilePreview} from './studio-core.js?v=classroom2';
 import {writeSnapshot} from './storage.js?v=0.5.66';
 import {readPreferenceHandoff,clearPreferenceHandoff} from './supabase-preferences.js';
-import {createLiveCloud} from './live-cloud-ui.js?v=hygiene1';
-import {planLiveFrames,measureSlide,makePreviewFrame,PRESENTATION_ENGINE,MIN_CONTENT_SCALE} from './live-cloud-slides.js?v=hygiene1';
-import {renderPresentationSlide} from './presentation-renderer.js?v=hygiene1';
-import {createPresentationPreferences,createPresentationThemePicker,DEFAULT_PRESENTATION_THEME} from './presentation-themes.js?v=hygiene1';
+import {createLiveCloud} from './live-cloud-ui.js?v=hygiene2';
+import {planLiveFrames,measureSlide,makePreviewFrame,PRESENTATION_ENGINE,MIN_CONTENT_SCALE} from './live-cloud-slides.js?v=hygiene2';
+import {renderPresentationSlide} from './presentation-renderer.js?v=hygiene2';
+import {createPresentationPreferences,createPresentationThemePicker,DEFAULT_PRESENTATION_THEME} from './presentation-themes.js?v=hygiene2';
 import {loadLiveSdk} from './live-cloud-api.js?v=0.5.74';
 import {createPortalClient} from './supabase-auth-client.js';
 import {createAccountService} from './supabase-auth-service.js?v=0.5.79';

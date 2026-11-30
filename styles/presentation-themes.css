@@ -56,3 +56,5 @@
 .live-editorial:is([data-presentation-theme=editorial],[data-presentation-theme=essential]) .live-v2-options>li[data-correct=true] .live-v2-option-letter{color:#164D30}
 .live-editorial[data-presentation-theme=night][data-tone=exercise]{background:#171C25;--e-paper:#171C25;--e-line:#4A5363}
 .live-editorial[data-presentation-theme=essential][data-tone=exercise]{box-shadow:none}
+
+.live-theme-dialog{width:min(720px,calc(100vw - 32px));max-width:720px}.live-theme-dialog .presentation-theme-picker{margin-block-start:18px}.live-theme-dialog .presentation-theme-option{min-width:0}
