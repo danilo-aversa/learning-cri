@@ -53,3 +53,27 @@ export function validateCourseDraftMetadata(d){
   if(!bilingual(d.title)||!bilingual(d.description)||rows(d).some(m=>!bilingual(m.title)))fail('invalid-draft');
   return d;
 }
+
+// Lesson order is local to the module. Never change lesson IDs, versions, Reader
+// overlays, or referenced question IDs while moving a lesson.
+export function moveCourseLesson(d,id,delta){
+ if(![-1,1].includes(delta)||!Array.isArray(d?.lessons)||d.lessons.length>500)fail('invalid-move');
+ const ids=new Set(),moduleIds=new Set(rows(d).map(m=>m.id));
+ for(const l of d.lessons){
+  if(!key(l?.id)||ids.has(l.id)||!moduleIds.has(l.moduleId))fail('invalid-lessons');
+  ids.add(l.id);
+ }
+ const i=d.lessons.findIndex(l=>l.id===id);
+ if(i<0)fail('lesson-unavailable');
+ const indices=d.lessons.map((l,j)=>l.moduleId===d.lessons[i].moduleId?j:-1).filter(j=>j>=0);
+ const next=indices[indices.indexOf(i)+delta];
+ if(next===undefined)return d;
+ const lessons=[...d.lessons];[lessons[i],lessons[next]]=[lessons[next],lessons[i]];
+ return {...d,lessons};
+}
+export function renameCourseLesson(d,id,locale,value){
+ if(!Array.isArray(d?.lessons)||!['it','en'].includes(locale)||typeof value!=='string'||value.length>12000)fail('invalid-lesson-title');
+ const match=d.lessons.filter(l=>l.id===id);
+ if(match.length!==1)fail('lesson-unavailable');
+ return {...d,lessons:d.lessons.map(l=>l.id===id?{...l,title:{...l.title,[locale]:value}}:l)};
+}
