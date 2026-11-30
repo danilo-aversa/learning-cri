@@ -322,7 +322,9 @@
 /* Compact test answer review */
 :root{
  --quiz-answer-card-gap:var(--space-2);--quiz-answer-card-pad:var(--space-3);
- --quiz-answer-body-gap:var(--space-2);--quiz-answer-index-size:2rem;
+ --quiz-answer-body-gap:var(--space-3);--quiz-answer-index-size:2.25rem;
+ --quiz-answer-status-edge:var(--space-1);--quiz-answer-line-pad:var(--space-2) var(--space-3);--quiz-answer-line-icon-size:1.75rem;
+ --quiz-answer-index-correct:var(--outcome-success-solid);--quiz-answer-index-incorrect:var(--outcome-failure-solid);--quiz-answer-index-ink:var(--white);
  --quiz-answer-index-radius:var(--br-small);--quiz-answer-filter-gap:var(--space-1);
  --quiz-answer-filter-pad:var(--space-2) var(--space-3);--quiz-answer-preview-font:var(--font-small);
  --quiz-answer-correct-bg:var(--success-bg);--quiz-answer-correct-ink:var(--success);
