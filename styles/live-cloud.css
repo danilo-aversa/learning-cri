@@ -6,3 +6,5 @@
 .live-phone{max-width:var(--live-phone-width)}.live-mobile-status{display:flex;justify-content:space-between;font-size:var(--font-heading);font-variant-numeric:tabular-nums}.live-mobile-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--space-2);margin-block:var(--space-4)}.live-mobile-grid button{min-height:var(--live-control-height)}
 #laser-pad{position:relative;overflow:hidden;aspect-ratio:16/9;touch-action:none;border:var(--stroke) solid var(--control-border);border-radius:var(--br-standard);background:var(--tint)}#laser-pad[data-disabled=true]{opacity:var(--disabled-opacity);pointer-events:none}
 @media(max-width:48rem){.live-present-grid{grid-template-columns:1fr}}
+
+.live-classroom [hidden]{display:none!important}.live-answer{background:var(--success-bg);color:var(--success);padding:var(--space-3);border-radius:var(--br-standard)}

@@ -526,7 +526,7 @@ function bootstrap({demo,validate,score,moveBlock,initialState,normalizeState,sh
    }
    return {id,title:loc(l.title),count:frames.length,frame};
  }
- const live=createLiveCloud({h,btn,stack,actions,heading,goto,language:()=>state.language,lesson:cloudLesson});
+ const live=createLiveCloud({h,btn,stack,actions,heading,goto,language:()=>state.language,lesson:cloudLesson,mountContent:mountSequences,refreshIcons:()=>updateIcons()});
  const classroom=createClassroom({h,btn,panel,stack,actions,heading,goto,course:()=>demo,language:()=>state.language,refresh:()=>render(false)});
  function render(focus=false,fadeReader=false){
    const oldStep=root.querySelector(".reader-step")?.dataset.readerStep;

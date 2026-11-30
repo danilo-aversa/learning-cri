@@ -1,6 +1,6 @@
 import {teacherClient,teacherRequest,liveToken,timerText} from './live-cloud-api.js';
 import {qrElement} from './live-cloud-qr.js';
-export function createLiveCloud({h,btn,stack,actions,heading,goto,language,lesson}){
+export function createLiveCloud({h,btn,stack,actions,heading,goto,language,lesson,mountContent=()=>()=>{},refreshIcons=()=>{}}){
  const tr=(it,en)=>language()==='en'?en:it;
  let ctx=null,screen=null;
  function openScreen(){
@@ -29,14 +29,14 @@ export function createLiveCloud({h,btn,stack,actions,heading,goto,language,lesso
    if(!inner||!laser)return;
    const key=s&&!c.offline&&!s.closed?[s.index,s.revealed,s.blank].join('/'):'blank';
    if(force||c.screenKey!==key){
-    inner.replaceChildren();if(s&&!s.blank&&!c.offline&&!s.closed)inner.append(d.importNode(c.lesson.frame(s.index,s.revealed),true));
+    c.screenCleanup?.();inner.replaceChildren();if(s&&!s.blank&&!c.offline&&!s.closed){inner.append(d.importNode(c.lesson.frame(s.index,s.revealed),true));refreshIcons(inner);c.screenCleanup=mountContent(inner)}
     c.screenKey=key;
    }
    const p=s?.pointer,show=!c.offline&&!s?.blank&&p&&Date.parse(p.until)>Date.now();
    laser.hidden=!show;if(show){laser.style.left=(p.x*100)+'%';laser.style.top=(p.y*100)+'%'}
   }catch{screen=null}
  }
- function status(c,text){if(ctx===c)c.status.textContent=text}
+ function status(c,text){if(ctx===c&&c.status.textContent!==text)c.status.textContent=text}
  function controls(c){for(const b of c.commands)b.disabled=c.busy||c.offline||!c.state||c.state.closed}
  function draw(c){
   if(ctx!==c)return;
@@ -45,7 +45,7 @@ export function createLiveCloud({h,btn,stack,actions,heading,goto,language,lesso
    c.position.textContent=(s.index+1)+' / '+s.count;c.time.textContent=timerText(s);
    const key=[s.index,s.revealed].join('/');
    if(c.previewKey!==key){
-    c.current.replaceChildren(c.lesson.frame(s.index,true));c.next.replaceChildren(...(s.index+1<s.count?[c.lesson.frame(s.index+1,false)]:[h('p',{},tr('Ultima schermata','Last frame'))]));c.previewKey=key;
+    c.previewCleanup?.();c.current.replaceChildren(c.lesson.frame(s.index,true));c.next.replaceChildren(...(s.index+1<s.count?[c.lesson.frame(s.index+1,false)]:[h('p',{},tr('Ultima schermata','Last frame'))]));refreshIcons(c.current);refreshIcons(c.next);const a=mountContent(c.current),b=mountContent(c.next);c.previewCleanup=()=>{a();b()};c.previewKey=key;
    }
    const p=s.phone;
    c.phone.textContent=p==='pending'?tr('Richiesta di collegamento','Pairing request'):p==='approved'?tr('Smartphone collegato','Phone connected'):tr('Nessuno smartphone collegato','No phone connected');
@@ -80,6 +80,7 @@ export function createLiveCloud({h,btn,stack,actions,heading,goto,language,lesso
  }
  async function pair(c){
   if(ctx!==c||c.busy||!c.state||c.offline)return;
+  if(c.state.phone!=='none'&&!confirm(tr('Sostituire il telecomando già associato?','Replace the existing phone controller?')))return;
   c.busy=true;controls(c);clearTimeout(c.poll);
   try{
    const token=liveToken(),url=new URL('./live-phone.html',location.href);url.search='';url.hash=token;
@@ -93,7 +94,8 @@ export function createLiveCloud({h,btn,stack,actions,heading,goto,language,lesso
  async function start(c,org){
   if(ctx!==c||c.busy)return;c.busy=true;
   try{
-   const s=await teacherRequest(c.client,'start',null,{organization:org,count:c.lesson.count});
+   let s;const data={organization:org,count:c.lesson.count};
+   try{s=await teacherRequest(c.client,'start',null,data)}catch(e){if(e.code!=='23505')throw e;if(!confirm(tr('Esiste già una sessione attiva. Sostituirla?','A session is already active. Replace it?'))){status(c,tr('Sessione precedente mantenuta.','Previous session preserved.'));return}s=await teacherRequest(c.client,'start',null,{...data,replace:true})}
    if(ctx!==c){await teacherRequest(c.client,'end',s.id,{}).catch(()=>{});return}
    c.state=s;c.offline=false;c.orgs.replaceChildren();c.body.hidden=false;status(c,tr('Sessione attiva','Session active'));draw(c);
   }catch{status(c,tr('Impossibile avviare la sessione.','Unable to start session.'))}
@@ -120,13 +122,13 @@ export function createLiveCloud({h,btn,stack,actions,heading,goto,language,lesso
   const command=(it,en,a,primary=false)=>{const b=btn(tr(it,en),()=>act(c,a),primary);c.commands.push(b);return b};
   c.pair=btn(tr('Nuovo QR','New QR'),()=>pair(c));c.approve=btn(tr('Approva smartphone','Approve phone'),()=>act(c,'approve'),true);c.revoke=btn(tr('Revoca','Revoke'),()=>act(c,'revoke'));c.approve.hidden=true;c.revoke.hidden=true;
   c.body=h('section',{class:'stack',hidden:true},actions(btn(tr('Apri proiezione','Open projection'),()=>{if(!openScreen())status(c,tr('Consenti le finestre popup.','Allow popups.'))},true,'presentation'),command('Termina sessione','End session','end')),h('div',{class:'live-toolbar'},c.position,c.time,command('Precedente','Previous','previous'),command('Continua','Next','next',true),command('Mostra/nascondi risposta','Reveal/hide answer','reveal'),command('Schermo nero','Blank screen','blank'),command('Avvia/pausa timer','Start/pause timer','timer'),command('Azzera timer','Reset timer','reset-timer')),h('div',{class:'live-present-grid'},h('section',{class:'panel stack'},h('h2',{},tr('Corrente','Current')),c.current),h('section',{class:'panel stack'},h('h2',{},tr('Successiva','Next')),c.next)),h('section',{class:'panel stack'},h('h2',{},tr('Smartphone','Smartphone')),c.phone,actions(c.pair,c.approve,c.revoke),c.qr),h('label',{class:'field'},tr('Note docente (solo in questa finestra)','Presenter notes (this window only)'),h('textarea',{rows:3})));
-  c.view=stack(heading('Classroom — '+l.title,'lesson/'+id),c.status,c.orgs,c.body);
+  c.view=stack(heading('Classroom — '+l.title,'lesson/'+id),c.status,c.orgs,c.body);c.view.classList.add('live-classroom');
   c.ticker=setInterval(()=>{if(ctx===c&&c.state){c.time.textContent=timerText(c.state);drawScreen(c)}},250);
   controls(c);init(c);return c.view;
  }
  function launch(id){openScreen();goto('live/'+id)}
  function unmount(){
-  const c=ctx;if(!c)return;ctx=null;clearTimeout(c.poll);clearInterval(c.ticker);closeScreen();
+  const c=ctx;if(!c)return;ctx=null;clearTimeout(c.poll);clearInterval(c.ticker);c.previewCleanup?.();c.screenCleanup?.();closeScreen();
   if(c.state&&!c.state.closed&&c.client)teacherRequest(c.client,'end',c.state.id,{}).catch(()=>{}).finally(()=>c.client.auth.stopAutoRefresh());else c.client?.auth.stopAutoRefresh();
  }
  window.addEventListener('pagehide',unmount);

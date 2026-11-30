@@ -5,7 +5,7 @@ let lang=navigator.language?.startsWith('en')?'en':'it',status='connecting',stat
 const key='learning-cri-live-phone-v1',buttons=[...document.querySelectorAll('[data-command]')],pad=$('laser-pad');
 function tr(k){return labels[lang][k]||k}
 function translate(){document.documentElement.lang=lang;for(const e of document.querySelectorAll('[data-label]'))e.textContent=tr(e.dataset.label);$('lang').textContent=lang==='it'?'English':'Italiano';pad.setAttribute('aria-label',tr('laser'));$('status').textContent=tr(status)}
-function message(k){status=k;$('status').textContent=tr(k)}
+function message(k){if(status===k&&$('status').textContent===tr(k))return;status=k;$('status').textContent=tr(k)}
 function remember(v){try{if(v)sessionStorage.setItem(key,v);else sessionStorage.removeItem(key)}catch{}}
 function draw(){
  const active=state?.phone==='approved';
