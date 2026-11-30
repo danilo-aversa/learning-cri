@@ -205,3 +205,7 @@ The assessment candidate adds a local quiz engine, authoring, mastery and classr
 ## v0.5.36 — Diagram node context menu
 
 Node commands are now in a native context popover styled like the Studio Actions dropdown, opened by right-click or Shift+F10/ContextMenu; the toolbar provides a selected-node command button for touch and keyboard. Color, icon, shape, description and deletion remain available. No permanent node-side controls cover the ports, and ports are stacked above selected nodes. The browser smoke now exercises the context menu and a right-port connection.
+
+## v0.5.37 — Modern freeform diagram palette
+
+Five fresh diagram-specific gradient palettes plus the unchanged solid institutional CRI red. SVG shapes use scene-local diagonal gradients, softer outlines and larger rectangle corner radii; context swatches use the same palette. Dark mode has dedicated gradient tokens; high contrast and print use solid shapes. No changes to graph geometry, ports, authoring or data formats. Palette endpoint text contrast checked for both themes (minimum 4.5:1).

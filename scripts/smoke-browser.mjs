@@ -12,9 +12,9 @@ try{
  await mkdir('qa',{recursive:true});await page.goto('http://127.0.0.1:8765/');
  const button=name=>page.getByRole('button',{name,exact:true});
  await page.getByRole('heading',{name:'Continua a studiare'}).waitFor();
- assert.equal(await page.locator('#release-version').textContent(),'v0.5.36');
- assert.equal(await page.locator('meta[name=application-version]').getAttribute('content'),'0.5.36');
- assert.ok(await page.locator('script[type=module]').getAttribute('src').then(x=>x.endsWith('?v=0.5.36')));
+ assert.equal(await page.locator('#release-version').textContent(),'v0.5.37');
+ assert.equal(await page.locator('meta[name=application-version]').getAttribute('content'),'0.5.37');
+ assert.ok(await page.locator('script[type=module]').getAttribute('src').then(x=>x.endsWith('?v=0.5.37')));
  await page.screenshot({path:'qa/home-desktop.png',fullPage:true});
  assert.ok(await page.locator('svg.lucide').count()>0,'Lucide icons rendered');
  await page.locator('.home-layout').waitFor();
@@ -426,6 +426,14 @@ await page.getByLabel('Content language',{exact:true}).selectOption('it');await 
  await readerPan.evaluate(el=>{el.scrollLeft=0;el.scrollTop=0});
  assert.equal(await diagram.locator('.diagram-node-label').count(),8);
  assert.equal(await diagram.locator('.diagram-edge').count(),8);
+ const gradientStyles=await diagram.locator('.diagram-lines [data-shape-id]').evaluateAll(groups=>groups.map(g=>({color:g.dataset.nodeColor,fill:getComputedStyle(g.querySelector('.diagram-node-shape')).fill,gradient:g.style.getPropertyValue('--diagram-paint')})));
+ assert.ok(gradientStyles.filter(g=>g.color!=='red').every(g=>g.fill.includes('url(')&&g.gradient.includes('url(')),'non-red nodes use local gradients');
+ assert.ok(gradientStyles.filter(g=>g.color==='red').every(g=>g.fill==='rgb(181, 29, 53)'),'CRI red is unchanged');
+ assert.equal(await diagram.locator('.diagram-lines defs linearGradient').count(),5);
+ await diagram.evaluate(el=>{el.ownerDocument.documentElement.dataset.contrast='high'});
+ assert.ok(await diagram.locator('.diagram-lines .diagram-node-shape').evaluateAll(nodes=>nodes.every(el=>!getComputedStyle(el).fill.includes('url('))),'high contrast uses solid fill');
+ await diagram.evaluate(el=>{delete el.ownerDocument.documentElement.dataset.contrast});
+
  assert.equal(await diagram.locator('[data-node-kind="diamond"].diagram-node-label').count(),1);
  await diagram.getByRole('button',{name:'Fit',exact:true}).click();
  await diagram.locator('.diagram-transcript summary').click();
@@ -505,6 +513,7 @@ await page.getByLabel('Content language',{exact:true}).selectOption('it');await 
  assert.equal(await page.locator('.reader-gallery-page .print-only [data-sample]').count(),22);
  const printGallery=page.locator('.reader-gallery-page .gallery-catalog.print-only');
  assert.equal(await printGallery.locator('.diagram-print-svg .diagram-edge').count(),8);
+ assert.equal(await printGallery.locator('.diagram-print-svg linearGradient').count(),0);
  assert.equal(await printGallery.locator('.diagram-text-list>li').count(),8);
  assert.equal(await printGallery.locator('[data-sample="key-points"] h3').count(),1);
  assert.equal(await printGallery.locator('[data-sample="ordering"] ol').evaluate(el=>getComputedStyle(el).listStyleType),'decimal');

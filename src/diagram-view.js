@@ -11,12 +11,20 @@ function shape(b){
  const {x,y,w,h}=b,kind=nodeShape(b);
  if(kind==="diamond")return svgEl("path",{d:"M "+(x+w/2)+" "+y+" L "+(x+w)+" "+(y+h/2)+" L "+(x+w/2)+" "+(y+h)+" L "+x+" "+(y+h/2)+" Z",class:"diagram-node-shape"});
  if(kind==="ellipse")return svgEl("ellipse",{cx:x+w/2,cy:y+h/2,rx:w/2,ry:h/2,class:"diagram-node-shape"});
- return svgEl("rect",{x,y,width:w,height:h,rx:.5,class:"diagram-node-shape"});
+ return svgEl("rect",{x,y,width:w,height:h,class:"diagram-node-shape"});
 }
 function makeSvg(g,{loc,selected,selectedEdge,printing=false,edgeClick=null}){
  const marker="diagram-arrow-"+(++serial);
  const svg=svgEl("svg",{class:printing?"diagram-print-svg":"diagram-lines",viewBox:[g.x,g.y,g.w,g.h].join(" "),role:"presentation","aria-hidden":"true",focusable:"false"});
- svg.append(svgEl("defs",{},svgEl("marker",{id:marker,markerWidth:5,markerHeight:5,refX:4.7,refY:2.5,orient:"auto-start-reverse",markerUnits:"strokeWidth"},svgEl("path",{d:"M0 0 L5 2.5 L0 5 Z",class:"diagram-arrowhead"}))));
+ const defs=svgEl("defs",{},svgEl("marker",{id:marker,markerWidth:5,markerHeight:5,refX:4.7,refY:2.5,orient:"auto-start-reverse",markerUnits:"strokeWidth"},svgEl("path",{d:"M0 0 L5 2.5 L0 5 Z",class:"diagram-arrowhead"})));
+ // SVG gradients are local to each scene, including independently mounted Reader/Studio instances.
+ const gradients=new Map();
+ if(!printing)for(const color of new Set(g.boxes.map(nodeColor))){
+  if(color==="red")continue; // preserve the exact institutional CRI red
+  const id=marker+"-fill-"+color;gradients.set(color,id);
+  defs.append(svgEl("linearGradient",{id,"data-node-color":color,x1:"0%",y1:"0%",x2:"100%",y2:"100%"},svgEl("stop",{offset:"0%",class:"diagram-gradient-start"}),svgEl("stop",{offset:"100%",class:"diagram-gradient-end"})));
+ }
+ svg.append(defs);
  for(const e of g.edges){if(!e.points)continue;
   const d=roundedPath(e.points),ar="url(#"+marker+")",group=svgEl("g",{"data-edge-kind":e.kind,"data-selected":String(selectedEdge===e.id)});
   const line=svgEl("path",{d,class:"diagram-edge","marker-end":e.kind==="relation"?null:ar,"marker-start":e.kind==="bidirectional"?ar:null});
@@ -24,7 +32,7 @@ function makeSvg(g,{loc,selected,selectedEdge,printing=false,edgeClick=null}){
   if(edgeClick){const hit=svgEl("path",{d,class:"diagram-edge-hit","data-diagram-edge":e.id});hit.addEventListener("click",()=>edgeClick(e.id));group.append(hit)}
   svg.append(group);
  }
- for(const b of g.boxes){const group=svgEl("g",{"data-node-kind":nodeShape(b),"data-node-color":nodeColor(b),"data-selected":String(selected===b.id),"data-shape-id":b.id},shape(b));svg.append(group)}
+ for(const b of g.boxes){const color=nodeColor(b),id=gradients.get(color),group=svgEl("g",{"data-node-kind":nodeShape(b),"data-node-color":color,"data-selected":String(selected===b.id),"data-shape-id":b.id,...(id?{style:"--diagram-paint:url(#"+id+")"}:{})},shape(b));svg.append(group)}
  // Labels above the connector layer; the textual alternative also contains them.
  for(const e of g.edges){
   const label=loc(e.label);if(!e.points||!label)continue;const p=labelPoint(e.points);if(!p)continue;

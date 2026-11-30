@@ -6,22 +6,24 @@
  --diagram-grid-dot:color-mix(in srgb,var(--control-border) 28%,transparent);--diagram-grid-dot-size:1px;--diagram-editor-gap:var(--space-2);--diagram-editor-field-min:13rem;--diagram-tool-glyph-size:var(--icon-size);--diagram-tool-reset-size:var(--font-small);
  --diagram-edge-ink:var(--text-muted);--diagram-edge-width:.11;--diagram-edge-dash:.45 .3;
  --diagram-shape-stroke:.075;--diagram-selection-stroke:.16;--diagram-label-font:.7px;--diagram-label-halo:.22;
- --diagram-terminal-fill:var(--step-selected-bg);--diagram-terminal-ink:var(--step-selected-ink);
- --diagram-process-fill:var(--term-role-bg);--diagram-process-ink:var(--term-role-ink);
- --diagram-decision-fill:var(--term-legal-bg);--diagram-decision-ink:var(--term-legal-ink);
- --diagram-role-fill:var(--term-acronym-bg);--diagram-role-ink:var(--term-acronym-ink);
- --diagram-document-fill:var(--canvas);--diagram-document-ink:var(--text);
- --diagram-information-fill:var(--term-organization-bg);--diagram-information-ink:var(--term-organization-ink);
+ /* Diagram-specific palette, independent of the Reader's concept categories. */
+ --diagram-red-start:var(--step-selected-bg);--diagram-red-end:var(--step-selected-bg);--diagram-red-ink:var(--step-selected-ink);--diagram-red-outline:var(--step-selected-bg);
+ --diagram-neutral-start:#f8fafc;--diagram-neutral-end:#dce6f2;--diagram-neutral-ink:#26364d;--diagram-neutral-outline:#8498b2;
+ --diagram-green-start:#d0faed;--diagram-green-end:#a3ead6;--diagram-green-ink:#064e3b;--diagram-green-outline:#56a68f;
+ --diagram-blue-start:#e0edff;--diagram-blue-end:#b7d3ff;--diagram-blue-ink:#173c80;--diagram-blue-outline:#709ad6;
+ --diagram-amber-start:#fff3cf;--diagram-amber-end:#ffda91;--diagram-amber-ink:#713c12;--diagram-amber-outline:#c79642;
+ --diagram-purple-start:#f1e7ff;--diagram-purple-end:#d8c1ff;--diagram-purple-ink:#502287;--diagram-purple-outline:#a583d2;
+ --diagram-rect-radius:.875px;--diagram-shape-stroke:.05;--diagram-gradient-angle:135deg;
  --diagram-port-size:1.5rem;--diagram-port-dot:.65rem;--diagram-viewport-height:32rem;--diagram-editor-height:36rem;
  --diagram-edge-hit:.8;--diagram-print-height:165mm;--diagram-stage-surface:var(--surface);
 }
-[data-node-kind=terminal]{--diagram-fill:var(--diagram-terminal-fill);--diagram-ink:var(--diagram-terminal-ink);--diagram-outline:var(--diagram-terminal-fill)}
-[data-node-kind=process]{--diagram-fill:var(--diagram-process-fill);--diagram-ink:var(--diagram-process-ink)}
-[data-node-kind=decision]{--diagram-fill:var(--diagram-decision-fill);--diagram-ink:var(--diagram-decision-ink)}
-[data-node-kind=role]{--diagram-fill:var(--diagram-role-fill);--diagram-ink:var(--diagram-role-ink)}
-[data-node-kind=document]{--diagram-fill:var(--diagram-document-fill);--diagram-ink:var(--diagram-document-ink)}
-[data-node-kind=information]{--diagram-fill:var(--diagram-information-fill);--diagram-ink:var(--diagram-information-ink)}
-:root[data-contrast=high] [data-node-kind]{--diagram-fill:var(--surface);--diagram-ink:var(--text);--diagram-outline:var(--text)}
+:root[data-theme=dark]{
+ --diagram-neutral-start:#35465e;--diagram-neutral-end:#263449;--diagram-neutral-ink:#eef4ff;--diagram-neutral-outline:#657e9e;
+ --diagram-green-start:#1c5a4b;--diagram-green-end:#164438;--diagram-green-ink:#d1fff0;--diagram-green-outline:#4f9c86;
+ --diagram-blue-start:#294f88;--diagram-blue-end:#203b69;--diagram-blue-ink:#e0edff;--diagram-blue-outline:#729ce0;
+ --diagram-amber-start:#634823;--diagram-amber-end:#4a341a;--diagram-amber-ink:#ffeac0;--diagram-amber-outline:#ba965a;
+ --diagram-purple-start:#5a3d83;--diagram-purple-end:#42295e;--diagram-purple-ink:#f4e7ff;--diagram-purple-outline:#9d80ca;
+}
 .diagram-reader,.diagram-reader-screen,.diagram-editor,.diagram-alternative{display:grid;gap:var(--space-3);min-inline-size:0}
 .diagram-tools{display:flex;align-items:center;gap:var(--space-2);flex-wrap:wrap}
 .diagram-tool{min-block-size:var(--target);font-size:var(--font-small)}
@@ -32,7 +34,11 @@
 .diagram-stage[data-editor=true]{background-image:radial-gradient(var(--diagram-grid-dot) var(--diagram-grid-dot-size),transparent var(--diagram-grid-dot-size));background-size:var(--diagram-unit) var(--diagram-unit);touch-action:none}
 .diagram-editor .diagram-viewport{max-block-size:var(--diagram-editor-height)}
 .diagram-lines{position:absolute;inset:0;inline-size:100%;block-size:100%;overflow:visible;pointer-events:none}
-.diagram-node-shape{fill:var(--diagram-fill);stroke:var(--diagram-outline,var(--diagram-ink));stroke-width:var(--diagram-shape-stroke);stroke-linejoin:round}
+.diagram-node-shape{fill:var(--diagram-paint,var(--diagram-fill));stroke:var(--diagram-outline,var(--diagram-ink));stroke-width:var(--diagram-shape-stroke);stroke-linejoin:round}
+rect.diagram-node-shape{rx:var(--diagram-rect-radius);ry:var(--diagram-rect-radius)}
+.diagram-gradient-start{stop-color:var(--diagram-fill-start)}
+.diagram-gradient-end{stop-color:var(--diagram-fill-end)}
+:root[data-contrast=high] .diagram-node-shape{fill:var(--diagram-fill);stroke:var(--text);stroke-width:var(--diagram-selection-stroke)}
 .diagram-document-fold{fill:none;stroke:var(--diagram-ink);stroke-width:var(--diagram-shape-stroke)}
 [data-shape-id][data-selected=true] .diagram-node-shape{stroke:var(--focus-ring);stroke-width:var(--diagram-selection-stroke)}
 .diagram-edge{fill:none;stroke:var(--diagram-edge-ink);stroke-width:var(--diagram-edge-width);stroke-linejoin:round}
@@ -103,19 +109,19 @@ button.diagram-node-label:active{cursor:grabbing}
 .diagram-editor .diagram-viewport{border-color:var(--border);box-shadow:none}
 :root[data-contrast=high]{--diagram-grid-dot:var(--control-border)}
 
-/* Shape, colour and icon are independent; the palette shares Reader semantic tokens. */
-[data-node-color=neutral]{--diagram-fill:var(--diagram-document-fill);--diagram-ink:var(--diagram-document-ink)}
-[data-node-color=red]{--diagram-fill:var(--diagram-terminal-fill);--diagram-ink:var(--diagram-terminal-ink);--diagram-outline:var(--diagram-terminal-fill)}
-[data-node-color=green]{--diagram-fill:var(--diagram-process-fill);--diagram-ink:var(--diagram-process-ink)}
-[data-node-color=blue]{--diagram-fill:var(--diagram-role-fill);--diagram-ink:var(--diagram-role-ink)}
-[data-node-color=amber]{--diagram-fill:var(--diagram-decision-fill);--diagram-ink:var(--diagram-decision-ink)}
-[data-node-color=purple]{--diagram-fill:var(--diagram-information-fill);--diagram-ink:var(--diagram-information-ink)}
+/* Shapes and their swatches share the same palette in all views. */
+[data-node-color=neutral]{--diagram-fill:var(--diagram-neutral-start);--diagram-fill-start:var(--diagram-neutral-start);--diagram-fill-end:var(--diagram-neutral-end);--diagram-ink:var(--diagram-neutral-ink);--diagram-outline:var(--diagram-neutral-outline)}
+[data-node-color=red]{--diagram-fill:var(--diagram-red-start);--diagram-fill-start:var(--diagram-red-start);--diagram-fill-end:var(--diagram-red-end);--diagram-ink:var(--diagram-red-ink);--diagram-outline:var(--diagram-red-outline)}
+[data-node-color=green]{--diagram-fill:var(--diagram-green-start);--diagram-fill-start:var(--diagram-green-start);--diagram-fill-end:var(--diagram-green-end);--diagram-ink:var(--diagram-green-ink);--diagram-outline:var(--diagram-green-outline)}
+[data-node-color=blue]{--diagram-fill:var(--diagram-blue-start);--diagram-fill-start:var(--diagram-blue-start);--diagram-fill-end:var(--diagram-blue-end);--diagram-ink:var(--diagram-blue-ink);--diagram-outline:var(--diagram-blue-outline)}
+[data-node-color=amber]{--diagram-fill:var(--diagram-amber-start);--diagram-fill-start:var(--diagram-amber-start);--diagram-fill-end:var(--diagram-amber-end);--diagram-ink:var(--diagram-amber-ink);--diagram-outline:var(--diagram-amber-outline)}
+[data-node-color=purple]{--diagram-fill:var(--diagram-purple-start);--diagram-fill-start:var(--diagram-purple-start);--diagram-fill-end:var(--diagram-purple-end);--diagram-ink:var(--diagram-purple-ink);--diagram-outline:var(--diagram-purple-outline)}
 :root[data-contrast=high] [data-node-kind]{--diagram-fill:var(--surface);--diagram-ink:var(--text);--diagram-outline:var(--text)}
 .diagram-shape-tool{display:block;inline-size:var(--icon-size);block-size:var(--icon-small,var(--icon-size));border:var(--stroke) solid currentColor;border-radius:var(--br-small)}
 .diagram-shape-tool[data-shape=diamond]{inline-size:calc(var(--icon-size) * .75);block-size:calc(var(--icon-size) * .75);transform:rotate(45deg);border-radius:0}
 .diagram-shape-tool[data-shape=ellipse]{border-radius:50%}
 .diagram-color-option{position:relative}
-.diagram-color-swatch{display:block;inline-size:var(--icon-size);block-size:var(--icon-size);border-radius:var(--br-pill);background:var(--diagram-fill);border:var(--stroke) solid var(--diagram-outline,var(--diagram-ink))}
+.diagram-color-swatch{display:block;inline-size:var(--icon-size);block-size:var(--icon-size);border-radius:var(--br-pill);background:linear-gradient(var(--diagram-gradient-angle),var(--diagram-fill-start),var(--diagram-fill-end));border:var(--stroke) solid var(--diagram-outline,var(--diagram-ink))}
 .diagram-color-option[aria-pressed=true]{outline:var(--focus-width) solid var(--accent);outline-offset:0}
 .diagram-color-option[aria-pressed=true] .diagram-color-swatch{box-shadow:inset 0 0 0 var(--stroke) var(--diagram-ink)}
 .diagram-icon-picker{min-inline-size:0}
@@ -166,3 +172,5 @@ button.diagram-node-label:active{cursor:grabbing}
 .diagram-menu-value{display:flex;align-items:center;gap:var(--space-2);margin-inline-start:auto;flex:none}
 .diagram-node-menu .diagram-color-palette{gap:var(--space-1);padding:var(--space-1)}
 .diagram-node-menu input[type=search]{inline-size:100%;min-inline-size:0;padding:var(--space-2);background:var(--surface);border:var(--stroke) solid var(--control-border);border-radius:var(--br-small)}
+
+@media print{.diagram-print-svg .diagram-node-shape{fill:var(--white);stroke:var(--print-ink);stroke-width:var(--diagram-shape-stroke)}}
