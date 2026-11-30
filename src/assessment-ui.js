@@ -1,4 +1,4 @@
-import {MODES,TYPES,COGNITIVE,IMPORTANCE,PROFILES,bankFor,questionErrors,generate,createSession,enter,remaining,draft,hint,submit,move,finish,manualGrade,summary,allowedErrors,mastery,questionAnalytics,localize,legacyObservation,profileMetrics,validSession,guidedConfig,generateGuided,markSkipped,questionProgress} from './assessment-core.js?v=0.5.41';
+import {MODES,TYPES,COGNITIVE,IMPORTANCE,PROFILES,bankFor,questionErrors,generate,createSession,enter,remaining,draft,hint,submit,move,finish,manualGrade,summary,allowedErrors,mastery,questionAnalytics,localize,legacyObservation,profileMetrics,validSession,guidedConfig,generateGuided,markSkipped,questionProgress,canMove,nextUnanswered} from './assessment-core.js?v=0.5.41';
 import {writeSnapshot} from './storage.js';
 const labels={
  it:{training:'Allenamento',verification:'Verifica',exam:'Simulazione',recovery:'Recupero',review:'Ripasso',adaptive:'Adattiva',challenge:'Sfida',diagnostic:'Valutazione iniziale',easy:'Facile',normal:'Intermedio',hard:'Difficile',expert:'Esperto',extreme:'Sfida',single:'Scelta singola',multiple:'Scelta multipla',boolean:'Vero/Falso',ordering:'Ordinamento',matching:'Associazione',completion:'Completamento',scenario:'Scenario decisionale',visual:'Riconoscimento visivo',open:'Risposta aperta',recall:'Memorizzazione',understand:'Comprensione',apply:'Applicazione',analyse:'Analisi',evaluate:'Valutazione',create:'Creazione',secondary:'Secondaria',ordinary:'Ordinaria',fundamental:'Fondamentale',critical:'Critica',draft:'Bozza',published:'Pubblicata',archived:'Archiviata',insufficient:'Dati insufficienti',consolidated:'Consolidato',developing:'In sviluppo',weak:'Da recuperare',graded:'Valutata',pending:'In attesa di correzione',timeout:'Tempo scaduto',skipped:'Non risposta'},
@@ -89,7 +89,7 @@ export function createAssessment({h,btn,panel,stack,actions,heading,goto,icon,qu
       check(tr('Interrompi al superamento degli errori','Stop on excess errors'),s.stopOnErrors,v=>set('stopOnErrors',v)),
       check(tr('Richiedi correttezza delle domande critiche','Require all critical items correct'),s.criticalGate,v=>set('criticalGate',v)),
       check(tr('Sicurezza percepita facoltativa','Optional confidence'),s.confidence,v=>set('confidence',v)),
-      message('Verifica, simulazione e valutazione iniziale non mostrano soluzioni fino alla fine. Il feedback immediato blocca la revisione.','Assessment, exam and diagnostic hide solutions until completion. Immediate feedback disables revisiting.'))),
+      message('Verifica, simulazione e valutazione iniziale non mostrano soluzioni fino alla fine. Il feedback immediato blocca la modifica delle risposte valutate, non la consultazione delle domande.','Assessment, exam and diagnostic hide solutions until completion. Immediate feedback locks graded answers, not question navigation.'))),
     actions(button('Avvia','Start',()=>{
      try{startGenerated(generate(bank(),s,data.sessions.filter(x=>x.status==='finished')))}catch(e){error(tr('Impossibile generare il test: controlla filtri, quote e disponibilità.','Cannot generate test: check filters, quotas and availability.')+' ('+e.message+')')}
     },true),button('Salva profilo','Save profile',()=>{const name=prompt(tr('Nome profilo','Profile name'));if(!name?.trim()||Object.hasOwn(PROFILES,name)||['__proto__','constructor','prototype'].includes(name))return;const {min,max,options,seconds,totalSeconds,errorPercent,hints,revisit,skip}=s;data.profiles[name]={min,max,options,seconds,totalSeconds,errorPercent,hints,revisit,skip};preset=name;update()}),
@@ -153,11 +153,11 @@ export function createAssessment({h,btn,panel,stack,actions,heading,goto,icon,qu
   if(a.status==='pending')return h('p',{class:'muted'},L(a.status));
   return stack(feedbackPresentation({ok:a.credit===1,correction:solution(q),explanation:loc(q.explanation),sourceId:q.source,summary:recap}),recap&&q.lessonId?btn(tr('Ripassa la lezione','Review lesson'),()=>goto('lesson/'+q.lessonId)):null);
  }
- function segmentedProgress(s){
+ function segmentedProgress(s,navigate){
   const names={current:tr('In corso','Current'),unanswered:tr('Da rispondere','Unanswered'),correct:tr('Corretta','Correct'),incorrect:tr('Errata','Incorrect'),skipped:tr('Saltata','Skipped'),recorded:tr('Registrata','Recorded')};
-  return h('div',{class:'quiz-segments',role:'list','aria-label':tr('Avanzamento del test','Test progress')},s.items.map((_,j)=>{
+  return h('nav',{class:'quiz-segments','aria-label':tr('Navigazione domande','Question navigation')},s.items.map((_,j)=>{
    const status=questionProgress(s,j),current=j===s.index,label=tr('Domanda ','Question ')+(j+1)+': '+names[status];
-   return h('span',{class:'quiz-segment is-'+status+(current?' is-current':''),role:'listitem','aria-label':label,title:label,'aria-current':current?'step':null},h('span',{class:'quiz-segment-mark','aria-hidden':'true'},status==='correct'?'✓':status==='incorrect'?'×':status==='skipped'?'–':status==='recorded'?'•':''));
+   return h('button',{type:'button',class:'quiz-segment is-'+status+(current&&status!=='current'?' is-current':''),'aria-label':label,title:label,'aria-current':current?'step':null,disabled:!current&&!canMove(s,j),onClick:()=>{if(!current)navigate(j)}},h('span',{class:'quiz-segment-fill','aria-hidden':'true'}));
   }));
  }
  function run(){
@@ -168,8 +168,11 @@ export function createAssessment({h,btn,panel,stack,actions,heading,goto,icon,qu
   const fresh=freshAnswer===s.id+':'+i;freshAnswer=null;
   const timed=Number.isFinite(remaining(s)),clock=timed?h('span',{class:'small quiz-clock',role:'timer','aria-live':'off'}):null;let certainty=a?.confidence||'';
   const after=()=>{if(s.status==='finished'){persist();goto('assessment-result/'+s.id)}else update()};
-  const next=()=>{if(i+1<s.items.length){if(move(s,i+1))after()}else{if(Object.keys(s.answers).length<s.items.length&&!confirm(tr('Terminare lasciando domande senza risposta?','Finish with unanswered questions?')))return;finish(s);after()}};
-  const skip=()=>{if(!markSkipped(s))return;if(i+1<s.items.length){if(move(s,i+1))after()}else{finish(s);after()}};
+  const navigate=j=>{if(move(s,j)){after();document.querySelector('.quiz-segment[aria-current="step"]')?.focus();return true}return false};
+  const complete=()=>{if(Object.keys(s.answers).length<s.items.length&&!confirm(tr('Terminare lasciando domande senza risposta?','Finish with unanswered questions?')))return;finish(s);after()};
+  const next=()=>{const j=nextUnanswered(s);if(j!==null){if(move(s,j))after()}else if(i+1<s.items.length&&canMove(s,i+1)&&!s.config.skip){if(move(s,i+1))after()}else complete()};
+  const skip=()=>{if(!markSkipped(s))return;const j=nextUnanswered(s);if(j!==null){if(move(s,j))after()}else{persist();complete()}};
+
   const submitNow=(timeout=false)=>{const v=s.drafts[i]??a?.value;if(!timeout&&(v===undefined||v===''||Array.isArray(v)&&!v.length||q.type==='matching'&&!q.pairs.every(p=>v?.[p.id]))){error(tr('Completa la risposta.','Complete the answer.'));return}if(!submit(s,v??null,{lang:lang(),confidence:Number(certainty)||null,timeout}))return;if(s.config.feedback==='immediate'&&!timeout&&s.status==='active'){freshAnswer=s.id+':'+i;after();document.getElementById('assessment-feedback')?.focus()}else if(s.status==='active')next();else after()};
   const tick=()=>{if(!clock?.isConnected){clearInterval(timer);timer=null;return}const left=remaining(s);clock.textContent=Number.isFinite(left)?tr('Tempo: ','Time: ')+Math.ceil(left/1000)+' s':'';clock.hidden=!Number.isFinite(left);if(left<=0&&s.status==='active'){clearInterval(timer);timer=null;if(s.config.totalSeconds&&Date.now()-s.startedAt>=s.config.totalSeconds*1000){if(!a)submit(s,null,{timeout:true});finish(s,Date.now(),'time-limit');after()}else submitNow(true)}};
   if(clock){clock.textContent=tr('Tempo: ','Time: ')+Math.ceil(remaining(s)/1000)+' s';timer=setInterval(tick,250)}
@@ -180,14 +183,12 @@ export function createAssessment({h,btn,panel,stack,actions,heading,goto,icon,qu
   const rows=[q.type==='visual'?h('img',{src:q.image,alt:loc(q.alt),class:'assessment-image'}):null,q.type==='multiple'?h('p',{class:'small muted'},tr('Seleziona tutte le risposte corrette','Select all correct answers')):null,renderAnswer(s,q,locked)];
   return (s.config.guided?learnerShell:shell)(s.config.guided?guidedTitle(s.config.mode)+' · '+L(s.config.guidedProfile):L(s.config.mode),i===0?guidedNotice(s):null,h('section',{class:'panel stack question-panel assessment-question-panel'},
    h('button',{type:'button',class:'quiz-close','aria-label':finishLabel,title:finishLabel,onClick:close},icon('x')),
-   h('div',{class:'quiz-progress-meta'},h('strong',{},(i+1)+' / '+s.items.length),clock),segmentedProgress(s),
+   h('div',{class:'quiz-progress-meta'},h('strong',{},(i+1)+' / '+s.items.length),clock),segmentedProgress(s,navigate),
    questionPresentation({id:q.id,prompt:loc(q.prompt),rows,outcome,fresh}),
    s.config.confidence&&!locked?field(tr('Sicurezza percepita (facoltativa)','Confidence (optional)'),select(String(certainty),[['','—'],...Array.from({length:5},(_,i)=>[i+1,String(i+1)])],v=>certainty=v)):null,
    s.config.hints&&loc(q.hint)&&!locked?button('Mostra suggerimento','Show hint',()=>{if(hint(s)){persist();document.getElementById('assessment-hint').textContent=loc(q.hint)}}):null,h('p',{id:'assessment-hint',role:'status'},s.hints[i]?loc(q.hint):''),
    immediate?h('div',{id:'assessment-feedback',tabindex:'-1'},feedback(q,a)):null,
-   h('div',{class:'quiz-action-row screen-only'},skipButton||h('span',{'aria-hidden':'true'}),primary),
-   s.config.revisit&&i>0?actions(button('Indietro','Back',()=>{if(move(s,i-1))after()})):null,
-   s.config.revisit?h('div',{class:'actions'},s.items.map((_,j)=>btn(String(j+1)+(s.answers[j]?' ✓':''),()=>{if(move(s,j))after()},false,null,{'aria-label':tr('Domanda ','Question ')+(j+1),'aria-current':j===i?'step':null}))):null));
+   h('div',{class:'quiz-action-row screen-only'},skipButton||h('span',{'aria-hidden':'true'}),primary)));
  }
  function results(id){
   const s=data.sessions.find(x=>x.id===id);if(!s||s.status!=='finished')return history();const m=summary(s);
