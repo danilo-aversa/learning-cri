@@ -1,5 +1,5 @@
 // Course-owned cloud Homework; no persistent browser cache or fallback.
-import {createCloudWorkspace} from './homework-cloud.js?v=personal2';
+import {createCloudWorkspace} from './homework-cloud.js?v=qb4';
 import {exercises,missing,parseDocument,parseDraft,createDocument,learnerDocument,clone} from './homework-core.js?v=homework-dev4';
 export function createHomeworkCloudUI(ctx){
  const {h,btn,stack,panel,actions,heading,goto,readerHeader,readerDocument,readerStage,readerNavButton,course,language,refresh,api,controls,enabled}=ctx;
@@ -94,7 +94,7 @@ export function createHomeworkCloudUI(ctx){
  }
  function authorEditor(id,edition=null){
   if(!author){
-   author={draft:edition?createDocument(model.courseId||course().id):clone(model.draft),history:{past:[],future:[]},dirty:!!edition,pending:null,preview:null};
+   author={draft:edition?createDocument(model.courseId||course().id):clone(model.draft),history:{past:[],future:[]},dirty:!!edition,pending:null,preview:null,bank:{query:'',after:null,back:[],rows:null,selected:null,section:null,language:language()==='en'?'en':'it',error:''}};
   }
   const a=author,d=a.draft;
   if(a.preview){
@@ -117,13 +117,65 @@ export function createHomeworkCloudUI(ctx){
    if(!ctx.confirm(tr('Esportare una bozza riservata contenente le soluzioni?','Export a private draft containing the answer keys?')))return;
    const url=URL.createObjectURL(new Blob([JSON.stringify(a.draft,null,2)],{type:'application/json'}));const link=h('a',{href:url,download:'homework-private-draft.json'});link.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
   }
+  function bankPanel(){
+   if(!api.bankCatalog||!api.adoptBankQuestion)return null;
+   const b=a.bank,local=v=>v?.[language()]||v?.it||'';
+   const destination=edition?{edition,document:null}:{edition:null,document:id};
+   const live=()=>author===a&&!a.pending&&a.draft===d;
+   async function run(fn,apply){
+    if(busy||!user||!live())return;
+    const token=generation,key=route,expected=user;
+    busy=true;b.error='';refresh();
+    try{
+     const res=await fn(expected);
+     if(!valid(token,key)||!live())return;
+     if(res.userId!==expected)throw Error('account-changed');
+     apply(res.data);
+    }catch(e){
+     if(!valid(token,key)||!live())return;
+     let denied=['account-changed','login'].includes(e.message);
+     if(e.message==='42501'){
+      try{await activeFetch(expected)}catch{denied=true}
+     }
+     if(!valid(token,key)||!live())return;
+     if(denied){author=null;model=null;user=null;error=e}
+     else b.error=e.message==='42501'?tr('Revisione non più disponibile. Ricarica la banca.','Revision no longer available. Reload the bank.'):errorText(e);
+    }finally{if(valid(token,key)){busy=false;refresh()}}
+   }
+   function search(after=null,back=[]){
+    const query=b.query.trim();b.selected=null;
+    void run(u=>api.bankCatalog(destination.edition,destination.document,d.id,query,after,u),rows=>{b.rows=rows;b.after=after;b.back=back});
+   }
+   function adopt(){
+    const chosen=b.selected,section=d.steps.find(s=>s.id===b.section);
+    if(!chosen||!section||section.blocks.length>=100||busy)return;
+    const selectedLanguage=b.language;
+    if(!ctx.confirm(tr('Inserire una revisione immutabile della domanda nel compito? Il testo e la soluzione resteranno vincolati.','Insert an immutable question revision into the homework? Its text and key remain pinned.')))return;
+    void run(u=>api.adoptBankQuestion(destination.edition,destination.document,d.id,chosen.id,chosen.revisionId,selectedLanguage,u),receipt=>{
+     if(d.steps.flatMap(s=>s.blocks).some(x=>x.id===receipt.block.id)){b.error=tr('Questa revisione è già presente nel compito.','This revision is already in the homework.');return}
+     // The database also rejects same question/hash/equivalence collisions.
+     const before=clone(d);section.blocks.push(clone(receipt.block));a.dirty=true;a.history.past.push(before);
+     while(a.history.past.length>25||a.history.past.reduce((n,x)=>n+JSON.stringify(x).length,0)>3000000)a.history.past.shift();
+     a.history.future=[];b.selected=null;b.error=tr('Domanda adottata. Salva la bozza.','Question adopted. Save the draft.');
+    });
+   }
+   if(!d.steps.some(s=>s.id===b.section))b.section=d.steps[0]?.id||null;
+   const query=input({type:'search',maxlength:200,value:b.query,'aria-label':tr('Cerca nella banca domande','Search question bank'),placeholder:tr('Cerca domanda','Search question'),onInput:e=>{b.query=e.target.value}});
+   const sections=choice(d.steps.map((s,i)=>[s.id,s.title||tr('Sezione ','Section ')+(i+1)]));sections.value=b.section||'';sections.setAttribute('aria-label',tr('Sezione di destinazione','Destination section'));sections.addEventListener('change',()=>{b.section=sections.value;refresh()});
+   const lang=choice([['it','Italiano'],['en','English']]);lang.value=b.language;lang.setAttribute('aria-label',tr('Lingua della domanda','Question language'));lang.addEventListener('change',()=>{b.language=lang.value;refresh()});
+   const rows=b.rows||[];
+   return panel(h('h2',{},tr('Banca domande cloud','Cloud question bank')),h('p',{class:'small muted'},tr('Usa revisioni di esercitazione del tuo corso o condivise e approvate. Questo percorso non è destinato alle domande riservate di un esame ufficiale.','Use practice revisions from your course or approved shared revisions. This path is not for confidential official exam questions.')),actions(query,button(tr('Cerca','Search'),()=>search(),false,'search')),
+    b.error?h('p',{role:'status',class:'small muted'},b.error):null,
+    b.rows?stack(rows.length?rows.map(r=>row(h('span',{},local(r.prompt)+' · '+(r.own?tr('Personale','Own'):tr('Condivisa','Shared'))+' · rev. '+r.revision),button(b.selected?.id===r.id?tr('Selezionata','Selected'):tr('Seleziona','Select'),()=>{b.selected=r;refresh()},b.selected?.id===r.id,'check'))):h('p',{class:'small muted'},tr('Nessuna domanda disponibile.','No questions available.')),actions(b.back.length?button(tr('Indietro','Previous'),()=>search(b.back.at(-1),b.back.slice(0,-1)),false,'chevron-left'):null,rows.length===30?button(tr('Avanti','Next'),()=>search(rows.at(-1).id,[...b.back,b.after]),false,'chevron-right'):null)):null,
+    b.selected?stack(h('strong',{},local(b.selected.prompt)),field(tr('Sezione di destinazione','Destination section'),sections),field(tr('Lingua della domanda','Question language'),lang),button(tr('Adotta revisione','Adopt revision'),adopt,true,'clipboard-check',!b.section||d.steps.find(s=>s.id===b.section)?.blocks.length>=100)):null);
+  }
   const footer=diagnostic=>{
    saveBtn=button(a.pending?tr('Riprova salvataggio','Retry save'):tr('Salva bozza','Save draft'),save,true,'check',!a.dirty&&!a.pending);
    reviewBtn=!edition&&model.state==='DRAFT'?button(tr('Invia in revisione','Request review'),()=>{if(!a.dirty&&!a.pending&&diagnostic())void mutate(u=>api.requestReview(id,model.revision,u),v=>{model={...model,...v};author=null})},true,'clipboard-check',a.dirty||!!a.pending):null;
    return actions(button(tr('Anteprima corsista','Learner preview'),()=>{if(diagnostic()){a.preview={document:learnerDocument(a.draft),responses:{},step:0};refresh()}},false,'eye',!!a.pending),button(tr('Esporta bozza','Export draft'),exportDraft,false,'download'),saveBtn,reviewBtn);
   };
   if(busy||a.pending)return stack(status,h('p',{class:'small muted'},tr('Le modifiche sono bloccate finché il salvataggio non è confermato.','Editing is locked until the save is confirmed.')),footer(()=>false));
-  return controls.draftEditor(d,{status,history:a.history,commit,replaceDraft:next=>a.draft=next,onDiagnostic:errors=>{status.textContent=errors.map(e=>e.path+': '+e.message).join('\n');status.classList.add('homework-error')},header:h('h2',{},d.title||tr('Nuovo compito','New homework')),info:model.reviewNote?h('p',{class:'homework-text'},model.reviewNote):null,footer});
+  return controls.draftEditor(d,{status,history:a.history,commit,replaceDraft:next=>a.draft=next,onDiagnostic:errors=>{status.textContent=errors.map(e=>e.path+': '+e.message).join('\n');status.classList.add('homework-error')},header:h('h2',{},d.title||tr('Nuovo compito','New homework')),info:model.reviewNote?h('p',{class:'homework-text'},model.reviewNote):null,extra:bankPanel(),footer});
  }
  function newDocument(edition){
   const key='homework-cloud-new/'+edition,fetch=async u=>{const editions=await get(api.editions(course(),u),u);const e=editions.find(e=>e.id===edition);if(!e)throw Error('42501');return {revision:0,state:'DRAFT',courseId:e.courseId||course().id}};
