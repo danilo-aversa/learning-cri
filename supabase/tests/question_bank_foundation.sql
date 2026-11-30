@@ -303,4 +303,22 @@ do $$ begin
  if not exists(select 1 from cri_question_private.course_question_revisions where version_id='fa300000-0000-4000-8000-000000000005' and question_id=current_setting('qbqa.authored')::uuid and revision_id=current_setting('qbqa.authored_latest')::uuid and legacy_id=current_setting('qbqa.adoption_payload')::jsonb->>'id') then raise exception 'QB adoption pinned wrong revision';end if;
 end $$;
 reset role;
+-- A collaborator with admin role cannot review their own authored revision.
+insert into public.cri_course_collaborators(course_uid,user_id) values ('fa200000-0000-4000-8000-000000000001','fa000000-0000-4000-8000-000000000005');
+set local role authenticated;
+select set_config('request.jwt.claims','{"sub":"fa000000-0000-4000-8000-000000000005","role":"authenticated","is_anonymous":false}',true);
+do $$ declare c uuid:='fa200000-0000-4000-8000-000000000001';q uuid:=current_setting('qbqa.authored')::uuid;row jsonb;out jsonb;begin
+ select x into strict row from jsonb_array_elements(public.cri_qb_course_bank(c)) x where x->>'id'=q::text;
+ out:=public.cri_qb_save_question(c,q,(row->>'revisionId')::uuid,(row->'payload')-'id'-'concept'-'moduleId',(row->>'objectiveId')::uuid,null,null,3);
+ perform set_config('qbqa.collaborator_revision',out->>'revisionId',true);
+end $$;
+select set_config('request.jwt.claims','{"sub":"fa000000-0000-4000-8000-000000000001","role":"authenticated","is_anonymous":false}',true);
+select set_config('qbqa.collaborator_request',public.cri_qb_request_share(current_setting('qbqa.authored')::uuid,current_setting('qbqa.collaborator_revision')::uuid,true)::text,true);
+select set_config('request.jwt.claims','{"sub":"fa000000-0000-4000-8000-000000000005","role":"authenticated","is_anonymous":false}',true);
+do $$ declare r uuid:=current_setting('qbqa.collaborator_request')::uuid;rows jsonb;begin
+ rows:=public.cri_qb_share_review_queue('fa100000-0000-4000-8000-000000000001');
+ if not exists(select 1 from jsonb_array_elements(rows) x where x->>'id'=r::text and x->>'canDecide'='false') then raise exception 'QB revision author allowed in review UI';end if;
+ begin perform public.cri_qb_review_share(r,'approved','self revision');raise exception 'QB collaborator self-approval accepted';exception when insufficient_privilege then null;end;
+end $$;
+reset role;
 rollback;
