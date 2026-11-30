@@ -80,3 +80,5 @@
 .wiki-frame .wiki-filter-details,.wiki-frame .wiki-toc{border:0;border-block-end:var(--stroke) solid var(--border)}
 .wiki-tabs .step-tile{text-decoration:none}
 .wiki-result-end .icon{inline-size:var(--icon-size);block-size:var(--icon-size)}
+
+.wiki-index-tools{gap:var(--space-2)}.wiki-cloud-controls{display:flex;flex-wrap:wrap;align-items:center;gap:var(--space-2);justify-content:flex-end}.wiki-cloud-row{display:flex;align-items:center;gap:var(--space-3);min-inline-size:0;flex-wrap:wrap;padding:var(--space-3) 0}.wiki-cloud-row+.wiki-cloud-row{border-block-start:var(--stroke) solid var(--border)}.wiki-cloud-row-copy{flex:1 1 12rem;min-inline-size:0;overflow-wrap:anywhere}.wiki-cloud-row .actions{gap:var(--space-2)}
