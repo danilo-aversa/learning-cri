@@ -55,3 +55,30 @@ test('empty filter and recovery failures never fall back',async()=>{
  await assert.rejects(m.svc.startFiltered(ids.user,ids.edition,ids.request,'training',10,{recoveryFrom:ids.other}),{code:'question_recovery_empty'});
  assert.equal(m.calls.length,2);
 });
+
+test('typed filters allow only registered types and canonical order',()=>{
+ assert.deepEqual(canonicalPracticeFilters({types:['ordering','multiple','ordering']}).types,['multiple','ordering']);
+ for(const types of [[],['scenario'],['single',null],Array(7).fill('single')])assert.throws(()=>canonicalPracticeFilters({types}),{code:'question_filter_invalid'});
+});
+const typed=(type,more={})=>({...active(),items:[{position:1,questionId:ids.question,revisionId:ids.revision,prompt:b('Typed QA'),type,response:null,...more}]});
+test('all typed active items validate without solutions',()=>{
+ for(const a of [typed('boolean',{options:[b('T'),b('F')]}),typed('multiple',{options:[b('A'),b('B'),b('C')]}),typed('matching',{options:[b('A'),b('B')],left:[b('X'),b('Y')]}),typed('ordering',{options:[b('A'),b('B')]}),typed('completion')])assert.equal(validateSharedAttempt(a),a);
+});
+test('typed response receipts reject secret and nested keys, duplicate indices and unknown types',()=>{
+ const a=typed('completion',{correctResponse:{it:['a'],en:['a']}});assert.throws(()=>validateSharedAttempt(a),{code:'answer-key-exposed'});
+ const m=typed('matching',{options:[b('A'),b('B')],left:[{...b('X'),answer:0},b('Y')]});assert.throws(()=>validateSharedAttempt(m));
+ assert.throws(()=>validateSharedAttempt(typed('multiple',{options:[b('A'),b('B'),b('C')],response:[1,1]})));
+ assert.throws(()=>validateSharedAttempt(typed('unknown')));
+});
+test('finished typed results require valid display solution and authoritative score',()=>{
+ const a=typed('completion',{response:{language:'it',text:' Croce Rossa '},correctResponse:{it:['Croce Rossa'],en:['Red Cross']},isCorrect:true,explanation:b('QA')});a.status='finished';a.correctCount=1;
+ assert.equal(validateSharedAttempt(a).correctCount,1);
+ a.items[0].response=null;assert.throws(()=>validateSharedAttempt(a));
+});
+test('typed answers send only the response and pinned item position',async()=>{
+ const a=typed('ordering',{options:[b('A'),b('B')],response:[1,0]});const m=mock([true,a]);const q={...a.items[0],response:null};
+ assert.deepEqual((await m.svc.answerTyped(ids.user,ids.attempt,q,[1,0])).items[0].response,[1,0]);
+ assert.deepEqual(m.calls[0],{name:'cri_qb_answer_typed_practice',args:{p_attempt:ids.attempt,p_position:1,p_response:[1,0]}});
+ await assert.rejects(m.svc.answerTyped(ids.user,ids.attempt,q,[0,0]),{code:'invalid-answer'});
+ assert.equal(m.calls.length,2);
+});
