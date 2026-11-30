@@ -241,7 +241,15 @@ export function createTeacherWorkspaceView({h,btn,heading,stack,actions,icon,ser
         redraw(body,h('label',{class:'stack compact',for:'teacher-organization'},tr('Organizzazione','Organization'),select),
           draftSection,h('h2',{},tr('Revisioni','Reviews')),reviewList,reviewDetail,h('h2',{},tr('Versioni del catalogo','Catalogue versions')),releaseList);
         redraw(draftSection,h('div',{class:'section-head'},h('h2',{},tr('Bozze dei corsi','Course drafts')),newDraft),draftList,editor);
-        choose(access.organizations[0].id);
+        const resume=takeResume?.(user);
+        const target=resume&&roles.has(resume.org)&&['teacher','admin'].includes(roles.get(resume.org))?resume:null;
+        const chosen=target?.org||access.organizations[0].id;select.value=chosen;choose(chosen);
+        if(target){
+          const token=request;busy=true;
+          try{const row=await service.loadDraft(chosen,target.id);if(same(chosen,token)){busy=false;openForm(row,true)}}
+          catch(e){if(same(chosen,token))redraw(editor,notice(errors(e.code),true))}
+          finally{if(same(chosen,token))busy=false}
+        }
       }catch(e){if(current())redraw(body,notice(errors(e.code),true),btn(tr('Riprova','Retry'),start))}
     }
     start();return view;
