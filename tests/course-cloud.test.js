@@ -23,12 +23,12 @@ test('reject incomplete and mismatched units',()=>{
  assert.throws(()=>assembleCourse(version,[{...row,reader:{...row.reader,lessonId:'other'}}]));
  assert.throws(()=>assembleCourse(version,[{...row,questions:[]}]));
 });
-function fake({identities=['user','user'],versionRows=[version,version],unitRows=[row],anonymous=false,confirmed=true}={}){
+function fake({identities=['user','user'],versionRows=[version,version],unitRows=[row],progressRows=[],writeRevision=1,anonymous=false,confirmed=true}={}){
  let authIndex=0,versionIndex=0;
  const calls=[];
  const client={auth:{getUser:async()=>({data:{user:{id:identities[Math.min(authIndex++,identities.length-1)],is_anonymous:anonymous,email_confirmed_at:confirmed?'yes':null}}}),stopAutoRefresh:async()=>calls.push('stop')},from(table){
    calls.push(table);
-   const chain={select(){return chain},eq(){return chain},order(){return chain},limit:async()=>({data:versionRows}),maybeSingle:async()=>({data:versionRows[Math.min(versionIndex++,versionRows.length-1)]}),range:async()=>({data:unitRows})};
+   const chain={select(){return chain},eq(){return chain},order(){return chain},insert(){return chain},update(){return chain},limit:async()=>({data:versionRows}),maybeSingle:async()=>({data:table==='cri_course_progress'?{revision:writeRevision}:versionRows[Math.min(versionIndex++,versionRows.length-1)]}),range:async()=>({data:unitRows}),then(resolve){resolve({data:progressRows})}};
    return chain;
  }};
  return {cloud:createCourseCloud({clientFactory:async()=>client}),calls};
@@ -37,7 +37,7 @@ test('load verifies identity and reads all expected units',async()=>{
  const {cloud,calls}=fake();
  const loaded=await cloud.load(id);
  assert.equal(loaded.course.id,'sample-course');
- assert.deepEqual(calls,['cri_course_versions','cri_course_units','cri_course_versions','stop']);
+ assert.deepEqual(calls,['cri_course_versions','cri_course_units','cri_course_versions','cri_course_progress','stop']);
 });
 test('reject anonymous, unconfirmed, changed account, changed or missing version',async()=>{
  await assert.rejects(fake({anonymous:true}).cloud.load(id));
@@ -50,3 +50,6 @@ test('reject anonymous, unconfirmed, changed account, changed or missing version
 test('verify rejects a different signed-in identity',async()=>{
  await assert.rejects(fake({identities:['other']}).cloud.verify(id,'user'));
 });
+
+test('loads persistent study state and rejects malformed rows',async()=>{const progressRows=[{kind:'reader',revision:2,payload:{schemaVersion:1,completed:['lesson-one']}}];assert.deepEqual((await fake({progressRows}).cloud.load(id)).progress,progressRows);await assert.rejects(fake({progressRows:[{kind:'other',revision:2,payload:{}}]}).cloud.load(id));});
+test('progress writes require the current account and expected next revision',async()=>{assert.equal(await fake().cloud.saveProgress(id,'user','reader',0,{schemaVersion:1}),1);assert.equal(await fake({writeRevision:3}).cloud.saveProgress(id,'user','reader',2,{schemaVersion:1}),3);await assert.rejects(fake({writeRevision:2}).cloud.saveProgress(id,'user','reader',2,{}));await assert.rejects(fake({identities:['other']}).cloud.saveProgress(id,'user','reader',0,{}));});
