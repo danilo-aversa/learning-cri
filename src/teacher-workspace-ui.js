@@ -1,5 +1,6 @@
 import {blankCourseDraft,appendCourseModule,renameCourseModule,moveCourseModule,moduleReferenced,removeCourseModule,validateCourseDraftMetadata,moveCourseLesson,renameCourseLesson} from './teacher-course-draft.js?v=tw2';
 import {discardStudioDocument} from './teacher-studio-session.js?v=tw3';
+import {createQuestionBankPanel} from './question-bank-view.js?v=qb1';
 import {prepareCourseRelease} from './course-release.js?v=tw1';
 // The workspace consumes the same portal DOM helpers; no separate UI framework.
 export function createTeacherWorkspaceView({h,btn,heading,stack,actions,icon,service,language,refreshIcons,enabled,onPreview,onEditLesson,takeResume}){
@@ -51,7 +52,16 @@ export function createTeacherWorkspaceView({h,btn,heading,stack,actions,icon,ser
     const draftSection=h('section',{id:'teacher-drafts',class:'teacher-section stack compact','aria-labelledby':'teacher-drafts-title'});
     const releaseSection=h('section',{id:'teacher-courses',class:'teacher-section stack compact','aria-labelledby':'teacher-courses-title'});
     const reviewSection=h('section',{id:'teacher-reviews',class:'teacher-section stack compact','aria-labelledby':'teacher-reviews-title'});
-    const sections={courses:releaseSection,drafts:draftSection,reviews:reviewSection};
+    const bankSection=h('section',{id:'teacher-bank',class:'teacher-section stack compact','aria-labelledby':'teacher-bank-title'});
+    const bankContent=h('div',{class:'stack compact'});
+    const sections={courses:releaseSection,drafts:draftSection,reviews:reviewSection,bank:bankSection};
+    let bankGeneration=0;
+    function mountBank(){
+      const id=org,token=request,g=++bankGeneration;
+      const isCurrent=()=>same(id,token)&&selected==='bank'&&bankGeneration===g;
+      const panel=createQuestionBankPanel({h,btn,icon,actions,language,service,org:id,role:role(),current:isCurrent,refreshIcons,setBusy:value=>{if(isCurrent())busy=value}});
+      redraw(bankContent,panel);
+    }
     const tabButtons={};
     let selected='courses';
     const newDraft=btn(tr('Nuovo corso','New course'),()=>openForm(null),true,'plus',{disabled:true,class:'btn primary teacher-command'});
@@ -63,11 +73,13 @@ export function createTeacherWorkspaceView({h,btn,heading,stack,actions,icon,ser
       if(!internal&&key===selected)return true;
       if(!internal&&(busy||!canLeave()))return false;
       if(!internal){editing=null;dirty=false;redraw(editor);redraw(reviewDetail)}
+      if(selected==='bank'&&key!=='bank'){bankGeneration++;redraw(bankContent)}
       selected=key;
       for(const [name,section] of Object.entries(sections)){
         section.hidden=name!==key;
         tabButtons[name]?.setAttribute('aria-pressed',String(name===key));
       }
+      if(key==='bank')mountBank();
       return true;
     }
     const navButton=(key,label,glyph)=>{const control=btn(label,()=>selectSection(key),false,glyph,{class:'btn teacher-tab','aria-controls':'teacher-'+key,'aria-pressed':'false'});tabButtons[key]=control;return control;};
@@ -280,11 +292,12 @@ export function createTeacherWorkspaceView({h,btn,heading,stack,actions,icon,ser
         const access=await service.access();if(!current())return;user=access.user;roles=new Map(access.organizations.map(o=>[o.id,o.role]));
         const select=h('select',{id:'teacher-organization',class:'teacher-organization-select',onChange:e=>{if(busy||!canLeave()){e.target.value=org;return}choose(e.target.value)}},access.organizations.map(o=>h('option',{value:o.id},o.name)));
         const orgControl=h('label',{class:'teacher-organization',for:'teacher-organization'},h('span',{class:'teacher-symbol','aria-hidden':'true'},icon('users')),h('span',{class:'teacher-org-copy'},h('span',{class:'small muted'},tr('Organizzazione','Organization')),select));
-        const navigation=h('nav',{class:'teacher-tabs','aria-label':tr('Sezioni dell’Area docente','Teacher workspace sections')},navButton('courses',tr('Corsi','Courses'),'book-open'),navButton('drafts',tr('Bozze','Drafts'),'pencil'),navButton('reviews',tr('Revisioni','Reviews'),'clipboard-check'));
-        redraw(body,h('div',{class:'teacher-toolbar'},orgControl,newDraft),navigation,releaseSection,draftSection,reviewSection);
+        const navigation=h('nav',{class:'teacher-tabs','aria-label':tr('Sezioni dell’Area docente','Teacher workspace sections')},navButton('courses',tr('Corsi','Courses'),'book-open'),navButton('drafts',tr('Bozze','Drafts'),'pencil'),navButton('reviews',tr('Revisioni','Reviews'),'clipboard-check'),navButton('bank',tr('Banca domande','Question bank'),'database'));
+        redraw(body,h('div',{class:'teacher-toolbar'},orgControl,newDraft),navigation,releaseSection,draftSection,reviewSection,bankSection);
         redraw(releaseSection,sectionTitle('teacher-courses-title',tr('I miei corsi','My courses'),tr('Consulta le versioni dei corsi disponibili.','Browse available course versions.')),releaseList);
         redraw(draftSection,sectionTitle('teacher-drafts-title',tr('Bozze dei corsi','Course drafts'),tr('Crea, modifica e prepara i tuoi materiali didattici.','Create, edit and prepare your teaching materials.')),editor,draftList);
         redraw(reviewSection,sectionTitle('teacher-reviews-title',tr('Revisioni','Reviews'),tr('Consulta lo stato e lo storico delle revisioni.','View review status and history.')),reviewDetail,reviewList);
+        redraw(bankSection,sectionTitle('teacher-bank-title',tr('Banca domande','Question bank'),tr('Gestisci la condivisione delle revisioni didattiche.','Manage sharing of teaching revisions.')),bankContent);
         const resume=takeResume?.(user);
         const target=resume&&roles.has(resume.org)&&['teacher','admin'].includes(roles.get(resume.org))?resume:null;
         const chosen=target?.org||access.organizations[0].id;select.value=chosen;choose(chosen);
