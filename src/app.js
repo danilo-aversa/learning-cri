@@ -660,7 +660,7 @@ function bootstrap({demo,validate,score,moveBlock,initialState,normalizeState,sh
    const main=h("main",{id:"main",class:"shell",tabindex:"-1"},view,h("div",{id:"status",role:"status","aria-live":"polite",class:"small muted"},storageError?t(saveReason==="conflict"?"studioConflict":"localFail"):""));
    root.dataset.page=assessmentPage||page==="classroom"||page==="live"&&cloudAccountEnabled?page:Object.hasOwn(routes,page)?page:"home";
    unmountSequences();
-   root.replaceChildren(head,main,h("footer",{class:"footer screen-only"},h("div",{class:"footer-copy"},isLocal()?t("localCourse"):t("demo"),h("p",{},disclaimer())),h("span",{class:"release-version",id:"release-version","aria-label":t("version")+" "+RELEASE},"v"+RELEASE)));
+   root.replaceChildren(head,main,h("footer",{class:"footer screen-only"},h("span",{class:"release-version",id:"release-version","aria-label":t("version")+" "+RELEASE},"v"+RELEASE)));
    unmountSequences=mountSequences(root);
    updateIcons();if(navHold)checkNavHold(navHold.x,navHold.y);if(focus){window.scrollTo(0,0);(root.querySelector("h1")||root.querySelector("#studio-lesson-title")||main).focus({preventScroll:true})}
    else if(quizViewport)window.scrollTo({...quizViewport,behavior:"instant"});
