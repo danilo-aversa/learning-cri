@@ -86,9 +86,9 @@ export function createTeacherWorkspace({clientFactory}){
     });
   }
   function pageRows(rows,limit){if(!Array.isArray(rows)||rows.length>limit)fail('page-capacity');return rows}
-  function listVersions(org,offset=0){
+  function listVersions(org,offset=0,courseId=null){
     if(!Number.isSafeInteger(offset)||offset<0||offset>10000)fail('invalid-page');
-    return scoped(org,async c=>pageRows(result(await c.from('cri_course_versions').select(releaseColumns).eq('organization_id',org).order('course_id').order('course_version',{ascending:false}).range(offset,offset+49)),50));
+    return scoped(org,async c=>{let q=c.from('cri_course_versions').select(releaseColumns).eq('organization_id',org);if(courseId!==null)q=q.eq('course_id',courseId);return pageRows(result(await q.order('course_id').order('course_version',{ascending:false}).range(offset,offset+49)),50)});
   }
   function listDrafts(org,offset=0){
     if(!Number.isSafeInteger(offset)||offset<0||offset>10000)fail('invalid-page');
@@ -125,9 +125,9 @@ export function createTeacherWorkspace({clientFactory}){
       return row;
     });
   }
-  function listReviews(org,offset=0){
+  function listReviews(org,offset=0,courseId=null){
     if(!Number.isSafeInteger(offset)||offset<0||offset>10000)fail('invalid-page');
-    return scoped(org,async c=>pageRows(result(await c.from('cri_course_reviews').select(reviewColumns+',title:payload->title').eq('organization_id',org).order('submitted_at',{ascending:false}).order('id').range(offset,offset+49)),50));
+    return scoped(org,async c=>{let q=c.from('cri_course_reviews').select(reviewColumns+',title:payload->title').eq('organization_id',org);if(courseId!==null)q=q.eq('course_id',courseId);return pageRows(result(await q.order('submitted_at',{ascending:false}).order('id').range(offset,offset+49)),50)});
   }
   function loadReview(org,id){
     if(!uuid(id))fail('invalid-review');

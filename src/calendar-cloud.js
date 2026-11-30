@@ -11,7 +11,7 @@ export function createCalendarCloud({clientFactory=async()=>createPortalClient(a
  async function read(course){const generation=++readGeneration;account=null;const snapshot=await use(async(c,id)=>{
   const catalog=result(await c.rpc('cri_course_personal_catalog'));if(!Array.isArray(catalog))throw Error('catalog');
   const matching=entry=>entry.course_id===course.id&&(!course.cloudOrganization||entry.organization_id===course.cloudOrganization);
-  const scope=course.cloudAll?catalog:catalog.filter(matching);
+  const scope=course.cloudAll?(course.cloudStaffOnly?catalog.filter(c=>c.staff&&!c.archived):catalog):catalog.filter(matching);
   const staff=course.cloudAll?[]:scope.filter(c=>c.staff&&!c.archived).map(c=>({id:c.organization_id,name:c.organization_name,admin:c.owner}));
   const query=()=>{let q=c.from('cri_course_editions').select('id,organization_id,course_id,course_version,title');if(!course.cloudAll){q=q.eq('course_id',course.id).eq('course_version',course.version);if(course.cloudOrganization)q=q.eq('organization_id',course.cloudOrganization);if(course.cloudEdition)q=q.eq('id',course.cloudEdition)}return q.order('id')};
   const editions=(await paged(query)).filter(e=>scope.some(c=>c.organization_id===e.organization_id&&c.course_id===e.course_id)).map(e=>{const c=scope.find(c=>c.organization_id===e.organization_id&&c.course_id===e.course_id);return {...e,staff:!course.cloudAll&&c.staff&&!c.archived,admin:!course.cloudAll&&c.owner,organization:c.organization_name}});
@@ -21,7 +21,7 @@ export function createCalendarCloud({clientFactory=async()=>createPortalClient(a
     events=rows.map(r=>({...validateCourseEvent({id:r.id,type:r.type,title:r.title,date:r.event_date,start:r.start_time.slice(0,5),end:r.end_time.slice(0,5),place:r.place,notes:r.notes,courseId:editions.find(e=>e.id===r.edition_id)?.course_id||course.id,lessons:r.lesson_ids,repeat:r.repeat_count,mode:r.delivery_mode,meetingUrl:r.meeting_url,equipment:r.equipment},{legacy:true}),source:'official',editionId:r.edition_id,editionTitle:editions.find(e=>e.id===r.edition_id)?.title||'',revision:r.revision}));
   }
   let homeworkError=false;
-  if(homeworkEnabled){
+  if(homeworkEnabled&&!course.cloudStaffOnly){
    try{
     const rows=result(await c.rpc('cri_homework_learner_list',{p_course:course.cloudAll?null:course.id,p_course_version:course.cloudAll?null:course.version,p_organization:course.cloudOrganization||null,p_edition:course.cloudEdition||null}))||[];
     if(!Array.isArray(rows))throw Error('invalid-homework-list');

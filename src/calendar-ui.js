@@ -1,12 +1,12 @@
 import {COURSE_EVENT_TYPES,dateKey,parseDate,monthGrid,addDays,occurrences,upcoming,romeClock,validateCourseEvent} from './calendar-core.js?v=homework2';
-export function createCalendar({h,btn,icon,heading,goto,course,language,refresh,cloud=null,launchClassroom=null,canLaunchClassroom=()=>false,openEdition=null}){
+export function createCalendar({h,btn,icon,heading,goto,course,language,refresh,cloud=null,launchClassroom=null,canLaunchClassroom=()=>false,openEdition=null,manageEdition=null}){
  const tr=(it,en)=>language()==='en'?en:it,loc=v=>typeof v==='string'?v:v?.[language()]??v?.it??'';
  const names={lesson:['Teoria','Theory'],practice:['Pratica','Practical training'],exam:['Esame','Exam'],deadline:['Scadenza didattica','Course deadline']};
  const glyph={lesson:'book-open',practice:'clipboard-check',exam:'graduation-cap',deadline:'clock'};
  const label=t=>tr(...(names[t]||names.lesson)),courseTitle=()=>loc(course().title)||tr('Corso','Course');
  const shortCourse=()=>courseTitle().split(/\s+[—–-]\s+/)[0];
  const today=()=>romeClock(new Date()).date,dateText=(d,opts)=>new Intl.DateTimeFormat(language(),opts).format(parseDate(d));
- const remoteKey=()=>course().cloudAll?'all-personal':course().id+'/'+course().version+'/'+(course().cloudOrganization||'local')+'/'+(course().cloudEdition||'all');
+ const remoteKey=()=>course().cloudAll?(course().cloudStaffOnly?'all-teacher':'all-personal'):course().id+'/'+course().version+'/'+(course().cloudOrganization||'local')+'/'+(course().cloudEdition||'all');
  let selected=today(),month=selected.slice(0,7),detail=null,editor=null,editionEditor=null,rosterState=null,management=false,error='',cloudError='',loading=false,writing=false,epoch=0,lastRead=0,cloudKey='',activeCourse=remoteKey();
  const emptyRemote=()=>({signedOut:true,staff:[],editions:[],events:[]});
  let remote=emptyRemote();
@@ -71,6 +71,7 @@ export function createCalendar({h,btn,icon,heading,goto,course,language,refresh,
    e.mode==='online'&&e.meetingUrl?h('a',{class:'btn primary',href:e.meetingUrl,target:'_blank',rel:'noopener noreferrer'},icon('presentation'),tr('Accedi alla videolezione','Join online session')):null,
    ...(!course().cloudAll&&e.courseId===course().id?e.lessons.map(id=>course().lessons.find(l=>l.id===id)).filter(Boolean).map(l=>h('a',{class:'calendar-linked-lesson',href:'#lesson/'+l.id},icon('book-open'),loc(l.title),icon('chevron-right'))):[]),
     course().cloudAll&&openEdition?btn(tr('Apri corso','Open course'),()=>openEdition(e.editionId,e.lessons.length===1?e.lessons[0]:null),true,'arrow-right'):null,
+    course().cloudStaffOnly&&manageEdition?btn(tr('Gestisci calendario edizione','Manage edition calendar'),()=>manageEdition(e.editionId),false,'calendar-days'):null,
    e.type==='lesson'&&canEdit&&e.lessons.length===1&&launchClassroom&&canLaunchClassroom(e.lessons[0])?action('Classroom',()=>launchClassroom(e.lessons[0]),'presentation',true):null,
    canEdit?h('div',{class:'calendar-detail-actions'},iconBtn(tr('Modifica serie','Edit series'),()=>{editor={...series,mode:series.mode==='unspecified'?'in_person':series.mode,lessons:[...series.lessons]};management=true;detail=null;refresh()},'pencil'),iconBtn(tr('Elimina','Delete'),()=>{if(confirm(tr('Eliminare questo incontro e le ricorrenze?','Delete this session and its recurrences?')))changeCloud(async()=>{await cloud.deleteEvent(series.id,series.editionId,series.revision);detail=null})},'trash-2')):null)
  }
@@ -86,7 +87,8 @@ export function createCalendar({h,btn,icon,heading,goto,course,language,refresh,
   const ready=!!cloud&&!remote.signedOut&&remote.editions.length>0;const next=upcoming(allEvents(),new Date(),1)[0];
   const body=editor?form():editionEditor?editionForm():rosterState?rosterPanel():management?managementPanel():h('section',{class:'panel calendar-surface'},h('div',{class:'calendar-toolbar'},pager,h('div',{class:'calendar-tool-group'},iconBtn(tr('Oggi','Today'),()=>{selected=today();month=selected.slice(0,7);detail=null;refresh()},'target'),cloud&&remote.staff.length?iconBtn(tr('Gestione corsi','Manage courses'),()=>{management=true;detail=null;refresh()},'settings'):null)),
     ready?h('div',{class:'calendar-workspace'},h('section',{class:'calendar-month'},h('div',{class:'calendar-grid',role:'group','aria-label':tr('Giorni del mese','Days of the month')},...Array.from({length:7},(_,i)=>h('span',{class:'calendar-weekday'},dateText(addDays('2026-11-30',i),{weekday:'short'}))),days)),detail?detailPanel(detail):h('section',{class:'calendar-agenda'},h('div',{class:'calendar-section-head'},h('h2',{},tr('Programma del mese','Monthly schedule'))),events.length?h('div',{class:'calendar-agenda-list'},events.map(e=>eventRow(e))):h('div',{class:'calendar-empty'},icon('calendar'),tr('Nessun incontro questo mese','No sessions this month'),next&&next.date.slice(0,7)!==month?btn(tr('Prossimo incontro','Next session'),()=>openEvent(next),false,'arrow-right'):null))):h('div',{class:'calendar-unavailable'},icon(loading?'loader-circle':'calendar-days'),h('p',{},statusText()),cloudError?action(tr('Riprova','Retry'),()=>loadCloud(true),'refresh-cw'):cloud&&remote.signedOut&&!loading?h('a',{class:'btn primary',href:'./account.html'},icon('user-round'),tr('Accedi','Sign in')):null));
-  return h('div',{class:'calendar-page'},heading(tr('Calendario corsi','Course calendar'),'home'),error?h('p',{role:'alert'},error):null,remote.homeworkError?h('p',{role:'alert',class:'small muted'},tr('Scadenze dei compiti non disponibili.','Homework deadlines unavailable.')):null,body)
+  const editionChoice=course().cloudStaffOnly&&remote.editions.length&&manageEdition?h('select',{'aria-label':tr('Edizione da programmare','Edition to schedule')},remote.editions.map(e=>h('option',{value:e.id},e.title+' · '+e.organization))):null;
+  return h('div',{class:'calendar-page'},heading(tr('Calendario corsi','Course calendar'),course().cloudStaffOnly?'teacher':'home'),editionChoice?h('div',{class:'actions'},editionChoice,btn(tr('Gestisci calendario edizione','Manage edition calendar'),()=>manageEdition(editionChoice.value),true,'calendar-days')):null,error?h('p',{role:'alert'},error):null,remote.homeworkError?h('p',{role:'alert',class:'small muted'},tr('Scadenze dei compiti non disponibili.','Homework deadlines unavailable.')):null,body)
  }
  return {home,render,invalidateCloud,leave};
 }
