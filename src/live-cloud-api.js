@@ -40,3 +40,19 @@ export async function phoneRequest(action,token,data={},fetcher=globalThis.fetch
   if(!res.ok){const err=Error('request');err.status=res.status;throw err}return await res.json();
  }finally{clearTimeout(timer)}
 }
+
+export async function publishPreview(client,session,state,frames){
+ const abort=new AbortController(),timer=setTimeout(()=>abort.abort(),8000);
+ try{
+  const {data,error}=await client.rpc('cri_live_preview_write',{p_session:session,p_index:state.index,p_revealed:!!state.revealed,p_frames:frames}).abortSignal(abort.signal);
+  if(error)throw Error('preview');return data===true;
+ }finally{clearTimeout(timer)}
+}
+export async function fetchPreview(token,state,fetcher=globalThis.fetch){
+ if(!liveTokenPattern.test(token))throw Error('invalid-token');
+ const abort=new AbortController(),timer=setTimeout(()=>abort.abort(),8000);
+ try{
+  const res=await fetcher(supabaseConfig.url+'/rest/v1/rpc/cri_live_preview_read',{method:'POST',headers:{apikey:supabaseConfig.publishableKey,'Content-Type':'application/json'},body:JSON.stringify({p_token:token,p_index:state.index,p_revealed:!!state.revealed}),signal:abort.signal,credentials:'omit',redirect:'error',cache:'no-store',referrerPolicy:'no-referrer'});
+  if(!res.ok){const e=Error('preview');e.status=res.status;throw e}return await res.json();
+ }finally{clearTimeout(timer)}
+}

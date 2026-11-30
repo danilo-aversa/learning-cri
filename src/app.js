@@ -14,8 +14,9 @@ import {createStudio} from './studio.js?v=0.5.66';
 import {pilotFor,compilePreview} from './studio-core.js?v=0.5.66';
 import {writeSnapshot} from './storage.js?v=0.5.66';
 import {readPreferenceHandoff,clearPreferenceHandoff} from './supabase-preferences.js';
-import {createLiveCloud} from './live-cloud-ui.js';
-const RELEASE = '0.5.66';
+import {createLiveCloud} from './live-cloud-ui.js?v=0.5.67';
+import {planLiveFrames} from './live-cloud-slides.js';
+const RELEASE = '0.5.67';
 const cloudAccountEnabled=document.querySelector('meta[name=cloud-auth]')?.content==='enabled';
 function bootstrap({demo,validate,score,moveBlock,initialState,normalizeState,shuffled,translate,direction}){
  const root=document.getElementById("app"), publicDemo=demo, packageKey="learning-cri-local-course-v1";
@@ -573,20 +574,25 @@ function bootstrap({demo,validate,score,moveBlock,initialState,normalizeState,sh
  }
  let previousRoute=null,unmountSequences=()=>{},galleryNavigation=null;
  const assessment=createAssessment({h,btn,panel,stack,actions,heading,goto,icon,ring,readerHeader,readerNavButton,questionChoice,questionPresentation,feedbackPresentation,sourceDisclosure,course:()=>demo,language:()=>state.language,refresh:()=>render(false)});
- // Classroom frame adapter: no change to the authored lesson or assessment schema.
+ // Dedicated projection adapter: split long visual blocks, preserve the authored Reader.
  function cloudLesson(id){
    const l=lBy(id);if(!l||studioSandbox)return null;
-   const pilot=pilotFor(demo,id),frames=[];
-   if(pilot){for(const step of pilot.steps){
-     if(Array.isArray(step.blocks)&&step.blocks.length)frames.push({step});
-     else for(const ref of step.questions||[step.question]){const q=qBy(ref);if(q)frames.push({q,title:step.title})}
-   }}else for(const block of l.blocks){if(block.type==="question"){const q=qBy(block.ref);if(q)frames.push({q})}else frames.push({block})}
+   const frames=planLiveFrames(l,pilotFor(demo,id),qBy);
    if(!frames.length||frames.length>1000)return null;
+   const local=(it,en)=>state.language==="en"?en:it;
+   const items=(values,offset=0)=>h("ol",{class:"live-sequence-cards"},values.map((v,i)=>h("li",{},h("span",{class:"live-sequence-number"},offset+i+1),h("div",{},v))));
+   const inline=b=>h("p",{class:"reader-paragraph"},(b.content?.[state.language]||b.content?.it||[]).map(seg=>seg.text!==undefined?richSegment(seg,true):seg.label));
    function frame(index,revealed){
      const f=frames[index];if(!f)return h("div",{});
-     if(f.q){const q=f.q;return stack(f.title?h("h2",{},loc(f.title)):null,h("h3",{},loc(q.prompt)),h("ol",{class:"content-list"},q.options.map(o=>h("li",{},loc(o)))),revealed?h("p",{class:"live-answer"},t("answer")+": "+loc(q.options[q.correct])):null)}
-     if(f.step)return stack(h("h2",{},loc(f.step.title)),f.step.blocks.map(b=>activeBlock(b,z=>h("p",{class:"reader-paragraph"},(z.content[state.language]||z.content.it||[]).map(seg=>seg.text!==undefined?richSegment(seg,true):seg.label)),true)));
-     return stack(h("h2",{},loc(l.title)),renderBlock(f.block,true));
+     const b=f.block;let body;
+     if(f.q){const q=f.q;body=stack(h("h3",{class:"live-question"},loc(q.prompt)),h("ol",{class:"live-options"},q.options.map(o=>h("li",{},loc(o)))),revealed?h("p",{class:"live-answer"},t("answer")+": "+loc(q.options[q.correct])):null)}
+     else if(b.type==="sequence"){body=items((f.legacy?b.refs.map(ref=>loc(cBy(ref)?.title)):b.items.map(loc)),f.offset)}
+     else if(b.type==="timeline"){body=items(b.items.map(v=>h("div",{class:"live-timeline-item"},h("strong",{class:"live-date"},loc(v.date)),h("strong",{},loc(v.title)),h("p",{},loc(v.text)))),f.offset)}
+     else if(b.type==="flowchart"){body=items(b.nodes.map(n=>h("div",{},h("strong",{},loc(n.title)),h("p",{},loc(n.text)),n.next.length?h("p",{class:"live-date"},n.next.map(e=>loc(e.label)+" → "+loc(f.original.nodes.find(x=>x.id===e.to)?.title)).join(" · ")):null)),f.offset)}
+     else if(b.type==="matching"){body=stack(h("h3",{},loc(b.title)),h("div",{class:"live-match-grid"},h("div",{},b.pairs.map(x=>h("p",{},loc(x.prompt)))),h("div",{},[...b.pairs].reverse().map(x=>h("p",{},loc(x.answer))))),revealed?h("div",{class:"live-answer"},b.pairs.map(x=>h("p",{},loc(x.prompt)+" → "+loc(x.answer)))):null)}
+     else if(b.type==="ordering"){body=stack(h("h3",{},loc(b.title)),items((revealed?b.items:[...b.items].reverse()).map(x=>loc(x.text)),f.offset))}
+     else body=f.legacy?renderBlock(b,true):activeBlock(b,inline,true);
+     return h("article",{class:"live-slide"},h("header",{class:"live-slide-heading"},h("span",{class:"live-slide-kicker"},loc(l.title)),h("h2",{},loc(f.title)),f.total>1?h("span",{class:"live-slide-part"},f.part+" / "+f.total):null),h("div",{class:"live-slide-body"},h("div",{class:"live-slide-inner"},body)),h("footer",{class:"live-slide-footer"},h("span",{},"Learning CRI"),h("span",{},(index+1)+" / "+frames.length)));
    }
    return {id,title:loc(l.title),count:frames.length,frame};
  }
