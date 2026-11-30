@@ -1,10 +1,10 @@
-const root=document.querySelector('#live-phone');let lang='it',token=null,ticket=null,state=null,busy=false,problem='',lastPoll=0,pointerAt=0,pendingPointer=null,drawKey='';
+const root=document.querySelector('#live-phone');let lang='it',token=null,ticket=null,state=null,busy=false,problem='',polling=false,serial=0,pointerAt=0,pendingPointer=null,drawKey='';
 const tr=(a,b)=>lang==='en'?b:a;
 function h(tag,attrs={},...children){const el=document.createElement(tag);for(const [k,v] of Object.entries(attrs)){if(k.startsWith('on'))el.addEventListener(k.slice(2).toLowerCase(),v);else if(k==='class')el.className=v;else if(k==='disabled')el.disabled=v;else el.setAttribute(k,v)}el.append(...children.flat().filter(x=>x!=null).map(x=>x instanceof Node?x:document.createTextNode(String(x))));return el}
 const btn=(a,b,fn,disabled=false)=>h('button',{type:'button',onClick:fn,disabled},tr(a,b));
 async function api(route,body){const res=await fetch('/api/live/'+route,{method:body===undefined?'GET':'POST',headers:{'X-Learning-Live':'v1',...(body===undefined?{}:{'Content-Type':'application/json'}),...(token?{Authorization:'Bearer '+token}:{})},cache:'no-store',...(body===undefined?{}:{body:JSON.stringify(body)})});const data=await res.json();if(!res.ok)throw Object.assign(Error(data.error),{status:res.status});return data}
-function reset(){token=null;ticket=null;state=null;pendingPointer=null}
-async function run(fn){if(busy)return;busy=true;try{await fn();problem=''}catch(e){if(e.status===401||e.status===403)reset();problem=tr('Operazione non riuscita. Riprova o associa il dispositivo.','Action failed. Retry or pair the device.')}finally{busy=false;draw(true)}}
+function reset(){++serial;token=null;ticket=null;state=null;pendingPointer=null}
+async function run(fn){if(busy)return;busy=true;++serial;try{await fn();problem=''}catch(e){if(e.status===401||e.status===403)reset();problem=tr('Operazione non riuscita. Riprova o associa il dispositivo.','Action failed. Retry or pair the device.')}finally{busy=false;draw(true)}}
 function command(type,extra={}){if(!state?.session)return;run(async()=>{state=await api('command',{type,sessionId:state.session.id,revision:state.revision,...extra})})}
 const time=s=>Math.floor(s/60000)+':'+String(Math.floor(s/1000)%60).padStart(2,'0');
 function draw(force=false){
@@ -24,5 +24,5 @@ function draw(force=false){
 }
 let pointerBusy=false;
 async function flushPointer(){if(pointerBusy||!pendingPointer||Date.now()-pointerAt<90)return;const p=pendingPointer;pendingPointer=null;pointerAt=Date.now();pointerBusy=true;try{await api('command',{type:'pointer',...p})}catch{}finally{pointerBusy=false}}
-async function poll(){if(busy)return;busy=true;try{if(ticket&&!token){const p=await api('pair-status',{ticket});if(p.approved&&p.token){token=p.token;ticket=null}}if(token){state=await api('state');if(!state.session)reset()}problem=''}catch(e){if(e.status===401||e.status===403)reset();problem=tr('Connessione interrotta.','Connection interrupted.')}finally{busy=false;draw()}}
+async function poll(){if(busy||polling)return;polling=true;const seq=++serial;try{if(ticket&&!token){const p=await api('pair-status',{ticket});if(seq!==serial)return;if(p.approved&&p.token){token=p.token;ticket=null}}if(token){const next=await api('state');if(seq!==serial)return;state=next;if(!state.session)reset()}problem=''}catch(e){if(seq===serial){if(e.status===401||e.status===403)reset();problem=tr('Connessione interrotta.','Connection interrupted.')}}finally{polling=false;if(seq===serial)draw()}}
 draw(true);setInterval(()=>{if(ticket||token)poll()},350);setInterval(flushPointer,100);
