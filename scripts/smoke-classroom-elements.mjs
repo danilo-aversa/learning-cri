@@ -31,7 +31,7 @@ try{
   const missing=required.filter(type=>!samples.some(b=>b.type===type)||!PROJECTION_ELEMENT_TYPES.includes(type));
   const stats=[],failures=[],htmls={},root=document.getElementById('root');
   for(const language of ['it','en']){
-   const loc=x=>typeof x==='string'?x:x?.[language]||'',ctx={h,loc,t:x=>x.replace('block_',''),language,richSegment:s=>s.bold?h('strong',{},s.text):s.text,sourceLabel:id=>'Fonte '+id,concept:()=>({title:bi('Concept'),text:bi('Concept text')}),engine:PRESENTATION_ENGINE,icon:name=>h('i',{'data-lucide':name})};
+   const loc=x=>typeof x==='string'?x:x?.[language]||'',ctx={h,loc,t:x=>x.replace('block_',''),language,richSegment:s=>s.bold?h('strong',{},s.text):s.text,sourceLabel:id=>'Fonte '+id,concept:()=>({title:bi('Concept'),text:bi('Concept text')}),engine:PRESENTATION_ENGINE,icon:name=>h('i',{class:'icon','data-lucide':name,'aria-hidden':'true'})};
    const make=(f,show)=>{const el=renderPresentationSlide([f],0,show,bi('Lezione demo'),ctx);createIcons(el);measureSlide(el);return el};
    for(const b of samples){
     const sample=gallerySampleId(b);

@@ -36,7 +36,7 @@ export function renderProjectionGraphic(b,ctx,frame={}){
   const edgeList=h('ol',{class:'live-e-flow-edges'},edges.map(e=>h('li',{},h('strong',{},L(byId.get(e.from)?.title)),h('span',{},' → '),h('strong',{},L(byId.get(e.to)?.title)),L(e.label)?h('p',{},L(e.label)):null)));
   // A full SVG is used for compact flows. Large/cyclic or long-label paths retain
   // all original nodes and links as a two-column connection map rather than overlap.
-  if(groups.length>4||Math.max(...groups.map(g=>g.length))>3||edges.some(e=>rank.get(e.to)<=rank.get(e.from))||b.nodes.some(n=>totalText(n)>85)||edges.some(e=>L(e.label).length>24)){
+  if(groups.length>4||Math.max(...groups.map(g=>g.length))>3||edges.some(e=>rank.get(e.to)!==rank.get(e.from)+1)||b.nodes.some(n=>totalText(n)>65)||edges.some(e=>L(e.label).length>18)){
    return wrap('flowchart',h('div',{class:'live-e-flow-index'},h('ol',{class:'live-e-flow-nodes'},b.nodes.map(n=>h('li',{},entry(n)))),edgeList));
   }
   const pos=new Map,cols=groups.length,rows=Math.max(...groups.map(g=>g.length)),w=1080,hh=Math.max(210,rows*124),nw=Math.min(240,(w-32)/cols-35),nh=100;

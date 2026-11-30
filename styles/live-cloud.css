@@ -286,7 +286,7 @@ html.live-preview-document{font-size:100%!important;background:var(--white);colo
 .live-v2-compose[data-compose=text-points]>.live-v2-unit+ .live-v2-unit{padding-inline-start:28px;border-inline-start:1px solid var(--e-line)}
 .live-v2-compose[data-compose=stacked-source],.live-v2-compose[data-compose=with-source]{gap:17px}
 .live-editorial .live-v2-component-title{font-size:23px;line-height:1.18;font-weight:750;color:var(--e-red);letter-spacing:.065em;text-transform:uppercase;margin:0 0 12px;display:flex;align-items:center;gap:10px}
-.live-editorial .live-v2-component-title>.icon{width:26px;height:26px;flex:none}
+.live-editorial .live-v2-component-title>:is(.icon,.lucide){width:26px;height:26px;flex:none}
 .live-v2-points,.live-v2-checklist,.live-v2-comparison,.live-v2-gallery,.live-v2-exercise,.live-e-graphic{display:grid;gap:10px;min-width:0}
 .live-v2-point-list{display:grid;gap:12px;list-style:none;padding:0;margin:0}
 .live-v2-point-list[data-columns="2"]{grid-template-columns:repeat(2,minmax(0,1fr));column-gap:32px}
@@ -303,7 +303,7 @@ html.live-preview-document{font-size:100%!important;background:var(--white);colo
 .live-v2-comparison-grid[data-count="1"]{grid-template-columns:1fr}
 .live-v2-comparison-card{padding:10px 24px 12px 0;display:grid;gap:13px;min-width:0;border-block-start:4px solid var(--e-red)}
 .live-v2-comparison-card h4{font-size:36px;font-weight:750;line-height:1.1;letter-spacing:-.025em;color:var(--e-red-deep);display:flex;align-items:flex-start;gap:12px}
-.live-v2-comparison-card h4 .icon{width:31px;height:31px;flex:none;color:var(--e-red)}
+.live-v2-comparison-card h4 :is(.icon,.lucide){width:31px;height:31px;flex:none;color:var(--e-red)}
 .live-v2-comparison-card p{font-size:29px;line-height:1.36;white-space:pre-wrap}
 .live-v2-comparison-grid[data-count="2"] .live-v2-comparison-card{padding:24px 28px;border:none;background:var(--e-pink);color:var(--e-red-deep)}
 .live-v2-comparison-grid[data-count="2"] .live-v2-comparison-card:first-child{background:var(--e-red);color:#fff}
@@ -337,17 +337,17 @@ html.live-preview-document{font-size:100%!important;background:var(--white);colo
 .live-v2-step-cards[data-axis=horizontal] .live-v2-step-content{font-weight:650}
 .live-e-timeline-track{display:grid;list-style:none;padding:0;margin:0}
 .live-e-timeline-track[data-axis=horizontal]{grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:0}
-.live-e-timeline-track[data-axis=horizontal]>li{display:grid;grid-template-rows:auto 27px auto;min-width:0}
+.live-e-timeline-track[data-axis=horizontal]>li{display:grid;grid-template-rows:auto 36px auto;min-width:0}
 .live-e-timeline-track[data-axis=horizontal] .live-e-date{padding:0 14px 12px;font-size:44px;font-weight:720;letter-spacing:-.045em;color:var(--e-red);line-height:1.08;overflow-wrap:anywhere}
 .live-e-timeline-dot{display:grid;place-items:center;width:22px;height:22px;background:var(--e-red);border:4px solid var(--e-pink);border-radius:50%;position:relative;z-index:1}
-.live-e-timeline-dot>.icon{display:none}
+.live-e-timeline-dot:has(svg){width:32px;height:32px;border-width:2px;color:#fff}.live-e-timeline-dot>:is(.icon,.lucide){width:19px;height:19px;flex:none}
 .live-e-timeline-track[data-axis=horizontal] .live-e-timeline-dot{margin-inline-start:14px;align-self:center}
 .live-e-timeline-track[data-axis=horizontal]>li{position:relative}
 .live-e-timeline-track[data-axis=horizontal]>li:before{content:"";position:absolute;inset-inline:0;top:auto;border:0;height:3px;background:var(--e-red);align-self:center;grid-row:2}
 .live-e-timeline-entry{display:grid;gap:7px;padding:14px 14px 0;min-width:0}
 .live-e-timeline-entry strong{font-size:28px;line-height:1.15;letter-spacing:-.02em}
 .live-e-timeline-entry p{font-size:26px;line-height:1.32}
-.live-e-timeline-track[data-axis=vertical]>li{display:grid;grid-template-columns:minmax(180px,23%) 26px minmax(0,1fr);gap:13px;position:relative;align-items:start;min-width:0}
+.live-e-timeline-track[data-axis=vertical]>li{display:grid;grid-template-columns:minmax(180px,23%) 34px minmax(0,1fr);gap:13px;position:relative;align-items:start;min-width:0}
 .live-e-timeline-track[data-axis=vertical]>li:before{content:"";position:absolute;inset-block:0;inset-inline-start:calc(23% + 24px);width:2px;background:var(--e-red);z-index:0}
 .live-e-timeline-track[data-axis=vertical] .live-e-date{font-size:33px;line-height:1.15;font-weight:700;color:var(--e-red);padding-block-start:5px;overflow-wrap:anywhere}
 .live-e-timeline-track[data-axis=vertical] .live-e-timeline-dot{margin-top:8px}
