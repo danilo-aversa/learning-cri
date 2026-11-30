@@ -1,7 +1,7 @@
 // Bounded, revision-scoped annotations and phone-only viewport geometry.
 export const INK_POINTS=1600,INK_STROKES=64,INK_UNIT=1000;
 const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
-export function inkKey(s){return s&&s.phone==='approved'&&!s.closed&&!s.blank?s.index+'/'+!!s.revealed:null}
+export function inkKey(s){return s&&s.phone==='approved'&&!s.closed&&!s.blank&&!s.pauseUntil?s.index+'/'+!!s.revealed:null}
 export function normalizeInk(strokes){
  if(!Array.isArray(strokes)||strokes.length>INK_STROKES)return null;
  let count=0;const copy=[];
