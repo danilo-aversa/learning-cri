@@ -828,7 +828,7 @@ function bootstrap({demo,validate,score,moveBlock,initialState,normalizeState,sh
  }
  const errors=validate(demo);if(errors.length){root.textContent="Invalid demo content: "+errors.join(", ");return}
  window.addEventListener("hashchange",()=>{
-   if(previousRoute?.split(/[/?]/)[0]==='teacher'&&!inTeacher()&&!teacherWorkspace.canLeave()){
+   if(previousRoute?.split(/[/?]/)[0]==='teacher'&&previousRoute!==(location.hash.slice(1)||'home')&&!teacherWorkspace.canLeave()){
      history.replaceState(history.state,'','#'+previousRoute);return;
    }
    if(location.hash.startsWith("#present/"))presentIndex=0;render(true)
