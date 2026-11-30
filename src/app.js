@@ -1,11 +1,11 @@
-import {createCalendarCloud} from './calendar-cloud.js?v=homework-dev7';
-import {createCalendar} from './calendar-ui.js?v=homework-dev7';
-import {createWikiUI} from './wiki-ui.js?v=wiki1';
-import {wikiArticleRoute} from './wiki-core.js?v=wiki1';
+import {createCalendarCloud} from './calendar-cloud.js?v=homework-dev8';
+import {createCalendar} from './calendar-ui.js?v=homework-dev8';
+import {createWikiUI} from './wiki-ui.js?v=wiki5';
+import {wikiArticleRoute,boundedWikiQuery,WIKI_QUERY_LIMIT} from './wiki-core.js?v=wiki2';
 import {createClassroom,privateClassroomEnabled} from "./classroom-ui.js?v=0.5.66";
 import {createHomeworkCloud} from './homework-cloud.js?v=homework-dev5';
-import {createHomeworkCloudUI} from './homework-cloud-ui.js?v=homework-dev7';
-import {createHomework} from './homework-ui.js?v=homework-dev7';
+import {createHomeworkCloudUI} from './homework-cloud-ui.js?v=homework-dev8';
+import {createHomework} from './homework-ui.js?v=homework-dev8';
 import {createAssessment} from "./assessment-ui.js?v=0.5.99";
 import {renderComparison} from "./reader-comparison.js?v=0.5.66";
 import {renderSequence,mountSequences} from "./reader-sequence.js?v=0.5.69";
@@ -13,10 +13,10 @@ import {visualTypes} from "./reader-visual-schema.js?v=0.5.87";
 import {renderVisual,renderReaderImage} from "./reader-visual.js?v=0.5.97";
 import {readerGalleryGroups,gallerySampleId} from "./reader-visual-demo.js?v=0.5.96";
 import {demo} from './demo.js?v=0.5.66';import {validate,score,moveBlock,initialState,normalizeState,shuffled,stableOrder} from './core.js?v=0.5.66';import {translate,direction} from './i18n.js?v=0.5.81';
-import {parseCoursePackage,questionOrder} from './course-package.js?v=0.5.99';
-import {createIcons} from './icons.js?v=0.5.104';
+import {parseCoursePackage,questionOrder} from './course-package.js?v=0.5.105';
+import {createIcons} from './icons.js?v=0.5.105';
 import {stepTypes,termTypes,newSession,sessionFor,canVisit,answer,advance,finalScore} from './reader.js?v=0.5.87';
-import {createStudio} from './studio.js?v=0.5.103';
+import {createStudio} from './studio.js?v=0.5.105';
 import {pilotFor,compilePreview} from './studio-core.js?v=0.5.99';
 import {writeSnapshot} from './storage.js?v=0.5.66';
 import {readPreferenceHandoff,clearPreferenceHandoff} from './supabase-preferences.js';
@@ -26,7 +26,7 @@ import {loadLiveSdk} from './live-cloud-api.js?v=0.5.74';
 import {createPortalClient} from './supabase-auth-client.js';
 import {createAccountService} from './supabase-auth-service.js?v=0.5.79';
 import {personalGreeting} from './personal-greeting.js?v=0.5.79';
-const RELEASE = '0.5.104';
+const RELEASE = '0.5.110';
 const cloudAccountEnabled=document.querySelector('meta[name=cloud-auth]')?.content==='enabled';
 const homeworkCloudEnabled=cloudAccountEnabled&&document.querySelector('meta[name=homework-cloud]')?.content==='enabled';
 function bootstrap({demo,validate,score,moveBlock,initialState,normalizeState,shuffled,translate,direction}){
@@ -78,8 +78,8 @@ function bootstrap({demo,validate,score,moveBlock,initialState,normalizeState,sh
  const sectionHead=(name,ico)=>h("div",{class:"section-head flex items-center"},h("span",{class:"symbol"},icon(ico)),h("h2",{},name));
  const percent=(n,total)=>total?Math.round(n/total*100):0;
  const ring=(n,label)=>{n=Math.max(0,Math.min(100,n||0));const el=h("div",{class:"metric-ring","aria-hidden":"true"},h("div",{class:"ring-center"},h("strong",{},n),h("span",{},"%")));el.style.setProperty("--completion",n+"%");return h("div",{class:"ring-wrap",role:"img","aria-label":label+": "+n+"%"},el)};
- const queryRoute=term=>"library"+(term?"?"+new URLSearchParams({q:term}):"");
- function searchBox(value="",onSubmit=term=>goto(queryRoute(term))){const input=h("input",{type:"search",placeholder:t("search"),"aria-label":t("search"),class:"search-input"});input.value=value;return h("form",{class:"search-box",role:"search",onSubmit:e=>{e.preventDefault();onSubmit(input.value.trim())}},h("span",{class:"search-icon","aria-hidden":"true"},icon("search")),input,h("button",{type:"submit",class:"search-submit","aria-label":t("searchAction"),title:t("searchAction")},icon("arrow-right")))}
+ const queryRoute=term=>"library"+(term?"?"+new URLSearchParams({q:boundedWikiQuery(term)}):"");
+ function searchBox(value="",onSubmit=term=>goto(queryRoute(term))){const input=h("input",{type:"search",maxlength:WIKI_QUERY_LIMIT,placeholder:t("search"),"aria-label":t("search"),class:"search-input"});input.value=value;return h("form",{class:"search-box",role:"search",onSubmit:e=>{e.preventDefault();onSubmit(input.value.trim())}},h("span",{class:"search-icon","aria-hidden":"true"},icon("search")),input,h("button",{type:"submit",class:"search-submit","aria-label":t("searchAction"),title:t("searchAction")},icon("arrow-right")))}
  const resourceHead=(name,ico,route)=>h("button",{type:"button",class:"resource-heading","aria-label":name,onClick:()=>goto(route)},h("span",{class:"symbol"},icon(ico)),h("span",{class:"resource-name"},name),h("span",{class:"resource-arrow"},icon("chevron-right")));
  const goto=route=>{if(location.hash==="#"+route)render(true);else location.hash=route};
  const updateIcons=()=>createIcons(root);
@@ -208,9 +208,9 @@ function bootstrap({demo,validate,score,moveBlock,initialState,normalizeState,sh
    return h("div",{class:"review-score"},ring(percent(count,total),t("score")),
      h("div",{class:"review-score-details"},h("strong",{class:"review-score-count"},count+" / "+total),h("span",{class:"review-score-label"},t("score"))));
  }
- function readerHeader(title,subtitle=null,metrics=null,focusId=null){
+ function readerHeader(title,subtitle=null,metrics=null,focusId=null,headingLevel="h2"){
    return h("header",{class:"reader-step-header"},h("div",{class:"reader-step-header-content"},
-     h("div",{class:"reader-step-heading"},h("h2",{id:focusId,tabindex:focusId?"-1":null},title),
+     h("div",{class:"reader-step-heading"},h(headingLevel,{id:focusId,tabindex:focusId||headingLevel==="h1"?"-1":null},title),
        subtitle?h("h3",{class:"reader-step-subtitle"},subtitle):null),metrics));
  }
  // Shared Reader frame: the gallery must use the same content box as real lessons.
@@ -294,7 +294,7 @@ function bootstrap({demo,validate,score,moveBlock,initialState,normalizeState,sh
      return h("p",{class:"reader-paragraph"},block.content[state.language].map(seg=>seg.text!==undefined?richSegment(seg,print):print?seg.label:term(seg)));
    }
    function term(seg){
-     const c=cBy(seg.ref),localMeta=p.terms[seg.ref],canonical=c.wiki;
+     const c=cBy(seg.ref),localMeta=p.terms[seg.ref];if(!c||!localMeta)return seg.label;const canonical=c.wiki;
      const meta=canonical?{...localMeta,category:Object.hasOwn(termTypes,canonical.type)?canonical.type:localMeta.category,expanded:canonical.expanded||localMeta.expanded,fields:canonical.fields?.length?canonical.fields:localMeta.fields}:localMeta;
      const trigger=h("button",{type:"button",class:"term-pill term-"+meta.category,"data-concept":c.id,"aria-label":seg.label+" — "+t("term_"+meta.category),"aria-haspopup":"dialog","aria-expanded":String(conceptCards.has(c.id)),onClick:()=>openTerm(c,meta,trigger)},icon(termTypes[meta.category]),seg.label);
      let timer;trigger.addEventListener("pointerenter",e=>{if(e.pointerType==="mouse")timer=setTimeout(()=>{if(trigger.isConnected)openTerm(c,meta,trigger,false)},timeToken("--term-open-delay"))});trigger.addEventListener("pointerleave",()=>clearTimeout(timer));return trigger;
@@ -493,8 +493,11 @@ function bootstrap({demo,validate,score,moveBlock,initialState,normalizeState,sh
    try{
      if(!greetingClient){
        greetingClient=createPortalClient(await loadLiveSdk());
-       greetingClient.auth.onAuthStateChange(event=>{
+       let authIdentity=null;greetingClient.auth.onAuthStateChange((event,session)=>{
+         const identity=session?.user?.id||null;
          if(event==='SIGNED_OUT'){++greetingRequest;updateProfileGreeting('')}
+         if(event==='SIGNED_OUT'||event==='SIGNED_IN'&&authIdentity!==identity){authIdentity=identity;setTimeout(()=>{calendar.invalidateCloud(true);if(homeworkCloudEnabled&&location.hash.startsWith('#homework-cloud')){homeworkCloud.unmount();render(false)}},0)}
+         else if(event==='INITIAL_SESSION')authIdentity=identity;
        });
      }
      const name=await createAccountService(greetingClient).displayName();
@@ -678,7 +681,7 @@ function bootstrap({demo,validate,score,moveBlock,initialState,normalizeState,sh
  }
  let previousRoute=null,unmountSequences=()=>{},galleryNavigation=null;
  const assessment=createAssessment({h,btn,panel,stack,actions,heading,goto,icon,ring,readerHeader,readerNavButton,questionChoice,questionPresentation,feedbackPresentation,sourceDisclosure,course:()=>demo,language:()=>state.language,refresh:()=>render(false)});
- const wiki=createWikiUI({h,icon,t,loc,heading,course:()=>demo,language:()=>state.language,readPrefs:()=>state.wiki,
+ const wiki=createWikiUI({h,icon,t,loc,heading,readerHeader,readerDocument,readerStage,searchBox,course:()=>demo,language:()=>state.language,readPrefs:()=>state.wiki,
    writePrefs:next=>{const before=state.wiki;state.wiki=next;if(save())return true;state.wiki=before;return false},
    activeBlock,richSegment,source,createIcons,practice:id=>assessment.reviewTopic(id),
    exportPackage:(id,title,text,wikiMeta,sourceId)=>{
@@ -719,7 +722,7 @@ function bootstrap({demo,validate,score,moveBlock,initialState,normalizeState,sh
  }
  const live=createLiveCloud({h,btn,stack,actions,heading,goto,language:()=>state.language,lesson:cloudLesson,mountContent:mountSequences,refreshIcons:target=>createIcons(target)});
  const classroom=createClassroom({h,btn,panel,stack,actions,heading,goto,course:()=>demo,language:()=>state.language,refresh:()=>render(false)});
- const calendar=createCalendar({h,btn,icon,heading,goto,homeworkEvents:homeworkCloudEnabled?()=>[]:homework.calendarEvents,course:()=>demo,language:()=>state.language,completed:completedCount,refresh:()=>{const p=(location.hash.slice(1)||'home').split('/')[0];if(p==='calendar')render(false);else if(p==='home'){const old=root.querySelector('.calendar-home');if(old){const next=calendar.home();old.replaceWith(next);createIcons(next)}}},cloud:cloudAccountEnabled?createCalendarCloud({homeworkEnabled:homeworkCloudEnabled}):null,launchClassroom:cloudAccountEnabled?id=>live.launch(id):null,canLaunchClassroom:id=>!!cloudLesson(id),storage:{getItem:k=>localStorage.getItem(k),setItem:(k,v)=>localStorage.setItem(k,v)},refreshIcons:createIcons});
+ const calendar=createCalendar({h,btn,icon,heading,goto,course:()=>demo,language:()=>state.language,completed:completedCount,refresh:(focusKey=null)=>{const p=(location.hash.slice(1)||'home').split('/')[0];if(p==='calendar'){const active=document.activeElement,wasCalendar=!!active?.closest('.calendar-page'),key=focusKey||active?.dataset?.calendarFocus,id=wasCalendar?active.id:null,range=wasCalendar&&typeof active.selectionStart==='number'?[active.selectionStart,active.selectionEnd]:null;render(false);const target=key?[...root.querySelectorAll('[data-calendar-focus]')].find(el=>el.dataset.calendarFocus===key):id?document.getElementById(id):null;if(target){target.focus({preventScroll:true});if(range&&typeof target.setSelectionRange==='function')try{target.setSelectionRange(...range)}catch{}}else if(wasCalendar){const next=root.querySelector('.calendar-editor input:not([type=checkbox]):not(:disabled),.calendar-detail button:not(:disabled),.calendar-day[tabindex="0"]');next?.focus({preventScroll:true})}}else if(p==='home'){const old=root.querySelector('.calendar-home');if(old){const next=calendar.home();old.replaceWith(next);createIcons(next)}}},cloud:cloudAccountEnabled?createCalendarCloud({homeworkEnabled:homeworkCloudEnabled}):null,launchClassroom:cloudAccountEnabled?id=>live.launch(id):null,canLaunchClassroom:id=>!!cloudLesson(id),storage:{getItem:k=>localStorage.getItem(k),setItem:(k,v)=>localStorage.setItem(k,v)},refreshIcons:createIcons});
  function render(focus=false,fadeReader=false){
    const galleryRoute=location.hash.slice(1)||"home";
    if(galleryNavigation?.view.isConnected&&previousRoute!==galleryRoute&&galleryRoute.startsWith("studio-gallery/")){
@@ -753,6 +756,7 @@ function bootstrap({demo,validate,score,moveBlock,initialState,normalizeState,sh
    const assessmentPage=["practice-level","assessment","assessment-bank","assessment-run","assessment-result","assessment-report","assessment-history","assessment-mastery","assessment-analytics","assessment-class"].includes(page);
    if(!page.startsWith('homework-cloud'))homeworkCloud.unmount();
    if(page!=='library')wiki.unmount();
+   if(routeChanged&&page!=='calendar')calendar.leave();
    if(!assessmentPage)assessment.unmount();
    if(page!=="classroom")classroom.unmount();
    if(page!=="live"||!cloudAccountEnabled)live.unmount();
@@ -794,13 +798,13 @@ function bootstrap({demo,validate,score,moveBlock,initialState,normalizeState,sh
  const errors=validate(demo);if(errors.length){root.textContent="Invalid demo content: "+errors.join(", ");return}
  window.addEventListener("hashchange",()=>{const target=location.hash.slice(1)||'home';if(homeworkCloudEnabled&&previousRoute?.startsWith('homework-cloud')&&!homeworkCloud.canLeave(target)){history.replaceState(null,'','#'+previousRoute);return}if(location.hash.startsWith("#present/"))presentIndex=0;render(true)});
  window.addEventListener('beforeunload',e=>{if(homeworkCloudEnabled&&homeworkCloud.pending()){e.preventDefault();e.returnValue=''}});
- if(homeworkCloudEnabled){document.addEventListener('visibilitychange',()=>{if((location.hash.slice(1)||'home').startsWith('homework-cloud')){if(document.visibilityState==='visible')void homeworkCloud.revalidate();else homeworkCloud.conceal()}});window.addEventListener('pagehide',()=>homeworkCloud.unmount());window.addEventListener('pageshow',e=>{if(e.persisted&&location.hash.startsWith('#homework-cloud'))render(false)})}
+ if(homeworkCloudEnabled){document.addEventListener('visibilitychange',()=>{if((location.hash.slice(1)||'home').startsWith('homework-cloud')){if(document.visibilityState==='visible')void homeworkCloud.revalidate();else homeworkCloud.conceal()}});window.addEventListener('pagehide',()=>{homeworkCloud.conceal();homeworkCloud.unmount()});window.addEventListener('pageshow',e=>{if(e.persisted&&location.hash.startsWith('#homework-cloud'))render(false)})}
  window.addEventListener("load",updateIcons);
  matchMedia("(prefers-color-scheme: dark)").addEventListener?.("change",()=>preferences());
  document.getElementById("skip").addEventListener("click",e=>{e.preventDefault();document.getElementById("main")?.focus()});
  render();
  if(cloudAccountEnabled){
-   window.addEventListener('pageshow',e=>{if(e.persisted)calendar.invalidateCloud()});
+   window.addEventListener('pageshow',e=>{if(e.persisted)calendar.invalidateCloud(true)});
    document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&['home','calendar'].includes((location.hash.slice(1)||'home').split('/')[0]))calendar.invalidateCloud()});
    refreshProfileGreeting();
    window.addEventListener('pageshow',e=>{if(e.persisted)refreshProfileGreeting()});

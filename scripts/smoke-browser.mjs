@@ -15,11 +15,11 @@ try{
  await mkdir('qa',{recursive:true});await page.goto('http://127.0.0.1:8765/');
  const button=name=>page.getByRole('button',{name,exact:true});
  await page.getByRole('heading',{name:'Il tuo percorso'}).waitFor();
- assert.equal(await page.locator('#release-version').textContent(),'v0.5.104');
+ assert.equal(await page.locator('#release-version').textContent(),'v0.5.110');
  assert.ok(await page.evaluate(()=>!CSS.supports('scrollbar-color','red white')||getComputedStyle(document.documentElement).scrollbarColor.startsWith('rgb(181, 29, 53)')),'native CRI scrollbar color');
  assert.ok(await page.evaluate(()=>getComputedStyle(document.documentElement).scrollbarWidth==='auto'),'native scrollbar sizing retained');
- assert.equal(await page.locator('meta[name=application-version]').getAttribute('content'),'0.5.104');
- assert.ok(await page.locator('script[type=module]').getAttribute('src').then(x=>x.endsWith('?v=0.5.104')));
+ assert.equal(await page.locator('meta[name=application-version]').getAttribute('content'),'0.5.110');
+ assert.ok(await page.locator('script[type=module]').getAttribute('src').then(x=>x.endsWith('?v=0.5.110')));
  const settingsIcon=page.locator('.topbar').getByRole('button',{name:'Impostazioni',exact:true});assert.equal(await settingsIcon.innerText(),'');assert.equal(await settingsIcon.locator('svg').count(),1);assert.equal(await page.locator('#header-profile-label').textContent(),'Area personale');
  const brandEmblem=page.locator('.topbar .brand > img.brand-mark');
  await brandEmblem.waitFor({state:'visible'});
@@ -107,27 +107,11 @@ try{
  await page.getByRole('heading',{name:'Nuova voce'}).waitFor();
  assert.ok(await page.getByRole('button',{name:'Esporta pacchetto validato'}).isVisible());
  await page.goto('http://127.0.0.1:8765/#home');
- // Calendar: real browser creation, recurrence, linked lesson and persistence.
+ // The offline build must never offer personal appointment creation.
  await page.locator('.calendar-home .resource-heading').click();
- await page.getByRole('heading',{name:'Calendario',exact:true}).waitFor();
- await button('Nuovo appuntamento personale').click();
- const calForm=page.locator('.calendar-editor form');
- await calForm.getByLabel('Titolo',{exact:true}).fill('Calendario QA');
- await calForm.getByLabel('Tipo',{exact:true}).selectOption('exam');
- const calDate=await page.evaluate(()=>{const d=new Date();d.setDate(d.getDate()+1);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')});
- await calForm.getByLabel('Data',{exact:true}).fill(calDate);
- await calForm.getByLabel('Numero di appuntamenti settimanali').fill('2');
- await button('Salva').click();
- await page.locator('.calendar-agenda .calendar-event-row').first().waitFor();
- await page.reload();await page.getByRole('heading',{name:'Calendario',exact:true}).waitFor();
- await button('Agenda').click();
- assert.equal(await page.locator('.calendar-grid').count(),0);
- await page.goto('http://127.0.0.1:8765/#home');
- await page.locator('.calendar-home .calendar-event-row').first().click();
- await page.locator('.calendar-detail').waitFor();
- assert.equal(await page.locator('.calendar-detail h2').textContent(),'Calendario QA');
- page.once('dialog',d=>d.accept());await button('Elimina').click();
- assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem('learning-cri-calendar/v1/pc-demo')).events.length),0);
+ await page.getByRole('heading',{name:'Calendario corsi',exact:true}).waitFor();
+ assert.equal(await page.locator('.calendar-editor,.calendar-filter').count(),0);
+ assert.equal(await page.locator('.calendar-event-row').count(),0);
  await page.goto('http://127.0.0.1:8765/#home');
  await button('Corsi').click();await button('Apri').click();await button('Apri').first().click();
  const firstDemoQ=demo.questions.find(q=>q.id===demo.lessons[0].blocks.find(b=>b.type==='question').ref);
@@ -482,7 +466,7 @@ await button('Actions').click();await button('Back to drafts').click();await pag
  await page.locator('.studio-contextual:popover-open').getByRole('button',{name:'Bold',exact:true}).click();
  assert.ok(await writing.locator('.studio-bold').count()>0);
  await writing.evaluate(el=>{const n=el.querySelector('.studio-bold').firstChild,r=document.createRange();r.selectNodeContents(n);const s=window.getSelection();s.removeAllRanges();s.addRange(r);el.dispatchEvent(new KeyboardEvent('keyup',{key:'Shift',bubbles:true}))});
- await page.locator('.studio-contextual:popover-open').getByRole('button',{name:'Create card',exact:true}).click();await page.getByLabel('Search cards',{exact:true}).fill('Synthetic concept');await page.locator('.studio-context-card').first().click();assert.ok(await writing.locator('[data-studio-ref]').count()>0);
+ await page.locator('.studio-contextual:popover-open').getByRole('button',{name:'Create card',exact:true}).click();await page.getByLabel('Search cards',{exact:true}).fill('Synthetic concept');await page.locator('.studio-context-card').first().click();await writing.locator('[data-studio-ref]').first().waitFor({state:'visible'});
 await page.getByLabel('Content language',{exact:true}).selectOption('it');await page.getByLabel('Step title',{exact:true}).fill('Teoria');await page.getByRole('textbox',{name:'Text',exact:true}).fill('Contenuto sintetico');await page.getByLabel('Content language',{exact:true}).selectOption('en');
  await page.screenshot({path:'qa/studio-desktop.png',fullPage:true});
  const draftId=await page.evaluate(()=>location.hash.split('/')[1]);await page.reload();await page.locator('.studio-workspace').waitFor();const backed=await page.evaluate(id=>JSON.parse(localStorage.getItem('learning-cri-v01')).studioDrafts[id],draftId);assert.equal(backed.questions.length,1);assert.equal(backed.concepts.length,1);assert.equal(backed.title.it,'Prova editor');
@@ -503,10 +487,10 @@ await page.getByLabel('Content language',{exact:true}).selectOption('it');await 
  await page.goto('http://127.0.0.1:8765/#import');
  const sample=structuredClone(demo);sample.id='local-test';sample.title={it:'Corso locale di prova',en:'Local test course'};sample.description=sample.title;sample.modules=[{id:'m1',title:{it:'Modulo di prova',en:'Test module'}}];sample.lessons.forEach(l=>l.moduleId='m1');sample.questions.forEach(q=>q.moduleId='m1');sample.sources=Object.fromEntries(Object.entries(sample.sources).map(([k,v])=>[k,{...v,file:'fixture.pdf',pages:'1'}]));
  await page.getByLabel('Course file (.json)',{exact:true}).setInputFiles({name:'fixture.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(sample))});
- await button('Load course').click();await page.getByRole('heading',{name:'Local test course'}).waitFor();
- await page.reload();await page.getByRole('heading',{name:'Local test course'}).waitFor();
+ await button('Load course').click();await page.locator('.course-chip').filter({hasText:'Local test course'}).waitFor();
+ await page.reload();await page.locator('.course-chip').filter({hasText:'Local test course'}).waitFor();
  await page.goto('http://127.0.0.1:8765/#course');await page.getByRole('heading',{name:'Test module',exact:true}).waitFor();
- await page.goto('http://127.0.0.1:8765/#import');page.once('dialog',d=>d.accept());await button('Remove local course').click();await page.getByRole('heading',{name:'Introduction to civil protection'}).waitFor();
+ await page.goto('http://127.0.0.1:8765/#import');page.once('dialog',d=>d.accept());await button('Remove local course').click();await page.waitForURL('**/#home');await page.getByRole('heading',{name:'Your learning path',exact:true}).waitFor();
  assert.equal(await page.evaluate(()=>localStorage.getItem('learning-cri-local-course-v1')),null);
  // Exercise the Reader 2.0 using synthetic/public fixture only.
  sample.readerPilot={schemaVersion:2,lessonId:'l1',terms:{system:{category:'concept',fields:[]},[sample.concepts[1].id]:{category:'concept',fields:[]}},steps:[
@@ -516,7 +500,7 @@ await page.getByLabel('Content language',{exact:true}).selectOption('it');await 
  {id:'final',type:'final',title:{it:'Test finale',en:'Final check'},questions:['q3','q4','q5']}]};
  await page.goto('http://127.0.0.1:8765/#import');
  await page.getByLabel('Course file (.json)',{exact:true}).setInputFiles({name:'pilot-fixture.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(sample))});
- await button('Load course').click();await page.getByRole('heading',{name:'Local test course'}).waitFor();
+ await button('Load course').click();await page.locator('.course-chip').filter({hasText:'Local test course'}).waitFor();
  await page.goto('http://127.0.0.1:8765/#settings');await page.getByLabel('Text size',{exact:true}).selectOption('100');
  await page.getByLabel('High contrast',{exact:true}).uncheck();await page.getByLabel('Theme',{exact:true}).selectOption('light');await page.getByLabel('Reduce motion',{exact:true}).uncheck();
  await page.goto('http://127.0.0.1:8765/#lesson/l1');
