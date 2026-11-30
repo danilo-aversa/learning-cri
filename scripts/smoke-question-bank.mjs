@@ -134,6 +134,34 @@ try{
  await page.getByRole('button',{name:'Recupero mirato',exact:true}).click();
  await page.waitForFunction(()=>__qb.calls.filter(c=>c[0]==='filtered-start').length===2);
  assert.ok(await page.evaluate(()=>__qb.calls.filter(c=>c[0]==='filtered-start').at(-1)[6].recoveryFrom));
+ // Typed author UI: exercise each structured editor, no raw JSON entry.
+ await page.evaluate(async()=>{
+  const {createQuestionBankPanel}=await import('/src/question-bank-view.js');
+  const {h,btn,icon,actions,bi,uuid,calls,course,objective}=__qb;
+  const rows=[];const service={listBankCourses:async()=>[{id:course,courseId:'qa',type:'opem',owner:true}],listVersions:async()=>[{course_id:'qa',title:bi('Corso QA')}],listDrafts:async()=>[],questionBank:async()=>rows,bankMetadata:async()=>({objectives:[{id:objective,title:bi('Obiettivo QA')}],groups:[],topics:[]}),duplicateCandidates:async()=>[],
+   saveQuestion:async(o,c,v)=>{calls.push(['typed-save',structuredClone(v.payload)]);const id=uuid(80+rows.length),revisionId=uuid(90+rows.length);rows.push({id,revisionId,revision:1,format:'assessment-v1',visibility:'private',authorId:uuid(8),canAuthorize:true,groupId:null,objectiveId:v.objective,difficulty:v.difficulty,source:{reference:v.source},payload:v.payload});return {id,revisionId,revision:1}}};
+  document.getElementById('qa').replaceChildren(createQuestionBankPanel({h,btn,icon,actions,language:()=> 'it',service,org:uuid(1),role:'teacher',current:()=>true,refreshIcons:()=>{},setBusy:()=>{},setDirty:()=>{},courseUid:course}));
+ });
+ const fillPair=async(label,value)=>{await page.getByLabel(label+' (IT)',{exact:true}).fill(value+' IT');await page.getByLabel(label+' (EN)',{exact:true}).fill(value+' EN')};
+ for(const type of ['multiple','boolean','matching','ordering','completion']){
+  await page.getByRole('button',{name:'Nuova domanda',exact:true}).click();
+  await page.getByLabel('Tipo di domanda',{exact:true}).selectOption(type);
+  await fillPair('Domanda','QA autore '+type);await fillPair('Spiegazione','QA');
+  await page.getByLabel('Obiettivo didattico',{exact:true}).selectOption(await page.evaluate(()=>__qb.objective));
+  await page.getByLabel('Riferimento alla fonte',{exact:true}).fill('Fonte QA');
+  if(type==='multiple'){
+   for(let i=1;i<=3;i++)await fillPair('Risposta '+i,'Opzione '+i);
+   await page.getByLabel('Risposta corretta',{exact:true}).nth(0).check();await page.getByLabel('Risposta corretta',{exact:true}).nth(2).check();
+  }else if(type==='boolean')await page.getByLabel('Falso',{exact:true}).check();
+  else if(type==='matching')for(let i=1;i<=2;i++){await fillPair('Termine '+i,'Termine '+i);await fillPair('Abbinamento '+i,'Abbinamento '+i)}
+  else if(type==='ordering'){for(let i=1;i<=2;i++)await fillPair('Elemento '+i,'Elemento '+i);await page.getByRole('button',{name:'Sposta giù',exact:true}).first().click()}
+  else {await page.getByLabel('Varianti accettate (IT)',{exact:true}).fill('Croce Rossa\nCRI');await page.getByLabel('Varianti accettate (EN)',{exact:true}).fill('Red Cross')}
+  await page.getByRole('button',{name:'Salva revisione',exact:true}).click();
+  await page.getByText('QA autore '+type+' IT',{exact:true}).waitFor();
+ }
+ const typedSaved=await page.evaluate(()=>__qb.calls.filter(c=>c[0]==='typed-save').map(c=>c[1]));
+ assert.deepEqual(typedSaved.map(x=>x.type),['multiple','boolean','matching','ordering','completion']);
+ assert.deepEqual(typedSaved[0].correct,[0,2]);assert.equal(typedSaved[1].correct,1);assert.deepEqual(typedSaved[2].correct,[0,1]);assert.equal(typedSaved[2].left.length,2);assert.equal(typedSaved[3].options[0].it,'Elemento 2 IT');assert.deepEqual(typedSaved[4].accepted.it,['Croce Rossa','CRI']);
  // Typed learner UI: each control sends only a displayed answer to the mock server.
  await page.evaluate(async()=>{
   const {createSharedPracticeView}=await import('/src/shared-practice.js');
