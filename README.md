@@ -266,3 +266,6 @@ Removed the gallery toolbar, redundant teaching-tool description, duplicate Sett
 ## v0.5.66 — In-place gallery transitions
 
 Category navigation keeps the page, topbar, Back button, title, stepper, and Reader panel mounted. Only the category header content and specimen body fade out and in, using the existing Reader fade duration. Category hash history is preserved without resetting page scroll or moving focus away from filters. Rapid category changes cancel stale animations; reduced motion swaps content immediately. Added DOM identity assertions to the browser smoke.
+
+## Home Atelier v0.5.96
+Four-panel home retains the shared theme and stable navigation. The study panel prioritizes the current lesson and reader step; course navigation no longer duplicates progress. Practice prioritizes an unfinished session, then available targeted recovery, then exam simulation after course completion. Encyclopedia suggestions use authored lesson references with live local filtering. No account data or course content leaves the browser.
