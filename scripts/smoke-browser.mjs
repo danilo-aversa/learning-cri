@@ -12,11 +12,11 @@ try{
  await mkdir('qa',{recursive:true});await page.goto('http://127.0.0.1:8765/');
  const button=name=>page.getByRole('button',{name,exact:true});
  await page.getByRole('heading',{name:'Continua a studiare'}).waitFor();
- assert.equal(await page.locator('#release-version').textContent(),'v0.5.62');
+ assert.equal(await page.locator('#release-version').textContent(),'v0.5.63');
  assert.ok(await page.evaluate(()=>!CSS.supports('scrollbar-color','red white')||getComputedStyle(document.documentElement).scrollbarColor.startsWith('rgb(181, 29, 53)')),'native CRI scrollbar color');
  assert.ok(await page.evaluate(()=>getComputedStyle(document.documentElement).scrollbarWidth==='auto'),'native scrollbar sizing retained');
- assert.equal(await page.locator('meta[name=application-version]').getAttribute('content'),'0.5.62');
- assert.ok(await page.locator('script[type=module]').getAttribute('src').then(x=>x.endsWith('?v=0.5.62')));
+ assert.equal(await page.locator('meta[name=application-version]').getAttribute('content'),'0.5.63');
+ assert.ok(await page.locator('script[type=module]').getAttribute('src').then(x=>x.endsWith('?v=0.5.63')));
  await page.screenshot({path:'qa/home-desktop.png',fullPage:true});
  assert.ok(await page.locator('svg.lucide').count()>0,'Lucide icons rendered');
  await page.locator('.home-layout').waitFor();
@@ -125,8 +125,9 @@ try{
  assert.equal(await answerCards.count(),6);
  assert.ok(await answerCards.evaluateAll(cards=>cards.every(c=>c.open===(c.dataset.outcome!=='correct'))));
  assert.ok(await answerCards.evaluateAll(cards=>cards.every(c=>{const head=c.querySelector('.quiz-answer-heading'),idx=c.querySelector('.quiz-answer-index'),status=c.querySelector('.quiz-answer-status'),meta=c.querySelector('.quiz-answer-header-meta'),r=head.getBoundingClientRect(),i=idx.getBoundingClientRect();return status.getBoundingClientRect().height>2&&meta.querySelector('.quiz-answer-time')&&Math.abs(r.top+r.height/2-i.top-i.height/2)<2&&getComputedStyle(c).borderInlineStartWidth===getComputedStyle(c).borderInlineEndWidth&&getComputedStyle(c).borderInlineStartColor===getComputedStyle(c).borderInlineEndColor})));
- assert.ok(await answerCards.evaluateAll(cards=>cards.every(c=>{const labels=[...c.querySelectorAll('.quiz-answer-line-label')].map(e=>e.textContent);return labels[0]==='La tua risposta'&&(c.dataset.outcome==='correct'?labels.length===1:labels[1]==='Risposta corretta')})));
+ assert.ok(await answerCards.evaluateAll(cards=>cards.every(c=>{const labels=[...c.querySelectorAll('.quiz-answer-line-label')].map(e=>e.textContent);return c.dataset.outcome==='skipped'?labels.length===1&&labels[0]==='Risposta corretta':labels[0]==='La tua risposta'&&(c.dataset.outcome==='correct'?labels.length===1:labels[1]==='Risposta corretta')})));
  assert.equal(await answerReview.locator('.quiz-answer-preview,.quiz-answer-footer .quiz-answer-meta').count(),0);
+ assert.ok(await answerCards.evaluateAll(cards=>cards.every(c=>{const rows=[...c.querySelectorAll('.quiz-answer-line')],solution=rows.find(r=>r.classList.contains('is-solution'));return (c.dataset.outcome!=='skipped'||rows.length===1)&&(!solution||(getComputedStyle(solution).backgroundColor===getComputedStyle(document.documentElement).getPropertyValue('--quiz-answer-neutral-bg').trim()||!solution.classList.contains('is-correct')))&&rows.every(r=>!r.classList.contains('is-correct')||r.querySelector('.quiz-answer-line-label').textContent==='La tua risposta')})));
  // A stale token sheet must not make the status rail/index or answer padding disappear.
  const fallbackResult=await answerCards.evaluateAll(cards=>{
   const root=document.documentElement,keys=['--quiz-answer-index-correct','--quiz-answer-index-incorrect','--quiz-answer-index-ink','--quiz-answer-line-pad','--quiz-answer-line-icon-size'];
