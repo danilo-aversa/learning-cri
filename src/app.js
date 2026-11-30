@@ -1,5 +1,5 @@
-import {createCalendarCloud} from './calendar-cloud.js?v=3';
-import {createCalendar} from './calendar-ui.js?v=5';
+import {createCalendarCloud} from './calendar-cloud.js?v=4';
+import {createCalendar} from './calendar-ui.js?v=6';
 import {createWikiUI} from './wiki-ui.js?v=wiki1';
 import {wikiArticleRoute} from './wiki-core.js?v=wiki1';
 import {createClassroom,privateClassroomEnabled} from "./classroom-ui.js?v=0.5.66";
@@ -489,8 +489,11 @@ function bootstrap({demo,validate,score,moveBlock,initialState,normalizeState,sh
    try{
      if(!greetingClient){
        greetingClient=createPortalClient(await loadLiveSdk());
-       greetingClient.auth.onAuthStateChange(event=>{
+       let authIdentity=null;greetingClient.auth.onAuthStateChange((event,session)=>{
+         const identity=session?.user?.id||null;
          if(event==='SIGNED_OUT'){++greetingRequest;updateProfileGreeting('')}
+         if(event==='SIGNED_OUT'||event==='SIGNED_IN'&&authIdentity!==identity){authIdentity=identity;setTimeout(()=>calendar.invalidateCloud(true),0)}
+         else if(event==='INITIAL_SESSION')authIdentity=identity;
        });
      }
      const name=await createAccountService(greetingClient).displayName();
@@ -792,7 +795,7 @@ function bootstrap({demo,validate,score,moveBlock,initialState,normalizeState,sh
  document.getElementById("skip").addEventListener("click",e=>{e.preventDefault();document.getElementById("main")?.focus()});
  render();
  if(cloudAccountEnabled){
-   window.addEventListener('pageshow',e=>{if(e.persisted)calendar.invalidateCloud()});
+   window.addEventListener('pageshow',e=>{if(e.persisted)calendar.invalidateCloud(true)});
    document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&['home','calendar'].includes((location.hash.slice(1)||'home').split('/')[0]))calendar.invalidateCloud()});
    refreshProfileGreeting();
    window.addEventListener('pageshow',e=>{if(e.persisted)refreshProfileGreeting()});
