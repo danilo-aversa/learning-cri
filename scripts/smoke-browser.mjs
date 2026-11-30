@@ -179,7 +179,7 @@ try{
  assert.equal(await page.locator('.quiz-result-hero').getByText(/risposte corrette/).count(),0);
  const summaryToggle=page.locator('.quiz-didactic>summary');await summaryToggle.hover();await page.waitForTimeout(200);assert.notEqual(await summaryToggle.evaluate(e=>getComputedStyle(e).backgroundColor),'rgba(0, 0, 0, 0)');
  await page.evaluate(()=>window.getSelection().removeAllRanges());
- await summaryToggle.click();assert.ok(await page.locator('.quiz-didactic-body').isVisible());
+ await summaryToggle.click();await page.locator('.quiz-didactic-body').waitFor({state:'visible'});
  assert.equal(await summaryToggle.evaluate(e=>getComputedStyle(e).userSelect),'none');
  assert.equal(await summaryToggle.locator('span').evaluate(e=>getComputedStyle(e).userSelect),'none');
  assert.notEqual(await page.locator('.quiz-didactic-body').evaluate(e=>getComputedStyle(e).userSelect),'none');
@@ -192,7 +192,7 @@ try{
  await summaryToggle.dblclick();assert.equal(await page.evaluate(()=>window.getSelection().toString()),'');
  if(await page.locator('.quiz-didactic').getAttribute('open')===null)await summaryToggle.click();
  await summaryToggle.focus();await page.keyboard.press('Enter');assert.equal(await page.locator('.quiz-didactic').getAttribute('open'),null);
- await page.keyboard.press('Space');assert.ok(await page.locator('.quiz-didactic-body').isVisible());
+ await page.keyboard.press('Space');await page.locator('.quiz-didactic-body').waitFor({state:'visible'});
  assert.equal(await page.locator('.quiz-didactic-heading').count(),2);
  assert.equal(await page.locator('.quiz-result-actions > .btn').count(),4);
  assert.equal(await page.locator('.quiz-result-actions > .btn.primary').count(),1);
