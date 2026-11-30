@@ -12,11 +12,11 @@ try{
  await mkdir('qa',{recursive:true});await page.goto('http://127.0.0.1:8765/');
  const button=name=>page.getByRole('button',{name,exact:true});
  await page.getByRole('heading',{name:'Continua a studiare'}).waitFor();
- assert.equal(await page.locator('#release-version').textContent(),'v0.5.79');
+ assert.equal(await page.locator('#release-version').textContent(),'v0.5.81');
  assert.ok(await page.evaluate(()=>!CSS.supports('scrollbar-color','red white')||getComputedStyle(document.documentElement).scrollbarColor.startsWith('rgb(181, 29, 53)')),'native CRI scrollbar color');
  assert.ok(await page.evaluate(()=>getComputedStyle(document.documentElement).scrollbarWidth==='auto'),'native scrollbar sizing retained');
- assert.equal(await page.locator('meta[name=application-version]').getAttribute('content'),'0.5.79');
- assert.ok(await page.locator('script[type=module]').getAttribute('src').then(x=>x.endsWith('?v=0.5.79')));
+ assert.equal(await page.locator('meta[name=application-version]').getAttribute('content'),'0.5.81');
+ assert.ok(await page.locator('script[type=module]').getAttribute('src').then(x=>x.endsWith('?v=0.5.81')));
  const settingsIcon=page.locator('.topbar').getByRole('button',{name:'Impostazioni',exact:true});assert.equal(await settingsIcon.innerText(),'');assert.equal(await settingsIcon.locator('svg').count(),1);assert.equal(await page.locator('#header-profile-label').textContent(),'Area personale');
  await page.screenshot({path:'qa/home-desktop.png',fullPage:true});
  // Exercise the common native details rule, without a component-specific wrapper.
@@ -654,12 +654,23 @@ await page.getByLabel('Content language',{exact:true}).selectOption('it');await 
  await gallery.locator('[data-gallery-group="structure"]').waitFor();
  assert.equal(await gallery.locator('.visual-gallery-section').count(),5);
  const diagram=gallery.locator('[data-visual="diagram"]');
+ assert.equal(await diagram.locator('.visual-title').textContent(),'Diagram');
+ assert.equal(await gallery.locator('[data-sample="sequence"] .gallery-specimen-header h3').textContent(),'Sequence');
+ const titles=await gallery.locator('.gallery-specimen-header h3,.reader-visual>.visual-title,.block-title').evaluateAll(nodes=>nodes.map(el=>{const s=getComputedStyle(el);return [s.fontSize,s.fontWeight,s.lineHeight]}));
+ assert.ok(titles.length===5&&titles.every(x=>JSON.stringify(x)===JSON.stringify(titles[0])),'structure component titles share typography');
  assert.equal(await gallery.getByRole('button',{name:/Try editor/i}).count(),0);
  assert.equal(await gallery.locator('.diagram-editor').count(),0);
  const readerPan=diagram.locator('.diagram-viewport');
  await readerPan.locator('xpath=.').waitFor();
  await page.waitForFunction(()=>document.querySelector('.gallery-catalog.screen-only [data-visual="diagram"] .diagram-viewport')?.dataset.zoomMode==='fit');
  assert.ok(await readerPan.evaluate(el=>Number(el.dataset.zoom)<=100&&el.scrollWidth<=el.clientWidth+1),'Reader starts fitted to available width');
+ const navigation=diagram.locator('.diagram-reader-canvas>.diagram-navigation');
+ assert.equal(await navigation.count(),1);
+ await page.mouse.move(0,0);
+ await page.evaluate(()=>document.activeElement?.blur());
+ await page.waitForFunction(()=>getComputedStyle(document.querySelector('.gallery-catalog.screen-only .diagram-reader-canvas>.diagram-navigation')).opacity==='0');
+ await readerPan.hover();
+ await page.waitForFunction(()=>getComputedStyle(document.querySelector('.gallery-catalog.screen-only .diagram-reader-canvas>.diagram-navigation')).opacity==='1');
  await diagram.getByRole('button',{name:'100%',exact:true}).click();
  assert.equal(await readerPan.getAttribute('data-zoom-mode'),'manual');
  await readerPan.scrollIntoViewIfNeeded();
@@ -685,9 +696,11 @@ await page.getByLabel('Content language',{exact:true}).selectOption('it');await 
  await diagram.evaluate(el=>{delete el.ownerDocument.documentElement.dataset.contrast});
 
  assert.equal(await diagram.locator('[data-node-kind="diamond"].diagram-node-label').count(),1);
+ await readerPan.hover();
  await diagram.getByRole('button',{name:'Fit',exact:true}).click();
  await diagram.locator('.diagram-transcript summary').click();
  assert.equal(await diagram.locator('.diagram-text-list>li').count(),8);
+ await readerPan.hover();
  await diagram.getByRole('button',{name:'100%',exact:true}).click();
  const seq=gallery.locator('[data-sample="sequence"] .reader-sequence');
  assert.equal(await seq.locator('.sequence-piece').count(),7);
@@ -840,7 +853,7 @@ await page.getByLabel('Content language',{exact:true}).selectOption('it');await 
  await page.locator('.studio-workspace').waitFor();
  await page.locator('.studio-step-row').first().click();
  await page.locator('.studio-add').filter({hasText:'Add block'}).locator('summary').click();
- await page.locator('.studio-picker').getByRole('button',{name:'Freeform diagram',exact:true}).click();
+ await page.locator('.studio-picker').getByRole('button',{name:'Diagram',exact:true}).click();
  const editorDiagram=page.locator('.diagram-editor').last();
  assert.equal(await editorDiagram.locator('.diagram-node-label').count(),1);
  assert.equal(await editorDiagram.locator('.diagram-editor-toolbar').count(),0);

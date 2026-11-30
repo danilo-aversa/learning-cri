@@ -216,3 +216,11 @@ button.diagram-node-label:active{cursor:grabbing}
 .diagram-menu-root .diagram-menu-value{margin-inline-start:auto}
 
 .diagram-edge-tools{display:block}
+
+/* Reader navigation stays fixed over the diagram, independent of canvas pan/zoom. */
+.diagram-reader-canvas{position:relative;min-inline-size:0;isolation:isolate}
+.diagram-reader-canvas>.diagram-navigation{position:absolute;inset:auto var(--space-3) var(--space-3) auto;z-index:3;max-inline-size:calc(100% - 2 * var(--space-3));justify-content:flex-end;gap:var(--space-1);padding:var(--space-1);background:var(--surface);border:var(--stroke) solid var(--border);border-radius:var(--br-standard);box-shadow:var(--surface-shadow);opacity:0;pointer-events:none;transition:opacity var(--motion)}
+.diagram-reader-canvas:is(:hover,:focus-within)>.diagram-navigation{opacity:1;pointer-events:auto}
+@media(hover:none),(pointer:coarse){.diagram-reader-canvas>.diagram-navigation{opacity:1;pointer-events:auto}}
+@media(prefers-reduced-motion:reduce){.diagram-reader-canvas>.diagram-navigation{transition:none}}
+:root[data-motion=reduce] .diagram-reader-canvas>.diagram-navigation{transition:none}

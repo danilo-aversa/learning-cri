@@ -37,7 +37,7 @@ export const labels={
 "closeTerm":["Chiudi","Close"],
 "block_comparison":["Da non confondere","Do not confuse"],
 "block_key-points":["Da ricordare","Key points"],
-"block_sequence":["Schema","Sequence"],
+"block_sequence":["Sequenza","Sequence"],
 "block_recap":["Riepilogo","Recap"],
 "block_example":["Esempio pratico","Worked example"],
 "block_warning":["Attenzione","Important"],

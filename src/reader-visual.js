@@ -2,7 +2,7 @@ import {renderHotspotImage} from "./image-hotspots.js";
 import {renderChartGraphic} from "./reader-chart.js";
 import {practiceOrder} from "./reader-practice.js";
 import {renderPractice} from "./reader-practice.js";
-import {renderDiagram} from "./diagram-view.js?v=0.5.59";
+import {renderDiagram} from "./diagram-view.js?v=0.5.81";
 import {createIcons} from "./icons.js?v=0.5.15";
 import {calculateFormula} from "./reader-visual-schema.js?v=0.5.69";
 export function renderVisual(b,{h,loc,icon,language,sourceDisclosure,printing=false,projection=false,revealed=false}){

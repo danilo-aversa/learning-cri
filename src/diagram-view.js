@@ -192,5 +192,5 @@ export function renderDiagram(b,{h,loc,icon,language,printing=false}){
  const print=printing?makeSvg(g,{loc,printing:true}):null;
  return h("section",{class:"reader-visual diagram-reader","data-visual":"diagram"},h("h3",{class:"visual-title"},loc(b.title)),
   unrouted?h("p",{role:"status",class:"diagram-notice"},tr("Alcuni collegamenti non hanno un percorso disponibile; consulta l’elenco.","Some connections could not be routed; see the list.")):null,
-  printing?h("div",{class:"diagram-print-content"},print,alternative):h("div",{class:"diagram-reader-screen"},scene.tools,scene.viewport,h("details",{class:"diagram-transcript"},h("summary",{},tr("Leggi lo schema come testo","Read diagram as text")),alternative)));
+  printing?h("div",{class:"diagram-print-content"},print,alternative):h("div",{class:"diagram-reader-screen"},h("div",{class:"diagram-reader-canvas"},scene.viewport,scene.tools),h("details",{class:"diagram-transcript"},h("summary",{},tr("Leggi lo schema come testo","Read diagram as text")),alternative)));
 }

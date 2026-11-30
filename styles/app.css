@@ -737,7 +737,7 @@ h3{letter-spacing:var(--tracking-normal)}
 .gallery-specimen{display:grid;gap:var(--space-3);min-inline-size:0;padding:var(--space-5)}
 .gallery-specimen+.gallery-specimen{border-block-start:var(--stroke) solid var(--border)}
 .gallery-specimen-header{display:flex;align-items:baseline;justify-content:space-between;gap:var(--space-2);flex-wrap:wrap;overflow-wrap:anywhere}
-.gallery-specimen-header h3{font-size:var(--font-large);font-weight:var(--weight-medium)}
+.gallery-specimen-header h3{font-size:var(--font-large);font-weight:var(--weight-display);line-height:var(--leading-heading);margin:0}
 .gallery-specimen-preview{min-inline-size:0;overflow-wrap:anywhere}
 @media(max-width:48rem){.gallery-group-header,.gallery-specimen{padding:var(--mobile-panel-padding)}}
 @media print{.reader-gallery-page .gallery-catalog{display:grid;gap:var(--space-6)}.reader-gallery-page .gallery-catalog.screen-only{display:none!important}.gallery-catalog>.gallery-group{border:0;background:var(--white)}.gallery-group-header{background:var(--white);border-radius:0;padding:var(--space-3) 0;color:var(--print-ink);break-after:avoid}.gallery-specimen{padding:var(--space-3) 0}.gallery-specimen-header{break-after:avoid}}
@@ -1545,3 +1545,8 @@ ol.content-list{list-style-type:decimal}
 /* Icon-only topbar settings control keeps the existing accessible target. */
 .header-button.header-button-icon{inline-size:var(--target);min-inline-size:var(--target);padding:0;justify-content:center}
 #header-profile-label{overflow-wrap:anywhere;min-inline-size:0}
+
+/* One typography contract for component headings, regardless of renderer. */
+.gallery-specimen :is(.gallery-specimen-header>h3,.reader-visual>.visual-title,.block-title){font-size:var(--font-large);font-weight:var(--weight-display);line-height:var(--leading-heading);margin:0}
+.reader-visual.diagram-reader>.visual-title{color:var(--text);margin:0;font-size:var(--font-large);font-weight:var(--weight-display);line-height:var(--leading-heading)}
+@media print{.reader-visual.diagram-reader>.visual-title{color:var(--print-ink)}}

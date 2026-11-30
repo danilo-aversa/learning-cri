@@ -1,6 +1,6 @@
 import {renderChartGraphic} from "./reader-chart.js";
 import {calculateFormula} from "./reader-visual-schema.js?v=0.5.69";
-import {renderVisual} from "./reader-visual.js?v=0.5.76";
+import {renderVisual} from "./reader-visual.js?v=0.5.81";
 import {iconNames,createIcons} from "./icons.js";
 import {guardDelete} from "./studio-delete.js";
 import {bi,uid,validImage} from "./studio-core.js?v=0.5.69";
