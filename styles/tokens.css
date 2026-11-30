@@ -318,3 +318,17 @@
 :root[data-contrast=high]{--quiz-result-skipped:var(--surface);--quiz-result-topic-edge:var(--text)}
 
 :root{--quiz-review-row-inline-pad:var(--space-3);--quiz-review-row-padding:var(--space-2) var(--quiz-review-row-inline-pad);--quiz-review-lesson-indent:var(--space-6);--quiz-review-row-stripe:var(--reader-table-stripe);--quiz-review-book-stroke:1;--quiz-review-book-size:calc(var(--font-body) * var(--leading) + var(--font-small) * var(--leading-heading) + var(--space-1))}
+
+/* Compact test answer review */
+:root{
+ --quiz-answer-card-gap:var(--space-2);--quiz-answer-card-pad:var(--space-3);
+ --quiz-answer-body-gap:var(--space-2);--quiz-answer-index-size:2rem;
+ --quiz-answer-index-radius:var(--br-small);--quiz-answer-filter-gap:var(--space-1);
+ --quiz-answer-filter-pad:var(--space-2) var(--space-3);--quiz-answer-preview-font:var(--font-small);
+ --quiz-answer-correct-bg:var(--success-bg);--quiz-answer-correct-ink:var(--success);
+ --quiz-answer-incorrect-bg:var(--error-bg);--quiz-answer-incorrect-ink:var(--error);
+ --quiz-answer-neutral-bg:var(--canvas);--quiz-answer-neutral-ink:var(--text-muted);
+ --quiz-answer-partial-bg:var(--tint);--quiz-answer-partial-ink:var(--accent);
+ --quiz-answer-surface:var(--surface);--quiz-answer-edge:var(--border);
+}
+:root[data-contrast=high]{--quiz-answer-neutral-bg:var(--surface);--quiz-answer-neutral-ink:var(--text);--quiz-answer-edge:var(--text)}
