@@ -1,6 +1,6 @@
 import {buildWiki,wikiTopics,wikiTypes,wikiRelations,wikiArticleRoute,parseWikiRoute,normalizeWikiPreferences,boundedWikiQuery,WIKI_QUERY_LIMIT} from './wiki-core.js?v=wiki2';
 import {createWikiSearch,normalize,wikiExcerpt} from './wiki-search.js?v=wiki2';
-import {renderWikiEditor} from './wiki-editor.js?v=wiki6';
+import {renderWikiEditor} from './wiki-editor.js?v=wiki7';
 export function createWikiUI(ctx){
  const {h,icon,t,loc,heading,readerHeader,readerDocument,readerStage,searchBox,course,language,readPrefs,writePrefs,activeBlock,richSegment,source,createIcons,exportPackage,practice}=ctx;
  const tr=(it,en)=>language()==='en'?en:it;

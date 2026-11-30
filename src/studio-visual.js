@@ -8,7 +8,7 @@ import {bi,uid,validImage} from "./studio-core.js?v=0.5.95";
 
 // The draft is the only source of truth. Structural changes use the Studio history;
 // typing captures one history entry per focus session and never redraws the page.
-export function visualEditor(b,{h,icon,tr,lang,mutate,capture,persist,sourceOpts,notify,sourceDisclosure=()=>null}){
+export function visualEditor(b,{h,icon,tr,lang,mutate,capture,persist,sourceOpts,notify,sourceDisclosure=()=>null,sourcePicker=null}){
  const local=x=>x?.[lang]??"", txt=(it,en)=>tr(it,en);
  const title=txt("Titolo","Title"), description=txt("Descrizione","Description"), add=txt("Aggiungi","Add");
  const btn=(name,ico,fn,disabled=false)=>h("button",{type:"button",class:"btn studio-icon-button","aria-label":name,title:name,disabled,onClick:ico==="trash-2"?guardDelete(fn,tr):fn},icon(ico));
@@ -24,6 +24,7 @@ export function visualEditor(b,{h,icon,tr,lang,mutate,capture,persist,sourceOpts
   return h("label",{class:"studio-visual-option"},h("span",{},name),input)
  };
  const choice=(name,values,value,fn)=>{const el=h("select",{"aria-label":name,onChange:e=>mutate(()=>fn(e.target.value))},values.map(([v,label])=>h("option",{value:v},label)));el.value=value;return h("label",{class:"studio-visual-option"},h("span",{},name),el)};
+ const chooseSource=(obj,key)=>sourcePicker?sourcePicker(txt('Fonte','Source'),()=>obj[key],v=>{capture();obj[key]=v;persist()}):choice(txt('Fonte','Source'),sourceOpts(),obj[key],v=>obj[key]=v);
  const controls=(items,i,min=1)=>h("div",{class:"studio-visual-tools"},
   btn(txt("Sposta su","Move up"),"arrow-up",()=>mutate(()=>{[items[i-1],items[i]]=[items[i],items[i-1]]}),i===0),
   btn(txt("Sposta giù","Move down"),"chevron-down",()=>mutate(()=>{[items[i+1],items[i]]=[items[i],items[i+1]]}),i===items.length-1),
@@ -82,10 +83,10 @@ export function visualEditor(b,{h,icon,tr,lang,mutate,capture,persist,sourceOpts
  }else if(b.type==="gallery"){
   body=h("div",{},h("div",{class:"visual-gallery"},b.items.map((n,i)=>{
    const file=h("input",{type:"file",accept:"image/png,image/jpeg,image/webp","aria-label":txt("Carica immagine","Upload image"),onChange:e=>{const f=e.target.files?.[0];if(!f||f.size>250000){notify(txt("Massimo 250 KB.","Maximum 250 KB."));return}const reader=new FileReader();reader.onload=()=>{if(!file.isConnected)return;if(validImage(reader.result))mutate(()=>n.src=reader.result);else notify(txt("Immagine non valida.","Invalid image."))};reader.readAsDataURL(f)}});
-   return h("figure",{class:"studio-visual-image"},n.src?h("img",{src:n.src,alt:local(n.alt)}):h("div",{class:"studio-visual-image-empty"},icon("image")),file,field(n,"caption",txt("Didascalia","Caption")),h("details",{},h("summary",{},txt("Accessibilità e fonte","Accessibility and source")),field(n,"alt",txt("Testo alternativo","Alternative text"),"",true),choice(txt("Fonte","Source"),sourceOpts(),n.source,v=>n.source=v)),controls(b.items,i));
+   return h("figure",{class:"studio-visual-image"},n.src?h("img",{src:n.src,alt:local(n.alt)}):h("div",{class:"studio-visual-image-empty"},icon("image")),file,field(n,"caption",txt("Didascalia","Caption")),h("details",{},h("summary",{},txt("Accessibilità e fonte","Accessibility and source")),field(n,"alt",txt("Testo alternativo","Alternative text"),"",true),chooseSource(n,"source")),controls(b.items,i));
   })),footer(plus(txt("Aggiungi immagine","Add image"),()=>b.items.push({src:"",caption:bi(),alt:bi(),source:""}),b.items.length>=10)));
  }else if(b.type==="reference"){
-  body=h("div",{class:"studio-visual-stack"},h("blockquote",{class:"practice-reference"},field(b,"text",txt("Testo del riferimento","Reference text"),"",true)),choice(txt("Fonte","Source"),sourceOpts(),b.source,v=>b.source=v));
+  body=h("div",{class:"studio-visual-stack"},h("blockquote",{class:"practice-reference"},field(b,"text",txt("Testo del riferimento","Reference text"),"",true)),chooseSource(b,"source"));
  }else if(b.type==="classification"){
   const total=b.groups.reduce((n,g)=>n+g.items.length,0);
   body=h("div",{class:"studio-visual-stack"},h("div",{class:"practice-groups"},b.groups.map((g,i)=>h("div",{class:"practice-group"},field(g,"title",txt("Categoria","Category"),"studio-visual-heading"),g.items.map((x,j)=>h("div",{class:"practice-edit-row"},field(x,"text",txt("Elemento","Item")),remove(txt("Elimina elemento","Delete item"),()=>g.items.splice(j,1),g.items.length<=1))),footer(plus(txt("Aggiungi elemento","Add item"),()=>g.items.push(item()),g.items.length>=12||total>=24),remove(txt("Elimina categoria","Delete category"),()=>b.groups.splice(i,1),b.groups.length<=2))))),footer(plus(txt("Aggiungi categoria","Add category"),()=>b.groups.push({id:uid("group"),title:bi(),items:[item()]}),b.groups.length>=6||total>=24)),field(b,"feedback",txt("Feedback positivo","Success feedback")));
