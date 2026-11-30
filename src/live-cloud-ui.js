@@ -1,4 +1,4 @@
-import {withBreakClock,breakText,BREAK_PRESETS} from './live-cloud-break.js?v=0.5.80';
+import {withBreakClock,breakText,BREAK_PRESETS} from './live-cloud-break.js?v=commandpill2';
 import {projectionWindowFeatures,attachProjectionFullscreen} from './live-cloud-projection.js?v=0.5.77';
 import {paintInk} from './live-cloud-ink.js?v=0.5.80';
 import {createLaserLink,createLaserPainter} from './live-cloud-laser.js?v=0.5.80';
@@ -82,7 +82,7 @@ export function createLiveCloud({h,btn,stack,actions,heading,goto,language,lesso
   if(paused)c.breakTime.textContent=tr('Pausa','Break')+' · '+breakText(s);
   setToolActive(c.timerButton,running);
   c.timerAction.setAttribute('aria-label',running?tr('Metti in pausa','Pause timer'):tr('Avvia timer','Start timer'));
-  const actionLabel=running?tr('Metti in pausa','Pause timer'):tr('Avvia timer','Start timer');if(c.timerAction.textContent!==actionLabel)c.timerAction.textContent=actionLabel;
+  const actionLabel=running?tr('Metti in pausa','Pause timer'):tr('Avvia timer','Start timer');const timerActionLabel=c.timerAction.querySelector('.live-action-label');if(timerActionLabel&&timerActionLabel.textContent!==actionLabel)timerActionLabel.textContent=actionLabel;
   const timerLabel=running?tr('Pausa timer','Pause timer'):tr('Avvia timer','Start timer');
   if(c.timerLabel.textContent!==timerLabel)c.timerLabel.textContent=timerLabel;
   c.timerButton.title=tr('Timer','Timer');
@@ -201,7 +201,7 @@ export function createLiveCloud({h,btn,stack,actions,heading,goto,language,lesso
    return {button,text};
   };
   const reveal=tool('eye',tr('Mostra elementi nascosti','Show hidden elements'),()=>act(c,'reveal'));c.revealButton=reveal.button;c.revealLabel=reveal.text;c.commands.push(c.revealButton);
-  const action=(label,fn,primary=false,cls='')=>h('button',{type:'button',class:'reader-nav-button '+(primary?'nav-next':'nav-prev')+' live-desktop-option '+cls,onClick:fn},label);
+  const action=(label,fn,primary=false,cls='',glyph='clock')=>h('button',{type:'button',class:'reader-nav-button '+(primary?'nav-next':'nav-prev')+' live-desktop-option '+cls,onClick:fn},icon(glyph),h('span',{class:'live-action-label'},label));
   const group=(parent,items,id)=>{
    const options=h('div',{class:'live-desktop-options',id,hidden:true},items);
    const root=h('div',{class:'live-desktop-tool-group'},parent,options);
@@ -218,11 +218,11 @@ export function createLiveCloud({h,btn,stack,actions,heading,goto,language,lesso
    return {root,close,options};
   };
   const timer=tool('timer',tr('Timer','Timer'),null,'live-desktop-timer');c.timerButton=timer.button;c.timerLabel=timer.text;c.commands.push(c.timerButton);
-  c.timerAction=action(tr('Avvia','Start'),()=>act(c,'timer'),true);c.timerReset=action(tr('Azzera timer','Reset timer'),()=>act(c,'reset-timer'));c.commands.push(c.timerAction,c.timerReset);
+  c.timerAction=action(tr('Avvia','Start'),()=>act(c,'timer'),true);c.timerReset=action(tr('Azzera timer','Reset timer'),()=>act(c,'reset-timer'),false,'','rotate-ccw');c.commands.push(c.timerAction,c.timerReset);
   c.timerGroup=group(c.timerButton,[c.timerAction,c.timerReset],'live-timer-options');
   const pause=tool('coffee',tr('Pausa','Break'),null,'live-break-tool');c.breakButton=pause.button;c.breakLabel=pause.text;
   c.breakPresets=BREAK_PRESETS.map(minutes=>action(minutes+' min',()=>{c.breakGroup.close();return act(c,'pause-preset',{minutes})},false));
-  c.breakEnd=action(tr('Termina pausa','End break'),()=>{c.breakGroup.close();return act(c,'pause')},true);c.breakEnd.hidden=true;
+  c.breakEnd=action(tr('Termina pausa','End break'),()=>{c.breakGroup.close();return act(c,'pause')},true,'','play');c.breakEnd.hidden=true;
   c.commands.push(...c.breakPresets);
   c.breakGroup=group(c.breakButton,[...c.breakPresets,c.breakEnd],'live-break-options');
   c.approve=btn(tr('Approva smartphone','Approve phone'),()=>act(c,'approve'),true);c.approve.hidden=true;
