@@ -9,6 +9,7 @@ create table public.cri_course_reviews (
  draft_revision integer not null check(draft_revision>0),
  payload jsonb not null,
  status text not null default 'submitted' check(status in ('submitted','approved','rejected','withdrawn','published')),
+ author_id uuid not null,
  submitted_by uuid not null,
  submitted_at timestamptz not null default now(),
  reviewed_by uuid,
@@ -57,20 +58,20 @@ begin
   select * into d from public.cri_course_drafts where id=new.draft_id for update;
   if not found or caller is null or not cri_schedule_private.member(d.organization_id,array['admin','teacher']) then raise exception 'review_forbidden' using errcode='42501';end if;
   if d.revision is distinct from new.draft_revision then raise exception 'draft_revision_conflict' using errcode='40001';end if;
-  new.organization_id:=d.organization_id;new.course_id:=d.course_id;new.payload:=d.payload;new.submitted_by:=caller;
+  new.organization_id:=d.organization_id;new.course_id:=d.course_id;new.payload:=d.payload;new.author_id:=d.created_by;new.submitted_by:=caller;
   new.status:='submitted';new.submitted_at:=now();
   return new;
  end if;
- if new.id is distinct from old.id or new.draft_id is distinct from old.draft_id or new.organization_id is distinct from old.organization_id or new.course_id is distinct from old.course_id or new.draft_revision is distinct from old.draft_revision or new.payload is distinct from old.payload or new.submitted_by is distinct from old.submitted_by or new.submitted_at is distinct from old.submitted_at then
+ if new.id is distinct from old.id or new.draft_id is distinct from old.draft_id or new.organization_id is distinct from old.organization_id or new.course_id is distinct from old.course_id or new.draft_revision is distinct from old.draft_revision or new.payload is distinct from old.payload or new.author_id is distinct from old.author_id or new.submitted_by is distinct from old.submitted_by or new.submitted_at is distinct from old.submitted_at then
   raise exception 'review_snapshot_immutable' using errcode='42501';
  end if;
  -- Promotion is possible only from the checked private publication function, not via a column update.
  if new.status='published' and old.status='approved' and current_user not in ('authenticated','anon') then
-  if new.release_id is null or new.published_by is distinct from caller or new.published_at is null then raise exception 'publication_invalid' using errcode='42501';end if;
+  if new.release_id is null or new.published_by is null or new.published_at is null then raise exception 'publication_invalid' using errcode='42501';end if;
   return new;
  end if;
  if new.release_id is distinct from old.release_id or new.published_by is distinct from old.published_by or new.published_at is distinct from old.published_at then raise exception 'publication_forbidden' using errcode='42501';end if;
- if old.status='submitted' and new.status in ('approved','rejected') and caller is not null and caller<>old.submitted_by and cri_schedule_private.member(old.organization_id,array['admin','reviewer']) then
+ if old.status='submitted' and new.status in ('approved','rejected') and caller is not null and caller<>old.submitted_by and caller<>old.author_id and cri_schedule_private.member(old.organization_id,array['admin','reviewer']) then
   new.reviewed_by:=caller;new.reviewed_at:=now();
  elsif old.status in ('submitted','approved') and new.status='withdrawn' and caller is not null and (caller=old.submitted_by or cri_schedule_private.member(old.organization_id,array['admin'])) then
   null;
@@ -116,4 +117,89 @@ begin
 end $$;
 revoke all on function public.cri_teacher_submit_review(uuid,uuid,uuid,integer),public.cri_teacher_decide_review(uuid,uuid,uuid,text,text) from public,anon,authenticated;
 grant execute on function public.cri_teacher_submit_review(uuid,uuid,uuid,integer),public.cri_teacher_decide_review(uuid,uuid,uuid,text,text) to authenticated;
+
+-- Trusted validation/promotion endpoint. Only a verified server process may call
+-- this RPC, never a browser. It must validate the exact source payload with the
+-- existing canonical parser, then prepare the normalized unit projection.
+grant usage on schema cri_schedule_private to service_role;
+grant select,insert on cri_schedule_private.course_release_receipts to service_role;
+grant select,insert,update on public.cri_course_reviews to service_role;
+grant select on public.cri_course_drafts,public.cri_memberships to service_role;
+grant select,insert on public.cri_course_versions,public.cri_course_units to service_role;
+create function public.cri_teacher_commit_release(p_actor uuid,p_review uuid,p_source jsonb,p_bundle jsonb,p_validator text)
+returns uuid language plpgsql security invoker set search_path='' as $
+declare r public.cri_course_reviews; d public.cri_course_drafts; latest uuid; expected uuid; n integer; new_id uuid; u jsonb; pos integer:=0; count_units integer;
+begin
+ -- This grant is the capability boundary. No user JWT may execute it directly.
+ if current_user<>'service_role' then raise exception 'trusted_publisher_required' using errcode='42501';end if;
+ select * into r from public.cri_course_reviews where id=p_review;
+ if not found or p_actor is null or not exists(select 1 from public.cri_memberships m where m.organization_id=r.organization_id and m.user_id=p_actor and m.role='admin' and m.active) then raise exception 'publication_forbidden' using errcode='42501';end if;
+ perform pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended(r.organization_id::text||':'||r.course_id,0));
+ select * into d from public.cri_course_drafts where id=r.draft_id for update;
+ select * into r from public.cri_course_reviews where id=p_review for update;
+ if r.status='published' then
+  if r.payload is distinct from p_source then raise exception 'review_conflict' using errcode='40001';end if;
+  return r.release_id;
+ end if;
+ if r.status<>'approved' or r.reviewed_by is null or r.reviewed_by=r.author_id or r.reviewed_by=r.submitted_by
+ or d.revision is distinct from r.draft_revision or d.payload is distinct from r.payload or p_source is distinct from r.payload then raise exception 'review_conflict' using errcode='40001';end if;
+ if not exists(select 1 from public.cri_memberships m where m.organization_id=r.organization_id and m.user_id=p_actor and m.role='admin' and m.active) then raise exception 'publication_forbidden' using errcode='42501';end if;
+ if p_validator is null or length(p_validator) not between 1 and 120 or jsonb_typeof(p_bundle) is distinct from 'object' or octet_length(p_bundle::text)>4000000 or p_bundle->>'classification' is distinct from 'practice-only' or jsonb_typeof(p_bundle->'units') is distinct from 'array' then raise exception 'validation_required' using errcode='22023';end if;
+ -- All visible releases are new versions; do not rewrite imported or historical rows.
+ select v.id,v.course_version into latest,n from public.cri_course_versions v where v.organization_id=r.organization_id and v.course_id=r.course_id order by v.course_version desc limit 1;
+ select cr.release_id into expected from public.cri_course_reviews cr where cr.draft_id=d.id and cr.status='published' order by cr.draft_revision desc limit 1;
+ expected:=coalesce(expected,d.base_version_id);
+ if latest is distinct from expected then raise exception 'base_version_conflict' using errcode='40001';end if;
+ if coalesce(n,0)>=2147483647 then raise exception 'version_capacity' using errcode='22023';end if;
+ n:=coalesce(n,0)+1;
+ count_units:=jsonb_array_length(p_bundle->'units');
+ if count_units not between 1 and 500 or p_bundle->'title' is distinct from r.payload->'title' or p_bundle->'description' is distinct from r.payload->'description' or p_bundle->'modules' is distinct from r.payload->'modules' then raise exception 'projection_mismatch' using errcode='22023';end if;
+ -- The trusted validator provides exactly the normalized canonical package split into units.
+ -- SQL independently verifies all lesson/reader identities, ordering, counts and source coverage.
+ if jsonb_typeof(r.payload->'lessons') is distinct from 'array' or jsonb_array_length(r.payload->'lessons')<>count_units then raise exception 'projection_mismatch' using errcode='22023';end if;
+ insert into public.cri_course_versions(organization_id,course_id,course_version,title,description,modules,unit_count,status)
+ values(r.organization_id,r.course_id,n,p_bundle->'title',p_bundle->'description',p_bundle->'modules',count_units,'published') returning id into new_id;
+ for u in select value from jsonb_array_elements(p_bundle->'units') loop
+  pos:=pos+1;
+  if u->>'lesson_id' is distinct from r.payload->'lessons'->(pos-1)->>'id'
+   or u->'lesson'->>'id' is distinct from u->>'lesson_id'
+   or u->'reader'->>'lessonId' is distinct from u->>'lesson_id' then raise exception 'projection_mismatch' using errcode='22023';end if;
+  insert into public.cri_course_units(version_id,position,lesson_id,lesson,reader,concepts,questions,sources)
+  values(new_id,pos,u->>'lesson_id',u->'lesson',u->'reader',u->'concepts',u->'questions',u->'sources');
+ end loop;
+ -- Compare all pool IDs with the reviewed snapshot. Parser normalization can change
+ -- representation but cannot silently omit or invent question/concept/source identities.
+ if (select coalesce(jsonb_agg(x->>'id' order by x->>'id'),'[]') from public.cri_course_units cu cross join lateral jsonb_array_elements(cu.questions) x where cu.version_id=new_id)
+  is distinct from (select coalesce(jsonb_agg(x->>'id' order by x->>'id'),'[]') from jsonb_array_elements(r.payload->'questions') x)
+ or (select coalesce(jsonb_agg(x->>'id' order by x->>'id'),'[]') from public.cri_course_units cu cross join lateral jsonb_array_elements(cu.concepts) x where cu.version_id=new_id)
+  is distinct from (select coalesce(jsonb_agg(x->>'id' order by x->>'id'),'[]') from jsonb_array_elements(r.payload->'concepts') x)
+ or (select coalesce(jsonb_agg(x order by x),'[]') from public.cri_course_units cu cross join lateral jsonb_object_keys(cu.sources) x where cu.version_id=new_id)
+  is distinct from (select coalesce(jsonb_agg(x order by x),'[]') from jsonb_object_keys(r.payload->'sources') x)
+ then raise exception 'projection_mismatch' using errcode='22023';end if;
+ insert into cri_schedule_private.course_release_receipts(review_id,version_id,validator_version) values(r.id,new_id,p_validator);
+ update public.cri_course_reviews set status='published',release_id=new_id,published_by=p_actor,published_at=now() where id=r.id;
+ return new_id;
+end $;
+revoke all on function public.cri_teacher_commit_release(uuid,uuid,jsonb,jsonb,text) from public,anon,authenticated,service_role;
+grant execute on function public.cri_teacher_commit_release(uuid,uuid,jsonb,jsonb,text) to service_role;
+-- Protect only releases produced by the new workflow. Legacy imports are not changed.
+create function cri_schedule_private.managed_course_release_guard() returns trigger
+language plpgsql security invoker set search_path='' as $
+declare v uuid;
+begin
+ if tg_table_name='cri_course_versions' then
+  v:=old.id;
+ elsif tg_op='INSERT' then
+  v:=new.version_id;
+ else
+  v:=old.version_id;
+  if tg_op='UPDATE' and new.version_id is distinct from old.version_id and exists(select 1 from cri_schedule_private.course_release_receipts where version_id=new.version_id) then raise exception 'release_immutable' using errcode='42501';end if;
+ end if;
+ if exists(select 1 from cri_schedule_private.course_release_receipts where version_id=v) then raise exception 'release_immutable' using errcode='42501';end if;
+ if tg_op='DELETE' then return old;end if;
+ return new;
+end $;
+revoke all on function cri_schedule_private.managed_course_release_guard() from public,anon,authenticated;
+create trigger managed_course_version_guard before update or delete on public.cri_course_versions for each row execute function cri_schedule_private.managed_course_release_guard();
+create trigger managed_course_unit_guard before insert or update or delete on public.cri_course_units for each row execute function cri_schedule_private.managed_course_release_guard();
 commit;
