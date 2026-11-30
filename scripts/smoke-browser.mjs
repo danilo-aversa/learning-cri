@@ -506,7 +506,7 @@ await page.getByLabel('Content language',{exact:true}).selectOption('it');await 
  await button('Load course').click();await page.locator('.course-chip').filter({hasText:'Local test course'}).waitFor();
  await page.reload();await page.locator('.course-chip').filter({hasText:'Local test course'}).waitFor();
  await page.goto('http://127.0.0.1:8765/#course');await page.getByRole('heading',{name:'Test module',exact:true}).waitFor();
- await page.goto('http://127.0.0.1:8765/#import');page.once('dialog',d=>d.accept());await button('Remove local course').click();await page.getByRole('heading',{name:'Introduction to civil protection'}).waitFor();
+ await page.goto('http://127.0.0.1:8765/#import');page.once('dialog',d=>d.accept());await button('Remove local course').click();await page.waitForURL('**/#home');await page.getByRole('heading',{name:'Your learning path',exact:true}).waitFor();
  assert.equal(await page.evaluate(()=>localStorage.getItem('learning-cri-local-course-v1')),null);
  // Exercise the Reader 2.0 using synthetic/public fixture only.
  sample.readerPilot={schemaVersion:2,lessonId:'l1',terms:{system:{category:'concept',fields:[]},[sample.concepts[1].id]:{category:'concept',fields:[]}},steps:[
