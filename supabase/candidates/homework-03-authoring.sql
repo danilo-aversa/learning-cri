@@ -64,7 +64,7 @@ declare d cri_homework_private.documents%rowtype;
 begin
  select * into d from cri_homework_private.documents where id=p_document;
  if not found or (cri_homework_private.can_author(d) or (d.state='IN_REVIEW' and d.owner_id<>(select auth.uid()) and cri_schedule_private.member(d.organization_id,array['reviewer']))) is distinct from true then perform cri_homework_private.deny();end if;
- return jsonb_build_object('id',d.id,'revision',d.revision,'state',d.state,'draft',d.draft,'reviewNote',d.review_note);
+ return jsonb_build_object('id',d.id,'revision',d.revision,'state',d.state,'draft',d.draft,'reviewNote',d.review_note,'canEdit',cri_homework_private.can_author(d),'canReview',d.state='IN_REVIEW' and d.owner_id<>(select auth.uid()) and cri_schedule_private.member(d.organization_id,array['reviewer']));
 end $$;
 create function cri_homework_private.document_list(p_course text,p_course_version integer) returns jsonb language sql stable security definer set search_path='' as $$
  select coalesce(jsonb_agg(jsonb_build_object('id',d.id,'title',d.draft->>'title','revision',d.revision,'state',d.state,'organizationId',d.organization_id,'canEdit',cri_homework_private.can_author(d)) order by d.updated_at desc,d.id),'[]'::jsonb)

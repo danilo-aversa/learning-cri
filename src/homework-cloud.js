@@ -45,13 +45,14 @@ export function createHomeworkCloud({clientFactory=async()=>createPortalClient(a
  };
 }
 // One in-memory workspace. No automatic replay with a different payload or identity.
+const copy=x=>JSON.parse(JSON.stringify(x));
 export function createCloudWorkspace(api,detail,userId,makeId=()=>globalThis.crypto.randomUUID()){
- let data=structuredClone(detail),draft=structuredClone(detail.responses||{}),pending=null,busy=false,dirty=false,disposed=false;
+ let data=copy(detail),draft=copy(detail.responses||{}),pending=null,busy=false,dirty=false,disposed=false;
  const ensure=()=>{if(disposed)throw Error('workspace-disposed');if(busy)throw Error('busy')};
- const state=()=>({detail:structuredClone(data),responses:structuredClone(draft),dirty,busy,pending:pending?.kind??null,disposed});
+ const state=()=>({detail:copy(data),responses:copy(draft),dirty,busy,pending:pending?.kind??null,disposed});
  function edit(id,value){
   ensure();if(pending||!['ASSIGNED','IN_PROGRESS','RETURNED_FOR_REVISION'].includes(data.state))throw Error('write-blocked');
-  if(value===undefined||value===null)delete draft[id];else draft[id]=structuredClone(value);dirty=true;
+  if(value===undefined||value===null)delete draft[id];else draft[id]=copy(value);dirty=true;
  }
  async function send(kind,lang){
   ensure();
@@ -60,7 +61,7 @@ export function createCloudWorkspace(api,detail,userId,makeId=()=>globalThis.cry
    if(kind==='save'&&!dirty)return state();
    if(kind==='submit'&&dirty)throw Error('save-required');
    if(!['ASSIGNED','IN_PROGRESS','RETURNED_FOR_REVISION'].includes(data.state))throw Error('write-blocked');
-   pending={kind,op:makeId(),revision:data.revision,responses:structuredClone(draft),lang};
+   pending={kind,op:makeId(),revision:data.revision,responses:copy(draft),lang};
   }
   busy=true;
   try{
@@ -70,7 +71,7 @@ export function createCloudWorkspace(api,detail,userId,makeId=()=>globalThis.cry
    if(res.userId!==userId)throw Error('account-changed');
    if(kind==='save'){
     if(res.data?.id!==data.id||res.data.revision!==p.revision+1||res.data.state!=='IN_PROGRESS')throw Error('invalid-ack');
-    data={...data,...res.data,responses:structuredClone(p.responses)};dirty=false;
+    data={...data,...res.data,responses:copy(p.responses)};dirty=false;
    }else{
     if(!res.data?.id||res.data.state!=='SUBMITTED'||res.data.versionId!==data.versionId||!res.data.submittedAt||res.data.cycle!==data.cycle)throw Error('invalid-receipt');
     data={...data,state:'SUBMITTED',revision:p.revision+1,receipt:res.data};dirty=false;
