@@ -4,17 +4,19 @@ import {diagramEditor} from './diagram-editor.js?v=0.5.59';
 import {visualTypes} from './reader-visual-schema.js?v=0.5.87';
 import {termTypes} from './reader.js?v=0.5.87';
 import {createBlock} from './studio-core.js?v=0.5.99';
+import {componentGroups} from './component-registry.js?v=0.5.95';
 import {wikiBlockTypes} from './wiki-core.js?v=wiki2';
 import {wikiTopics,wikiTypes,wikiRelations,parseWikiMeta,wikiArticleRoute} from './wiki-core.js?v=wiki2';
 const clone=x=>JSON.parse(JSON.stringify(x));
-export function renderWikiEditor({h,icon,language,loc,heading,readerHeader,readerDocument,readerStage,model,article:a,exportPackage,createIcons,source,isNew=false}){
+export function renderWikiEditor({h,icon,language,loc,heading,readerHeader,readerDocument,readerStage,t,model,article:a,exportPackage,createIcons,source,isNew=false}){
  const tr=(it,en)=>language()==='en'?en:it;
  // Editing is isolated: never changes the loaded course, lesson progress or public demo.
  let editLang=language(),primary=a.source||'';
  const d={title:clone(a.title),text:clone(a.summary),meta:{type:a.type,topics:[...a.topics],aliases:clone(a.wiki?.aliases??a.aliases),fields:clone(a.fields),relations:a.relations.filter(r=>!r.derived).map(r=>({type:r.type,target:r.target})),citations:clone(a.wiki?.citations??a.citations.filter(c=>!c.derived)),blocks:clone(a.blocks),revision:a.revision,...(a.expanded?{expanded:clone(a.expanded)}:{})}};
  const status=h('p',{class:'wiki-editor-status',role:'status','aria-live':'polite'}),blockList=h('div',{class:'stack compact'}),metaList=h('div',{class:'stack compact'});
  const bi=()=>({it:'',en:''});
- const button=(label,ico,fn)=>h('button',{type:'button',class:'btn'+(ico==='download'?' primary':''),onClick:fn},icon(ico),label);
+ const button=(label,ico,fn,iconOnly=false)=>h('button',{type:'button',class:'btn'+(ico==='download'?' primary':'')+(iconOnly?' atelier-icon-button':''),'aria-label':label,title:iconOnly?label:null,onClick:fn},icon(ico),iconOnly?null:label);
+ const blockName=type=>({rich:tr('Testo','Text'),heading:tr('Titolo','Heading'),list:tr('Elenco','List'),table:tr('Tabella','Table'),image:tr('Immagine','Image'),diagram:tr('Schema','Diagram'),timeline:tr('Linea del tempo','Timeline'),hierarchy:tr('Organigramma','Organisation chart'),flowchart:tr('Percorso decisionale','Decision path'),'site-plan':tr('Planimetria esplorabile','Explorable site plan'),formula:tr('Formula interattiva','Interactive formula'),'bar-chart':tr('Grafico quantitativo','Quantitative chart'),gallery:tr('Galleria','Gallery'),reference:tr('Riferimento documentale','Document reference'),flashcards:tr('Schede di ripasso','Flashcards'),checklist:tr('Checklist','Checklist')})[type]||t('block_'+type);
  const field=(label,el)=>{el.setAttribute('aria-label',label);return h('label',{class:'field'},h('span',{},label),el)};
  const input=(v,change,multi=false)=>{const e=h(multi?'textarea':'input',{...(multi?{rows:3}:{type:'text'}),onInput:e=>change(e.target.value)});e.value=v??'';return e};
  const bilingual=(label,obj,multi=false)=>h('div',{class:'wiki-editor-grid'},...['it','en'].map(l=>field(label+' · '+l.toUpperCase(),input(obj[l],v=>obj[l]=v,multi))));
@@ -41,7 +43,7 @@ export function renderWikiEditor({h,icon,language,loc,heading,readerHeader,reade
  }
  function redrawBlocks(){
   blockList.replaceChildren(...d.meta.blocks.map((b,i)=>{
-   const controls=h('div',{class:'wiki-editor-block-head'},h('strong',{},(i+1)+' · '+b.type),h('div',{class:'wiki-editor-meta'},button('↑','chevron-up',()=>{if(i>0){[d.meta.blocks[i-1],d.meta.blocks[i]]=[b,d.meta.blocks[i-1]];redrawBlocks()}}),button('↓','chevron-down',()=>{if(i<d.meta.blocks.length-1){[d.meta.blocks[i+1],d.meta.blocks[i]]=[b,d.meta.blocks[i+1]];redrawBlocks()}}),button(tr('Elimina','Delete'),'trash-2',()=>{if(confirm(tr('Eliminare il blocco?','Delete block?'))){rawBlocks.delete(b.id);d.meta.blocks.splice(i,1);redrawBlocks()}})));
+   const controls=h('div',{class:'wiki-editor-block-head'},h('strong',{},blockName(b.type)),h('div',{class:'wiki-editor-meta'},button(tr('Sposta in alto','Move up'),'chevron-up',()=>{if(i>0){[d.meta.blocks[i-1],d.meta.blocks[i]]=[b,d.meta.blocks[i-1]];redrawBlocks()}},true),button(tr('Sposta in basso','Move down'),'chevron-down',()=>{if(i<d.meta.blocks.length-1){[d.meta.blocks[i+1],d.meta.blocks[i]]=[b,d.meta.blocks[i+1]];redrawBlocks()}},true),button(tr('Elimina','Delete'),'trash-2',()=>{if(confirm(tr('Eliminare il blocco?','Delete block?'))){rawBlocks.delete(b.id);d.meta.blocks.splice(i,1);redrawBlocks()}},true)));
    const editor=['rich','heading'].includes(b.type)?editRich(b):editStructured(b);
    if(rawBlocks.has(b.id)&&editor.tagName==='TEXTAREA')editor.value=rawBlocks.get(b.id);
    return h('section',{class:'wiki-editor-block stack compact'},controls,editor)
@@ -63,7 +65,7 @@ export function renderWikiEditor({h,icon,language,loc,heading,readerHeader,reade
  }
  const ctxIcons=el=>createIcons(el);
  redrawBlocks();redrawMeta();
- const addType=select('rich',[...wikiBlockTypes].filter(x=>x!=='flowchart').map(x=>[x,x]),()=>{});
+ const addType=h('select',{'aria-label':tr('Componente','Component')},componentGroups.map(g=>{const types=g.types.filter(x=>wikiBlockTypes.has(x));return types.length?h('optgroup',{label:loc(g)},types.map(x=>h('option',{value:x},blockName(x)))):null}));addType.value='rich';
  const save=()=>{try{
   const blocks=d.meta.blocks.map(b=>rawBlocks.has(b.id)?JSON.parse(rawBlocks.get(b.id)):b);
   if(blocks.some((b,i)=>b?.id!==d.meta.blocks[i].id))throw Error(tr('Non modificare gli ID dei blocchi.','Do not change block IDs.'));

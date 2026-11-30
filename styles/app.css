@@ -501,7 +501,7 @@ h3{letter-spacing:var(--tracking-normal)}
 }
 .reader-step-header-content{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:var(--reader-header-gap);padding:var(--reader-header-padding);min-inline-size:0}
 .reader-step-heading{display:grid;gap:var(--space-1);flex:1 1 var(--reader-header-title-min);min-inline-size:0;overflow-wrap:anywhere}
-.reader-step-header h2,.reader-step .reader-step-header h2{color:inherit;font-size:var(--reader-header-title-size);line-height:var(--leading-heading);font-weight:var(--weight-display);margin:0}
+.reader-step-header :is(h1,h2),.reader-step .reader-step-header :is(h1,h2){color:inherit;font-size:var(--reader-header-title-size);line-height:var(--leading-heading);font-weight:var(--weight-display);margin:0}
 .reader-step-header .reader-step-subtitle{color:inherit;font-size:var(--font-body);font-weight:var(--weight-normal);line-height:var(--leading-heading);margin:0}
 .reader-step-header :focus-visible{--focus-local-ring:var(--header-text);--focus-subtle-edge:var(--header-text)}
 .reader-step-content{padding:var(--home-padding)}
@@ -1762,11 +1762,11 @@ ol.content-list{list-style-type:decimal}
 .home-view .home-library{position:relative;overflow:visible}
 .home-view .home-library:focus-within{z-index:5}
 .home-search-area{position:relative;min-inline-size:0}
-.wiki-index .search-box,.home-view .search-box{border-color:var(--border);border-radius:var(--br-standard);transition:border-color var(--motion) var(--motion-ease),box-shadow var(--motion) var(--motion-ease)}
-.wiki-index .search-box:focus-within,.home-view .search-box:focus-within{border-color:var(--accent);box-shadow:var(--focus-subtle-shadow)}
-:root .wiki-index .search-input:focus-visible,:root .home-view .search-input:focus-visible{outline:none;box-shadow:none}
-:root:is([data-focus=strong],[data-contrast=high]) :is(.wiki-index,.home-view) .search-box:has(.search-input:focus-visible){outline:var(--focus-width) solid var(--focus-ring);outline-offset:var(--focus-offset)}
-@media(forced-colors:active){:root :is(.wiki-index,.home-view) .search-box:has(.search-input:focus-visible){outline:var(--focus-width) solid Highlight;outline-offset:var(--focus-offset)}}
+:is(.wiki-index,.wiki-article) .search-box,.home-view .search-box{border-color:var(--border);border-radius:var(--br-standard);transition:border-color var(--motion) var(--motion-ease),box-shadow var(--motion) var(--motion-ease)}
+:is(.wiki-index,.wiki-article) .search-box:focus-within,.home-view .search-box:focus-within{border-color:var(--accent);box-shadow:var(--focus-subtle-shadow)}
+:root :is(.wiki-index,.wiki-article) .search-input:focus-visible,:root .home-view .search-input:focus-visible{outline:none;box-shadow:none}
+:root:is([data-focus=strong],[data-contrast=high]) :is(.wiki-index,.wiki-article,.home-view) .search-box:has(.search-input:focus-visible){outline:var(--focus-width) solid var(--focus-ring);outline-offset:var(--focus-offset)}
+@media(forced-colors:active){:root :is(.wiki-index,.wiki-article,.home-view) .search-box:has(.search-input:focus-visible){outline:var(--focus-width) solid Highlight;outline-offset:var(--focus-offset)}}
 .home-view .search-submit{border-radius:var(--br-standard)}
 .home-suggestions{position:absolute;inset-inline:0;inset-block-start:calc(100% + var(--space-2));z-index:6;min-inline-size:0;display:grid;gap:var(--space-1);padding:var(--space-3);background:var(--surface);border:var(--stroke) solid var(--border);border-radius:var(--br-large);box-shadow:var(--hero-shadow);max-block-size:min(50vh,24rem);overflow:auto;overscroll-behavior:contain}
 .home-suggestion-label{padding-inline:var(--space-2)}
@@ -1774,7 +1774,7 @@ ol.content-list{list-style-type:decimal}
 .home-view .home-term{display:flex;align-items:center;justify-content:space-between;gap:var(--space-2);padding:var(--space-2);min-block-size:var(--target);border:0;border-radius:var(--br-standard);color:var(--text);background:transparent;text-decoration:none;line-height:1.35}
 .home-view .home-term .icon{color:var(--accent);inline-size:1rem;block-size:1rem}
 .home-view .home-term:hover{background:var(--tint);color:var(--accent)}
-:root[data-contrast=high] :is(.wiki-index,.home-view) .search-box{border:var(--stroke) solid var(--control-border)}
+:root[data-contrast=high] :is(.wiki-index,.wiki-article,.home-view) .search-box{border:var(--stroke) solid var(--control-border)}
 @media(max-width:48rem){.home-view .home-layout{grid-template-columns:minmax(0,1fr)}.home-view .study-card,.home-view .resource-card:not(.home-nav-card){padding:var(--mobile-panel-padding)}.home-view .home-tile{padding:var(--mobile-panel-padding)}.home-view .study-card{gap:var(--space-4)}.home-view .study-copy h2{font-size:var(--font-heading)}.home-view .resource-stack{grid-template-rows:auto}.home-view .study-mark{display:grid}}
 
 /* Comparison handles use pointer capture instead of unreliable native drops over textareas. */

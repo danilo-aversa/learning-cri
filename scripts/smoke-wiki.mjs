@@ -59,6 +59,7 @@ try{
  await page.locator('[data-wiki-id="prevent"]').click();
  await page.locator('.wiki-document h1').waitFor();
  assert.equal(await page.locator('.wiki-document h1').textContent(),'Prevenzione');
+ await page.getByRole('button',{name:'Cerca nell’enciclopedia',exact:true}).click();await page.locator('#wiki-article-search input').waitFor({state:'visible'});await page.locator('#wiki-article-search input').press('Escape');assert.equal(await page.locator('#wiki-article-search').isVisible(),false);
  await page.getByRole('button',{name:'Salva nei preferiti',exact:true}).click();
  assert.equal(await page.locator('.wiki-action[aria-pressed=true]').count(),1);
  await page.goBack();await search().waitFor();assert.equal(await search().inputValue(),'Prevenzione');

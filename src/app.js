@@ -1,6 +1,6 @@
 import {createCalendarCloud} from './calendar-cloud.js?v=5';
 import {createCalendar} from './calendar-ui.js?v=8';
-import {createWikiUI} from './wiki-ui.js?v=wiki3';
+import {createWikiUI} from './wiki-ui.js?v=wiki4';
 import {wikiArticleRoute,boundedWikiQuery,WIKI_QUERY_LIMIT} from './wiki-core.js?v=wiki2';
 import {createClassroom,privateClassroomEnabled} from "./classroom-ui.js?v=0.5.66";
 import {createAssessment} from "./assessment-ui.js?v=0.5.99";
@@ -204,9 +204,9 @@ function bootstrap({demo,validate,score,moveBlock,initialState,normalizeState,sh
    return h("div",{class:"review-score"},ring(percent(count,total),t("score")),
      h("div",{class:"review-score-details"},h("strong",{class:"review-score-count"},count+" / "+total),h("span",{class:"review-score-label"},t("score"))));
  }
- function readerHeader(title,subtitle=null,metrics=null,focusId=null){
+ function readerHeader(title,subtitle=null,metrics=null,focusId=null,headingLevel="h2"){
    return h("header",{class:"reader-step-header"},h("div",{class:"reader-step-header-content"},
-     h("div",{class:"reader-step-heading"},h("h2",{id:focusId,tabindex:focusId?"-1":null},title),
+     h("div",{class:"reader-step-heading"},h(headingLevel,{id:focusId,tabindex:focusId||headingLevel==="h1"?"-1":null},title),
        subtitle?h("h3",{class:"reader-step-subtitle"},subtitle):null),metrics));
  }
  // Shared Reader frame: the gallery must use the same content box as real lessons.
@@ -675,7 +675,7 @@ function bootstrap({demo,validate,score,moveBlock,initialState,normalizeState,sh
  }
  let previousRoute=null,unmountSequences=()=>{},galleryNavigation=null;
  const assessment=createAssessment({h,btn,panel,stack,actions,heading,goto,icon,ring,readerHeader,readerNavButton,questionChoice,questionPresentation,feedbackPresentation,sourceDisclosure,course:()=>demo,language:()=>state.language,refresh:()=>render(false)});
- const wiki=createWikiUI({h,icon,t,loc,heading,readerHeader,readerDocument,readerStage,course:()=>demo,language:()=>state.language,readPrefs:()=>state.wiki,
+ const wiki=createWikiUI({h,icon,t,loc,heading,readerHeader,readerDocument,readerStage,searchBox,course:()=>demo,language:()=>state.language,readPrefs:()=>state.wiki,
    writePrefs:next=>{const before=state.wiki;state.wiki=next;if(save())return true;state.wiki=before;return false},
    activeBlock,richSegment,source,createIcons,practice:id=>assessment.reviewTopic(id),
    exportPackage:(id,title,text,wikiMeta,sourceId)=>{

@@ -36,11 +36,10 @@
 .wiki-article-tools,.wiki-tools-right{display:flex;align-items:center;justify-content:space-between;gap:var(--space-2);flex-wrap:wrap}
 .wiki-tools-right{justify-content:flex-end}
 .wiki-action-status:empty{display:none}
-.wiki-results-head>.wiki-action{inline-size:auto;display:inline-flex;gap:var(--space-1);padding-inline:var(--space-3);font-size:var(--font-small)}
+.wiki-results-head>.wiki-action{font-size:var(--font-small)}
 .wiki-action[aria-pressed=true] svg{fill:currentColor;fill-opacity:.2}
 .wiki-article-layout{min-inline-size:0}
 .wiki-document{min-inline-size:0;inline-size:100%}
-.wiki-document .reader-step-heading h1{color:inherit;font-size:var(--reader-header-title-size);line-height:var(--leading-heading);font-weight:var(--weight-display);margin:0;letter-spacing:var(--tracking-normal);overflow-wrap:anywhere}
 .wiki-article-meta{display:flex;align-items:center;gap:var(--space-2);flex-wrap:wrap;min-inline-size:0}
 .wiki-article-meta .term-category{font-size:var(--font-small);font-weight:var(--weight-medium)}
 .wiki-topic-chip{text-decoration:none;overflow-wrap:anywhere}
