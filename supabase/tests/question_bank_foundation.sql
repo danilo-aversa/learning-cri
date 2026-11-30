@@ -248,4 +248,59 @@ do $$ declare q uuid:=current_setting('qbqa.authored')::uuid;r uuid:=current_set
  if (select count(*) from cri_question_private.question_group_events where question_id=q)<>3 then raise exception 'QB missing group audit';end if;
  if exists(select 1 from cri_question_private.question_shares where question_id=q) then raise exception 'QB auto sharing';end if;
 end $$;
+-- Explicit adoption of an approved external revision into the teacher's own
+-- working course. The local alias binds source revision, module and concept.
+select set_config('qbqa.authored_latest',(select id::text from cri_question_private.question_revisions where question_id=current_setting('qbqa.authored')::uuid order by revision desc limit 1),true);
+set local role authenticated;
+select set_config('request.jwt.claims','{"sub":"fa000000-0000-4000-8000-000000000002","role":"authenticated","is_anonymous":false}',true);
+do $$ declare d public.cri_course_drafts;rows jsonb;begin
+ select * into d from public.cri_teacher_create_draft(auth.uid(),'fa100000-0000-4000-8000-000000000002','qb-qa-b','fa300000-0000-4000-8000-000000000003','{"schemaVersion":1,"id":"qb-qa-b","version":1,"title":{"it":"QA","en":"QA"},"description":{"it":"QA","en":"QA"},"modules":[{"id":"m1","title":{"it":"QA","en":"QA"}}],"concepts":[],"questions":[],"lessons":[],"sources":{}}');
+ if d.id is null then raise exception 'QB destination draft unavailable';end if;
+ rows:=public.cri_qb_adoption_catalog('fa200000-0000-4000-8000-000000000002','Nuova domanda');
+ if jsonb_array_length(rows)<>0 then raise exception 'QB unshared catalog leak';end if;
+ begin perform public.cri_qb_adopt_revision('fa200000-0000-4000-8000-000000000002',current_setting('qbqa.authored')::uuid,current_setting('qbqa.authored_latest')::uuid,'c1','m1');raise exception 'QB unauthorized adoption';exception when insufficient_privilege then null;end;
+end $$;
+select set_config('request.jwt.claims','{"sub":"fa000000-0000-4000-8000-000000000001","role":"authenticated","is_anonymous":false}',true);
+select set_config('qbqa.adopt_share_request',public.cri_qb_request_share(current_setting('qbqa.authored')::uuid,current_setting('qbqa.authored_latest')::uuid,true)::text,true);
+select set_config('request.jwt.claims','{"sub":"fa000000-0000-4000-8000-000000000005","role":"authenticated","is_anonymous":false}',true);
+select public.cri_qb_review_share(current_setting('qbqa.adopt_share_request')::uuid,'approved','QA adoption');
+select set_config('request.jwt.claims','{"sub":"fa000000-0000-4000-8000-000000000002","role":"authenticated","is_anonymous":false}',true);
+do $$ declare a jsonb;b jsonb;c uuid:='fa200000-0000-4000-8000-000000000002';qid uuid:=current_setting('qbqa.authored')::uuid;rid uuid:=current_setting('qbqa.authored_latest')::uuid;begin
+ a:=public.cri_qb_adoption_catalog(c,'Nuova domanda');
+ if jsonb_array_length(a)<>1 or a->0->>'id'<>qid::text or a->0->>'own'<>'false' or a->0 ? 'correct' or a->0->'source' ? 'concept' then raise exception 'QB shared discovery scope';end if;
+ begin perform public.cri_qb_adopt_revision(c,qid,rid,'c1','missing');raise exception 'QB invalid destination module';exception when invalid_parameter_value then null;end;
+ a:=public.cri_qb_adopt_revision(c,qid,rid,'c1','m1');b:=public.cri_qb_adopt_revision(c,qid,rid,'c1','m1');
+ if a is distinct from b or a->>'revisionId'<>rid::text or a->'payload'->>'correct'<>'1' or a->'payload'->>'concept'<>'c1' then raise exception 'QB immutable adoption receipt';end if;
+ perform set_config('qbqa.adoption_payload',(a->'payload')::text,true);
+end $$;
+select set_config('request.jwt.claims','{"sub":"fa000000-0000-4000-8000-000000000001","role":"authenticated","is_anonymous":false}',true);
+select public.cri_qb_revoke_share(current_setting('qbqa.authored')::uuid,current_setting('qbqa.authored_latest')::uuid);
+select set_config('request.jwt.claims','{"sub":"fa000000-0000-4000-8000-000000000002","role":"authenticated","is_anonymous":false}',true);
+do $$ begin
+ if jsonb_array_length(public.cri_qb_adoption_catalog('fa200000-0000-4000-8000-000000000002','Nuova domanda'))<>0 then raise exception 'QB revoked item still discoverable';end if;
+ begin perform public.cri_qb_adopt_revision('fa200000-0000-4000-8000-000000000002',current_setting('qbqa.authored')::uuid,current_setting('qbqa.authored_latest')::uuid,'c1','m1');raise exception 'QB revoked adoption issued anew';exception when insufficient_privilege then null;end;
+end $$;
+reset role;
+-- Previously authorized adoption pins exact source revision even after revocation.
+insert into public.cri_course_versions(id,organization_id,course_id,course_version,title,description,modules,unit_count,status)
+select 'fa300000-0000-4000-8000-000000000005',organization_id,course_id,2,title,description,modules,unit_count,status from public.cri_course_versions where id='fa300000-0000-4000-8000-000000000003';
+insert into public.cri_course_units(version_id,position,lesson_id,lesson,reader,concepts,questions,sources)
+select 'fa300000-0000-4000-8000-000000000005',position,lesson_id,
+jsonb_set(lesson,'{blocks,0,ref}',current_setting('qbqa.adoption_payload')::jsonb->'id'),
+jsonb_set(reader,'{steps,1,questions,0}',current_setting('qbqa.adoption_payload')::jsonb->'id'),
+concepts,jsonb_build_array(current_setting('qbqa.adoption_payload')::jsonb),sources
+from public.cri_course_units where version_id='fa300000-0000-4000-8000-000000000003';
+do $$ begin
+ begin
+  update public.cri_course_units set questions=jsonb_set(questions,'{0,correct}','0') where version_id='fa300000-0000-4000-8000-000000000005';
+  perform cri_question_private.import_version('fa300000-0000-4000-8000-000000000005');
+  raise exception 'QB modified adopted content accepted';
+ exception when invalid_parameter_value then null;end;
+end $$;
+set local role service_role;
+do $$ begin
+ if public.cri_qb_import_version('fa300000-0000-4000-8000-000000000005')<>1 then raise exception 'QB adoption release import';end if;
+ if not exists(select 1 from cri_question_private.course_question_revisions where version_id='fa300000-0000-4000-8000-000000000005' and question_id=current_setting('qbqa.authored')::uuid and revision_id=current_setting('qbqa.authored_latest')::uuid and legacy_id=current_setting('qbqa.adoption_payload')::jsonb->>'id') then raise exception 'QB adoption pinned wrong revision';end if;
+end $$;
+reset role;
 rollback;
