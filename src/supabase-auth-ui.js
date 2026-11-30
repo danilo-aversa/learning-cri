@@ -6,7 +6,7 @@ const labels={
  it:{title:'Account',development:'Ambiente di sviluppo — accesso su invito.',retry:'Riprova',email:'Email',password:'Password',login:'Accedi',reset:'Recupera password',newPassword:'Imposta password',confirmPassword:'Conferma password',save:'Salva',organizations:'Comitati e ruoli',displayName:'Nome visualizzato',saveProfile:'Salva profilo',preferences:'Preferenze',language:'Lingua',theme:'Tema',light:'Chiaro',dark:'Scuro',system:'Sistema',scale:'Dimensione testo',contrast:'Contrasto elevato',motion:'Riduci animazioni',strongFocus:'Focus marcato',termBackground:'Sfondo termini',termBorder:'Bordo termini',savePrefs:'Salva preferenze cloud',applyLocal:'Applica preferenze salvate alla demo locale',logout:'Esci',loading:'Caricamento…',ready:'Accedi con un account autorizzato.',active:'Account autorizzato.',unassigned:'Account autenticato, ma senza un Comitato attivo. Contatta il referente.',sdk:'SDK non disponibile. Questa pagina richiede la build cloud.',error:'Servizio non disponibile. Riprova.',credentials:'Accesso non riuscito. Verifica le credenziali.',unverified:'Account non verificato o non supportato.',revoked:'Accesso non più autorizzato. Ricarica lo stato.',resetSent:'Se l’account è abilitato, riceverai le istruzioni di recupero.',resetFailed:'Richiesta non riuscita. Riprova o contatta il referente.',enterEmail:'Inserisci prima il tuo indirizzo email.',passwordMismatch:'Le password devono coincidere e contenere almeno 12 caratteri.',passwordSaved:'Password aggiornata.',passwordFailed:'Impossibile aggiornare la password. Riprova.',profileSaved:'Profilo salvato.',preferencesSaved:'Preferenze salvate.',conflict:'Salvataggio non riuscito: dati modificati altrove o permessi cambiati. Ricarica prima di riprovare.',logoutFailed:'Disconnessione non riuscita. Riprova o chiudi questa scheda.',localFailed:'Impossibile trasferire le preferenze a questo browser.',localConfirm:'Applicare le preferenze salvate al corso locale attualmente aperto?',teacher:'Docente',learner:'Allievo',reviewer:'Revisore',admin:'Amministratore'},
  en:{title:'Account',development:'Development environment — invite-only access.',retry:'Retry',email:'Email',password:'Password',login:'Sign in',reset:'Reset password',newPassword:'Set password',confirmPassword:'Confirm password',save:'Save',organizations:'Committees and roles',displayName:'Display name',saveProfile:'Save profile',preferences:'Preferences',language:'Language',theme:'Theme',light:'Light',dark:'Dark',system:'System',scale:'Text size',contrast:'High contrast',motion:'Reduce motion',strongFocus:'Strong focus',termBackground:'Term background',termBorder:'Term border',savePrefs:'Save cloud preferences',applyLocal:'Apply saved preferences to the local demo',logout:'Sign out',loading:'Loading…',ready:'Sign in with an authorized account.',active:'Authorized account.',unassigned:'Signed in, but no active committee membership. Contact your coordinator.',sdk:'SDK unavailable. This page requires the cloud build.',error:'Service unavailable. Try again.',credentials:'Sign-in failed. Check your credentials.',unverified:'Unverified or unsupported account.',revoked:'Access no longer authorized. Reload your account.',resetSent:'If the account is enabled, recovery instructions will be sent.',resetFailed:'Request failed. Try again or contact your coordinator.',enterEmail:'Enter your email address first.',passwordMismatch:'Passwords must match and contain at least 12 characters.',passwordSaved:'Password updated.',passwordFailed:'Unable to update password. Try again.',profileSaved:'Profile saved.',preferencesSaved:'Preferences saved.',conflict:'Unable to save: data changed elsewhere or access changed. Reload before retrying.',logoutFailed:'Sign-out failed. Try again or close this tab.',localFailed:'Unable to transfer preferences to this browser.',localConfirm:'Apply saved preferences to the currently open local course?',teacher:'Teacher',learner:'Learner',reviewer:'Reviewer',admin:'Administrator'}
 };
-let language=navigator.language?.toLowerCase().startsWith('en')?'en':'it',state={status:'loading'},busy=false,serial=0,client,service,recovery=false,statusKey='loading',statusError=false;
+let language=navigator.language?.toLowerCase().startsWith('en')?'en':'it',state={status:'loading'},busy=false,serial=0,client,service,recovery=false,statusKey='loading',statusError=false,hasSession=false;
 const t=k=>labels[language][k]||labels.it[k]||k;
 const fields=Object.keys(preferenceDefaults);
 const toggle=(id,visible)=>{$(id).hidden=!visible};
@@ -30,7 +30,7 @@ function display(next,{retainStatus=false}={}){
  toggle('login-view',next.status==='signed-out'&&!recovery);
  toggle('recovery-view',recovery&&['active','unassigned','recovery'].includes(next.status));
  toggle('account-view',active&&!recovery);
- toggle('logout',!!next.user);toggle('retry',next.status==='error'||next.status==='unassigned'||next.status==='active');
+ toggle('logout',!!next.user||hasSession);toggle('retry',next.status==='error'||next.status==='unassigned'||next.status==='active');
  if(!active||recovery)clearPrivate();
  else{
   $('account-email').textContent=next.user.email;$('display-name').value=next.profile?.display_name||'';drawRoles();
@@ -47,8 +47,9 @@ function errorKey(e){return {'credentials':'credentials','account-unverified':'u
 async function refresh(){
  const ticket=++serial;
  try{
-  const next=await service.snapshot();if(ticket!==serial)return;
-  if(next.status==='signed-out')recovery=false;display(next);
+  const user=recovery?await service.verifiedUser():null;
+  const next=recovery&&user?{status:'recovery',user}:await service.snapshot();if(ticket!==serial)return;
+  if(next.status==='signed-out'){recovery=false;hasSession=false}else if(next.user)hasSession=true;display(next);
  }catch(e){if(ticket!==serial)return;display({status:'error'});message(errorKey(e),true)}
 }
 async function run(fn){
@@ -69,7 +70,7 @@ $('recovery').addEventListener('submit',e=>{e.preventDefault();run(async()=>{
  await service.changePassword(p);recovery=false;await refresh();message('passwordSaved',false,true);
 })});
 $('logout').addEventListener('click',()=>run(async()=>{
- await service.logout();++serial;recovery=false;clearPrivate();$('email').value='';display({status:'signed-out'});
+ await service.logout();++serial;recovery=false;hasSession=false;clearPrivate();$('email').value='';display({status:'signed-out'});
 }));
 $('profile-form').addEventListener('submit',e=>{e.preventDefault();run(async()=>{
  if(state.status!=='active')return;const id=state.user.id,exists=!!state.profile;
@@ -94,12 +95,13 @@ try{
  // No asynchronous Supabase calls inside the callback: schedule work after the SDK lock is released.
  client.auth.onAuthStateChange((event,session)=>{
   if(event==='PASSWORD_RECOVERY')recovery=true;
+  hasSession=!!session;
   if(event==='SIGNED_OUT'){++serial;recovery=false;clearPrivate();display({status:'signed-out'});return}
   if(event==='TOKEN_REFRESHED'||event==='USER_UPDATED')return;
   if(event==='INITIAL_SESSION'||event==='SIGNED_IN'||event==='PASSWORD_RECOVERY')setTimeout(()=>{if(!busy)refresh()},0);
  });
  // Recheck access after returning to the tab without replacing dirty forms when still authorized.
  document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&state.status==='active'&&!busy)run(async()=>{
-  const next=await service.access();if(next.status!=='active'||next.user.id!==state.user.id)display(next);
+  try{const next=await service.access();if(next.status!=='active'||next.user.id!==state.user.id)display(next)}catch(e){display({status:'error'});message(errorKey(e),true)}
  })});
 }catch{display({status:'error'});message('sdk',true);$('retry').hidden=true}
