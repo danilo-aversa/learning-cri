@@ -358,3 +358,8 @@
  --live-slide-width:1280px;--live-slide-height:720px;--live-slide-padding:42px;--live-slide-font:27px;--live-slide-title:43px;--live-slide-subtitle:32px;--live-slide-kicker:18px;--live-slide-small:20px;--live-slide-table-font:23px;--live-image-height:405px;--live-org-width:200px;--live-sequence-badge:44px;
  --live-icon-target:3rem;--live-switch-width:3.25rem;--live-switch-height:1.875rem;--live-switch-thumb:1.375rem;--live-modal-width:26rem;--live-backdrop:rgba(15,10,14,.62);--live-backdrop-blur:2px;--live-pulse-duration:1.6s;--live-phone-nav-height:7rem;--live-mobile-pointer:.65rem;
 }
+
+/* Result entrance: score count, short message pause, and fade-only reveal. */
+:root{--quiz-result-count-duration:1250ms;--quiz-result-reveal-delay:320ms;--quiz-result-reveal-duration:260ms}
+:root[data-motion=reduce]{--quiz-result-count-duration:0ms;--quiz-result-reveal-delay:0ms;--quiz-result-reveal-duration:0ms}
+@media(prefers-reduced-motion:reduce){:root{--quiz-result-count-duration:0ms;--quiz-result-reveal-delay:0ms;--quiz-result-reveal-duration:0ms}}
