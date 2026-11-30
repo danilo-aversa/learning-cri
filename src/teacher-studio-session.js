@@ -1,6 +1,8 @@
 import {createDraft,parseDraft,compileDraft,compilePreview,clone,safeId} from './studio-core.js?v=0.5.99';
 const fail=code=>{const e=Error(code);e.code=code;throw e};
-const equal=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+const canonical=v=>v===null||typeof v!=='object'?v:Array.isArray(v)?v.map(canonical):Object.fromEntries(Object.keys(v).sort().map(k=>[k,canonical(v[k])]));
+const encode=v=>JSON.stringify(canonical(v));
+const equal=(a,b)=>encode(a)===encode(b);
 const size=value=>new TextEncoder().encode(JSON.stringify(value)).length;
 const checkSize=value=>{if(size(value)>2000000)fail('draft-capacity');return value};
 // One unfinished Studio document per course. Never mix this private authoring
@@ -64,11 +66,11 @@ export function previewStudioDocument(course,document){
 }
 export function createStudioDraftSession({service,organization,row,document,course}){
  if(!service||!row||row.course_id!==course.id||!Number.isSafeInteger(row.revision))fail('invalid-session');
- let live=true,busy=false,revision=row.revision,baseline=JSON.stringify(row.payload),error=null,work=clone(document),applied=false;
+ let live=true,busy=false,revision=row.revision,baseline=encode(row.payload),error=null,work=clone(document),applied=false;
  const read=()=>work;
  const snapshot=()=>stageStudioDocument(course,work);
  function change(next){if(!live||applied)return false;work=next;error=null;return true}
- function dirty(){if(!live||applied)return false;try{return JSON.stringify(snapshot())!==baseline}catch{return true}}
+ function dirty(){if(!live||applied)return false;try{return encode(snapshot())!==baseline}catch{return true}}
  async function commit({apply=false}={}){
   if(!live||busy||applied)fail('studio-busy');
   const current=work;
@@ -78,7 +80,7 @@ export function createStudioDraftSession({service,organization,row,document,cour
    const saved=await service.saveDraft(organization,row.id,course.id,revision,payload);
    if(!live)fail('stale-request');
    if(!saved||saved.id!==row.id||saved.organization_id!==organization||saved.course_id!==course.id||saved.revision!==revision+1||!equal(saved.payload,payload))fail('save-unconfirmed');
-   revision=saved.revision;baseline=JSON.stringify(payload);applied=apply;
+   revision=saved.revision;baseline=encode(payload);applied=apply;
    return saved;
   }catch(e){if(live)error=e.code||'save-failed';throw e}
   finally{busy=false}
