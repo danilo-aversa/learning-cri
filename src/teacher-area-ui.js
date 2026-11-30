@@ -1,5 +1,6 @@
 
 import {upcoming} from './calendar-core.js?v=homework2';
+import {createCategoryStepper} from './category-stepper.js?v=1';
 export const teacherSections=[
  ['overview','Panoramica','Overview','layout-dashboard'],
  ['courses','Corsi','Courses','book-open'],
@@ -18,17 +19,15 @@ export function teacherSummary(snapshot,metrics,now=Date.now()){
 }
 export function createTeacherNavigation({h,icon,language,selected,onNavigate,reviewerOnly=false,homeworkEnabled=true}){
  const en=language()==='en';
- return h('nav',{class:'teacher-tabs teacher-area-tabs','aria-label':en?'Teacher workspace sections':'Sezioni dell’Area docente'},
-  teacherSections.filter(s=>!reviewerOnly||['overview','wiki'].includes(s[0])).filter(s=>homeworkEnabled||s[0]!=='homework').map(([key,it,eng,glyph])=>
-   h('button',{type:'button',class:'btn teacher-tab','aria-current':selected===key?'page':null,'aria-pressed':String(selected===key),onClick:()=>onNavigate(key)},icon(glyph),en?eng:it)));
+ return createCategoryStepper({h,icon,label:en?'Teacher workspace sections':'Sezioni dell’Area docente',className:'teacher-area-stepper',dataAttribute:'data-teacher-section',items:teacherSections.filter(s=>!reviewerOnly||['overview','wiki'].includes(s[0])).filter(s=>homeworkEnabled||s[0]!=='homework').map(([id,it,eng,glyph])=>({id,label:en?eng:it,icon:glyph})),selected,onSelect:key=>{if(key!==selected)onNavigate(key)}});
 }
 export function createTeacherOverview({h,btn,stack,actions,heading,icon,language,accessService,courseService,calendarService,homeworkEnabled,loc,onNavigate,onOpenEvent,onReviews,current,refreshIcons}){
  const tr=(it,en)=>language()==='en'?en:it;
  const view=stack(heading(tr('Area docente','Teacher workspace'),'home'));
  const body=h('div',{class:'teacher-dashboard stack'},h('p',{role:'status',class:'muted'},tr('Caricamento…','Loading…')));view.append(body);
  const nav=(label,key,glyph,primary=false)=>btn(label,()=>onNavigate(key),primary,glyph,{class:'btn '+(primary?'primary ':'')+'teacher-command'});
- const metric=(value,label,glyph)=>h('div',{class:'teacher-metric'},h('span',{class:'teacher-symbol'},icon(glyph)),h('strong',{class:'teacher-metric-value'},value===null?'—':String(value)),h('span',{class:'small muted'},label));
- const row=(glyph,title,description,control)=>h('article',{class:'teacher-course-row'},h('span',{class:'teacher-symbol'},icon(glyph)),h('div',{class:'teacher-course-copy'},h('h3',{},title),description?h('p',{class:'small muted'},description):null),control);
+ const row=(glyph,title,description,control)=>h('div',{class:'list-row'},h('span',{class:'symbol'},icon(glyph)),h('div',{class:'stack compact teacher-overview-copy'},h('strong',{},title),description?h('span',{class:'small muted'},description):null),control);
+ const section=(title,content)=>h('section',{class:'lesson-document reader-step'},h('header',{class:'reader-step-header'},h('div',{class:'reader-step-header-content'},h('div',{class:'reader-step-heading'},h('h2',{},title)))),h('div',{class:'reader-step-content stack'},content));
  let generation=0;
  async function load(){
   const ticket=++generation;const alive=()=>ticket===generation&&current(view);
@@ -51,9 +50,8 @@ export function createTeacherOverview({h,btn,stack,actions,heading,icon,language
    work.push(row('mail',summary.pending+' '+tr('inviti inviati in attesa','pending sent invitations'),summary.incoming?summary.incoming+' '+tr('inviti di collaborazione ricevuti','received collaboration invitations'):null,nav(tr('Gestisci inviti','Manage invitations'),'courses','arrow-right')));
    if(review)work.push(row('file-check',tr('Revisioni da esaminare','Reviews to inspect'),tr('Richieste di pubblicazione e revisione indipendente.','Publication requests and independent review.'),btn(tr('Apri revisioni','Open reviews'),onReviews,false,'arrow-right')));
    body.replaceChildren(createTeacherNavigation({h,icon,language,selected:'overview',onNavigate,homeworkEnabled}),
-    h('div',{class:'teacher-metrics'},metric(summary.active,tr('Corsi pubblicati','Published courses'),'book-open'),metric(summary.editions.size,tr('Edizioni','Editions'),'layers'),metric(summary.enrolled,tr('Iscrizioni attive','Active enrollments'),'users'),...(homeworkEnabled?[metric(summary.waiting,tr('Da correggere','To grade'),'clipboard-check')]:[])),
-    h('section',{class:'teacher-section stack'},h('div',{class:'teacher-section-heading'},h('h2',{},tr('Prossime attività','Upcoming activities')),h('p',{class:'small muted'},tr('Lezioni e incontri delle tue edizioni.','Lessons and meetings for your editions.'))),calendar?events.length?events.map(e=>row('calendar-days',e.title,e.editionTitle+' · '+date(e),btn(tr('Apri','Open'),()=>onOpenEvent(e.editionId,e.lessons?.length===1?e.lessons[0]:null),true,'arrow-right'))):h('p',{class:'muted'},tr('Nessuna attività futura programmata.','No upcoming activities scheduled.')):h('p',{role:'alert',class:'muted'},tr('Calendario non disponibile.','Calendar unavailable.')),actions(nav(tr('Apri calendario','Open calendar'),'calendar','calendar-days'))),
-    h('section',{class:'teacher-section stack'},h('div',{class:'teacher-section-heading'},h('h2',{},tr('Attività da completare','Tasks to complete'))),work));
+    section(tr('Prossime attività','Upcoming activities'),[calendar?events.length?events.map(e=>row('calendar-days',e.title,e.editionTitle+' · '+date(e),btn(tr('Apri','Open'),()=>onOpenEvent(e.editionId,e.lessons?.length===1?e.lessons[0]:null),true,'arrow-right'))):h('p',{class:'muted'},tr('Nessuna attività futura programmata.','No upcoming activities scheduled.')):h('p',{role:'alert',class:'muted'},tr('Calendario non disponibile.','Calendar unavailable.')),actions(nav(tr('Apri calendario','Open calendar'),'calendar','calendar-days'))]),
+    section(tr('Attività da completare','Tasks to complete'),work));
    refreshIcons(view);
   }catch{if(alive()){body.replaceChildren(h('p',{role:'alert',class:'muted'},tr('Accedi con un account docente autorizzato.','Sign in with an authorized teacher account.')),h('a',{href:'./account.html',class:'btn'},tr('Account','Account')),btn(tr('Riprova','Retry'),load,false,'refresh-cw'));refreshIcons(view)}}
  }

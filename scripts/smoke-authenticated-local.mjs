@@ -112,6 +112,13 @@ try{
  await page.locator('#account-view').waitFor({state:'visible'});
  await page.goto(portal+'/#teacher');
  await page.getByRole('heading',{name:'Attività da completare',exact:true}).waitFor();
+ assert.equal(await page.locator('.teacher-metrics,.teacher-metric').count(),0);
+ const stepper=page.locator('.teacher-area-stepper');
+ assert.equal(await stepper.locator('.step-track .step-slot .step-tile').count(),5);
+ assert.equal(await stepper.locator('.step-tile.current').getAttribute('aria-label'),'Panoramica');
+ assert.equal(await stepper.locator('.step-tile.current').getAttribute('aria-current'),'page');
+ assert.equal(await stepper.locator('.teacher-tab,.btn').count(),0);
+ assert.equal(await page.locator('.teacher-dashboard .reader-step-header').count(),2);
  const nav=page.getByRole('navigation',{name:'Sezioni dell’Area docente',exact:true});
  await nav.getByRole('button',{name:'Corsi',exact:true}).click();
  await page.getByRole('heading',{name:'Corso sintetico QA',exact:true}).waitFor();
@@ -120,6 +127,8 @@ try{
  await page.getByRole('searchbox',{name:'Cerca un corso'}).fill('sintetico');
  await page.getByRole('button',{name:'Gestisci',exact:true}).click();
  const tools=page.getByRole('navigation',{name:'Gestione del corso',exact:true});
+ assert.equal(await tools.locator('.step-track .step-slot .step-tile').count(),7);
+ assert.equal(await tools.locator('.step-tile.current').getAttribute('aria-label'),'Programma');
  await tools.getByRole('button',{name:'Risultati',exact:true}).click();
  await page.getByText(/0 \/ 2 lezioni completate/).waitFor();
  await tools.getByRole('button',{name:'Edizioni',exact:true}).click();

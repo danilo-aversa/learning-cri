@@ -1,3 +1,4 @@
+import {createCategoryStepper} from './category-stepper.js?v=1';
 
 /** Personal roster: invitations are not course access; the server decides every mutation. */
 export function createPersonalCourseView({h,btn,stack,actions,heading,sectionHead,icon,language,loc,service,onOpen,onEdit,onRefresh,canNavigate,refreshIcons,current,teacherMode=false,onVersions,onQuestions,onHomework,onCalendar,initialCourseId=null,initialTab=null,onCourseSelected,onGoTeacher}){
@@ -52,7 +53,7 @@ export function createPersonalCourseView({h,btn,stack,actions,heading,sectionHea
  function teacherDetails(c,header,settings,editions,collaborators){
   const latest=c.versions[0],published=c.versions.filter(v=>v.status==='published');
   const selectTab=key=>{if(busy)return;courseTab=key;onCourseSelected?.(c.id,key);detailTicket++;managedRoster=null;questionData=null;report=null;render();if(key==='questions'&&onQuestions)void readQuestions(c);if(key==='results'&&c.editions.length&&!c.archived)void readReport(c,c.editions[0].id)};
-  const tabs=h('nav',{class:'teacher-tabs teacher-course-tabs','aria-label':tr('Gestione del corso','Course management')},sections.filter(x=>x[0]!=='homework'||onHomework).map(([key,it,en,glyph])=>btn(tr(it,en),()=>selectTab(key),false,glyph,{class:'btn teacher-tab','aria-pressed':String(courseTab===key),disabled:busy})));
+  const tabs=createCategoryStepper({h,icon,label:tr('Gestione del corso','Course management'),className:'teacher-course-stepper',dataAttribute:'data-course-section',items:sections.filter(x=>x[0]!=='homework'||onHomework).map(([id,it,en,glyph])=>({id,label:tr(it,en),icon:glyph})),selected:courseTab,disabled:busy,onSelect:key=>{if(key!==courseTab)selectTab(key)}});
   const title=sections.find(x=>x[0]===courseTab),body=[h('div',{class:'teacher-section-heading'},h('h2',{},tr(title[1],title[2])))];
   if(courseTab==='program'){
     body.push(h('p',{class:'muted'},tr('Progetta moduli e lezioni nel Teaching Studio. Le modifiche rimangono in bozza fino alla pubblicazione.','Design modules and lessons in Teaching Studio. Changes remain drafts until publication.')));
