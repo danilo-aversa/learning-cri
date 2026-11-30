@@ -20,7 +20,7 @@ class Element {
 }
 const h=(tag,attrs,...children)=>new Element(tag,attrs,children);
 async function settle(){for(let i=0;i<60;i++)await Promise.resolve()}
-function harness(){
+function harness({lessonScope={},organizations=[{id:'org',name:'DEV'}],user='teacher'}={}){
  const timers=new Map();let sequence=0,route='',network=true,stopRefresh=0,holdState=null;
  const schedule=(fn,delay)=>{const id=++sequence;timers.set(id,{fn,delay});return id};
  const clear=id=>timers.delete(id);
@@ -29,10 +29,10 @@ function harness(){
  const platform={window:{open:()=>screen,addEventListener(){}},location:{href:'https://danilo-aversa.github.io/learning-cri/'},confirm:()=>true,setTimeout:schedule,clearTimeout:clear,setInterval:()=>++sequence,clearInterval:clear};
  let state={id:'sid',index:0,count:3,revision:1,revealed:false,blank:false,phone:'none',timerSeconds:0,closed:false};
  const calls=[],publications=[];
- const transport={teacherClient:async()=>({auth:{stopAutoRefresh:()=>{stopRefresh++}}}),teacherRequest:async(client,a,id,data={})=>{
+ const transport={teacherClient:async()=>({auth:{getUser:async()=>({data:{user:{id:user}}}),stopAutoRefresh:()=>{stopRefresh++}}}),teacherRequest:async(client,a,id,data={})=>{
    calls.push({a,id,data});
    if(!network)throw Error('offline');
-   if(a==='organizations')return [{id:'org',name:'DEV'}];
+   if(a==='organizations')return organizations;
    if(a==='state'&&holdState)await holdState;
    if(a==='start')return {...state};
    if(a==='pair'){state.phone='none';state.revision++}
@@ -50,7 +50,7 @@ function harness(){
    return {...state};
  },liveToken:()=> 'ABCDEFGHIJKLMNOPQRSTUVWXYZ012345',timerText:()=> '00:00',qrElement:()=>h('svg',{class:'live-qr'}),publishPreview:async(client,sid,s,frames)=>{publications.push({sid,index:s.index,revealed:s.revealed,frames});return true}};
  const slides={sanitizeSlide:x=>x,makePreviewFrame:(host,markup)=>{host.replaceChildren(...(markup?[markup]:[]));return ()=>{}},previewKey:s=>s?.phone==='approved'?s.index+'/'+!!s.revealed:null};
- const api=createLiveCloud({h,btn:(label,fn)=>h('button',{onClick:fn},label),stack:(...c)=>h('div',{},c),actions:(...c)=>h('div',{},c),heading:name=>h('h1',{},name),goto:r=>route=r,language:()=> 'it',lesson:id=>({id,title:'Demo',count:3,frame:(i,reveal)=>h('div',{},'Frame '+i+(reveal?' answer':''))}),transport,platform,slides});
+ const api=createLiveCloud({h,btn:(label,fn)=>h('button',{onClick:fn},label),stack:(...c)=>h('div',{},c),actions:(...c)=>h('div',{},c),heading:name=>h('h1',{},name),goto:r=>route=r,language:()=> 'it',lesson:id=>({id,title:'Demo',count:3,...lessonScope,frame:(i,reveal)=>h('div',{},'Frame '+i+(reveal?' answer':''))}),transport,platform,slides});
  return {api,screen,calls,state,doc,timers,publications,get route(){return route},get stopped(){return stopRefresh},setOnline:v=>network=v,holdPoll:()=>{let release;holdState=new Promise(r=>release=r);return ()=>{holdState=null;release()}},poll:async()=>{const job=[...timers.entries()].sort((a,b)=>a[1].delay-b[1].delay)[0];assert.ok(job);timers.delete(job[0]);await job[1].fn();await settle()}};
 }
 test('Presenter icon modal, no polling flicker, private preview scope, switch and cleanup',async()=>{
@@ -90,3 +90,6 @@ test('Desktop session header, expandable teaching rail, centered position, timer
  toggle.click();assert.equal(cascade.hidden,true);
  x.api.unmount();await settle();assert.equal(x.timers.size,0);
 });
+
+test('Cloud projection starts only in the course organization under the loaded account',async()=>{const x=harness({lessonScope:{organization:'org',user:'teacher',version:'v3'},organizations:[{id:'other',name:'Other'},{id:'org',name:'DEV'}]});x.api.launch('l1');const view=x.api.render('l1');await settle();assert.equal(x.calls.find(c=>c.a==='start').data.organization,'org');assert.equal(x.doc.querySelector('.live-screen-content').textContent,'Frame 0');assert.equal(x.api.render('l1'),view);x.api.unmount();await settle()});
+test('Cloud projection rejects unrelated committee and changed account',async()=>{for(const options of [{lessonScope:{organization:'other',user:'teacher',version:'v3'}},{lessonScope:{organization:'org',user:'different',version:'v3'}}]){const x=harness(options);x.api.launch('l1');x.api.render('l1');await settle();assert.equal(x.calls.some(c=>c.a==='start'),false);assert.equal(x.screen.closed,true);x.api.unmount();await settle()}});
