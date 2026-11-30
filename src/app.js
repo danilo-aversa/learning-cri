@@ -26,9 +26,9 @@ import {beginStudioDocument,createStudioDraftSession,previewStudioDocument} from
 import {pilotFor,compilePreview} from './studio-core.js?v=classroom2';
 import {writeSnapshot} from './storage.js?v=0.5.66';
 import {readPreferenceHandoff,clearPreferenceHandoff} from './supabase-preferences.js';
-import {createLiveCloud} from './live-cloud-ui.js?v=classroom21-clean1';
-import {planLiveFrames,measureSlide,makePreviewFrame,PRESENTATION_ENGINE,MIN_CONTENT_SCALE} from './live-cloud-slides.js?v=classroom21';
-import {renderPresentationSlide} from './presentation-renderer.js?v=classroom21';
+import {createLiveCloud} from './live-cloud-ui.js?v=editorial1';
+import {planLiveFrames,measureSlide,makePreviewFrame,PRESENTATION_ENGINE,MIN_CONTENT_SCALE} from './live-cloud-slides.js?v=editorial1';
+import {renderPresentationSlide} from './presentation-renderer.js?v=editorial1';
 import {loadLiveSdk} from './live-cloud-api.js?v=0.5.74';
 import {createPortalClient} from './supabase-auth-client.js';
 import {createAccountService} from './supabase-auth-service.js?v=0.5.79';
@@ -796,9 +796,7 @@ function bootstrap({demo,validate,score,moveBlock,initialState,normalizeState,sh
    const local=(it,en)=>state.language==="en"?en:it;
    function projectionFrame(frames,index,revealed,lessonTitle){
      const projectionSource=id=>{const s=demo.sources?.[id];if(!s)return '';return [loc(s.title),s.file&&!loc(s.title).includes(s.file)?s.file:null,s.pages&&!loc(s.title).includes(s.pages)?s.pages:null].filter(Boolean).join(' · ')};
-     const staticSource=id=>projectionSource(id)?h('p',{class:'live-v2-source-label'},projectionSource(id)):null;
-     const visual=(b,show)=>b.type==='image'?renderReaderImage(b,{h,loc,icon,language:state.language,sourceDisclosure:staticSource,printing:true}):renderVisual(b,{h,loc,icon,language:state.language,sourceDisclosure:staticSource,printing:true,projection:true,revealed:show});
-     return renderPresentationSlide(frames,index,revealed,lessonTitle,{h,loc,t,language:state.language,richSegment,renderVisual:visual,renderLegacy:b=>renderBlock(b,true),sourceLabel:projectionSource,concept:cBy,engine:PRESENTATION_ENGINE,icon});
+     return renderPresentationSlide(frames,index,revealed,lessonTitle,{h,loc,t,language:state.language,richSegment,sourceLabel:projectionSource,concept:cBy,engine:PRESENTATION_ENGINE,icon});
    }
 
  const classroomPlans=new WeakMap();

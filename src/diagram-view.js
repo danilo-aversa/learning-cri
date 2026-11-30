@@ -205,3 +205,17 @@ export function renderDiagram(b,{h,loc,icon,language,printing=false}){
   unrouted?h("p",{role:"status",class:"diagram-notice"},tr("Alcuni collegamenti non hanno un percorso disponibile; consulta l’elenco.","Some connections could not be routed; see the list.")):null,
   printing?h("div",{class:"diagram-print-content"},print,alternative):h("div",{class:"diagram-reader-screen"},h("div",{class:"diagram-reader-canvas"},scene.viewport,scene.tools)));
 }
+
+// Projection is an independent surface: keep the authored graph, not the Reader controls
+// or a second duplicate textual representation. Unrouted edges are explicitly listed.
+export function renderProjectionDiagram(b,{h,loc,language}){
+ const tr=(it,en)=>language==='en'?en:it,byId=new Map(b.nodes.map(n=>[n.id,n]));
+ const links=edges=>h('ul',{class:'live-e-edge-list'},edges.map(e=>h('li',{},loc(byId.get(e.from)?.title)+' · '+translateKind(e.kind,tr)+' · '+loc(byId.get(e.to)?.title),loc(e.label)?h('span',{},' — '+loc(e.label)):null)));
+ try{
+  const g=geometryFor(b,language),unrouted=g.edges.filter(e=>!e.points),svg=makeSvg(g,{loc,printing:true});
+  svg.setAttribute('role','img');svg.removeAttribute('aria-hidden');svg.setAttribute('aria-label',loc(b.title));
+  return h('div',{class:'live-e-authored-diagram'},svg,unrouted.length?h('section',{class:'live-e-unrouted'},h('strong',{},tr('Collegamenti non tracciabili','Unrouted connections')),links(unrouted)):null);
+ }catch{
+  return h('div',{class:'live-e-diagram-transcript','data-diagram-fallback':'true'},h('p',{},tr('Schema: elementi e collegamenti','Diagram: nodes and connections')),h('ul',{},b.nodes.map(n=>h('li',{},h('strong',{},loc(n.title)),h('p',{},loc(n.text))))),links(b.edges));
+ }
+}
