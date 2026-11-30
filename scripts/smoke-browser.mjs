@@ -15,11 +15,11 @@ try{
  await mkdir('qa',{recursive:true});await page.goto('http://127.0.0.1:8765/');
  const button=name=>page.getByRole('button',{name,exact:true});
  await page.getByRole('heading',{name:'Il tuo percorso'}).waitFor();
- assert.equal(await page.locator('#release-version').textContent(),'v0.5.103');
+ assert.equal(await page.locator('#release-version').textContent(),'v0.5.104');
  assert.ok(await page.evaluate(()=>!CSS.supports('scrollbar-color','red white')||getComputedStyle(document.documentElement).scrollbarColor.startsWith('rgb(181, 29, 53)')),'native CRI scrollbar color');
  assert.ok(await page.evaluate(()=>getComputedStyle(document.documentElement).scrollbarWidth==='auto'),'native scrollbar sizing retained');
- assert.equal(await page.locator('meta[name=application-version]').getAttribute('content'),'0.5.103');
- assert.ok(await page.locator('script[type=module]').getAttribute('src').then(x=>x.endsWith('?v=0.5.103')));
+ assert.equal(await page.locator('meta[name=application-version]').getAttribute('content'),'0.5.104');
+ assert.ok(await page.locator('script[type=module]').getAttribute('src').then(x=>x.endsWith('?v=0.5.104')));
  const settingsIcon=page.locator('.topbar').getByRole('button',{name:'Impostazioni',exact:true});assert.equal(await settingsIcon.innerText(),'');assert.equal(await settingsIcon.locator('svg').count(),1);assert.equal(await page.locator('#header-profile-label').textContent(),'Area personale');
  const brandEmblem=page.locator('.topbar .brand > img.brand-mark');
  await brandEmblem.waitFor({state:'visible'});
@@ -460,7 +460,7 @@ await button('Actions').click();await button('Back to drafts').click();await pag
  await page.locator('.studio-contextual:popover-open').getByRole('button',{name:'Bold',exact:true}).click();
  assert.ok(await writing.locator('.studio-bold').count()>0);
  await writing.evaluate(el=>{const n=el.querySelector('.studio-bold').firstChild,r=document.createRange();r.selectNodeContents(n);const s=window.getSelection();s.removeAllRanges();s.addRange(r);el.dispatchEvent(new KeyboardEvent('keyup',{key:'Shift',bubbles:true}))});
- await page.locator('.studio-contextual:popover-open').getByRole('button',{name:'Create card',exact:true}).click();await page.getByLabel('Search cards',{exact:true}).fill('Synthetic concept');await page.locator('.studio-context-card').first().click();assert.ok(await writing.locator('[data-studio-ref]').count()>0);
+ await page.locator('.studio-contextual:popover-open').getByRole('button',{name:'Create card',exact:true}).click();await page.getByLabel('Search cards',{exact:true}).fill('Synthetic concept');await page.locator('.studio-context-card').first().click();await writing.locator('[data-studio-ref]').first().waitFor({state:'visible'});
 await page.getByLabel('Content language',{exact:true}).selectOption('it');await page.getByLabel('Step title',{exact:true}).fill('Teoria');await page.getByRole('textbox',{name:'Text',exact:true}).fill('Contenuto sintetico');await page.getByLabel('Content language',{exact:true}).selectOption('en');
  await page.screenshot({path:'qa/studio-desktop.png',fullPage:true});
  const draftId=await page.evaluate(()=>location.hash.split('/')[1]);await page.reload();await page.locator('.studio-workspace').waitFor();const backed=await page.evaluate(id=>JSON.parse(localStorage.getItem('learning-cri-v01')).studioDrafts[id],draftId);assert.equal(backed.questions.length,1);assert.equal(backed.concepts.length,1);assert.equal(backed.title.it,'Prova editor');

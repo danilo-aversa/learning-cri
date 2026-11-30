@@ -1,4 +1,4 @@
-import {richEditor} from './studio-rich.js?v=0.5.100';
+import {richEditor} from './studio-rich.js?v=0.5.104';
 import {visualEditor} from './studio-visual.js?v=0.5.97';
 import {diagramEditor} from './diagram-editor.js?v=0.5.59';
 import {visualTypes} from './reader-visual-schema.js?v=0.5.87';
