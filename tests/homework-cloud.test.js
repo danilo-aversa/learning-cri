@@ -33,3 +33,22 @@ test('Homework bank rejects ambiguous scope, incorrect receipts and switched acc
  await assert.rejects(x.api.bankCatalog(qbId(3),null,'qa-doc','',null,'u'),/account-changed/);
  assert.equal(x.calls.length,1);
 });
+
+test('Homework bank validates typed immutable receipts and rejects keys in discovery',async()=>{
+ const question=qbId(1),revision=qbId(2),edition=qbId(3),adoption=qbId(4),id='qb-hw-'+adoption,opts=[1,2,3].map(i=>({id:id+'-o'+i,text:'Option '+i})),ids=opts.map(o=>o.id);
+ const base={adoptionId:adoption,questionId:question,revisionId:revision,revision:1,language:'it'};
+ const block={id,prompt:'QA',required:true,points:1};
+ const blocks=[
+  {...block,type:'multiple',options:opts,correct:[ids[0],ids[2]]},
+  {...block,type:'boolean',options:opts.slice(0,2),correct:[ids[1]]},
+  {...block,type:'matching',options:opts,correct:[],pairs:ids.map((answer,i)=>({id:id+'-p'+(i+1),prompt:'Pair '+i,answer}))},
+  {...block,type:'ordering',options:opts,correct:[...ids].reverse()},
+  {...block,type:'completion',accepted:{it:['CRI'],en:['Red Cross']}}
+ ];
+ const receipts=blocks.map(b=>({...base,block:b}));
+ const x=bankSetup([...receipts,{...base,block:{...blocks[2],pairs:blocks[2].pairs.map(p=>({...p,answer:ids[0]}))}},{...base,block:{...blocks[4],accepted:{it:['CRI'],en:[]}}},[{id:question,revisionId:revision,revision:1,own:false,prompt:{it:'QA',en:'QA'},type:'completion',accepted:{it:['secret'],en:['secret']}}]]);
+ for(const receipt of receipts)assert.deepEqual((await x.api.adoptBankQuestion(edition,null,'qa-doc',question,revision,'it','u')).data,receipt);
+ await assert.rejects(x.api.adoptBankQuestion(edition,null,'qa-doc',question,revision,'it','u'),/invalid-bank-receipt/);
+ await assert.rejects(x.api.adoptBankQuestion(edition,null,'qa-doc',question,revision,'it','u'),/invalid-bank-receipt/);
+ await assert.rejects(x.api.bankCatalog(edition,null,'qa-doc','',null,'u'),/invalid-bank-receipt/);
+});
