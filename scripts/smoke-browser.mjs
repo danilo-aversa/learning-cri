@@ -19,7 +19,11 @@ try{
  assert.ok(await page.evaluate(()=>!CSS.supports('scrollbar-color','red white')||getComputedStyle(document.documentElement).scrollbarColor.startsWith('rgb(181, 29, 53)')),'native CRI scrollbar color');
  assert.ok(await page.evaluate(()=>getComputedStyle(document.documentElement).scrollbarWidth==='auto'),'native scrollbar sizing retained');
  assert.equal(await page.locator('meta[name=application-version]').getAttribute('content'),'0.5.117');
- assert.ok(await page.locator('script[type=module]').getAttribute('src').then(x=>x.endsWith('?v=0.5.117')));
+ // Cache-busting revision is independent of the semantic application version checked above.
+ const entrySrc=await page.locator('script[type=module]').getAttribute('src');
+ const entryUrl=new URL(entrySrc,page.url());
+ assert.equal(entryUrl.pathname,'/src/app.js');
+ assert.ok(entryUrl.searchParams.get('v'),'entry module cache revision is required');
  const settingsIcon=page.locator('.topbar').getByRole('button',{name:'Impostazioni',exact:true});assert.equal(await settingsIcon.innerText(),'');assert.equal(await settingsIcon.locator('svg').count(),1);assert.equal(await page.locator('#header-profile-label').textContent(),'Area personale');
  const brandEmblem=page.locator('.topbar .brand > img.brand-mark');
  await brandEmblem.waitFor({state:'visible'});
@@ -884,7 +888,8 @@ await page.getByLabel('Content language',{exact:true}).selectOption('it');await 
  }),'collapsed area index hover fills the card interior');
  await areas.locator('summary').click();
  assert.equal(await areas.locator('.visual-plan-legend>li').count(),5);
- assert.equal(await areas.locator('.visual-plan-legend').isVisible(),true);
+ await areas.locator('.visual-plan-legend').waitFor({state:'visible',timeout:3000});
+ assert.notEqual(await areas.getAttribute('open'),null,'area index opens after the native summary click');
  await areas.locator('summary').click();
  await plan.getByRole('button',{name:'3. Area A',exact:true}).click();
  assert.equal(await plan.getByRole('button',{name:'3. Area A',exact:true}).getAttribute('aria-pressed'),'true');
