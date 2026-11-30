@@ -255,8 +255,8 @@ export function createAssessment({h,btn,panel,stack,actions,heading,goto,icon,ri
   const footer=h('div',{class:'quiz-answer-footer'},meta,source,lesson?h('button',{type:'button',class:'quiz-answer-review-link','aria-label':tr('Ripassa la lezione','Review lesson'),title:tr('Ripassa la lezione','Review lesson'),onClick:()=>goto('lesson/'+q.lessonId)},icon('book-open'),tr('Ripassa','Review')):null);
   const manual=q.type==='open'&&a&&['pending','graded'].includes(a.status)?field(tr('Valutazione locale (non autenticata)','Local grading (not authenticated)'),select(a.credit===null?'':String(a.credit),[['','—'],['0','0'],['0.5','0.5'],['1','1']],v=>{if(v!==''){manualGrade(s,i,Number(v));update()}})):null;
   const primaryIcon=correct?'check':status.kind==='incorrect'?'x':'circle-help';
-  const preview=hasAnswer?answerText(q,a.value):status.label;
-  const prompt=h('span',{class:'quiz-answer-heading'},h('span',{class:'quiz-answer-prompt'},loc(q.prompt)),h('span',{class:'quiz-answer-status'},status.label),h('span',{class:'quiz-answer-preview'},icon(primaryIcon),h('span',{},preview)));
+  const preview=hasAnswer?answerText(q,a.value):'';
+  const prompt=h('span',{class:'quiz-answer-heading'},h('span',{class:'quiz-answer-prompt'},loc(q.prompt)),h('span',{class:'quiz-answer-status'},status.label),hasAnswer?h('span',{class:'quiz-answer-preview'},icon(primaryIcon),h('span',{},preview)):null);
   const body=h('div',{class:'quiz-answer-body'},
    q.type==='visual'&&q.image?h('img',{src:q.image,alt:loc(q.alt),class:'assessment-image'}):null,
    reviewLine(status.kind,userLabel,hasAnswer?reviewValue(q,a.value):tr('Nessuna risposta','No answer'),primaryIcon),
