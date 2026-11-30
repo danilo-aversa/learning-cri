@@ -53,3 +53,30 @@ revoke all on function cri_schedule_private.course_draft_guard() from public,ano
 create trigger course_draft_guard before update on public.cri_course_drafts
 for each row execute function cri_schedule_private.course_draft_guard();
 comment on table public.cri_course_drafts is 'Editable staff workspace; no public projection. Published versions remain in cri_course_versions and cri_course_units.';
+
+-- SECURITY INVOKER: bind the UI operation to the verified account, then let RLS
+-- and column grants authorize the row. No privilege elevation.
+create function public.cri_teacher_create_draft(p_expected_user uuid,p_org uuid,p_course_id text,p_base_version uuid,p_payload jsonb)
+returns setof public.cri_course_drafts language plpgsql security invoker set search_path='' as $$
+begin
+ if p_expected_user is null or auth.uid() is distinct from p_expected_user then
+  raise exception 'account_changed' using errcode='42501';
+ end if;
+ return query insert into public.cri_course_drafts(organization_id,course_id,base_version_id,payload)
+ values(p_org,p_course_id,p_base_version,p_payload) returning *;
+end $$;
+create function public.cri_teacher_save_draft(p_expected_user uuid,p_org uuid,p_id uuid,p_course_id text,p_expected_revision integer,p_payload jsonb)
+returns setof public.cri_course_drafts language plpgsql security invoker set search_path='' as $$
+begin
+ if p_expected_user is null or auth.uid() is distinct from p_expected_user then
+  raise exception 'account_changed' using errcode='42501';
+ end if;
+ if p_expected_revision is null or p_expected_revision<1 or p_expected_revision>=2147483647 then
+  raise exception 'draft_revision_conflict' using errcode='40001';
+ end if;
+ return query update public.cri_course_drafts d set payload=p_payload,revision=p_expected_revision+1
+ where d.id=p_id and d.organization_id=p_org and d.course_id=p_course_id and d.revision=p_expected_revision returning d.*;
+ if not found then raise exception 'draft_revision_conflict' using errcode='40001'; end if;
+end $$;
+revoke all on function public.cri_teacher_create_draft(uuid,uuid,text,uuid,jsonb),public.cri_teacher_save_draft(uuid,uuid,uuid,text,integer,jsonb) from public,anon,authenticated;
+grant execute on function public.cri_teacher_create_draft(uuid,uuid,text,uuid,jsonb),public.cri_teacher_save_draft(uuid,uuid,uuid,text,integer,jsonb) to authenticated;
