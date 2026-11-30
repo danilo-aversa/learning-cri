@@ -12,7 +12,7 @@ select organization_id,course_id,1,'{"it":"QA","en":"QA"}','{"it":"QA","en":"QA"
 insert into public.cri_course_editions(id,organization_id,course_id,course_version,title) values ('e2000000-0000-4000-8000-000000000001','e1000000-0000-4000-8000-000000000001','hw-qa',1,'Synthetic edition A'),('e2000000-0000-4000-8000-000000000002','e1000000-0000-4000-8000-000000000001','hw-qa-b',1,'Synthetic edition B'),('e2000000-0000-4000-8000-000000000003','e1000000-0000-4000-8000-000000000002','hw-qa',1,'Synthetic edition C');
 insert into public.cri_course_enrollments(edition_id,user_id) select 'e2000000-0000-4000-8000-000000000001'::uuid,('e0000000-0000-4000-8000-00000000000'||n)::uuid from generate_series(4,5) n;
 do $$ begin
- if has_function_privilege('anon','public.cri_homework_learner_list(text,integer)','EXECUTE') then raise exception 'anon execute';end if;
+ if has_function_privilege('anon','public.cri_homework_learner_list(text,integer,uuid,uuid)','EXECUTE') then raise exception 'anon execute';end if;
  if has_table_privilege('authenticated','cri_homework_private.version_secrets','SELECT') then raise exception 'direct secrets privilege';end if;
  if has_function_privilege('authenticated','cri_homework_private.project_document(jsonb,text)','EXECUTE') then raise exception 'helper execute';end if;
 end $$;
@@ -62,7 +62,7 @@ begin
  begin perform public.cri_homework_staff_assignments(ed);raise exception 'other staff read';exception when insufficient_privilege then null;end;
  begin perform public.cri_homework_document_get(doc_id);raise exception 'other author read';exception when insufficient_privilege then null;end;
  perform set_config('request.jwt.claims',jsonb_build_object('sub',learner_a,'role','authenticated','is_anonymous',false)::text,true);
- x:=public.cri_homework_learner_list('hw-qa',1);if jsonb_array_length(x)<>1 then raise exception 'learner list';end if;ra:=(x->0->>'id')::uuid;
+ x:=public.cri_homework_learner_list('hw-qa',1);if jsonb_array_length(x)<>1 then raise exception 'learner list';end if;ra:=(x->0->>'id')::uuid; if public.cri_homework_learner_list('hw-qa',1,null,ed_b)<>'[]'::jsonb or jsonb_array_length(public.cri_homework_learner_list(null,null,null,ed))<>1 then raise exception 'exact edition calendar scope';end if;
  x:=public.cri_homework_learner_get(ra);if x->'document'->>'title'<>'Synthetic homework' or x::text like '%SECRET%' or x::text like '%"correct"%' or x::text like '%"expected"%' then raise exception 'projection/version leak';end if;
  begin perform public.cri_homework_document_get(doc_id);raise exception 'learner author read';exception when insufficient_privilege then null;end;
  begin perform public.cri_homework_submission_create(ra,0,op,'it');raise exception 'missing required';exception when invalid_parameter_value then null;end;
