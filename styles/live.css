@@ -13,3 +13,5 @@
 .live-audience.is-blank{background:var(--live-screen-black);color:var(--white)}.live-audience.is-blank .live-frame{display:none}
 .live-notes{width:100%;min-height:var(--input-height)}
 @media(max-width:600px){.live-audience .live-frame{aspect-ratio:auto;max-height:none;min-height:var(--projection-min)}}
+
+:root{--live-qr-size:10rem}.live-pair-row{display:flex;align-items:center;gap:var(--space-4);flex-wrap:wrap}.live-qr{width:var(--live-qr-size);height:var(--live-qr-size);flex:none}
