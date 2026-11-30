@@ -22,10 +22,18 @@ export function createHomeworkCloud({clientFactory=async()=>createPortalClient(a
   return {p_edition:edition,p_document:document,p_key:draftKey};
  };
  const bank=(name,params,validate,u)=>use(async c=>{const data=result(await c.rpc('cri_qb_'+name,params));if(!validate(data))throw Error('invalid-bank-receipt');return data},u);
- const catalogValid=rows=>Array.isArray(rows)&&rows.length<=30&&rows.every(r=>uuid(r.id)&&uuid(r.revisionId)&&Number.isSafeInteger(r.revision)&&r.revision>=1&&typeof r.own==='boolean'&&typeof r.prompt?.it==='string'&&typeof r.prompt?.en==='string'&&!Object.hasOwn(r,'correct'));
+ const catalogValid=rows=>Array.isArray(rows)&&rows.length<=30&&rows.every(r=>uuid(r.id)&&uuid(r.revisionId)&&Number.isSafeInteger(r.revision)&&r.revision>=1&&typeof r.own==='boolean'&&typeof r.prompt?.it==='string'&&typeof r.prompt?.en==='string'&&!['correct','accepted','solution','options','pairs'].some(k=>Object.hasOwn(r,k))&&(r.type===undefined||['single','multiple','boolean','matching','ordering','completion'].includes(r.type)));
  const adoptionValid=(r,question,revision,lang)=>{
-  const b=r?.block,options=b?.options;
-  return uuid(r?.adoptionId)&&r.questionId===question&&r.revisionId===revision&&r.language===lang&&Number.isSafeInteger(r.revision)&&r.revision>=1&&b?.id==='qb-hw-'+r.adoptionId&&b.type==='single'&&typeof b.prompt==='string'&&b.prompt.trim()&&b.prompt.length<=12000&&b.required===true&&b.points===1&&Array.isArray(options)&&options.length>=2&&options.length<=8&&options.every((o,i)=>o?.id===b.id+'-o'+(i+1)&&typeof o.text==='string'&&o.text.trim()&&o.text.length<=1000)&&Array.isArray(b.correct)&&b.correct.length===1&&options.some(o=>o.id===b.correct[0]);
+  const b=r?.block,options=b?.options,types=['single','multiple','boolean','matching','ordering','completion'];
+  if(!uuid(r?.adoptionId)||r.questionId!==question||r.revisionId!==revision||r.language!==lang||!Number.isSafeInteger(r.revision)||r.revision<1||b?.id!=='qb-hw-'+r.adoptionId||!types.includes(b.type)||typeof b.prompt!=='string'||!b.prompt.trim()||b.prompt.length>12000||b.required!==true||b.points!==1)return false;
+  const fields=['id','type','prompt','required','points',...(b.type==='completion'?['accepted']:['options','correct']),...(b.type==='matching'?['pairs']:[])];
+  if(Object.keys(b).some(k=>!fields.includes(k)))return false;
+  if(b.type==='completion')return !!(b.accepted&&Object.keys(b.accepted).length===2&&['it','en'].every(l=>Array.isArray(b.accepted[l])&&b.accepted[l].length>=1&&b.accepted[l].length<=10&&b.accepted[l].every(x=>typeof x==='string'&&x.trim()&&x.length<=500)));
+  if(!Array.isArray(options)||options.length<2||options.length>8||!options.every((o,i)=>o?.id===b.id+'-o'+(i+1)&&typeof o.text==='string'&&o.text.trim()&&o.text.length<=1000&&Object.keys(o).length===2)||!Array.isArray(b.correct)||new Set(b.correct).size!==b.correct.length||!b.correct.every(id=>options.some(o=>o.id===id)))return false;
+  if(b.type==='matching')return b.correct.length===0&&Array.isArray(b.pairs)&&b.pairs.length===options.length&&new Set(b.pairs.map(p=>p.answer)).size===options.length&&b.pairs.every((p,i)=>p?.id===b.id+'-p'+(i+1)&&typeof p.prompt==='string'&&p.prompt.trim()&&p.prompt.length<=1000&&options.some(o=>o.id===p.answer)&&Object.keys(p).length===3);
+  if(b.type==='ordering')return b.correct.length===options.length;
+  if(b.type==='multiple')return b.correct.length>=2&&b.correct.length<options.length;
+  return b.correct.length===1&&(b.type!=='boolean'||options.length===2);
  };
  const course=c=>({p_course:c.id??null,p_course_version:c.version??null,p_organization:c.cloudOrganization??null,p_edition:c.cloudEdition??null});
  return {

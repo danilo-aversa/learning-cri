@@ -1,5 +1,5 @@
 // Course-owned cloud Homework; no persistent browser cache or fallback.
-import {createCloudWorkspace} from './homework-cloud.js?v=qb4';
+import {createCloudWorkspace} from './homework-cloud.js?v=qb7';
 import {exercises,missing,parseDocument,parseDraft,createDocument,learnerDocument,clone} from './homework-core.js?v=homework-dev4';
 export function createHomeworkCloudUI(ctx){
  const {h,btn,stack,panel,actions,heading,goto,icon,readerHeader,readerDocument,readerStage,readerNavButton,course,language,refresh,api,controls,enabled}=ctx;
@@ -121,7 +121,7 @@ export function createHomeworkCloudUI(ctx){
   }
   function bankPanel(){
    if(!api.bankCatalog||!api.adoptBankQuestion)return null;
-   const b=a.bank,local=v=>v?.[language()]||v?.it||'';
+   const b=a.bank,local=v=>v?.[language()]||v?.it||'',typeName=type=>({single:tr('Scelta singola','Single choice'),multiple:tr('Scelta multipla','Multiple choice'),boolean:tr('Vero / falso','True / false'),matching:tr('Associazioni','Matching'),ordering:tr('Ordinamento','Ordering'),completion:tr('Completamento','Completion')})[type||'single'];
    const destination=edition?{edition,document:null}:{edition:null,document:id};
    const live=()=>author===a&&!a.pending&&a.draft===d;
    async function run(fn,apply){
@@ -168,7 +168,7 @@ export function createHomeworkCloudUI(ctx){
    const rows=b.rows||[];
    return panel(h('h2',{},tr('Banca domande cloud','Cloud question bank')),h('p',{class:'small muted'},tr('Usa revisioni di esercitazione del tuo corso o condivise e approvate. Questo percorso non è destinato alle domande riservate di un esame ufficiale.','Use practice revisions from your course or approved shared revisions. This path is not for confidential official exam questions.')),actions(query,button(tr('Cerca','Search'),()=>search(),false,'search')),
     b.error?h('p',{role:'status',class:'small muted'},b.error):null,
-    b.rows?stack(rows.length?rows.map(r=>row(h('span',{},local(r.prompt)+' · '+(r.own?tr('Personale','Own'):tr('Condivisa','Shared'))+' · rev. '+r.revision),button(b.selected?.id===r.id?tr('Selezionata','Selected'):tr('Seleziona','Select'),()=>{b.selected=r;refresh()},b.selected?.id===r.id,'check'))):h('p',{class:'small muted'},tr('Nessuna domanda disponibile.','No questions available.')),actions(b.back.length?button(tr('Indietro','Previous'),()=>search(b.back.at(-1),b.back.slice(0,-1)),false,'chevron-left'):null,rows.length===30?button(tr('Avanti','Next'),()=>search(rows.at(-1).id,[...b.back,b.after]),false,'chevron-right'):null)):null,
+    b.rows?stack(rows.length?rows.map(r=>row(h('span',{},local(r.prompt)+' · '+typeName(r.type)+' · '+(r.own?tr('Personale','Own'):tr('Condivisa','Shared'))+' · rev. '+r.revision),button(b.selected?.id===r.id?tr('Selezionata','Selected'):tr('Seleziona','Select'),()=>{b.selected=r;refresh()},b.selected?.id===r.id,'check'))):h('p',{class:'small muted'},tr('Nessuna domanda disponibile.','No questions available.')),actions(b.back.length?button(tr('Indietro','Previous'),()=>search(b.back.at(-1),b.back.slice(0,-1)),false,'chevron-left'):null,rows.length===30?button(tr('Avanti','Next'),()=>search(rows.at(-1).id,[...b.back,b.after]),false,'chevron-right'):null)):null,
     b.selected?stack(h('strong',{},local(b.selected.prompt)),field(tr('Sezione di destinazione','Destination section'),sections),field(tr('Lingua della domanda','Question language'),lang),button(tr('Adotta revisione','Adopt revision'),adopt,true,'clipboard-check',!b.section||d.steps.find(s=>s.id===b.section)?.blocks.length>=100)):null);
   }
   const footer=diagnostic=>{
