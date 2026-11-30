@@ -12,7 +12,9 @@ import {stepTypes,termTypes,newSession,sessionFor,canVisit,answer,advance,finalS
 import {createStudio} from './studio.js?v=0.5.49';
 import {pilotFor,compilePreview} from './studio-core.js?v=0.5.49';
 import {writeSnapshot} from './storage.js?v=0.5.49';
+import {readPreferenceHandoff,clearPreferenceHandoff} from './supabase-preferences.js';
 const RELEASE = '0.5.49';
+const cloudAccountEnabled=document.querySelector('meta[name=cloud-auth]')?.content==='enabled';
 function bootstrap({demo,validate,score,moveBlock,initialState,normalizeState,shuffled,translate,direction}){
  const root=document.getElementById("app"), publicDemo=demo, packageKey="learning-cri-local-course-v1";
  const demoKey="learning-cri-v01";
@@ -29,6 +31,8 @@ function bootstrap({demo,validate,score,moveBlock,initialState,normalizeState,sh
  document.addEventListener('pointermove',e=>{if(navHold&&e.pointerType==='mouse'){navHold.x=e.clientX;navHold.y=e.clientY;checkNavHold(e.clientX,e.clientY)}});
  window.addEventListener('blur',releaseNav);
  const save=()=>{if(studioSandbox)return true;let result;try{const next=JSON.stringify(state);result=writeSnapshot(localStorage,storage,lastSaved,next);if(result.ok)lastSaved=next}catch{result={ok:false,reason:'storage'}}storageError=!result.ok;saveReason=result.reason;return result.ok};
+ // The only cloud-to-local data path is an explicit, validated settings handoff.
+ if(cloudAccountEnabled){try{const handoff=readPreferenceHandoff(sessionStorage);if(handoff){const before=state;state={...state,...handoff.preferences};if(save()){clearPreferenceHandoff(sessionStorage,handoff.raw)}else state=before}}catch{storageError=true}}
  window.addEventListener('storage',e=>{if(e.key!==storage&&e.key!==null)return;if(e.newValue===lastSaved)return;storageError=true;saveReason='conflict';const n=document.getElementById('studio-save-state');if(n){n.textContent=t('studioConflict');n.dataset.error='true'}status(t('studioConflict'))});
  const copy=x=>JSON.parse(JSON.stringify(x));
  function orderFor(holder,key,values,preserve=false){
@@ -410,7 +414,7 @@ function bootstrap({demo,validate,score,moveBlock,initialState,normalizeState,sh
  function profile(){
    const history=state.history.map(a=>h("div",{class:"list-row"},t(a.mode==="exam"?"exam":"exercise")+" · "+a.score+"/"+a.total,btn(t("open"),()=>goto("result/"+a.id))));
    const notes=Object.entries(state.notes).filter(([id,n])=>n.trim()&&lBy(id)).map(([id,n])=>stack(h("h3",{},loc(lBy(id).title)),h("p",{},n),actions(btn(t("open"),()=>goto("lesson/"+id)))));
-   return stack(heading(t("profile"),"home"),actions(btn(state.language==="en"?"Mastery profile":"Profilo di preparazione",()=>goto("assessment-mastery"),true,"clipboard-check"),btn(state.language==="en"?"Test history":"Storico dei test",()=>goto("assessment-history"),false,"history"),btn(state.language==="en"?"Detailed analysis":"Analisi dettagliata",()=>goto("assessment-report"),false,"clipboard-check")),h("div",{class:"two-grid"},panel(sectionHead(t("history"),"clipboard-check"),history.length?history:h("p",{class:"muted"},t("noHistory"))),panel(sectionHead(t("notes"),"notebook-pen"),notes.length?notes:h("p",{class:"muted"},t("empty")))));
+   return stack(heading(t("profile"),"home"),actions(cloudAccountEnabled?h("a",{href:"./account.html",class:"btn"},icon("user"),state.language==="en"?"Cloud account":"Account cloud"):null,btn(state.language==="en"?"Mastery profile":"Profilo di preparazione",()=>goto("assessment-mastery"),true,"clipboard-check"),btn(state.language==="en"?"Test history":"Storico dei test",()=>goto("assessment-history"),false,"history"),btn(state.language==="en"?"Detailed analysis":"Analisi dettagliata",()=>goto("assessment-report"),false,"clipboard-check")),h("div",{class:"two-grid"},panel(sectionHead(t("history"),"clipboard-check"),history.length?history:h("p",{class:"muted"},t("noHistory"))),panel(sectionHead(t("notes"),"notebook-pen"),notes.length?notes:h("p",{class:"muted"},t("empty")))));
  }
  function settings(){
    const field=(label,input)=>{input.setAttribute("aria-label",label);return h("label",{class:"field"},label,input)};
@@ -425,7 +429,7 @@ function bootstrap({demo,validate,score,moveBlock,initialState,normalizeState,sh
    const termBackground=h("label",{class:"choice"},h("input",{type:"checkbox",checked:state.termBackground===true,onChange:e=>change("termBackground",e.target.checked)}),t("termBackground"));
    const termBorder=h("label",{class:"choice"},h("input",{type:"checkbox",checked:state.termBorder===true,onChange:e=>change("termBorder",e.target.checked)}),t("termBorder"));
    const reset=btn(t("reset"),()=>{if(confirm(t("resetConfirm"))){const currentPrefs=prefs();state={...initialState(),...currentPrefs};save();render(true)}});
-   return h("section",{class:"reading stack"},heading(t("settings"),"home"),panel(sectionHead(t("appearance"),"sliders-horizontal"),lang,theme),panel(sectionHead(t("readerTerms"),"book-open"),termBackground,termBorder),panel(sectionHead(t("accessibility"),"accessibility"),size,contrast,strongFocus,motion),panel(h("p",{class:"small muted"},t("settingsLocal")),actions(btn(t("importCourse"),()=>goto("import"),false,"upload"),reset)));
+   return h("section",{class:"reading stack"},heading(t("settings"),"home"),panel(sectionHead(t("appearance"),"sliders-horizontal"),lang,theme),panel(sectionHead(t("readerTerms"),"book-open"),termBackground,termBorder),panel(sectionHead(t("accessibility"),"accessibility"),size,contrast,strongFocus,motion),panel(h("p",{class:"small muted"},t("settingsLocal")),actions(cloudAccountEnabled?h("a",{href:"./account.html",class:"btn"},icon("user"),state.language==="en"?"Cloud account settings":"Preferenze account cloud"):null,btn(t("importCourse"),()=>goto("import"),false,"upload"),reset)));
  }
  function importCourse(){
    let file=null;const notice=h("p",{role:"status",class:"small muted"});
