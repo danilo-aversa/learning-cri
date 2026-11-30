@@ -1,4 +1,4 @@
-import {nodeShape} from "./diagram-model.js?v=0.5.32";
+import {nodeShape} from "./diagram-model.js?v=0.5.59";
 // Logical grid: one cell = 1rem in the view. Pure deterministic geometry.
 export const GRID=16;
 export const NODE_FONT=14, BODY_FONT=12;

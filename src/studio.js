@@ -1,12 +1,12 @@
-import {diagramEditor} from "./diagram-editor.js?v=0.5.45";
+import {diagramEditor} from "./diagram-editor.js?v=0.5.59";
 import {renderComparison} from "./reader-comparison.js?v=0.5.30";
 import {iconNames} from "./icons.js?v=0.5.22";
 import {guardDelete} from "./studio-delete.js?v=0.5.11";
 import {richEditor,editSelection} from './studio-rich.js?v=0.5.11';
-import {visualTypes} from "./reader-visual-schema.js?v=0.5.30";
+import {visualTypes} from "./reader-visual-schema.js?v=0.5.59";
 // Teaching Studio UI. The serializable draft is the only authoring source of truth.
-import {createDraft,createStep,createBlock,blockTypes,clone,uid,bi,resourceIndex,move,duplicateStep,duplicateBlock,diagnose,compileDraft,compilePreview,historyFor,validImage,pilotFor,parseDraft,safeId} from './studio-core.js?v=0.5.30';
-import {stepTypes,termTypes} from './reader.js?v=0.5.30';
+import {createDraft,createStep,createBlock,blockTypes,clone,uid,bi,resourceIndex,move,duplicateStep,duplicateBlock,diagnose,compileDraft,compilePreview,historyFor,validImage,pilotFor,parseDraft,safeId} from './studio-core.js?v=0.5.59';
+import {stepTypes,termTypes} from './reader.js?v=0.5.59';
 export function createStudio(ctx){
  const {h,icon,btn,heading,stack,actions,loc,t,goto,save,render,getState,getCourse}=ctx;
  const views=new Map();let menuSerial=0;
@@ -72,7 +72,7 @@ export function createStudio(ctx){
    }catch{notice.textContent=tr('File non valido o incompatibile con questa versione del corso.','Invalid file or incompatible course version.')}
   }});
   return h('section',{class:'studio stack'},heading(tr('Teaching Studio','Teaching Studio'),'course'),
-    h('p',{class:'muted'},tr('Le bozze rimangono in questo browser. L’anteprima non modifica i progressi; nessuna pubblicazione automatica.','Drafts stay in this browser. Preview does not modify progress; nothing is published automatically.')),
+    h('div',{class:'studio-toolbar'},h('p',{class:'muted studio-toolbar-title'},tr('Le bozze rimangono in questo browser. L’anteprima non modifica i progressi; nessuna pubblicazione automatica.','Drafts stay in this browser. Preview does not modify progress; nothing is published automatically.')),h('div',{class:'studio-toolbar-actions'},small('Galleria componenti','Component gallery',()=>goto('studio-gallery/content'),'library-big'))),
     h('div',{class:'studio-hub-grid'},cards.map(([name,desc,ico,fn],i)=>h('section',{class:'panel stack compact'},h('div',{class:'studio-card-title'},icon(ico),h('h2',{},name)),h('p',{class:'muted small'},desc),i===2?preset:null,button('Apri','Open',fn,'arrow-right')))),
     file,notice,
     h('section',{class:'panel stack'},h('h2',{},tr('Bozze','Drafts')),Object.values(ds).length?Object.values(ds).sort((a,b)=>b.updatedAt-a.updatedAt).map(d=>h('div',{class:'list-row studio-draft-row'},h('div',{},h('strong',{},loc(d.title)||tr('Senza titolo','Untitled')),h('p',{class:'small muted'},d.steps.length+' '+tr('step','steps'))),actions(button('Modifica','Edit',()=>open(d.id),'pencil'),button('Duplica','Duplicate',()=>{const v=clone(d);v.id=uid('lesson');v.lessonId=null;v.baseVersion=0;ds[v.id]=v;persist(v);open(v.id)}),button('Elimina','Delete',()=>{resetView(d);delete ds[d.id];save();redraw()},'trash-2')))):h('p',{class:'muted'},tr('Nessuna bozza.','No drafts.'))),
@@ -325,7 +325,7 @@ export function createStudio(ctx){
   const actionsMenu=dropdown(actionsTrigger,[
    navItems.map(([key,label,ico])=>[label,ico,()=>gotoTab(key)]),...stepActions,
    [[tr('Verifica','Validate'),'clipboard-check',verify],[tr('Esporta corso','Export course'),'file-text',()=>compile('export')],[tr('Scarica bozza','Download draft'),'download',()=>download('bozza-'+d.id+'.json',d)]],
-   [[tr('Creazione guidata','Guided creation'),'workflow',()=>wizardStage(0)],[tr('Guida','Help'),'circle-help',()=>gotoTab('help')],[tr('Torna alle bozze','Back to drafts'),'library-big',()=>goto('studio')]]
+   [[tr('Creazione guidata','Guided creation'),'workflow',()=>wizardStage(0)],[tr('Guida','Help'),'circle-help',()=>gotoTab('help')],[tr('Galleria componenti','Component gallery'),'library-big',()=>goto('studio-gallery/content~'+d.id)],[tr('Torna alle bozze','Back to drafts'),'library-big',()=>goto('studio')]]
   ],actionsLabel);
   return h('article',{class:'studio stack editor-view','aria-label':tr('Editor della lezione','Lesson editor')},h('section',{class:'studio-toolbar panel'},h('div',{class:'studio-toolbar-title'},title,h('span',{id:'studio-save-state',class:'small muted',role:'status','data-error':String(ctx.saveStatus().error)},saveMessage())),
     h('div',{class:'studio-toolbar-actions'},language,iconButton('Annulla','Undo','undo',()=>revert('undo'),{id:'studio-undo',disabled:!hist.past.length}),iconButton('Ripristina','Redo','redo',()=>revert('redo'),{id:'studio-redo',disabled:!hist.future.length}),saveButton,iconButton('Anteprima','Preview','eye',()=>compile('preview'),{class:'btn studio-icon-button primary'}),actionsTrigger,actionsMenu)),

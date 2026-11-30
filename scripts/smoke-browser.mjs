@@ -12,11 +12,11 @@ try{
  await mkdir('qa',{recursive:true});await page.goto('http://127.0.0.1:8765/');
  const button=name=>page.getByRole('button',{name,exact:true});
  await page.getByRole('heading',{name:'Continua a studiare'}).waitFor();
- assert.equal(await page.locator('#release-version').textContent(),'v0.5.58');
+ assert.equal(await page.locator('#release-version').textContent(),'v0.5.63');
  assert.ok(await page.evaluate(()=>!CSS.supports('scrollbar-color','red white')||getComputedStyle(document.documentElement).scrollbarColor.startsWith('rgb(181, 29, 53)')),'native CRI scrollbar color');
  assert.ok(await page.evaluate(()=>getComputedStyle(document.documentElement).scrollbarWidth==='auto'),'native scrollbar sizing retained');
- assert.equal(await page.locator('meta[name=application-version]').getAttribute('content'),'0.5.58');
- assert.ok(await page.locator('script[type=module]').getAttribute('src').then(x=>x.endsWith('?v=0.5.58')));
+ assert.equal(await page.locator('meta[name=application-version]').getAttribute('content'),'0.5.63');
+ assert.ok(await page.locator('script[type=module]').getAttribute('src').then(x=>x.endsWith('?v=0.5.63')));
  await page.screenshot({path:'qa/home-desktop.png',fullPage:true});
  assert.ok(await page.locator('svg.lucide').count()>0,'Lucide icons rendered');
  await page.locator('.home-layout').waitFor();
@@ -124,9 +124,23 @@ try{
  const answerCards=answerReview.locator('.quiz-answer-card');
  assert.equal(await answerCards.count(),6);
  assert.ok(await answerCards.evaluateAll(cards=>cards.every(c=>c.open===(c.dataset.outcome!=='correct'))));
- assert.ok(await answerCards.evaluateAll(cards=>cards.every(c=>{const head=c.querySelector('.quiz-answer-heading'),idx=c.querySelector('.quiz-answer-index'),status=c.querySelector('.quiz-answer-status'),meta=c.querySelector('.quiz-answer-header-meta'),r=head.getBoundingClientRect(),i=idx.getBoundingClientRect();return status.getBoundingClientRect().height>2&&meta.querySelector('.quiz-answer-time')&&Math.abs(r.top+r.height/2-i.top-i.height/2)<2&&parseFloat(getComputedStyle(c).borderInlineStartWidth)>1})));
- assert.ok(await answerCards.evaluateAll(cards=>cards.every(c=>{const labels=[...c.querySelectorAll('.quiz-answer-line-label')].map(e=>e.textContent);return labels[0]==='La tua risposta'&&(c.dataset.outcome==='correct'?labels.length===1:labels[1]==='Risposta corretta')})));
+ assert.ok(await answerCards.evaluateAll(cards=>cards.every(c=>{const head=c.querySelector('.quiz-answer-heading'),idx=c.querySelector('.quiz-answer-index'),status=c.querySelector('.quiz-answer-status'),meta=c.querySelector('.quiz-answer-header-meta'),r=head.getBoundingClientRect(),i=idx.getBoundingClientRect();return status.getBoundingClientRect().height>2&&meta.querySelector('.quiz-answer-time')&&Math.abs(r.top+r.height/2-i.top-i.height/2)<2&&getComputedStyle(c).borderInlineStartWidth===getComputedStyle(c).borderInlineEndWidth&&getComputedStyle(c).borderInlineStartColor===getComputedStyle(c).borderInlineEndColor})));
+ assert.ok(await answerCards.evaluateAll(cards=>cards.every(c=>{const labels=[...c.querySelectorAll('.quiz-answer-line-label')].map(e=>e.textContent);return c.dataset.outcome==='skipped'?labels.length===1&&labels[0]==='Risposta corretta':labels[0]==='La tua risposta'&&(c.dataset.outcome==='correct'?labels.length===1:labels[1]==='Risposta corretta')})));
  assert.equal(await answerReview.locator('.quiz-answer-preview,.quiz-answer-footer .quiz-answer-meta').count(),0);
+ assert.ok(await answerCards.evaluateAll(cards=>{
+  const probe=document.createElement('span');probe.style.backgroundColor='var(--quiz-answer-neutral-bg)';probe.style.color='var(--text)';document.body.append(probe);
+  try{const expected=getComputedStyle(probe);return cards.every(c=>{const rows=[...c.querySelectorAll('.quiz-answer-line')],solution=rows.find(r=>r.classList.contains('is-solution'));return (c.dataset.outcome!=='skipped'||rows.length===1)&&(!solution||(getComputedStyle(solution).backgroundColor===expected.backgroundColor&&getComputedStyle(solution).color===expected.color))&&rows.every(r=>!r.classList.contains('is-correct')||r.querySelector('.quiz-answer-line-label').textContent==='La tua risposta')})}finally{probe.remove()}
+ }));
+ // A stale token sheet must not make the status rail/index or answer padding disappear.
+ const fallbackResult=await answerCards.evaluateAll(cards=>{
+  const root=document.documentElement,keys=['--quiz-answer-index-correct','--quiz-answer-index-incorrect','--quiz-answer-index-ink','--quiz-answer-line-pad','--quiz-answer-line-icon-size'];
+  const prior=keys.map(k=>[k,root.style.getPropertyValue(k),root.style.getPropertyPriority(k)]);
+  try{
+   keys.forEach(k=>root.style.setProperty(k,'initial'));
+   return cards.every(c=>{const rail=getComputedStyle(c),idx=getComputedStyle(c.querySelector('.quiz-answer-index'));return rail.borderInlineStartWidth===rail.borderInlineEndWidth&&rail.borderInlineStartColor===rail.borderInlineEndColor&&idx.backgroundColor!=='rgba(0, 0, 0, 0)'&&[...c.querySelectorAll('.quiz-answer-line')].every(r=>parseFloat(getComputedStyle(r).paddingInlineStart)>0&&parseFloat(getComputedStyle(r).paddingBlockStart)>0)});
+  }finally{for(const [k,v,p] of prior){if(v)root.style.setProperty(k,v,p);else root.style.removeProperty(k)}}
+ });
+ assert.ok(fallbackResult,'review card remains legible even with previous token sheet');
  assert.ok(await answerCards.evaluateAll(cards=>cards.filter(c=>c.open).every(c=>{const rows=[...c.querySelectorAll('.quiz-answer-line')];return rows.every(r=>getComputedStyle(r).backgroundColor!=='rgba(0, 0, 0, 0)'&&r.querySelector('.quiz-answer-line-label').getBoundingClientRect().height>2)})));
  const wrongFilter=answerReview.locator('.quiz-answer-filter').filter({hasText:'Errate'});
  await wrongFilter.click();assert.equal(await wrongFilter.getAttribute('aria-pressed'),'true');
@@ -135,6 +149,16 @@ try{
  assert.ok(await answerCards.evaluateAll(cards=>cards.every(c=>!c.hidden)));
  const firstAnswerCard=answerCards.first(),wasOpen=await firstAnswerCard.getAttribute('open')!==null;
  await firstAnswerCard.locator('.quiz-answer-toggle').click();
+ assert.equal(await firstAnswerCard.getAttribute('open')!==null,!wasOpen);
+ const reviewHeader=firstAnswerCard.locator('.quiz-answer-toggle');
+ await page.mouse.move(0,0);
+ assert.equal(await reviewHeader.evaluate(e=>document.activeElement===e),false);
+ assert.equal(await reviewHeader.evaluate(e=>getComputedStyle(e).backgroundColor),'rgba(0, 0, 0, 0)');
+ await reviewHeader.focus();
+ await page.keyboard.press('Space');
+ assert.equal(await firstAnswerCard.getAttribute('open')!==null,wasOpen);
+ assert.equal(await reviewHeader.evaluate(e=>getComputedStyle(e).backgroundColor),'rgba(0, 0, 0, 0)');
+ await page.keyboard.press('Space');
  assert.equal(await firstAnswerCard.getAttribute('open')!==null,!wasOpen);
  await firstAnswerCard.locator('.quiz-answer-toggle').click();
  assert.ok(await answerReview.locator('.quiz-answer-review-link').count()>0);
@@ -500,28 +524,63 @@ await page.getByLabel('Content language',{exact:true}).selectOption('it');await 
  await page.getByLabel('High contrast',{exact:true}).uncheck();
  await page.getByLabel('Theme',{exact:true}).selectOption('light');
  await page.getByLabel('Reduce motion',{exact:true}).uncheck();
- await page.goto('http://127.0.0.1:8765/#reader-gallery');
- await page.getByRole('heading',{name:'Reader component gallery',exact:true}).waitFor();
- const gallery=page.locator('.reader-gallery-page .lesson-document.screen-only');
- assert.equal(await gallery.locator('.visual-gallery-section').count(),22);
- assert.equal(await gallery.locator('[data-gallery-group]').count(),5);
- for(const id of ['rich','heading','list-unordered','list-ordered','key-points','comparison','example','warning','sequence','recap','table','image'])assert.equal(await gallery.locator('[data-sample="'+id+'"]').count(),1);
+ await page.goto('http://127.0.0.1:8765/#home');
+ assert.equal(await page.getByRole('link',{name:'Reader gallery',exact:true}).count(),0);
+ await page.goto('http://127.0.0.1:8765/#studio');
+ await page.getByRole('button',{name:'Component gallery',exact:true}).click();
+ await page.getByRole('heading',{name:'Component gallery',exact:true}).waitFor();
+ const gallery=page.locator('.reader-gallery-page .gallery-catalog.screen-only');
+ const chooseGallery=async name=>{await page.locator('.gallery-category-nav').getByRole('button',{name,exact:true}).click();await page.locator('.gallery-category-nav').getByRole('button',{name,exact:true}).waitFor();await page.waitForFunction(()=>document.querySelectorAll('.gallery-catalog.screen-only [data-gallery-group]').length===1);};
+ // Compare real Reader geometry to every specimen at each responsive breakpoint.
+ const measureReader=()=>page.locator('.reader-stage>.reader-step').evaluate(panel=>{
+  const body=panel.querySelector('.reader-step-content'),css=getComputedStyle(body),r=body.getBoundingClientRect();
+  return {panel:panel.getBoundingClientRect().width,body:r.width,content:r.width-parseFloat(css.paddingLeft)-parseFloat(css.paddingRight)-parseFloat(css.borderLeftWidth)-parseFloat(css.borderRightWidth),paddingLeft:css.paddingLeft,paddingRight:css.paddingRight,lineHeight:css.lineHeight,fontSize:css.fontSize};
+ });
+ const measureGallery=async()=>{
+  const geometry=await measureReader();
+  const widths=await gallery.locator('.gallery-specimen-preview').evaluateAll(nodes=>nodes.map(el=>el.getBoundingClientRect().width));
+  return {geometry,widths};
+ };
+ const checkGalleryGeometry=async(width)=>{
+  await page.setViewportSize({width,height:800});
+  await page.goto('http://127.0.0.1:8765/#lesson/l1');
+  await page.locator('.reader-stage>.reader-step').waitFor();
+  const actual=await measureReader();
+  await page.goto('http://127.0.0.1:8765/#studio-gallery/content');
+  await gallery.locator('[data-gallery-group="content"]').waitFor();
+  const {geometry,widths}=await measureGallery();
+  for(const key of ['panel','body','content'])assert.ok(Math.abs(actual[key]-geometry[key])<1,'Reader/gallery '+key+' mismatch at '+width+': '+actual[key]+' vs '+geometry[key]);
+  for(const key of ['paddingLeft','paddingRight','lineHeight','fontSize'])assert.equal(geometry[key],actual[key],'Reader/gallery '+key+' mismatch');
+  assert.ok(widths.length===5&&widths.every(w=>Math.abs(w-actual.content)<1),'all preview blocks have the Reader content width at '+width);
+ };
+ for(const width of [1920,1280,768,320])await checkGalleryGeometry(width);
+ await page.setViewportSize({width:1280,height:800});
+ assert.equal(await gallery.locator('.visual-gallery-section').count(),5);
+ assert.equal(await gallery.locator('[data-gallery-group]').count(),1);
+ for(const id of ['rich','heading','list-unordered','list-ordered','table'])assert.equal(await gallery.locator('[data-sample="'+id+'"]').count(),1);
  assert.equal(await gallery.locator('[data-sample="rich"] .reader-paragraph strong').count(),1);
  assert.equal(await gallery.locator('[data-sample="rich"] .reader-paragraph em').count(),1);
  assert.equal(await gallery.locator('[data-sample="list-unordered"] ul.reader-content-list').count(),1);
  assert.equal(await gallery.locator('[data-sample="list-ordered"] ol.reader-content-list').count(),1);
  assert.equal(await gallery.locator('[data-sample="list-ordered"] ol.reader-content-list').evaluate(el=>getComputedStyle(el).listStyleType),'decimal');
  assert.equal(await gallery.locator('[data-sample="list-unordered"] ul.reader-content-list').evaluate(el=>getComputedStyle(el).listStyleType),'disc');
- await page.getByRole('button',{name:/Study aids/}).click();
- assert.ok(await page.locator('#gallery-group-learning').evaluate(el=>document.activeElement===el),'category navigation moves keyboard focus');
- assert.equal(await gallery.locator('[data-visual]').count(),10);
+ await chooseGallery('Study aids');
+ await gallery.locator('[data-gallery-group="learning"]').waitFor();
+ assert.equal(await gallery.locator('[data-gallery-group]').count(),1);
+ assert.equal(await gallery.locator('[data-sample="rich"]').count(),0);
  const split=gallery.locator('[data-sample="comparison"] .block-comparison');
  assert.equal(await split.locator('.comparison-intro').count(),0);
  assert.equal(await split.locator('.comparison-cell').count(),2);
  assert.equal(await split.locator('.comparison-not-equal').textContent(),'≠');
  assert.equal(await split.locator('.comparison-concept-icon svg').count(),2);
  assert.ok(await split.evaluate(el=>{const symbol=el.querySelector('.block-symbol').getBoundingClientRect(),body=el.querySelector('.reader-comparison').getBoundingClientRect(),header=el.querySelector('.comparison-header').getBoundingClientRect();return Math.abs(body.left-symbol.left)<2&&body.top>=Math.max(symbol.bottom,header.bottom)}),'comparison spans both header columns');
+ await chooseGallery('Structures and diagrams');
+ await gallery.locator('[data-gallery-group="structure"]').waitFor();
+ assert.equal(await gallery.locator('.visual-gallery-section').count(),6);
  const diagram=gallery.locator('[data-visual="diagram"]');
+ await gallery.getByRole('button',{name:'Try editor',exact:true}).click();
+ assert.equal(await gallery.locator('.diagram-editor .diagram-viewport').count(),1);
+ await gallery.getByRole('button',{name:'Reader preview',exact:true}).click();
  const readerPan=diagram.locator('.diagram-viewport');
  await readerPan.locator('xpath=.').waitFor();
  await page.waitForFunction(()=>document.querySelector('.gallery-catalog.screen-only [data-visual="diagram"] .diagram-viewport')?.dataset.zoomMode==='fit');
@@ -573,6 +632,8 @@ await page.getByLabel('Content language',{exact:true}).selectOption('it');await 
  assert.equal(await track.locator('.sequence-direction-arrow').count(),6);
  assert.ok(await seq.locator('.sequence-piece').evaluateAll(nodes=>nodes.every(el=>getComputedStyle(el).backgroundColor==='rgba(0, 0, 0, 0)')),'no card backgrounds');
  await seq.evaluate(el=>el.style.removeProperty('inline-size'));
+ await chooseGallery('Content and formatting');
+ await gallery.locator('[data-gallery-group="content"]').waitFor();
  const styledTable=gallery.locator('[data-sample="table"] .reader-table');
  assert.equal(await styledTable.getAttribute('data-striped'),'true');
  assert.equal(await styledTable.locator('tbody tr').count(),5);
@@ -585,11 +646,15 @@ await page.getByLabel('Content language',{exact:true}).selectOption('it');await 
   assert.equal(new Set(colors).size,1,'hover highlights every cell of the row');
   assert.notEqual(colors[0],stripes[i],'hover overrides both regular and striped rows');
  }
+ await chooseGallery('Study aids');
+ await gallery.locator('[data-gallery-group="learning"]').waitFor();
  const warning=gallery.locator('[data-sample="warning"] .block-symbol');
  assert.equal(await warning.evaluate(el=>getComputedStyle(el).animationIterationCount),'infinite');
  await page.emulateMedia({reducedMotion:'reduce'});
  assert.equal(await warning.evaluate(el=>getComputedStyle(el).animationName),'none');
  await page.emulateMedia({reducedMotion:'no-preference'});
+ await chooseGallery('Structures and diagrams');
+ await gallery.locator('[data-gallery-group="structure"]').waitFor();
  const timeline=gallery.locator('[data-visual="timeline"]');
  assert.equal(await timeline.locator('.visual-timeline-marker svg').count(),3);
  const timelineMarkers=await timeline.locator('.visual-timeline-marker').evaluateAll(markers=>markers.map(el=>{
@@ -620,6 +685,8 @@ await page.getByLabel('Content language',{exact:true}).selectOption('it');await 
  assert.match(await flow.locator('.visual-flow-current h4').textContent(),/Review/);
  await flow.getByRole('button',{name:'Back',exact:true}).click();
  assert.match(await flow.locator('.visual-flow-current h4').textContent(),/Check/);
+ await chooseGallery('Images and data');
+ await gallery.locator('[data-gallery-group="media"]').waitFor();
  const calc=gallery.locator('[data-visual="formula"]');
  await calc.locator('input').first().fill('4');
  assert.equal(await calc.locator('output').textContent(),'20 people');
@@ -631,6 +698,8 @@ await page.getByLabel('Content language',{exact:true}).selectOption('it');await 
  await page.keyboard.press('Escape');
  await page.locator('dialog.visual-image-dialog').waitFor({state:'detached'});
  assert.ok(await zoom.evaluate(el=>document.activeElement===el),'image dialog restores focus');
+ await chooseGallery('Interactive exercises');
+ await gallery.locator('[data-gallery-group="practice"]').waitFor();
  const match=gallery.locator('[data-visual="matching"]');
  assert.ok(await match.getByRole('button',{name:'Check',exact:true}).isDisabled());
  assert.equal(await match.getByRole('button',{name:'Reset',exact:true}).count(),0);
@@ -662,7 +731,9 @@ await page.getByLabel('Content language',{exact:true}).selectOption('it');await 
  await page.getByLabel('Text size',{exact:true}).selectOption('200');
  await page.getByLabel('High contrast',{exact:true}).check();
  await page.getByLabel('Theme',{exact:true}).selectOption('dark');
- await page.goto('http://127.0.0.1:8765/#reader-gallery');
+ await checkGalleryGeometry(320);
+ await checkGalleryGeometry(1280);
+ await page.goto('http://127.0.0.1:8765/#studio-gallery/structure');
  await page.setViewportSize({width:320,height:800});
  await page.waitForFunction(()=>document.querySelector('.gallery-catalog.screen-only .reader-sequence')?.dataset.columns==='1');
  assert.equal(await gallery.locator('.reader-sequence [data-outlet="bottom"]').count(),6);

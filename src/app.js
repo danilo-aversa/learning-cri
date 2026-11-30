@@ -1,20 +1,21 @@
-import {createClassroom,privateClassroomEnabled} from "./classroom-ui.js?v=0.5.58";
-import {createAssessment} from "./assessment-ui.js?v=0.5.58";
-import {renderComparison} from "./reader-comparison.js?v=0.5.58";
-import {renderSequence,mountSequences} from "./reader-sequence.js?v=0.5.58";
-import {visualTypes} from "./reader-visual-schema.js?v=0.5.58";
-import {renderVisual,renderReaderImage} from "./reader-visual.js?v=0.5.58";
-import {readerGalleryGroups,gallerySampleId} from "./reader-visual-demo.js?v=0.5.58";
-import {demo} from './demo.js?v=0.5.58';import {validate,score,moveBlock,initialState,normalizeState,shuffled,stableOrder} from './core.js?v=0.5.58';import {translate,direction} from './i18n.js?v=0.5.58';
-import {parseCoursePackage,questionOrder} from './course-package.js?v=0.5.58';
-import {createIcons} from './icons.js?v=0.5.58';
-import {stepTypes,termTypes,newSession,sessionFor,canVisit,answer,advance,finalScore} from './reader.js?v=0.5.58';
-import {createStudio} from './studio.js?v=0.5.58';
-import {pilotFor,compilePreview} from './studio-core.js?v=0.5.58';
-import {writeSnapshot} from './storage.js?v=0.5.58';
+import {diagramEditor} from "./diagram-editor.js?v=0.5.63";
+import {createClassroom,privateClassroomEnabled} from "./classroom-ui.js?v=0.5.63";
+import {createAssessment} from "./assessment-ui.js?v=0.5.63";
+import {renderComparison} from "./reader-comparison.js?v=0.5.63";
+import {renderSequence,mountSequences} from "./reader-sequence.js?v=0.5.63";
+import {visualTypes} from "./reader-visual-schema.js?v=0.5.63";
+import {renderVisual,renderReaderImage} from "./reader-visual.js?v=0.5.63";
+import {readerGalleryGroups,gallerySampleId} from "./reader-visual-demo.js?v=0.5.63";
+import {demo} from './demo.js?v=0.5.63';import {validate,score,moveBlock,initialState,normalizeState,shuffled,stableOrder} from './core.js?v=0.5.63';import {translate,direction} from './i18n.js?v=0.5.63';
+import {parseCoursePackage,questionOrder} from './course-package.js?v=0.5.63';
+import {createIcons} from './icons.js?v=0.5.63';
+import {stepTypes,termTypes,newSession,sessionFor,canVisit,answer,advance,finalScore} from './reader.js?v=0.5.63';
+import {createStudio} from './studio.js?v=0.5.63';
+import {pilotFor,compilePreview} from './studio-core.js?v=0.5.63';
+import {writeSnapshot} from './storage.js?v=0.5.63';
 import {readPreferenceHandoff,clearPreferenceHandoff} from './supabase-preferences.js';
 import {createLiveCloud} from './live-cloud-ui.js';
-const RELEASE = '0.5.58';
+const RELEASE = '0.5.63';
 const cloudAccountEnabled=document.querySelector('meta[name=cloud-auth]')?.content==='enabled';
 function bootstrap({demo,validate,score,moveBlock,initialState,normalizeState,shuffled,translate,direction}){
  const root=document.getElementById("app"), publicDemo=demo, packageKey="learning-cri-local-course-v1";
@@ -100,7 +101,7 @@ function bootstrap({demo,validate,score,moveBlock,initialState,normalizeState,sh
    const practice=h("section",{class:"panel resource-card"},resourceHead(t("practice"),"clipboard-check","practice"),h("div",{class:"resource-score"},h("div",{},h("strong",{},t(ao.active||state.attempt?"attemptInProgress":latest?"lastResult":"exerciseReady")),latest?h("p",{class:"muted small"},latest.score+" / "+latest.total+" "+t("score").toLocaleLowerCase(state.language)):h("p",{class:"muted small"},ao.count+" "+t("questionsMany"))),latest?h("span",{class:"score-value"},percent(latest.score,latest.total),h("span",{},"%")):null));
    const terms=demo.concepts.slice(0,3).map(c=>h("button",{class:"term-link",type:"button",onClick:()=>goto(queryRoute(loc(c.title)))},loc(c.title)));
    const library=h("section",{class:"panel resource-card"},resourceHead(t("library"),"library-big","library"),searchBox(),h("div",{class:"term-list"},terms));
-   return h("div",{class:"home-view stack"},h("h1",{tabindex:"-1",class:"home-title"},t("resume")),h("div",{class:"home-layout grid gap-[var(--space-4)]"},resume,h("div",{class:"resource-stack"},courses,practice,library)),actions(link(state.language==="en"?"Reader gallery":"Galleria Reader","reader-gallery","book-open")));
+   return h("div",{class:"home-view stack"},h("h1",{tabindex:"-1",class:"home-title"},t("resume")),h("div",{class:"home-layout grid gap-[var(--space-4)]"},resume,h("div",{class:"resource-stack"},courses,practice,library)));
  }
  function courses(){const done=completedCount(),total=demo.lessons.length;return stack(heading(t("courses"),"home"),h("section",{class:"panel catalog-card stack"},sectionHead(courseTitle(),"book-open"),h("p",{class:"muted"},isLocal()?demo.modules.length+" "+t("modules")+" · "+total+" "+t("lessonsMany"):t("module")),h("div",{class:"course-summary"},ring(percent(done,total),t("progress")),stack(h("p",{},done+" / "+total+" "+t("lessonsMany")+" "+t("done")),progress())),actions(btn(t("open"),()=>goto("course"),true,"arrow-right"))),actions(btn(t("importCourse"),()=>goto("import"),false,"upload"))); }
  function course(){
@@ -153,6 +154,14 @@ function bootstrap({demo,validate,score,moveBlock,initialState,normalizeState,sh
    return h("header",{class:"reader-step-header"},h("div",{class:"reader-step-header-content"},
      h("div",{class:"reader-step-heading"},h("h2",{id:focusId,tabindex:focusId?"-1":null},title),
        subtitle?h("h3",{class:"reader-step-subtitle"},subtitle):null),metrics));
+ }
+ // Shared Reader frame: the gallery must use the same content box as real lessons.
+ function readerDocument(header,content,attrs={}){
+   const {class:extraClass,...rest}=attrs;
+   return h("section",{class:"lesson-document reader-step"+(extraClass?" "+extraClass:""),...rest},header,h("div",{class:"reader-step-content stack"},content));
+ }
+ function readerStage(document,back=null,forward=null,extraClass=""){
+   return h("div",{class:"reader-stage"+(extraClass?" "+extraClass:"")},document,back?h("div",{class:"reader-rail rail-prev"},back):null,forward?h("div",{class:"reader-rail rail-next"},forward):null);
  }
  function resultReview(questions,answers){
    const answerLine=(q,value,solution=false)=>{
@@ -318,7 +327,7 @@ function bootstrap({demo,validate,score,moveBlock,initialState,normalizeState,sh
    const paper=h("div",{class:"print-only stack"},lessonPaper(l));
    const completedFinal=s.finished&&step.type==="final";
    const stepHeader=readerHeader(loc(step.title),completedFinal?t("finalResult"):null,completedFinal?reviewScore(finalScore(s,step,qBy),step.questions.length):null,"step-title");
-   return h("article",{class:"reading stack lesson-view reader2"},heading(loc(l.title),studioSandbox?"editor/"+id:"course"),h("div",{class:"screen-only stack compact"},strip,h("div",{class:"reader-stage"},h("section",{class:"lesson-document reader-step","data-reader-step":step.id},stepHeader,h("div",{class:"reader-step-content stack"},content,extra)),h("div",{class:"reader-rail rail-prev"},back),h("div",{class:"reader-rail rail-next"},forward))),paper);
+   return h("article",{class:"reading stack lesson-view reader2"},heading(loc(l.title),studioSandbox?"editor/"+id:"course"),h("div",{class:"screen-only stack compact"},strip,readerStage(readerDocument(stepHeader,[content,extra],{"data-reader-step":step.id}),back,forward)),paper);
  }
    function richSegment(seg,printing=false){let value=seg.text;if(seg.bold)value=h("strong",{},value);if(seg.italic)value=h("em",{},value);if(seg.href)value=printing?h("span",{},value," ("+seg.href+")"):h("a",{href:seg.href,target:"_blank",rel:"noopener noreferrer"},value);return value}
  function activeBlock(b,renderInline,printing=false){
@@ -483,28 +492,47 @@ function bootstrap({demo,validate,score,moveBlock,initialState,normalizeState,sh
    const exit=btn(t("exit"),()=>{if(document.fullscreenElement)document.exitFullscreen?.();goto("lesson/"+id)});
    return h("article",{class:"presentation reading stack"},heading(loc(l.title),"lesson/"+id),h("section",{class:"panel projection-stage stack"},body),h("p",{class:"muted"},(presentIndex+1)+" / "+frames.length),actions(back,next,full,exit));
  }
- function readerGallery(){
+ function readerGallery(routeId){
    const en=state.language==="en",label=(it,eng)=>en?eng:it,groups=readerGalleryGroups();
-   const total=groups.reduce((n,g)=>n+g.samples.length,0);
+   const [requested,returnId]=String(routeId||"").split("~");
+   const active=groups.find(g=>g.id===requested)||groups[0];
+   const back=returnId&&Object.hasOwn(state.studioDrafts||{},returnId)?"editor/"+returnId:"studio";
+   const routeFor=id=>"studio-gallery/"+id+(back.startsWith("editor/")?"~"+returnId:"");
    const count=n=>n+" "+label(n===1?"componente":"componenti",n===1?"component":"components");
+   const icons={content:"file-text",learning:"book-open",structure:"workflow",media:"image",practice:"clipboard-check"};
    const renderSample=(b,printing=false)=>activeBlock(b,x=>h("p",{class:"reader-paragraph"},x.content[state.language].map(s=>s.text!==undefined?richSegment(s,printing):s.label)),printing);
-   const focusGroup=id=>{const target=document.getElementById("gallery-group-"+id);if(!target)return;target.focus({preventScroll:true});target.scrollIntoView({block:"start"})};
-   const index=h("nav",{class:"gallery-index screen-only","aria-label":label("Indice delle categorie","Category index")},
-     h("h2",{},label("Categorie","Categories")),
-     h("div",{class:"gallery-index-grid"},groups.map(g=>h("button",{type:"button",class:"btn gallery-index-button",onClick:()=>focusGroup(g.id)},
-       h("span",{class:"gallery-index-name"},loc(g.title)),h("span",{class:"small muted"},count(g.samples.length)),icon("arrow-down")))));
+   function diagramPreview(b){
+     const preview=h("div",{class:"gallery-diagram-preview"},renderSample(b)),editor=h("div",{class:"gallery-diagram-workspace",hidden:true});
+     let editing=false,sandbox=null;
+     const toggle=h("button",{type:"button",class:"btn studio-tool",onClick:()=>{
+       editing=!editing;preview.hidden=editing;editor.hidden=!editing;toggle.setAttribute("aria-pressed",String(editing));
+       toggle.replaceChildren(icon(editing?"eye":"pencil"),label(editing?"Anteprima Reader":"Prova editor",editing?"Reader preview":"Try editor"));createIcons(toggle);
+       if(!editing){editor.replaceChildren();sandbox=null;}
+       if(editing&&!editor.children.length){
+         sandbox=structuredClone(b);
+         editor.append(h("p",{class:"small muted"},label("Area di prova: le modifiche non vengono salvate nel corso.","Sandbox: changes are not saved to the course.")),diagramEditor(sandbox,{h,icon,tr:label,language:state.language,onChange:next=>{sandbox=next}}));
+         createIcons(editor);
+       }
+     },"aria-pressed":"false"},icon("pencil"),label("Prova editor","Try editor"));
+     return h("div",{class:"gallery-diagram-demo"},h("div",{class:"gallery-demo-actions screen-only"},toggle),preview,editor);
+   }
    const selfTitled=b=>visualTypes.has(b.type)||["key-points","comparison","example","warning","recap"].includes(b.type);
-   const renderGroup=(g,printing=false)=>h("section",{class:"gallery-group", "data-gallery-group":g.id},
-     h("header",{class:"gallery-group-header"},h("h2",{id:printing?null:"gallery-group-"+g.id,tabindex:printing?null:"-1"},loc(g.title)),
-       h("p",{class:"muted"},loc(g.description)),h("span",{class:"small muted"},count(g.samples.length))),
-     h("div",{class:"gallery-specimens"},g.samples.map(b=>h("section",{class:"visual-gallery-section gallery-specimen",id:printing?null:"visual-sample-"+gallerySampleId(b),"data-sample":gallerySampleId(b)},
-       selfTitled(b)?(printing?null:h("header",{class:"gallery-specimen-header"},h("code",{class:"small muted"},gallerySampleId(b)))):h("header",{class:"gallery-specimen-header"},h("h3",{},loc(b.title)),printing?null:h("code",{class:"small muted"},gallerySampleId(b))),
-       h("div",{class:"gallery-specimen-preview"},renderSample(b,printing))))));
-   return h("article",{class:"reading stack reader-gallery-page"},heading(label("Galleria componenti Reader","Reader component gallery"),"home"),
-     h("p",{class:"muted"},label("Anteprima interattiva. Dati inventati, non operativi. Nessuna modifica al corso o ai progressi.","Interactive preview. Fictional, non-operational data. Course and progress are unchanged.")),
-     h("div",{class:"gallery-overview screen-only"},h("strong",{},count(total)+" · "+groups.length+" "+label("categorie","categories")),
-       actions(btn(label("Impostazioni visuali","Display settings"),()=>goto("settings"),false,"settings"),btn(label("Stampa esempi","Print examples"),async()=>{await Promise.allSettled([...root.querySelectorAll(".gallery-catalog.print-only img")].map(img=>img.decode()));window.print()},false,"printer")),index),
-     h("div",{class:"lesson-document gallery-catalog stack screen-only"},groups.map(g=>renderGroup(g))),
+   const renderGroup=(g,printing=false)=>{
+     const specimens=g.samples.map(b=>h("section",{class:"visual-gallery-section gallery-specimen",id:printing?null:"visual-sample-"+gallerySampleId(b),"data-sample":gallerySampleId(b)},
+       selfTitled(b)?null:h("header",{class:"gallery-specimen-header"},h("h3",{},loc(b.title))),
+       h("div",{class:"gallery-specimen-preview"},!printing&&b.type==="diagram"?diagramPreview(b):renderSample(b,printing))));
+     if(!printing)return readerDocument(readerHeader(loc(g.title),loc(g.description),h("span",{class:"small"},count(g.samples.length)),"gallery-group-"+g.id),specimens,{class:"gallery-group","data-gallery-group":g.id});
+     return h("section",{class:"gallery-group","data-gallery-group":g.id},
+       h("header",{class:"gallery-group-header"},h("div",{class:"gallery-category-title"},h("h2",{},loc(g.title)),h("span",{class:"small muted"},count(g.samples.length))),h("p",{class:"muted small"},loc(g.description))),
+       h("div",{class:"gallery-specimens"},specimens));
+   };
+   const categories=h("nav",{class:"gallery-category-nav screen-only","aria-label":label("Categorie della galleria","Gallery categories")},groups.map(g=>h("button",{type:"button",class:"studio-tab"+(g.id===active.id?" selected":""),"aria-current":g.id===active.id?"page":null,onClick:()=>{if(g.id!==active.id)goto(routeFor(g.id))}},icon(icons[g.id]),h("span",{},loc(g.title)))));
+   const print=async()=>{await Promise.allSettled([...root.querySelectorAll(".gallery-catalog.print-only img")].map(img=>img.decode()));window.print()};
+   return h("article",{class:"reading stack lesson-view reader2 reader-gallery-page"},heading(label("Galleria componenti","Component gallery"),back),
+     h("section",{class:"studio-toolbar gallery-toolbar screen-only"},h("div",{class:"studio-toolbar-title"},h("p",{class:"small muted"},label("Strumento per docenti · Esempi dimostrativi, senza modifiche al corso.","Teaching tool · Demo examples, no course changes."))),
+       h("div",{class:"studio-toolbar-actions"},h("button",{type:"button",class:"btn studio-icon-button","aria-label":label("Impostazioni visuali","Display settings"),title:label("Impostazioni visuali","Display settings"),onClick:()=>goto("settings")},icon("settings")),h("button",{type:"button",class:"btn studio-icon-button","aria-label":label("Stampa tutti gli esempi","Print all examples"),title:label("Stampa tutti gli esempi","Print all examples"),onClick:print},icon("printer")))),
+     categories,
+     readerStage(renderGroup(active),null,null,"gallery-catalog screen-only"),
      h("div",{class:"lesson-document gallery-catalog stack print-only"},groups.map(g=>renderGroup(g,true))));
  }
  let previousRoute=null,unmountSequences=()=>{};
@@ -546,7 +574,7 @@ function bootstrap({demo,validate,score,moveBlock,initialState,normalizeState,sh
    }
    preferences();
    const route=location.hash.slice(1)||"home";const [page,id]=route.split("/");const routeChanged=previousRoute!==null&&previousRoute!==route;const sameRoute=previousRoute===route;previousRoute=route;
-   const routes={home,courses,course,lesson,"reader-gallery":readerGallery,"print-lesson":printLesson,library,practice,quiz,result,profile,settings,manual,studio:studio.hub,editor:studio.editor,draft:studio.editor,"studio-preview":previewStudio,present:presentation,import:importCourse};
+   const routes={home,courses,course,lesson,"reader-gallery":studio.hub,"studio-gallery":readerGallery,"print-lesson":printLesson,library,practice,quiz,result,profile,settings,manual,studio:studio.hub,editor:studio.editor,draft:studio.editor,"studio-preview":previewStudio,present:presentation,import:importCourse};
    const assessmentPage=["practice-level","assessment","assessment-bank","assessment-run","assessment-result","assessment-report","assessment-history","assessment-mastery","assessment-analytics","assessment-class"].includes(page);
    if(!assessmentPage)assessment.unmount();
    if(page!=="classroom")classroom.unmount();

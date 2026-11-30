@@ -31,16 +31,16 @@ const bi=(it,en)=>({it,en});
 export function newNode(id,kind="rectangle",x=2,y=2){return {id,kind:nodeShape({kind}),color:nodeColor({kind}),x,y,title:bi("Testo","Text"),text:bi("","")}}
 export function newDiagram(){return {type:"diagram",title:bi("Schema","Diagram"),nodes:[newNode("n1")],edges:[]}}
 export function diagramSample(){
- const n=(id,kind,x,y,it,en,ti="",te="",icon)=>({...newNode(id,kind,x,y),title:bi(it,en),text:bi(ti,te),...(icon?{icon}:{})});
+ const n=(id,kind,color,x,y,it,en,ti="",te="",icon)=>({...newNode(id,kind,x,y),color,title:bi(it,en),text:bi(ti,te),...(icon?{icon}:{})});
  const e=(id,from,to,fromPort,toPort,kind="directed",it="",en="")=>({id,from,to,fromPort,toPort,kind,label:bi(it,en)});
  return {type:"diagram",title:bi("Verifica dei materiali","Materials review"),nodes:[
- n("start","terminal",14,1,"Inizio","Start"),
- n("check","process",14,8,"Controllo","Check","Verificare il materiale","Review the materials","clipboard-check"),
- n("decision","decision",14,18,"Materiale completo?","Materials complete?"),
- n("prepare","process",14,32,"Preparazione","Preparation","","","notebook-pen"),
- n("revise","information",32,19,"Revisione","Revision","Integrare i dati mancanti","Complete missing data","lightbulb"),
- n("document","document",1,9,"Inventario","Inventory","","","file-text"),
- n("role","role",32,8,"Responsabile","Coordinator","","","user-round"),
- n("end","terminal",14,42,"Fine","End")],
+ n("start","ellipse","red",14,1,"Inizio","Start"),
+ n("check","rectangle","green",14,8,"Controllo","Check","Verificare il materiale","Review the materials","clipboard-check"),
+ n("decision","diamond","amber",14,18,"Materiale completo?","Materials complete?"),
+ n("prepare","rectangle","green",14,32,"Preparazione","Preparation","","","notebook-pen"),
+ n("revise","rectangle","purple",32,19,"Revisione","Revision","Integrare i dati mancanti","Complete missing data","lightbulb"),
+ n("document","rectangle","neutral",1,9,"Inventario","Inventory","","","file-text"),
+ n("role","rectangle","blue",32,8,"Responsabile","Coordinator","","","user-round"),
+ n("end","ellipse","red",14,42,"Fine","End")],
  edges:[e("e1","start","check","bottom","top"),e("e2","check","decision","bottom","top"),e("e3","decision","prepare","bottom","top","directed","Sì","Yes"),e("e4","decision","revise","right","left","directed","No","No"),e("e5","revise","check","top","right","indirect"),e("e6","prepare","end","bottom","top"),e("e7","document","check","right","left","relation"),e("e8","role","revise","bottom","top","bidirectional")]};
 }

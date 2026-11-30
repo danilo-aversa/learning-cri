@@ -206,6 +206,13 @@ export function createAssessment({h,btn,panel,stack,actions,heading,goto,icon,ri
   if(e.button!==0||e.ctrlKey||e.metaKey||e.altKey||e.shiftKey)return;
   e.preventDefault();e.currentTarget.focus({preventScroll:true});
  }
+ // A mouse click must not programmatically focus the review disclosure.
+ // Native keyboard focus and summary activation remain available.
+ function reviewHeaderMouseDown(e){
+  if(e.button!==0||e.ctrlKey||e.metaKey||e.altKey||e.shiftKey)return;
+  e.preventDefault();
+  if(document.activeElement===e.currentTarget)e.currentTarget.blur();
+ }
  function reviewTopic(g){
   const lessons=[...new Set(g.lessons)].map(id=>course().lessons.find(l=>l.id===id)).filter(Boolean);
   const title=objectiveName(g.topic),count=(g.incorrect+g.skipped)+' / '+g.total+' '+tr('da recuperare','to review');
@@ -261,14 +268,14 @@ export function createAssessment({h,btn,panel,stack,actions,heading,goto,icon,ri
   const body=h('div',{class:'quiz-answer-body'},
    q.type==='visual'&&q.image?h('img',{src:q.image,alt:loc(q.alt),class:'assessment-image'}):null,
    h('div',{class:'quiz-answer-comparison'},
-    reviewLine(status.kind,userLabel,hasAnswer?reviewValue(q,a.value):tr('Nessuna risposta','No answer'),primaryIcon),
-    !correct&&!pending?reviewLine(q.type==='open'?'rubric':'correct',solutionLabel,reviewSolution(q),q.type==='open'?'file-text':'check'):null),
+    status.kind!=='skipped'?reviewLine(status.kind,userLabel,hasAnswer?reviewValue(q,a.value):tr('Nessuna risposta','No answer'),primaryIcon):null,
+    !correct&&!pending?reviewLine(q.type==='open'?'rubric':'solution',solutionLabel,reviewSolution(q),q.type==='open'?'file-text':'check'):null),
    status.kind==='partial'?h('p',{class:'small muted'},tr('Credito assegnato: ','Credit awarded: ')+(a.credit*100)+'%'):null,
    explanation,
    a?.manualFeedback?h('p',{class:'quiz-answer-explanation'},a.manualFeedback):null,
    manual,footer);
   return h('details',{class:'quiz-answer-card is-'+status.kind,'data-outcome':status.group,open:!correct},
-   h('summary',{class:'quiz-answer-toggle',onMousedown:disclosureMouseDown},h('span',{class:'quiz-answer-index','aria-label':tr('Domanda ','Question ')+(i+1)},String(i+1).padStart(2,'0')),prompt,icon('chevron-down')),body);
+   h('summary',{class:'quiz-answer-toggle',onMousedown:reviewHeaderMouseDown},h('span',{class:'quiz-answer-index','aria-label':tr('Domanda ','Question ')+(i+1)},String(i+1).padStart(2,'0')),prompt,icon('chevron-down')),body);
  }
  function answerReview(s){
   const cards=s.items.map((q,i)=>answerCard(s,q,i)),states=s.items.map((_,i)=>reviewState(s.answers[i]).group);

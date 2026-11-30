@@ -1,6 +1,6 @@
 {
   "name": "learning-cri",
-  "version": "0.5.58",
+  "version": "0.5.63",
   "private": true,
   "type": "module",
   "scripts": {
@@ -13,7 +13,7 @@
     "test:assessment": "node --test tests/assessment.test.js tests/classroom.test.js",
     "test:supabase": "node --test tests/supabase-foundation.test.js tests/supabase-auth.test.js",
     "build:cloud": "node scripts/build-cloud.mjs",
-    "test:live-cloud": "node --test tests/live-cloud.test.js"
+    "test:live-cloud": "node --test tests/live-cloud.test.js tests/live-cloud-ui.test.js"
   },
   "devDependencies": {
     "@tailwindcss/cli": "4.1.11",
