@@ -50,7 +50,11 @@ h1,h2{letter-spacing:var(--tracking-title);font-weight:var(--weight-display)}
 h3{letter-spacing:var(--tracking-normal)}
 .shell{padding-block:var(--space-8)}
 .panel{box-shadow:var(--surface-shadow);border-color:var(--border);padding:var(--card-padding)}
-.primary{background:linear-gradient(var(--gradient-angle),var(--accent-hover),var(--accent));box-shadow:var(--action-shadow);color:var(--on-accent)}
+.primary{background-color:var(--accent);background-image:linear-gradient(var(--gradient-angle),var(--accent-hover),transparent);box-shadow:var(--action-shadow);color:var(--on-accent)}
+/* Keep the gradient layer constant while transitioning an opaque base color. */
+.btn.primary:hover:not(:disabled){background-color:var(--accent-hover);background-image:linear-gradient(var(--gradient-angle),var(--accent-hover),transparent);color:var(--on-accent)}
+.btn.primary{transition:background-color var(--motion) var(--motion-ease),border-color var(--motion) var(--motion-ease)}
+:root:is([data-theme=dark],[data-contrast=high]) .btn.primary:hover:not(:disabled){background-image:none;background-color:var(--accent-hover)}
 :root[data-theme=dark] .primary{background:var(--accent)}
 :root[data-theme=dark] .primary:hover:not(:disabled){background:var(--accent-hover)}
 .btn{transition:background var(--motion) var(--motion-ease),border-color var(--motion) var(--motion-ease)}
