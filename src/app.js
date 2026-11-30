@@ -1,5 +1,5 @@
-import {createCalendarCloud} from './calendar-cloud.js?v=1';
-import {createCalendar} from './calendar-ui.js?v=2';
+import {createCalendarCloud} from './calendar-cloud.js?v=2';
+import {createCalendar} from './calendar-ui.js?v=3';
 import {createClassroom,privateClassroomEnabled} from "./classroom-ui.js?v=0.5.66";
 import {createAssessment} from "./assessment-ui.js?v=0.5.96";
 import {renderComparison} from "./reader-comparison.js?v=0.5.66";
@@ -701,7 +701,7 @@ function bootstrap({demo,validate,score,moveBlock,initialState,normalizeState,sh
  }
  const live=createLiveCloud({h,btn,stack,actions,heading,goto,language:()=>state.language,lesson:cloudLesson,mountContent:mountSequences,refreshIcons:target=>createIcons(target)});
  const classroom=createClassroom({h,btn,panel,stack,actions,heading,goto,course:()=>demo,language:()=>state.language,refresh:()=>render(false)});
- const calendar=createCalendar({h,btn,icon,heading,goto,course:()=>demo,language:()=>state.language,completed:completedCount,refresh:()=>{if(['home','calendar'].includes((location.hash.slice(1)||'home').split('/')[0]))render(false)},cloud:cloudAccountEnabled?createCalendarCloud():null,storage:{getItem:k=>localStorage.getItem(k),setItem:(k,v)=>localStorage.setItem(k,v)},refreshIcons:createIcons});
+ const calendar=createCalendar({h,btn,icon,heading,goto,course:()=>demo,language:()=>state.language,completed:completedCount,refresh:()=>{const p=(location.hash.slice(1)||'home').split('/')[0];if(p==='calendar')render(false);else if(p==='home'){const old=root.querySelector('.calendar-home');if(old){const next=calendar.home();old.replaceWith(next);createIcons(next)}}},cloud:cloudAccountEnabled?createCalendarCloud():null,storage:{getItem:k=>localStorage.getItem(k),setItem:(k,v)=>localStorage.setItem(k,v)},refreshIcons:createIcons});
  function render(focus=false,fadeReader=false){
    const galleryRoute=location.hash.slice(1)||"home";
    if(galleryNavigation?.view.isConnected&&previousRoute!==galleryRoute&&galleryRoute.startsWith("studio-gallery/")){

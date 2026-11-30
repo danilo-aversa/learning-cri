@@ -1,6 +1,6 @@
 import {createPortalClient} from './supabase-auth-client.js';
 import {loadLiveSdk} from './live-cloud-api.js?v=0.5.74';
-import {validateEvent} from './calendar-core.js?v=1';
+import {validateEvent} from './calendar-core.js?v=2';
 const result=r=>{if(r.error)throw Error(r.error.code||'calendar-cloud');return r.data};
 export function createCalendarCloud({clientFactory=async()=>createPortalClient(await loadLiveSdk())}={}){
  async function use(fn){const c=await clientFactory();try{const r=await c.auth.getUser();if(r.error?.name==='AuthSessionMissingError'||(!r.error&&!r.data?.user))return {signedOut:true};if(r.error||!r.data?.user||r.data.user.is_anonymous||!r.data.user.email_confirmed_at)throw Error('login');return await fn(c,r.data.user.id)}finally{await c.auth.stopAutoRefresh?.()}}
