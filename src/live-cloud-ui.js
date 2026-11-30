@@ -82,7 +82,7 @@ export function createLiveCloud({h,btn,stack,actions,heading,goto,language,lesso
   if(paused)c.breakTime.textContent=tr('Pausa','Break')+' · '+breakText(s);
   setToolActive(c.timerButton,running);
   c.timerAction.setAttribute('aria-label',running?tr('Metti in pausa','Pause timer'):tr('Avvia timer','Start timer'));
-  c.timerAction.textContent=running?tr('Metti in pausa','Pause'):tr('Avvia','Start');
+  const actionLabel=running?tr('Metti in pausa','Pause timer'):tr('Avvia timer','Start timer');if(c.timerAction.textContent!==actionLabel)c.timerAction.textContent=actionLabel;
   const timerLabel=running?tr('Pausa timer','Pause timer'):tr('Avvia timer','Start timer');
   if(c.timerLabel.textContent!==timerLabel)c.timerLabel.textContent=timerLabel;
   c.timerButton.title=tr('Timer','Timer');
@@ -96,7 +96,7 @@ export function createLiveCloud({h,btn,stack,actions,heading,goto,language,lesso
  }
  function setToolActive(button,active){
   button.setAttribute('aria-pressed',String(active));
-  button.className=button.className.replace(/\bnav-(prev|next)\b/,active?'nav-next':'nav-prev');
+  const cls=button.className.replace(/\bnav-(prev|next)\b/,active?'nav-next':'nav-prev');if(cls!==button.className)button.className=cls;
  }
  function closeModal(c){if(c.dialog.open){c.suppressClose=true;c.dialog.close();c.suppressClose=false}}
  function draw(c){
@@ -106,7 +106,7 @@ export function createLiveCloud({h,btn,stack,actions,heading,goto,language,lesso
    const key=s.index+'/'+s.revealed;
    if(c.previewKey!==key){c.previewCleanup?.();const a=slides.makePreviewFrame(c.current,slide(c,s.index,s.revealed),location.href),b=slides.makePreviewFrame(c.next,slide(c,s.index+1,false),location.href);c.previewCleanup=()=>{a();b()};c.previewKey=key}
    setToolActive(c.blank,c.blankDesired??!!s.blank);setToolActive(c.revealButton,!!s.revealed);
-   const revealLabel=s.revealed?tr('Nascondi elementi nascosti','Hide revealed elements'):tr('Mostra elementi nascosti','Show hidden elements');if(c.revealLabel.textContent!==revealLabel)c.revealLabel.textContent=revealLabel;c.revealButton.title=revealLabel;c.revealButton.setAttribute('aria-label',revealLabel);
+   const revealLabel=s.revealed?tr('Nascondi elementi mostrati','Hide revealed elements'):tr('Mostra elementi nascosti','Show hidden elements');if(c.revealLabel.textContent!==revealLabel)c.revealLabel.textContent=revealLabel;c.revealButton.title=revealLabel;c.revealButton.setAttribute('aria-label',revealLabel);
    c.phoneButton.dataset.connected=String(s.phone==='approved');c.phoneButton.title=s.phone==='approved'?tr('Revoca smartphone','Revoke phone'):tr('Collega smartphone','Connect phone');c.phoneButton.setAttribute('aria-label',c.phoneButton.title);
    c.phoneStatus.textContent=s.phone==='pending'?tr('Richiesta ricevuta. Approva il dispositivo.','Request received. Approve the device.'):s.phone==='approved'?tr('Smartphone collegato','Phone connected'):tr('Scansiona il QR con lo smartphone.','Scan the QR with your phone.');
    c.approve.hidden=s.phone!=='pending';c.qr.hidden=s.phone==='pending'||s.phone==='approved';
@@ -215,7 +215,7 @@ export function createLiveCloud({h,btn,stack,actions,heading,goto,language,lesso
    return {root,close,options};
   };
   const timer=tool('timer',tr('Timer','Timer'),null,'live-desktop-timer');c.timerButton=timer.button;c.timerLabel=timer.text;c.commands.push(c.timerButton);
-  c.timerAction=action(tr('Avvia','Start'),()=>act(c,'timer'),true);c.timerReset=action(tr('Azzera','Reset'),()=>act(c,'reset-timer'));c.commands.push(c.timerAction,c.timerReset);
+  c.timerAction=action(tr('Avvia','Start'),()=>act(c,'timer'),true);c.timerReset=action(tr('Azzera timer','Reset timer'),()=>act(c,'reset-timer'));c.commands.push(c.timerAction,c.timerReset);
   c.timerGroup=group(c.timerButton,[c.timerAction,c.timerReset],'live-timer-options');
   const pause=tool('coffee',tr('Pausa','Break'),null,'live-break-tool');c.breakButton=pause.button;c.breakLabel=pause.text;
   c.breakPresets=BREAK_PRESETS.map(minutes=>action(minutes+' min',()=>{c.breakGroup.close();return act(c,'pause-preset',{minutes})},false));
