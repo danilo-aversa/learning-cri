@@ -1,4 +1,4 @@
-import {blankCourseDraft,appendCourseModule,renameCourseModule,moveCourseModule,moduleReferenced,removeCourseModule,validateCourseDraftMetadata} from './teacher-course-draft.js?v=tw1';
+import {blankCourseDraft,appendCourseModule,renameCourseModule,moveCourseModule,moduleReferenced,removeCourseModule,validateCourseDraftMetadata,moveCourseLesson,renameCourseLesson} from './teacher-course-draft.js?v=tw2';
 import {prepareCourseRelease} from './course-release.js?v=tw1';
 // The workspace consumes the same portal DOM helpers; no separate UI framework.
 export function createTeacherWorkspaceView({h,btn,heading,stack,actions,icon,service,language,refreshIcons,enabled,onPreview}){
@@ -58,18 +58,33 @@ export function createTeacherWorkspaceView({h,btn,heading,stack,actions,icon,ser
         return h('label',{class:'stack compact',for:'teacher-'+key},h('span',{},label),input);
       };
       const state=h('div',{role:'status','aria-live':'polite',class:'small'});
-      const modules=h('div',{class:'stack compact'});
+      const modules=h('div',{class:'stack compact'}),lessons=h('div',{class:'stack compact'});
       function paintModules(focusId=null){
         if(!Array.isArray(working.modules)){redraw(modules,notice(errors('invalid-modules'),true));return}
         const fieldFor=(m,lang)=>h('label',{class:'stack compact'},tr('Titolo','Title')+' ('+lang.toUpperCase()+')',h('input',{id:'module-'+m.id+'-'+lang,type:'text',required:true,maxlength:12000,value:m.title[lang],onInput:e=>{working=renameCourseModule(working,m.id,lang,e.target.value);dirty=true}}));
-        const move=(id,delta)=>{if(busy)return;working=moveCourseModule(working,id,delta);dirty=true;paintModules(id)};
-        const remove=id=>{if(busy)return;try{working=removeCourseModule(working,id);dirty=true;paintModules()}catch(e){state.textContent=errors(e.code)}};
+        const move=(id,delta)=>{if(busy)return;working=moveCourseModule(working,id,delta);dirty=true;paintModules(id);paintLessons()};
+        const remove=id=>{if(busy)return;try{working=removeCourseModule(working,id);dirty=true;paintModules();paintLessons()}catch(e){state.textContent=errors(e.code)}};
         const add=()=>{if(busy)return;try{const id='module-'+globalThis.crypto.randomUUID();working=appendCourseModule(working,id);dirty=true;paintModules(id)}catch(e){state.textContent=errors(e.code)}};
         redraw(modules,h('h3',{},tr('Moduli','Modules')),working.modules.map((m,i)=>h('div',{class:'stack compact'},h('div',{class:'list-row'},h('strong',{},tr('Modulo ','Module ')+(i+1)),actions(
           btn('',()=>move(m.id,-1),false,'arrow-up',{disabled:i===0,'aria-label':tr('Sposta su','Move up'),title:tr('Sposta su','Move up')}),
           btn('',()=>move(m.id,1),false,'arrow-down',{disabled:i===working.modules.length-1,'aria-label':tr('Sposta giù','Move down'),title:tr('Sposta giù','Move down')}),
           btn('',()=>remove(m.id),false,'trash-2',{disabled:moduleReferenced(working,m.id),'aria-label':tr('Elimina modulo vuoto','Remove empty module'),title:tr('Elimina modulo vuoto','Remove empty module')}))),fieldFor(m,'it'),fieldFor(m,'en'))),btn(tr('Aggiungi modulo','Add module'),add,false,'plus',{disabled:working.modules.length>=100}));
         if(focusId)modules.querySelector('#module-'+focusId+'-it')?.focus();
+      }
+      function paintLessons(focusId=null){
+        if(!Array.isArray(working.lessons))return;
+        if(!working.lessons.length){redraw(lessons);return}
+        const move=(id,delta)=>{if(busy)return;try{working=moveCourseLesson(working,id,delta);dirty=true;paintLessons(id)}catch(e){state.textContent=errors(e.code)}};
+        const groups=working.modules.map(m=>{
+          const list=working.lessons.filter(l=>l.moduleId===m.id);
+          if(!list.length)return null;
+          return h('section',{class:'stack compact'},h('h4',{},loc(m.title)||m.id),list.map((l,i)=>h('div',{class:'list-row'},h('strong',{id:'teacher-lesson-'+l.id,tabindex:'-1'},loc(l.title)||l.id),actions(
+            btn('',()=>move(l.id,-1),false,'arrow-up',{disabled:i===0,'aria-label':tr('Sposta lezione su','Move lesson up')}),
+            btn('',()=>move(l.id,1),false,'arrow-down',{disabled:i===list.length-1,'aria-label':tr('Sposta lezione giù','Move lesson down')})
+          ))));
+        });
+        redraw(lessons,h('h3',{},tr('Ordine delle lezioni','Lesson order')),groups);
+        if(focusId)lessons.querySelector('#teacher-lesson-'+focusId)?.focus();
       }
       const save=btn(tr('Salva bozza','Save draft'),()=>{},true,'save',{type:'submit'});
       const cancel=btn(tr('Chiudi','Close'),()=>{if(!busy&&canLeave()){dirty=false;editing=null;redraw(editor)}},false,'x');
@@ -106,8 +121,8 @@ export function createTeacherWorkspaceView({h,btn,heading,stack,actions,icon,ser
       field('titleEn',tr('Titolo (inglese)','Title (English)'),initial.title?.en),
       field('descIt',tr('Descrizione (italiano)','Description (Italian)'),initial.description?.it,true),
       field('descEn',tr('Descrizione (inglese)','Description (English)'),initial.description?.en,true),
-      modules,state,actions(save,cancel,submitReview));
-      try{paintModules()}catch(e){save.disabled=true;state.textContent=errors(e.code)}
+      modules,lessons,state,actions(save,cancel,submitReview));
+      try{paintModules();paintLessons()}catch(e){save.disabled=true;state.textContent=errors(e.code)}
       
       redraw(editor,form);inputs.titleIt.focus();
     }
