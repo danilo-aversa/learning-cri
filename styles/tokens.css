@@ -298,3 +298,15 @@
 
 :root[data-theme=dark]{--dropdown-shadow:0 .25rem .75rem rgba(0,0,0,.35),0 .9rem 2rem rgba(0,0,0,.48)}
 :root[data-contrast=high]{--dropdown-shadow:none}
+
+/* Learner result hierarchy */
+:root{
+ --quiz-result-ring-size:9rem;--quiz-result-ring-font:var(--font-title);
+ --quiz-result-gap:var(--space-4);--quiz-result-section-pad:var(--space-4);
+ --quiz-result-divider:var(--border);--quiz-result-track:var(--progress-track);
+ --quiz-result-correct:var(--success);--quiz-result-incorrect:var(--error);
+ --quiz-result-skipped:var(--control-border);--quiz-result-pending:var(--text-muted);
+ --quiz-result-bar-height:.65rem;--quiz-result-distribution-height:1rem;
+ --quiz-result-metric-font:var(--font-heading);--quiz-result-min-column:7rem;
+ --quiz-result-topic-gap:var(--space-2);--quiz-result-scroll-margin:var(--space-8);
+}
