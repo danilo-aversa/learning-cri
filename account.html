@@ -1,40 +1,93 @@
 <!doctype html>
-<html lang="it" dir="ltr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<html lang="it" dir="ltr">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; connect-src https://prcsqoiewfxjglwwipbi.supabase.co; object-src 'none'; base-uri 'none'; form-action 'none'; img-src 'self' data:; font-src 'self'">
-<meta name="referrer" content="no-referrer"><meta name="color-scheme" content="light dark"><title>Learning CRI — Account</title><link rel="stylesheet" href="./styles/tokens.css?v=0.5.94"><link rel="stylesheet" href="./styles/account.css?v=0.5.94"><script defer src="./src/scrollbar-layout.js?v=0.5.94"></script></head>
-<body><main id="account-main" class="account">
-<header class="account-header"><a href="./" id="portal-link">Learning CRI</a><button type="button" id="lang">English</button></header>
-<h1 data-label="title">Account</h1><p class="account-muted" data-label="development">Ambiente di sviluppo — accesso su invito.</p>
-<p id="status" role="status" aria-live="polite" tabindex="-1">Caricamento…</p>
-<button type="button" id="retry" hidden data-label="retry">Riprova</button>
-<section id="login-view" hidden>
-<form id="login" autocomplete="on">
-<label for="email" data-label="email">Email</label><input id="email" type="email" autocomplete="username" required maxlength="254">
-<label for="password" data-label="password">Password</label><input id="password" type="password" autocomplete="current-password" required>
-<button type="submit" class="primary" data-label="login">Accedi</button>
-<button type="button" id="reset" data-label="reset">Recupera password</button>
-</form>
-</section>
-<section id="recovery-view" hidden>
-<h2 data-label="newPassword">Imposta password</h2>
-<form id="recovery"><label for="new-password" data-label="newPassword">Imposta password</label><input id="new-password" type="password" autocomplete="new-password" required minlength="12"><label for="confirm-password" data-label="confirmPassword">Conferma password</label><input id="confirm-password" type="password" autocomplete="new-password" required minlength="12"><button class="primary" type="submit" data-label="save">Salva</button></form>
-</section>
-<section id="account-view" hidden>
-<p id="account-email"></p><h2 data-label="organizations">Comitati e ruoli</h2><ul id="roles"></ul>
-<form id="profile-form"><label for="display-name" data-label="displayName">Nome visualizzato</label><input id="display-name" type="text" autocomplete="nickname" maxlength="120"><button type="submit" class="primary" data-label="saveProfile">Salva profilo</button></form>
-<form id="preferences-form"><h2 data-label="preferences">Preferenze</h2>
-<label for="pref-language" data-label="language">Lingua</label><select id="pref-language"><option value="it">Italiano</option><option value="en">English</option></select>
-<label for="pref-theme" data-label="theme">Tema</label><select id="pref-theme"><option value="light" data-label="light">Chiaro</option><option value="dark" data-label="dark">Scuro</option><option value="system" data-label="system">Sistema</option></select>
-<label for="pref-scale" data-label="scale">Dimensione testo</label><select id="pref-scale"><option>100</option><option>115</option><option>130</option><option>150</option><option>175</option><option>200</option></select>
-<label class="choice"><input id="pref-contrast" type="checkbox"><span data-label="contrast">Contrasto elevato</span></label>
-<label class="choice"><input id="pref-motion" type="checkbox"><span data-label="motion">Riduci animazioni</span></label>
-<label class="choice"><input id="pref-strongFocus" type="checkbox"><span data-label="strongFocus">Focus marcato</span></label>
-<label class="choice"><input id="pref-termBackground" type="checkbox"><span data-label="termBackground">Sfondo termini</span></label>
-<label class="choice"><input id="pref-termBorder" type="checkbox"><span data-label="termBorder">Bordo termini</span></label>
-<button type="submit" class="primary" data-label="savePrefs">Salva preferenze cloud</button>
-<button type="button" id="apply-local" data-label="applyLocal">Applica preferenze salvate alla demo locale</button>
-</form>
-</section>
-<button type="button" id="logout" hidden data-label="logout">Esci</button>
-<noscript>Abilita JavaScript / Enable JavaScript.</noscript>
-</main><script src="./vendor/supabase.js"></script><script type="module" src="./src/supabase-auth-ui.js"></script></body></html>
+<meta name="referrer" content="no-referrer"><meta name="color-scheme" content="light dark">
+<title>Learning CRI — Account</title>
+<link rel="stylesheet" href="./styles/tokens.css?v=0.5.113">
+<link rel="stylesheet" href="./styles/app.css?v=0.5.113">
+<link rel="stylesheet" href="./styles/account.css?v=0.5.113-account1">
+<script defer src="./src/scrollbar-layout.js?v=0.5.113"></script>
+</head>
+<body class="account-page">
+<a class="skip" href="#account-main" data-label="skip">Salta al contenuto</a>
+<div id="app" data-page="account">
+<header class="topbar screen-only">
+ <div class="top-inner">
+  <a href="./" id="portal-link" class="brand"><img class="brand-mark" src="./src/brand-emblem.svg?v=0.5.86" alt="" aria-hidden="true" width="48" height="48"><span data-label="brand">Formazione</span></a>
+  <div class="header-actions">
+   <button type="button" id="lang" class="header-button account-language"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="lucide lucide-refresh-cw icon"><path d="M20 7v5h-5M4 17v-5h5M5 8a8 8 0 0 1 13.5-2L20 12M4 12l1.5 6A8 8 0 0 0 19 16"></path></svg><span id="lang-label" lang="en">English</span></button>
+   <button type="button" id="logout" hidden title="Esci" class="header-button account-icon-only"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="lucide lucide-power icon"><path d="M12 2v10"></path><path d="M18.4 6.6a9 9 0 1 1-12.8 0"></path></svg><span class="visually-hidden" data-label="logout">Esci</span></button>
+  </div>
+ </div>
+</header>
+<main id="account-main" class="shell" tabindex="-1">
+ <div class="reading stack account">
+  <div class="page-heading stack">
+   <a class="back-link" href="./"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="lucide lucide-arrow-left icon"><path d="m12 19-7-7 7-7"></path><path d="M19 12H5"></path></svg><span data-label="back">Indietro</span></a>
+   <div class="account-title"><span class="account-symbol" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="lucide lucide-user-round icon"><circle cx="12" cy="8" r="5"></circle><path d="M20 21a8 8 0 0 0-16 0"></path></svg></span><h1 data-label="title">Account</h1></div>
+  </div>
+  <div class="account-status-row">
+   <p id="status" role="status" aria-live="polite" tabindex="-1">Caricamento…</p>
+   <button type="button" id="retry" hidden title="Riprova" class="btn atelier-icon-button account-icon-only"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="lucide lucide-refresh-cw icon"><path d="M20 7v5h-5M4 17v-5h5M5 8a8 8 0 0 1 13.5-2L20 12M4 12l1.5 6A8 8 0 0 0 19 16"></path></svg><span class="visually-hidden" data-label="retry">Riprova</span></button>
+  </div>
+  <section id="login-view" class="account-auth stack" hidden>
+   <form id="login" class="stack compact" autocomplete="on">
+    <label class="field" for="email"><span data-label="email">Email</span><input id="email" type="email" autocomplete="username" required maxlength="254"></label>
+    <label class="field" for="password"><span data-label="password">Password</span><input id="password" type="password" autocomplete="current-password" required></label>
+    <div class="account-actions">
+     <button type="submit" class="btn primary account-button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="lucide lucide-arrow-right icon"><path d="M5 12h14"></path><path d="m12 5 7 7-7 7"></path></svg><span data-label="login">Accedi</span></button>
+     <button type="button" id="reset" class="btn account-button account-quiet"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="lucide lucide-circle-help icon"><circle cx="12" cy="12" r="10"></circle><path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-3 2-3 4m.1 3h.01"></path></svg><span data-label="reset">Recupera password</span></button>
+    </div>
+   </form>
+   <p class="muted small" data-label="development">Ambiente di sviluppo — accesso su invito.</p>
+  </section>
+  <section id="recovery-view" class="account-auth stack" hidden>
+   <h2 class="settings-group-title" id="account-recovery"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="lucide lucide-settings icon"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.51a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"></path><circle cx="12" cy="12" r="3"></circle></svg><span data-label="newPassword">Imposta password</span></h2>
+   <form id="recovery" class="stack compact">
+    <label class="field" for="new-password"><span data-label="newPassword">Imposta password</span><input id="new-password" type="password" autocomplete="new-password" required minlength="12"></label>
+    <label class="field" for="confirm-password"><span data-label="confirmPassword">Conferma password</span><input id="confirm-password" type="password" autocomplete="new-password" required minlength="12"></label>
+    <div class="account-actions"><button type="submit" class="btn primary account-button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="lucide lucide-check icon"><path d="M20 6 9 17l-5-5"></path></svg><span data-label="save">Salva</span></button></div>
+   </form>
+  </section>
+  <section id="account-view" class="stack settings-page" hidden>
+   <section class="settings-group" aria-labelledby="account-profile">
+    <h2 class="settings-group-title" id="account-profile"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="lucide lucide-user-round icon"><circle cx="12" cy="8" r="5"></circle><path d="M20 21a8 8 0 0 0-16 0"></path></svg><span data-label="profile">Profilo</span></h2>
+    <div class="settings-group-rows">
+     <div class="settings-row account-email-row"><span class="settings-label" data-label="email">Email</span><p id="account-email"></p></div>
+     <form id="profile-form" class="settings-row account-profile-form">
+      <label class="settings-label" for="display-name" data-label="displayName">Nome visualizzato</label>
+      <input id="display-name" class="account-name-input" type="text" autocomplete="nickname" maxlength="120">
+      <button type="submit" class="btn atelier-icon-button account-icon-only primary"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="lucide lucide-save icon"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h12l4 4v12a2 2 0 0 1-2 2Z"></path><path d="M17 21v-8H7v8M7 3v5h8"></path></svg><span class="visually-hidden" data-label="saveProfile">Salva profilo</span></button>
+     </form>
+    </div>
+   </section>
+   <section class="settings-group" aria-labelledby="account-organizations">
+    <h2 class="settings-group-title" id="account-organizations"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="lucide lucide-users icon"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"></path><circle cx="9" cy="7" r="4"></circle></svg><span data-label="organizations">Comitati e ruoli</span></h2>
+    <ul id="roles" class="settings-group-rows account-roles"></ul>
+   </section>
+   <form id="preferences-form" class="stack settings-page" aria-labelledby="account-preferences">
+    <h2 class="account-preferences-title" id="account-preferences" data-label="preferences">Preferenze</h2>
+    <section class="settings-group" aria-labelledby="account-appearance"><h2 class="settings-group-title" id="account-appearance"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="lucide lucide-sliders-horizontal icon"><line x1="21" x2="14" y1="4" y2="4"></line><line x1="10" x2="3" y1="4" y2="4"></line><line x1="21" x2="12" y1="12" y2="12"></line><line x1="8" x2="3" y1="12" y2="12"></line><line x1="21" x2="16" y1="20" y2="20"></line><line x1="12" x2="3" y1="20" y2="20"></line><line x1="14" x2="14" y1="2" y2="6"></line><line x1="8" x2="8" y1="10" y2="14"></line><line x1="16" x2="16" y1="18" y2="22"></line></svg><span data-label="appearance">Aspetto</span></h2><div class="settings-group-rows"><label class="settings-row" for="pref-language"><span class="settings-label" data-label="language">Lingua</span><select class="settings-select" id="pref-language"><option value="it">Italiano</option><option value="en">English</option></select></label>
+<label class="settings-row" for="pref-theme"><span class="settings-label" data-label="theme">Tema</span><select class="settings-select" id="pref-theme"><option value="light" data-label="light">Chiaro</option><option value="dark" data-label="dark">Scuro</option><option value="system" data-label="system">Sistema</option></select></label></div></section>
+    <section class="settings-group" aria-labelledby="account-accessibility"><h2 class="settings-group-title" id="account-accessibility"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="lucide lucide-accessibility icon"><circle cx="16" cy="4" r="1"></circle><path d="m18 19 1-7-6 1"></path><path d="m5 8 3-3 5.5 3-2.36 3.5"></path><path d="M4.24 14.5a5 5 0 0 0 6.88 6"></path><path d="M13.76 17.5a5 5 0 0 0-6.88-6"></path></svg><span data-label="accessibility">Accessibilità</span></h2><div class="settings-group-rows"><label class="settings-row" for="pref-scale"><span class="settings-label" data-label="scale">Dimensione testo</span><select class="settings-select" id="pref-scale"><option value="100">100%</option><option value="115">115%</option><option value="130">130%</option><option value="150">150%</option><option value="175">175%</option><option value="200">200%</option></select></label>
+<label class="settings-row" for="pref-contrast"><span class="settings-label" data-label="contrast">Contrasto elevato</span><span class="settings-switch"><input id="pref-contrast" type="checkbox" role="switch"><span class="settings-switch-track" aria-hidden="true"><span class="settings-switch-thumb"></span></span></span></label>
+<label class="settings-row" for="pref-strongFocus"><span class="settings-label" data-label="strongFocus">Focus marcato</span><span class="settings-switch"><input id="pref-strongFocus" type="checkbox" role="switch"><span class="settings-switch-track" aria-hidden="true"><span class="settings-switch-thumb"></span></span></span></label>
+<label class="settings-row" for="pref-motion"><span class="settings-label" data-label="motion">Riduci animazioni</span><span class="settings-switch"><input id="pref-motion" type="checkbox" role="switch"><span class="settings-switch-track" aria-hidden="true"><span class="settings-switch-thumb"></span></span></span></label></div></section>
+    <section class="settings-group" aria-labelledby="account-reader"><h2 class="settings-group-title" id="account-reader"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="lucide lucide-book-open icon"><path d="M12 7v14"></path><path d="M3 18a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-6a3 3 0 0 0-3 3 3 3 0 0 0-3-3z"></path></svg><span data-label="reader">Lettura</span></h2><div class="settings-group-rows"><label class="settings-row" for="pref-termBackground"><span class="settings-label" data-label="termBackground">Sfondo termini</span><span class="settings-switch"><input id="pref-termBackground" type="checkbox" role="switch"><span class="settings-switch-track" aria-hidden="true"><span class="settings-switch-thumb"></span></span></span></label>
+<label class="settings-row" for="pref-termBorder"><span class="settings-label" data-label="termBorder">Bordo termini</span><span class="settings-switch"><input id="pref-termBorder" type="checkbox" role="switch"><span class="settings-switch-track" aria-hidden="true"><span class="settings-switch-thumb"></span></span></span></label></div></section>
+    <div class="account-actions">
+     <button type="submit" class="btn primary account-button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="lucide lucide-save icon"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h12l4 4v12a2 2 0 0 1-2 2Z"></path><path d="M17 21v-8H7v8M7 3v5h8"></path></svg><span data-label="savePrefs">Salva preferenze cloud</span></button>
+     <button type="button" id="apply-local" class="btn account-button account-quiet"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="lucide lucide-download icon"><path d="M12 3v12m-5-5 5 5 5-5M4 17v4h16v-4"></path></svg><span data-label="applyLocal">Applica preferenze salvate alla demo locale</span></button>
+    </div>
+   </form>
+  </section>
+  <noscript>Abilita JavaScript / Enable JavaScript.</noscript>
+ </div>
+</main>
+</div>
+<script src="./vendor/supabase.js"></script>
+<script type="module" src="./src/supabase-auth-ui.js?v=0.5.113-account1"></script>
+</body>
+</html>
