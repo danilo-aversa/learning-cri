@@ -5,7 +5,7 @@ export function planLiveFrames(lesson,pilot,questionBy){
  const frames=[];
  const add=(block,title,legacy=false)=>{
   if(block.type==='question'){const q=questionBy(block.ref);if(q)frames.push({q,title});return}
-  const sizes={sequence:3,timeline:3,list:6,table:5,gallery:1,'bar-chart':7,flowchart:3,matching:4,ordering:5};
+  const sizes={sequence:3,timeline:3,list:6,table:5,gallery:1,'bar-chart':7,flowchart:3};
   const key=block.type==='table'?'rows':block.type==='flowchart'?'nodes':block.type==='matching'?'pairs':block.type==='sequence'&&legacy?'refs':'items';
   if(sizes[block.type]&&Array.isArray(block[key])&&block[key].length){
    for(const p of chunks(block[key],sizes[block.type]))frames.push({title,block:{...block,[key]:p.items},legacy,original:block,offset:p.offset,part:p.part,total:p.total});
@@ -27,12 +27,14 @@ export function sanitizeSlide(markup,doc=globalThis.document){
  const t=doc.createElement('template');t.innerHTML=String(markup??'');
  for(const el of [...t.content.querySelectorAll('*')]){
   const tag=el.localName.toLowerCase(),svg=el.namespaceURI==='http://www.w3.org/2000/svg';
+  if(el.hasAttribute('hidden')){el.remove();continue}
+  if(!svg&&tag==='a'){const span=doc.createElement('span');span.append(...el.childNodes);el.replaceWith(span);continue}
   if(!(svg?SVG:HTML).has(tag)){el.remove();continue}
   for(const a of [...el.attributes]){
    const k=a.name.toLowerCase(),v=a.value;
    if(k==='src'&&tag==='img'&&/^data:image\/(?:png|jpeg|webp);base64,[A-Za-z0-9+/]+={0,2}$/.test(v)&&v.length<=350000)continue;
    if(k==='style'){
-    const safe=[];for(const prop of [...el.style]){const val=el.style.getPropertyValue(prop);if(STYLE.has(prop)&&!/[;{}<>@\\\\]/.test(val)&&(!/url\s*\(/i.test(val)||/^url\(#[\w-]+\)$/.test(val)))safe.push(prop+':'+val)}
+    const safe=[];for(const prop of Array.from(el.style)){const val=el.style.getPropertyValue(prop);if(STYLE.has(prop)&&!/[;{}<>@\\\\]/.test(val)&&(!/url\s*\(/i.test(val)||/^url\(#[\w-]+\)$/.test(val)))safe.push(prop+':'+val)}
     if(safe.length)el.setAttribute('style',safe.join(';'));else el.removeAttribute(a.name);continue;
    }
    if((ATTR.has(k)||/^aria-[a-z-]+$/.test(k)||/^data-[a-z-]+$/.test(k))&&!/[<>]/.test(v)&&(!/url\s*\(/i.test(v)||/^url\(#[\w-]+\)$/.test(v)))continue;
@@ -53,5 +55,5 @@ export function makePreviewFrame(host,markup,base=location.href){
  host.replaceChildren();if(!markup)return ()=>{};
  const doc=host.ownerDocument,frame=doc.createElement('iframe');frame.className='live-mini-frame';frame.title='Slide preview';frame.setAttribute('sandbox','');frame.setAttribute('tabindex','-1');frame.setAttribute('aria-hidden','true');frame.srcdoc=previewDocument(markup,base,doc);host.append(frame);
  const resize=()=>{frame.style.transform='scale('+Math.min(host.clientWidth/LIVE_WIDTH,host.clientHeight/LIVE_HEIGHT)+')'};
- const obs=new ResizeObserver(resize);obs.observe(host);resize();return ()=>obs.disconnect();
+ const Observer=doc.defaultView?.ResizeObserver||ResizeObserver;const obs=new Observer(resize);obs.observe(host);resize();return ()=>obs.disconnect();
 }
