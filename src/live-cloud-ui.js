@@ -1,10 +1,10 @@
-import {withBreakClock,breakText,BREAK_PRESETS} from './live-cloud-break.js?v=0.5.80';
+import {withBreakClock,breakText,BREAK_PRESETS} from './live-cloud-break.js?v=commandpill2';
 import {projectionWindowFeatures,attachProjectionFullscreen} from './live-cloud-projection.js?v=0.5.77';
 import {paintInk} from './live-cloud-ink.js?v=0.5.80';
 import {createLaserLink,createLaserPainter} from './live-cloud-laser.js?v=0.5.80';
 import {teacherClient,teacherRequest,liveToken,timerText,publishPreview,teacherLaserSignal} from './live-cloud-api.js?v=0.5.74';
 import {qrElement} from './live-cloud-qr.js';
-import {sanitizeSlide,makePreviewFrame,previewKey,measureSlide,LIVE_WIDTH,LIVE_HEIGHT} from './live-cloud-slides.js?v=classroom2';
+import {sanitizeSlide,makePreviewFrame,previewKey,measureSlide,LIVE_WIDTH,LIVE_HEIGHT} from './live-cloud-slides.js?v=classroom21';
 export function createLiveCloud({h,btn,stack,actions,heading,goto,language,lesson,mountContent=()=>()=>{},refreshIcons=()=>{},transport={teacherClient,teacherRequest,liveToken,timerText,qrElement,publishPreview,teacherLaserSignal},platform=globalThis,slides={sanitizeSlide,makePreviewFrame,previewKey}}){
  const {teacherClient,teacherRequest,liveToken,timerText,qrElement,publishPreview,teacherLaserSignal}=transport;
  const {window,location}=platform;
@@ -18,7 +18,7 @@ export function createLiveCloud({h,btn,stack,actions,heading,goto,language,lesso
    screen=window.open('about:blank','_blank',projectionWindowFeatures(window.screen));if(!screen)return null;
    const d=screen.document;d.title='Learning CRI — Classroom';d.documentElement.lang=language();
    for(const name of ['tokens.css','app.css','diagram.css','live-cloud.css']){
-    const l=d.createElement('link');l.rel='stylesheet';l.href=new URL('./styles/'+name+'?v=classroom2',location.href).href;d.head.append(l);
+    const l=d.createElement('link');l.rel='stylesheet';l.href=new URL('./styles/'+name+'?v=classroom21',location.href).href;d.head.append(l);
    }
    d.body.className='live-screen-body';
    const stage=d.createElement('main');stage.className='live-screen-stage';
@@ -82,7 +82,7 @@ export function createLiveCloud({h,btn,stack,actions,heading,goto,language,lesso
   if(paused)c.breakTime.textContent=tr('Pausa','Break')+' · '+breakText(s);
   setToolActive(c.timerButton,running);
   c.timerAction.setAttribute('aria-label',running?tr('Metti in pausa','Pause timer'):tr('Avvia timer','Start timer'));
-  const actionLabel=running?tr('Metti in pausa','Pause timer'):tr('Avvia timer','Start timer');if(c.timerAction.textContent!==actionLabel)c.timerAction.textContent=actionLabel;
+  const actionLabel=running?tr('Metti in pausa','Pause timer'):tr('Avvia timer','Start timer');const timerActionLabel=c.timerAction.querySelector('.live-action-label');if(timerActionLabel&&timerActionLabel.textContent!==actionLabel)timerActionLabel.textContent=actionLabel;
   const timerLabel=running?tr('Pausa timer','Pause timer'):tr('Avvia timer','Start timer');
   if(c.timerLabel.textContent!==timerLabel)c.timerLabel.textContent=timerLabel;
   c.timerButton.title=tr('Timer','Timer');
@@ -201,7 +201,7 @@ export function createLiveCloud({h,btn,stack,actions,heading,goto,language,lesso
    return {button,text};
   };
   const reveal=tool('eye',tr('Mostra elementi nascosti','Show hidden elements'),()=>act(c,'reveal'));c.revealButton=reveal.button;c.revealLabel=reveal.text;c.commands.push(c.revealButton);
-  const action=(label,fn,primary=false,cls='')=>h('button',{type:'button',class:'reader-nav-button '+(primary?'nav-next':'nav-prev')+' live-desktop-option '+cls,onClick:fn},label);
+  const action=(label,fn,primary=false,cls='',glyph='clock')=>h('button',{type:'button',class:'reader-nav-button '+(primary?'nav-next':'nav-prev')+' live-desktop-option '+cls,onClick:fn},icon(glyph),h('span',{class:'live-action-label'},label));
   const group=(parent,items,id)=>{
    const options=h('div',{class:'live-desktop-options',id,hidden:true},items);
    const root=h('div',{class:'live-desktop-tool-group'},parent,options);
@@ -218,11 +218,11 @@ export function createLiveCloud({h,btn,stack,actions,heading,goto,language,lesso
    return {root,close,options};
   };
   const timer=tool('timer',tr('Timer','Timer'),null,'live-desktop-timer');c.timerButton=timer.button;c.timerLabel=timer.text;c.commands.push(c.timerButton);
-  c.timerAction=action(tr('Avvia','Start'),()=>act(c,'timer'),true);c.timerReset=action(tr('Azzera timer','Reset timer'),()=>act(c,'reset-timer'));c.commands.push(c.timerAction,c.timerReset);
+  c.timerAction=action(tr('Avvia','Start'),()=>act(c,'timer'),true);c.timerReset=action(tr('Azzera timer','Reset timer'),()=>act(c,'reset-timer'),false,'','rotate-ccw');c.commands.push(c.timerAction,c.timerReset);
   c.timerGroup=group(c.timerButton,[c.timerAction,c.timerReset],'live-timer-options');
   const pause=tool('coffee',tr('Pausa','Break'),null,'live-break-tool');c.breakButton=pause.button;c.breakLabel=pause.text;
   c.breakPresets=BREAK_PRESETS.map(minutes=>action(minutes+' min',()=>{c.breakGroup.close();return act(c,'pause-preset',{minutes})},false));
-  c.breakEnd=action(tr('Termina pausa','End break'),()=>{c.breakGroup.close();return act(c,'pause')},true);c.breakEnd.hidden=true;
+  c.breakEnd=action(tr('Termina pausa','End break'),()=>{c.breakGroup.close();return act(c,'pause')},true,'','play');c.breakEnd.hidden=true;
   c.commands.push(...c.breakPresets);
   c.breakGroup=group(c.breakButton,[...c.breakPresets,c.breakEnd],'live-break-options');
   c.approve=btn(tr('Approva smartphone','Approve phone'),()=>act(c,'approve'),true);c.approve.hidden=true;
@@ -241,7 +241,7 @@ export function createLiveCloud({h,btn,stack,actions,heading,goto,language,lesso
    h('nav',{class:'live-desktop-nav','aria-label':tr('Navigazione','Navigation')},h('div',{class:'live-desktop-nav-inner'},c.previousButton,c.position,c.nextButton)),
    h('div',{class:'live-present-grid'},h('section',{class:'panel stack'},h('h2',{},tr('Corrente','Current')),c.current),h('section',{class:'panel stack'},h('h2',{},tr('Successiva','Next')),c.next)),
    h('label',{class:'field'},tr('Note docente (solo in questa finestra)','Presenter notes (this window only)'),h('textarea',{rows:3})),c.dialog);
-  c.view=stack(h('div',{class:'live-desktop-heading'},heading('Classroom — '+l.title),c.headerActions),c.status,c.orgs,c.body);c.view.classList.add('live-classroom');
+  c.view=stack(h('div',{class:'live-desktop-heading'},heading('Classroom — '+l.title),c.headerActions),c.status,l.engine?h('p',{class:'live-engine-status'},'Classroom '+l.engine+' · '+l.count+' '+tr('diapositive','slides')+' · '+(l.composed||0)+' '+tr('composte','composed')):null,c.orgs,c.body);c.view.classList.add('live-classroom');
   c.ticker=setInterval(()=>{if(ctx===c&&c.state){updateClocks(c);drawScreen(c);if(c.pairUntil&&Date.now()>c.pairUntil&&c.state.phone==='none')draw(c)}},250);
   controls(c);init(c);return c.view;
  }
