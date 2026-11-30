@@ -25,6 +25,7 @@ create table cri_homework_private.documents (
  created_at timestamptz not null default clock_timestamp(),
  updated_at timestamptz not null default clock_timestamp()
 );
+create unique index hw_document_identity on cri_homework_private.documents(organization_id,course_id,course_version,owner_id,(draft->>'id'));
 create index hw_documents_owner on cri_homework_private.documents(owner_id,organization_id,course_id,course_version);
 create index hw_documents_review on cri_homework_private.documents(organization_id,state) where state='IN_REVIEW';
 create table cri_homework_private.versions (

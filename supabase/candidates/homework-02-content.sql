@@ -148,3 +148,96 @@ begin
   end loop;
  end if;
 end $$;
+
+-- Separate draft completeness policy: empty fields are permitted, malformed values are not.
+create function cri_homework_private.draft_accepted(p jsonb) returns jsonb language plpgsql immutable set search_path='' as $$
+declare l text;v jsonb;
+begin
+ perform cri_homework_private.require(jsonb_typeof(p)='object','invalid-accepted');
+ foreach l in array array['it','en'] loop
+  perform cri_homework_private.require(jsonb_typeof(p->l)='array','invalid-accepted');
+  perform cri_homework_private.require(jsonb_array_length(p->l)<=30,'invalid-accepted');
+  for v in select value from jsonb_array_elements(p->l) loop perform cri_homework_private.require(cri_homework_private.txt(v,500,false),'invalid-accepted');end loop;
+ end loop;
+ return jsonb_build_object('it',p->'it','en',p->'en');
+end $$;
+create function cri_homework_private.canonical_draft(p jsonb,p_course text)
+returns jsonb language plpgsql immutable set search_path='' as $$
+declare
+ s jsonb;b jsonb;o jsonb;r jsonb;v jsonb;pub jsonb;steps jsonb:='[]';blocks jsonb;opts jsonb;rows jsonb;
+ ids text[]:='{}';module_ids text[]:='{}';option_ids text[];option_text text[];correct_ids text[];
+ k text;typ text;n integer:=0;points integer:=0;normalized text;
+begin
+ perform cri_homework_private.require(jsonb_typeof(p)='object' and octet_length(p::text)<=1000000,'invalid-document');
+ perform cri_homework_private.require(p->'schema'='1'::jsonb and cri_homework_private.safe_id(p->>'id') and p->>'courseId'=p_course,'invalid-course');
+ perform cri_homework_private.require(cri_homework_private.txt(p->'title',200,false) and cri_homework_private.txt(p->'instructions',12000,false) and cri_homework_private.int_between(p->'minutes',0,600) and jsonb_typeof(p->'scored')='boolean','invalid-metadata');
+ perform cri_homework_private.require(jsonb_typeof(p->'modules')='array','invalid-modules');
+ perform cri_homework_private.require(jsonb_array_length(p->'modules')<=100,'invalid-modules');
+ for v in select value from jsonb_array_elements(p->'modules') loop
+  k:=v#>>'{}';perform cri_homework_private.require(jsonb_typeof(v)='string' and cri_homework_private.safe_id(k) and not k=any(module_ids),'invalid-module');module_ids:=array_append(module_ids,k);
+ end loop;
+ perform cri_homework_private.require(jsonb_typeof(p->'steps')='array','invalid-steps');
+ perform cri_homework_private.require(jsonb_array_length(p->'steps')<=50,'invalid-steps');
+ for s in select value from jsonb_array_elements(p->'steps') loop
+  k:=s->>'id';
+  perform cri_homework_private.require(jsonb_typeof(s)='object' and cri_homework_private.safe_id(k) and not k=any(ids) and cri_homework_private.txt(s->'title',200,false) and jsonb_typeof(s->'blocks')='array','invalid-step');
+  ids:=array_append(ids,k);blocks:='[]';
+  perform cri_homework_private.require(jsonb_array_length(s->'blocks')<=100,'invalid-block-count');
+  for b in select value from jsonb_array_elements(s->'blocks') loop
+   k:=b->>'id';typ:=b->>'type';
+   perform cri_homework_private.require(jsonb_typeof(b)='object' and cri_homework_private.safe_id(k) and not k=any(ids) and typ in ('text','single','multiple','boolean','matching','ordering','completion','open','numeric','table-completion') and cri_homework_private.txt(b->'prompt',12000,false) and jsonb_typeof(b->'required')='boolean' and cri_homework_private.int_between(b->'points',0,100),'invalid-block');
+   ids:=array_append(ids,k);
+   pub:=jsonb_build_object('id',k,'type',typ,'prompt',b->'prompt','required',b->'required','points',b->'points');
+   if typ='text' then perform cri_homework_private.require(b->'required'='false'::jsonb and b->'points'='0'::jsonb,'invalid-text');
+   else n:=n+1;points:=points+(b->>'points')::integer;end if;
+   if typ in ('single','multiple','boolean','matching','ordering') then
+    perform cri_homework_private.require(jsonb_typeof(b->'options')='array','invalid-options');
+    perform cri_homework_private.require(jsonb_array_length(b->'options')<=30,'invalid-options');
+    option_ids:='{}';option_text:='{}';opts:='[]';
+    for o in select value from jsonb_array_elements(b->'options') loop
+     k:=o->>'id';normalized:=lower(normalize(btrim(o->>'text'),NFKC));
+     perform cri_homework_private.require(jsonb_typeof(o)='object' and cri_homework_private.safe_id(k) and not k=any(ids) and cri_homework_private.txt(o->'text',1000,false),'invalid-option');
+     ids:=array_append(ids,k);option_ids:=array_append(option_ids,k);option_text:=array_append(option_text,normalized);
+     opts:=opts||jsonb_build_array(jsonb_build_object('id',k,'text',o->'text'));
+    end loop;
+    pub:=pub||jsonb_build_object('options',opts,'correct','[]'::jsonb);
+    if typ='matching' then
+     perform cri_homework_private.require(jsonb_typeof(b->'pairs')='array','invalid-pairs');
+     perform cri_homework_private.require(jsonb_array_length(b->'pairs')<=30,'invalid-pairs');
+     rows:='[]';
+     for r in select value from jsonb_array_elements(b->'pairs') loop
+      k:=r->>'id';perform cri_homework_private.require(jsonb_typeof(r)='object' and cri_homework_private.safe_id(k) and not k=any(ids) and cri_homework_private.txt(r->'prompt',1000,false) and (r->>'answer'='' or r->>'answer'=any(option_ids)),'invalid-pair');ids:=array_append(ids,k);
+      rows:=rows||jsonb_build_array(jsonb_build_object('id',k,'prompt',r->'prompt','answer',r->'answer'));
+     end loop;
+     pub:=pub||jsonb_build_object('pairs',rows);
+    else
+     perform cri_homework_private.require(jsonb_typeof(b->'correct')='array','invalid-key');
+     correct_ids:='{}';
+     for v in select value from jsonb_array_elements(b->'correct') loop
+      k:=v#>>'{}';perform cri_homework_private.require(jsonb_typeof(v)='string' and k=any(option_ids) and not k=any(correct_ids),'invalid-key');correct_ids:=array_append(correct_ids,k);
+     end loop;
+     pub:=pub||jsonb_build_object('correct',b->'correct');
+    end if;
+   elsif typ='completion' then pub:=pub||jsonb_build_object('accepted',cri_homework_private.draft_accepted(b->'accepted'));
+   elsif typ='open' then perform cri_homework_private.require(cri_homework_private.txt(b->'rubric',12000,false),'invalid-rubric');pub:=pub||jsonb_build_object('rubric',b->'rubric');
+   elsif typ='numeric' then
+    perform cri_homework_private.require(cri_homework_private.number_between(b->'expected',-1000000000000,1000000000000) and cri_homework_private.number_between(b->'tolerance',0,1000000000000) and cri_homework_private.txt(b->'unit',80,false),'invalid-numeric');
+    pub:=pub||jsonb_build_object('unit',b->'unit','expected',b->'expected','tolerance',b->'tolerance');
+   elsif typ='table-completion' then
+    perform cri_homework_private.require(jsonb_typeof(b->'columns')='array' and jsonb_typeof(b->'rows')='array' and jsonb_typeof(b->'partialCredit')='boolean','invalid-table');
+    perform cri_homework_private.require(jsonb_array_length(b->'columns')=2 and jsonb_array_length(b->'rows')<=20,'invalid-table');
+    for v in select value from jsonb_array_elements(b->'columns') loop perform cri_homework_private.require(cri_homework_private.txt(v,120,false),'invalid-column');end loop;
+    rows:='[]';
+    for r in select value from jsonb_array_elements(b->'rows') loop
+     k:=r->>'id';perform cri_homework_private.require(jsonb_typeof(r)='object' and cri_homework_private.safe_id(k) and not k=any(ids) and cri_homework_private.txt(r->'prompt',1000,false),'invalid-row');ids:=array_append(ids,k);
+     rows:=rows||jsonb_build_array(jsonb_build_object('id',k,'prompt',r->'prompt','accepted',cri_homework_private.draft_accepted(r->'accepted')));
+    end loop;
+    pub:=pub||jsonb_build_object('columns',b->'columns','rows',rows,'partialCredit',b->'partialCredit');
+   end if;
+   blocks:=blocks||jsonb_build_array(pub);
+  end loop;
+  steps:=steps||jsonb_build_array(jsonb_build_object('id',s->'id','title',s->'title','blocks',blocks));
+ end loop;
+ return jsonb_build_object('schema',1,'id',p->'id','courseId',p->'courseId','title',p->'title','instructions',p->'instructions','modules',p->'modules','minutes',p->'minutes','scored',p->'scored','steps',steps);
+end $$;
+

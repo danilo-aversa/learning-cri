@@ -29,13 +29,16 @@ begin
  if jsonb_array_length(public.cri_homework_staff_editions('hw-qa',1))<>1 then raise exception 'staff isolation';end if;
  begin perform public.cri_homework_document_create(ed_b,doc);raise exception 'other edition author';exception when insufficient_privilege then null;end;
  x:=public.cri_homework_document_create(ed,doc);doc_id:=(x->>'id')::uuid;
+ y:=public.cri_homework_document_create(ed,doc);if x<>y then raise exception 'duplicate draft retry';end if;
  if jsonb_array_length(public.cri_homework_document_list('hw-qa',1))<>1 then raise exception 'author list';end if;
+ y:=public.cri_homework_document_create(ed,'{"schema":1,"id":"empty-draft","courseId":"hw-qa","title":"","instructions":"","minutes":30,"scored":true,"modules":[],"steps":[{"id":"blank-step","title":"","blocks":[]}]}');
+ begin perform public.cri_homework_document_request_review((y->>'id')::uuid,1);raise exception 'incomplete draft submitted for review';exception when invalid_parameter_value then null;end;
  begin perform public.cri_homework_document_save(doc_id,0,doc);raise exception 'stale draft';exception when serialization_failure then null;end;
  begin perform public.cri_homework_document_save(doc_id,1,jsonb_set(doc,'{steps,0,blocks,0,correct}','["bad"]'));raise exception 'invalid key';exception when invalid_parameter_value then null;end;
  perform public.cri_homework_document_request_review(doc_id,1);
  begin perform public.cri_homework_document_decide(doc_id,2,true,'');raise exception 'self approval';exception when insufficient_privilege then null;end;
  perform set_config('request.jwt.claims',jsonb_build_object('sub',reviewer,'role','authenticated','is_anonymous',false)::text,true);
- x:=public.cri_homework_document_get(doc_id);if x->'draft'<>doc then raise exception 'reviewer draft';end if;
+ x:=public.cri_homework_document_get(doc_id);if x->'draft'<>(doc #- '{steps,0,blocks,0,answerKey}') then raise exception 'reviewer draft';end if;
  x:=public.cri_homework_document_decide(doc_id,2,true,'');ver:=(x->>'versionId')::uuid;
  perform set_config('request.jwt.claims',jsonb_build_object('sub',teacher,'role','authenticated','is_anonymous',false)::text,true);
  if jsonb_array_length(public.cri_homework_versions_list(ed))<>1 then raise exception 'versions list';end if;

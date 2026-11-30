@@ -38,25 +38,31 @@ create function cri_homework_private.staff_editions(p_course text,p_course_versi
  from public.cri_course_editions e where e.course_id=p_course and e.course_version=p_course_version and cri_homework_private.is_staff(e.id)
 $$;
 create function cri_homework_private.document_create(p_edition uuid,p_draft jsonb) returns jsonb language plpgsql security definer set search_path='' as $$
-declare e public.cri_course_editions%rowtype;d cri_homework_private.documents%rowtype;
+declare e public.cri_course_editions%rowtype;d cri_homework_private.documents%rowtype;clean jsonb;
 begin
  if not cri_homework_private.is_staff(p_edition) then perform cri_homework_private.deny();end if;
  select * into strict e from public.cri_course_editions where id=p_edition;
- -- Complete local drafts only in this candidate; cloud incomplete draft editor is a later contract.
- perform cri_homework_private.project_document(p_draft,e.course_id);
- insert into cri_homework_private.documents(organization_id,course_id,course_version,owner_id,draft) values(e.organization_id,e.course_id,e.course_version,(select auth.uid()),p_draft) returning * into d;
+ clean:=cri_homework_private.canonical_draft(p_draft,e.course_id);
+ insert into cri_homework_private.documents(organization_id,course_id,course_version,owner_id,draft) values(e.organization_id,e.course_id,e.course_version,(select auth.uid()),clean) on conflict do nothing returning * into d;
+ if not found then
+  select * into d from cri_homework_private.documents where organization_id=e.organization_id and course_id=e.course_id and course_version=e.course_version and owner_id=(select auth.uid()) and draft->>'id'=clean->>'id';
+  if not found or d.state<>'DRAFT' or d.draft is distinct from clean then perform cri_homework_private.conflict();end if;
+  return jsonb_build_object('id',d.id,'revision',d.revision,'state',d.state);
+ end if;
  perform cri_homework_private.record_audit('document-created',d.id);
  return jsonb_build_object('id',d.id,'revision',d.revision,'state',d.state);
 end $$;
 create function cri_homework_private.document_save(p_document uuid,p_expected integer,p_draft jsonb) returns jsonb language plpgsql security definer set search_path='' as $$
-declare d cri_homework_private.documents%rowtype;
+declare d cri_homework_private.documents%rowtype;clean jsonb;
 begin
  select * into d from cri_homework_private.documents where id=p_document for update;
  if not found or cri_homework_private.can_author(d) is distinct from true then perform cri_homework_private.deny();end if;
- if p_expected is distinct from d.revision or d.state not in ('DRAFT','PUBLISHED') then perform cri_homework_private.conflict();end if;
+ if p_expected is null or p_expected<1 then perform cri_homework_private.conflict();end if;
  perform cri_homework_private.require(p_draft->>'id'=d.draft->>'id','document-identity');
- perform cri_homework_private.project_document(p_draft,d.course_id);
- update cri_homework_private.documents set draft=p_draft,state='DRAFT',revision=revision+1,review_note='',updated_at=clock_timestamp() where id=p_document returning * into d;
+ clean:=cri_homework_private.canonical_draft(p_draft,d.course_id);
+ if d.state='DRAFT' and p_expected=d.revision-1 and d.draft=clean then return jsonb_build_object('id',d.id,'revision',d.revision,'state',d.state);end if;
+ if p_expected is distinct from d.revision or d.state not in ('DRAFT','PUBLISHED') then perform cri_homework_private.conflict();end if;
+ update cri_homework_private.documents set draft=clean,state='DRAFT',revision=revision+1,review_note='',updated_at=clock_timestamp() where id=p_document returning * into d;
  return jsonb_build_object('id',d.id,'revision',d.revision,'state',d.state);
 end $$;
 create function cri_homework_private.document_get(p_document uuid) returns jsonb language plpgsql stable security definer set search_path='' as $$
