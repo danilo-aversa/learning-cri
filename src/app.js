@@ -19,7 +19,7 @@ import {demo} from './demo.js?v=0.5.66';import {validate,score,moveBlock,initial
 import {parseCoursePackage,questionOrder} from './course-package.js?v=classroom2';
 import {createIcons} from './icons.js?v=0.5.105';
 import {stepTypes,termTypes,newSession,sessionFor,canVisit,answer,advance,finalScore} from './reader.js?v=classroom2';
-import {createStudio} from './studio.js?v=navpill1';
+import {createStudio} from './studio.js?v=qb3';
 import {beginStudioDocument,createStudioDraftSession,previewStudioDocument} from './teacher-studio-session.js?v=classroom2';
 import {pilotFor,compilePreview} from './studio-core.js?v=classroom2';
 import {writeSnapshot} from './storage.js?v=0.5.66';
@@ -895,9 +895,18 @@ function bootstrap({demo,validate,score,moveBlock,initialState,normalizeState,sh
         }catch(e){if(active()){refreshStudioStatus(a);status(tr('Operazione non riuscita: ','Operation failed: ')+(e.code||tr('correggi gli errori strutturali','resolve structural errors')))}}
         finally{if(editor?.isConnected)editor.inert=false}
       };
+      const bankCourse=async()=>{
+        if(!active()||location.hash!=='#teacher-studio/'+a.id)throw Error('stale-request');
+        const rows=await service.listBankCourses(org);
+        const found=rows.find(c=>c.courseId===a.course.id);
+        if(!active()||location.hash!=='#teacher-studio/'+a.id||!found)throw Error('course-unavailable');
+        return found.id;
+      };
       a.studio=createStudio({h,icon,btn,heading,stack,actions,loc,t,goto:editorGoto,
         save:()=>active()&&a.session.change(a.state.studioDrafts[a.id]),render:()=>{if(active()&&location.hash==='#teacher-studio/'+a.id)render(false)},
         getState:()=>a.state,getCourse:()=>active()?a.course:null,saveStatus:()=>studioSaveStatus(a),notify:status,cloudMode:true,cloudWikiEnabled:false,commit,
+        bankCatalog:async(query,after)=>{const uid=await bankCourse();const rows=await service.bankAdoptionCatalog(org,uid,query,after);if(!active()||location.hash!=='#teacher-studio/'+a.id)throw Error('stale-request');return rows},
+        adoptBankQuestion:async(question,revision,concept,module)=>{const uid=await bankCourse();const receipt=await service.adoptQuestionRevision(org,uid,question,revision,concept,module);if(!active()||location.hash!=='#teacher-studio/'+a.id)throw Error('stale-request');return receipt},
         preview:d=>{if(!active()||a.session.status().busy)return;const projection=previewStudioDocument(a.course,d);a.preview=projection;goto('teacher-studio-preview/'+a.id)}
       });
       teacherResume={org,id:row.id,user:expectedUser};
