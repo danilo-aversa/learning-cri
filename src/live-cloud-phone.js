@@ -24,7 +24,7 @@ function updateHealth(){const health=connectionHealth({approved:state?.phone==='
 function updateTools(){
  const enabled=active()&&laserLink.inkReady()&&!state.blank;
  $('pen-tool').disabled=!enabled;labelButton('pen-tool',enabled?'pen':'penUnavailable');
- if(!enabled&&mode==='pen'){mode='pointer';ink.cancel();redrawInk();touches.clear();pinch=null;multiTouch=false;gesture=null}
+ if(!enabled&&mode==='pen'){resetGesture();mode='pointer';ink.clear();redrawInk()}
  $('pointer-tool').setAttribute('aria-pressed',String(mode==='pointer'));$('pen-tool').setAttribute('aria-pressed',String(mode==='pen'));
  $('pointer-tool').disabled=!active();$('ink-actions').hidden=mode!=='pen';
  $('undo-ink').disabled=!enabled||!ink.lines.length;$('clear-ink').disabled=!enabled||!ink.lines.length;
@@ -35,7 +35,7 @@ function updateTools(){
 function remember(v){try{if(v)sessionStorage.setItem(key,v);else sessionStorage.removeItem(key)}catch{}}
 function active(){return state?.phone==='approved'&&!stopped&&!offline}
 const laserLink=createLaserLink({role:'phone',annotations:true,signal:(a,g,s)=>phoneLaserSignal(token,a,g,s)});
-const directTimer=setInterval(()=>{if(active()){laserLink.send({on:pointerOn&&!document.hidden,x,y});if(!document.hidden)laserLink.sendInk(ink.lines,ink.version);message('approved');updateTools()}else updateHealth()},LASER_INTERVAL);
+const directTimer=setInterval(()=>{if(active()){laserLink.send({on:pointerOn&&!document.hidden,x,y});if(!document.hidden)laserLink.sendInk(ink.lines,ink.version)}},LASER_INTERVAL);
 function clearHold(){if(!hold)return;clearTimeout(hold.timer);holdCleanup?.();holdCleanup=null;$('hold-tooltip').hidden=true;$('hold-backdrop').hidden=true;$('hold-preview').replaceChildren();hold=null}
 function renderPreview(force=false){
  const k=previewKey(state),show=active()&&!state.blank&&loadedKey===k&&preview?.current;
@@ -90,7 +90,7 @@ async function pump(){
 }
 function send(a){if(!active())return;if(pending?.a==='blank'&&a!=='blank')return;if(a==='next'||a==='previous'||a==='blank'){resetPointer(true);resetGesture()}pending={a,data:{}};schedule(0)}
 function showPointer(nx,ny){if(!active()||state.blank||loadedKey!==previewKey(state)||!preview?.current)return;x=Math.max(0,Math.min(1,nx));y=Math.max(0,Math.min(1,ny));pointerOn=true;pointerDirty=true;pointerHide=false;const dot=$('pad-dot');dot.hidden=false;dot.style.left=x*100+'%';dot.style.top=y*100+'%';if(laserLink.ready()){laserLink.send({on:true,x,y})}else if(!busy)schedule(Math.max(0,220-(performance.now()-pointerAt)))}
-function hide(){resetPointer(true);draw();schedule(0)}
+function hide(){resetPointer(true);if(!laserLink.ready())schedule(0);else{pointerHide=false;for(const delay of [65,140,220])setTimeout(()=>{if(!pointerOn&&active())laserLink.send({on:false,x,y,repeat:true})},delay)}draw()}
 function redrawInk(){paintInk($('phone-ink'),ink.lines);$('undo-ink').disabled=!ink.lines.length;$('clear-ink').disabled=!ink.lines.length}
 function updateViewport(){const el=$('slide-viewport');el.style.transform='translate('+viewport.x+'px,'+viewport.y+'px) scale('+viewport.z+')'}
 function resetViewport(){viewport={z:1,x:0,y:0};updateViewport()}
@@ -127,7 +127,7 @@ function selectMode(next){if(next==='pen'&&!laserLink.inkReady())return;hide();r
 $('pointer-tool').addEventListener('click',()=>selectMode('pointer'));$('pen-tool').addEventListener('click',()=>selectMode('pen'));
 $('undo-ink').addEventListener('click',()=>{ink.undo();redrawInk();laserLink.sendInk(ink.lines,ink.version)});
 $('clear-ink').addEventListener('click',()=>{ink.clear();redrawInk();laserLink.sendInk(ink.lines,ink.version)});
-$('tools-toggle').addEventListener('click',()=>{const open=$('tool-cascade').hidden;$('tool-cascade').hidden=!open;$('tools-toggle').setAttribute('aria-expanded',String(open));if(!open)cancelTimerHold()});
+$('tools-toggle').addEventListener('click',()=>{const open=$('tool-cascade').hidden;$('tool-cascade').hidden=!open;$('tools-toggle').setAttribute('aria-expanded',String(open));if(!open&&timerHold){timerSuppress=true;cancelTimerHold()}});
 $('blank-switch').addEventListener('change',()=>{if(!active()||blankIntent!==null){$('blank-switch').checked=blankIntent??!!state?.blank;return}blankIntent=$('blank-switch').checked;send('blank')});
 for(const b of buttons){
  const a=b.dataset.command;
@@ -146,23 +146,23 @@ for(const b of buttons){
 }
 const timerButton=$('timer-tool');
 let timerSuppress=false;
-function cancelTimerHold(){if(!timerHold)return;clearTimeout(timerHold.timeout);timerHold=null;timerButton.classList.remove('holding')}
+function cancelTimerHold(){timerButton.classList.remove('reset-complete');if(!timerHold)return;clearTimeout(timerHold.timeout);timerHold=null;timerButton.classList.remove('holding')}
 timerButton.addEventListener('pointerdown',e=>{
- if(timerButton.disabled||!e.isPrimary||e.button!==0)return;cancelTimerHold();timerSuppress=false;timerButton.setPointerCapture(e.pointerId);
- const entry={id:e.pointerId};timerHold=entry;timerButton.classList.add('holding');entry.timeout=setTimeout(()=>{if(timerHold!==entry)return;timerSuppress=true;send('reset-timer');cancelTimerHold()},3000);
+ if(timerButton.disabled||!e.isPrimary||e.button!==0)return;cancelTimerHold();timerSuppress=false;timerButton.classList.remove('reset-complete');timerButton.setPointerCapture(e.pointerId);
+ const entry={id:e.pointerId};timerHold=entry;timerButton.classList.add('holding');entry.timeout=setTimeout(()=>{if(timerHold!==entry)return;timerSuppress=true;send('reset-timer');timerButton.classList.add('reset-complete');timerHold=null;timerButton.classList.remove('holding')},3000);
 });
 for(const type of ['pointerup','pointercancel','lostpointercapture'])timerButton.addEventListener(type,e=>{if(timerHold?.id===e.pointerId){if(type!=='pointerup')timerSuppress=true;cancelTimerHold()}});
 timerButton.addEventListener('contextmenu',e=>e.preventDefault());
-timerButton.addEventListener('click',e=>{if(timerSuppress){timerSuppress=false;e.preventDefault();return}send('timer')});
-timerButton.addEventListener('keydown',e=>{if(e.key==='Escape')cancelTimerHold()});
+timerButton.addEventListener('click',e=>{timerButton.classList.remove('reset-complete');if(timerSuppress){timerSuppress=false;e.preventDefault();return}send('timer')});
+timerButton.addEventListener('keydown',e=>{if(e.key==='Escape'){timerSuppress=true;cancelTimerHold()}});
 $('connection').addEventListener('click',()=>{if(!$('connection-dialog').open)$('connection-dialog').showModal()});
 $('connection-close').addEventListener('click',()=>$('connection-dialog').close());
 $('connection-dialog').addEventListener('click',e=>{if(e.target===$('connection-dialog'))$('connection-dialog').close()});
 $('lang').addEventListener('click',()=>{lang=lang==='it'?'en':'it';translate()});
-$('disconnect').addEventListener('click',async()=>{if(!token)return;const t=token;stop('disconnected');try{await phoneRequest('disconnect',t)}catch{}});
+$('disconnect').addEventListener('click',async()=>{if(!token)return;$('connection-dialog').close();const t=token;stop('disconnected');try{await phoneRequest('disconnect',t)}catch{}});
 document.addEventListener('visibilitychange',()=>{if(document.hidden){resetPointer(true);resetGesture();clearHold();cancelTimerHold();schedule(0)}});
 window.addEventListener('pagehide',()=>{laserLink.close();clearInterval(directTimer)});
-setInterval(()=>{if(state)$('timer').textContent=timerText(state);updateHealth()},500);
+setInterval(()=>{if(state)$('timer').textContent=timerText(state);if(active()){message('approved');updateTools()}else updateHealth()},200);
 async function init(){
  translate();const pair=location.hash.slice(1);
  if(pair){
