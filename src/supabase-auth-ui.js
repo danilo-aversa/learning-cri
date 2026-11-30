@@ -97,7 +97,7 @@ try{
   if(event==='PASSWORD_RECOVERY')recovery=true;
   hasSession=!!session;
   if(event==='SIGNED_OUT'){++serial;recovery=false;clearPrivate();display({status:'signed-out'});return}
-  if(event==='TOKEN_REFRESHED'||event==='USER_UPDATED')return;
+  if(event==='TOKEN_REFRESHED'||event==='USER_UPDATED'||(event==='SIGNED_IN'&&state.status==='active'&&session?.user?.id===state.user.id&&!recovery))return;
   if(event==='INITIAL_SESSION'||event==='SIGNED_IN'||event==='PASSWORD_RECOVERY')setTimeout(()=>{if(!busy)refresh()},0);
  });
  // Recheck access after returning to the tab without replacing dirty forms when still authorized.
