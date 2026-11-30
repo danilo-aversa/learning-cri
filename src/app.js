@@ -159,7 +159,7 @@ function bootstrap({demo,validate,score,moveBlock,initialState,normalizeState,sh
    searchArea.addEventListener("focusout",e=>{if(!searchArea.contains(e.relatedTarget))suggestions.hidden=true});
    searchArea.addEventListener("keydown",e=>{if(e.key==="Escape"&&!suggestions.hidden){e.preventDefault();input.focus();suggestions.hidden=true}});
    const library=h("section",{class:"panel resource-card home-library"},resourceHead(t("library"),"library-big","library"),searchArea);
-   return h("div",{class:"home-view stack"},h("h1",{tabindex:"-1",class:"home-title"},tr("Il tuo percorso","Your learning path")),h("div",{class:"home-layout"},resume,h("div",{class:"resource-stack"},courses,practice,library)),calendar.home(),homework.overview());
+   return h("div",{class:"home-view stack"},h("h1",{tabindex:"-1",class:"home-title"},tr("Il tuo percorso","Your learning path")),h("div",{class:"home-layout"},resume,h("div",{class:"resource-stack"},courses,practice,library)),calendar.home(),homeworkCloudEnabled?null:homework.overview());
  }
  function courses(){const done=completedCount(),total=demo.lessons.length;return stack(heading(t("courses"),"home"),h("section",{class:"panel catalog-card stack"},sectionHead(courseTitle(),"book-open"),h("p",{class:"muted"},isLocal()?demo.modules.length+" "+t("modules")+" · "+total+" "+t("lessonsMany"):t("module")),h("div",{class:"course-summary"},ring(percent(done,total),t("progress")),stack(h("p",{},done+" / "+total+" "+t("lessonsMany")+" "+t("done")),progress())),actions(btn(t("open"),()=>goto("course"),true,"arrow-right"))),actions(btn(t("importCourse"),()=>goto("import"),false,"upload"))); }
  function course(){
@@ -719,7 +719,7 @@ function bootstrap({demo,validate,score,moveBlock,initialState,normalizeState,sh
  }
  const live=createLiveCloud({h,btn,stack,actions,heading,goto,language:()=>state.language,lesson:cloudLesson,mountContent:mountSequences,refreshIcons:target=>createIcons(target)});
  const classroom=createClassroom({h,btn,panel,stack,actions,heading,goto,course:()=>demo,language:()=>state.language,refresh:()=>render(false)});
- const calendar=createCalendar({h,btn,icon,heading,goto,homeworkEvents:homework.calendarEvents,course:()=>demo,language:()=>state.language,completed:completedCount,refresh:()=>{const p=(location.hash.slice(1)||'home').split('/')[0];if(p==='calendar')render(false);else if(p==='home'){const old=root.querySelector('.calendar-home');if(old){const next=calendar.home();old.replaceWith(next);createIcons(next)}}},cloud:cloudAccountEnabled?createCalendarCloud():null,launchClassroom:cloudAccountEnabled?id=>live.launch(id):null,canLaunchClassroom:id=>!!cloudLesson(id),storage:{getItem:k=>localStorage.getItem(k),setItem:(k,v)=>localStorage.setItem(k,v)},refreshIcons:createIcons});
+ const calendar=createCalendar({h,btn,icon,heading,goto,homeworkEvents:homeworkCloudEnabled?()=>[]:homework.calendarEvents,course:()=>demo,language:()=>state.language,completed:completedCount,refresh:()=>{const p=(location.hash.slice(1)||'home').split('/')[0];if(p==='calendar')render(false);else if(p==='home'){const old=root.querySelector('.calendar-home');if(old){const next=calendar.home();old.replaceWith(next);createIcons(next)}}},cloud:cloudAccountEnabled?createCalendarCloud({homeworkEnabled:homeworkCloudEnabled}):null,launchClassroom:cloudAccountEnabled?id=>live.launch(id):null,canLaunchClassroom:id=>!!cloudLesson(id),storage:{getItem:k=>localStorage.getItem(k),setItem:(k,v)=>localStorage.setItem(k,v)},refreshIcons:createIcons});
  function render(focus=false,fadeReader=false){
    const galleryRoute=location.hash.slice(1)||"home";
    if(galleryNavigation?.view.isConnected&&previousRoute!==galleryRoute&&galleryRoute.startsWith("studio-gallery/")){
@@ -792,7 +792,9 @@ function bootstrap({demo,validate,score,moveBlock,initialState,normalizeState,sh
    const current=root.querySelector(".step-tile.current");if(current){const track=current.closest(".step-strip");if(sameRoute)track.scrollLeft=oldScroll;const r=current.parentElement.getBoundingClientRect(),tr=track.getBoundingClientRect();if(r.left<tr.left||r.right>tr.right)track.scrollBy({left:r.left+r.width/2-tr.left-tr.width/2,behavior:motion&&stepChanged?"smooth":"instant"})}
  }
  const errors=validate(demo);if(errors.length){root.textContent="Invalid demo content: "+errors.join(", ");return}
- window.addEventListener("hashchange",()=>{if(location.hash.startsWith("#present/"))presentIndex=0;render(true)});
+ window.addEventListener("hashchange",()=>{const target=location.hash.slice(1)||'home';if(homeworkCloudEnabled&&previousRoute?.startsWith('homework-cloud')&&!homeworkCloud.canLeave(target)){history.replaceState(null,'','#'+previousRoute);return}if(location.hash.startsWith("#present/"))presentIndex=0;render(true)});
+ window.addEventListener('beforeunload',e=>{if(homeworkCloudEnabled&&homeworkCloud.pending()){e.preventDefault();e.returnValue=''}});
+ if(homeworkCloudEnabled){document.addEventListener('visibilitychange',()=>{if((location.hash.slice(1)||'home').startsWith('homework-cloud')){if(document.visibilityState==='visible')void homeworkCloud.revalidate();else homeworkCloud.conceal()}});window.addEventListener('pagehide',()=>homeworkCloud.unmount());window.addEventListener('pageshow',e=>{if(e.persisted&&location.hash.startsWith('#homework-cloud'))render(false)})}
  window.addEventListener("load",updateIcons);
  matchMedia("(prefers-color-scheme: dark)").addEventListener?.("change",()=>preferences());
  document.getElementById("skip").addEventListener("click",e=>{e.preventDefault();document.getElementById("main")?.focus()});
