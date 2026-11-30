@@ -1,0 +1,34 @@
+begin;
+do $qa$
+declare u uuid:=gen_random_uuid(); a uuid:=gen_random_uuid(); o uuid:=gen_random_uuid(); sid uuid; s jsonb; pair text:='abcdefghijklmnopqrstuv0123456789'; phone text:='ABCDEFGHIJKLMNOPQRSTUVWXYZ012345'; rev bigint;
+begin
+ insert into auth.users(id,email,is_anonymous) values(u,'break-qa@invalid.example',false);
+ insert into auth.sessions(id,user_id) values(a,u);
+ insert into public.cri_organizations(id,slug,name) values(o,'break-qa','Break QA');
+ insert into public.cri_memberships(organization_id,user_id,role,active) values(o,u,'teacher',true);
+ perform set_config('request.jwt.claims',jsonb_build_object('sub',u,'session_id',a,'is_anonymous',false,'role','authenticated')::text,true);
+ set local role authenticated;
+ s:=public.cri_live_teacher('start',null,jsonb_build_object('organization',o,'count',3));sid:=(s->>'id')::uuid;
+ s:=public.cri_live_teacher('pair',sid,jsonb_build_object('token',pair));
+ reset role;set local role anon;
+ s:=public.cri_live_phone('claim',pair,jsonb_build_object('phoneToken',phone));
+ begin perform public.cri_live_phone('pause',phone,'{"revision":1}');raise exception 'pending break';exception when insufficient_privilege then null;end;
+ reset role;set local role authenticated;
+ s:=public.cri_live_teacher('state',sid,'{}');s:=public.cri_live_teacher('approve',sid,jsonb_build_object('revision',s->>'revision'));rev:=(s->>'revision')::bigint;
+ reset role;set local role anon;
+ s:=public.cri_live_phone('pause-duration',phone,jsonb_build_object('revision',rev,'minutes',10));if s->>'pauseMinutes'<>'10' then raise exception 'preset';end if;
+ perform pg_sleep(.16);
+ s:=public.cri_live_phone('pause',phone,jsonb_build_object('revision',s->>'revision'));if s->>'pauseUntil' is null or s?'id' then raise exception 'phone break';end if;
+ reset role;set local role authenticated;
+ s:=public.cri_live_teacher('state',sid,'{}');if s->>'pauseUntil' is null or s->>'pauseMinutes'<>'10' then raise exception 'teacher sync';end if;
+ s:=public.cri_live_teacher('pause',sid,jsonb_build_object('revision',s->>'revision'));if s->>'pauseUntil' is not null then raise exception 'end break';end if;
+ reset role;set local role anon;
+ s:=public.cri_live_phone('state',phone,'{}');if s->>'pauseUntil' is not null then raise exception 'phone sync';end if;
+ reset role;set local role authenticated;
+ s:=public.cri_live_teacher('revoke',sid,'{}');
+ reset role;set local role anon;
+ begin perform public.cri_live_phone('pause',phone,jsonb_build_object('revision',s->>'revision'));raise exception 'revoked break';exception when insufficient_privilege then null;end;
+ reset role;
+end $qa$;
+rollback;
+select 'PASS' as break_rpc_gate;

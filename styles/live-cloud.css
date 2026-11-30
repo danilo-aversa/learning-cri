@@ -182,3 +182,18 @@ html.live-preview-document{font-size:100%!important;background:var(--white);colo
 .live-slide .visual-zone-label{display:block}
 .live-slide .practice-reference{overflow-wrap:anywhere}
 .live-slide .live-sequence-cards>li{min-inline-size:0}
+
+/* Break mode: a single uncluttered countdown on the black projection. */
+.live-break-screen{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:var(--space-4);color:var(--white);background:var(--live-black);font-size:clamp(1.5rem,5vw,5rem);line-height:1.15;text-align:center}
+.live-break-countdown{font-size:clamp(3rem,12vw,12rem);font-weight:var(--weight-bold);font-variant-numeric:tabular-nums;letter-spacing:-.03em}
+.live-preview-message[data-break=true]{white-space:pre-line;font-size:clamp(1.25rem,5vw,2rem);font-variant-numeric:tabular-nums;font-weight:var(--weight-bold)}
+.live-break-tool[aria-pressed=true],.live-break-presets button[aria-pressed=true]{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+.live-break-tool,.live-break-mobile{touch-action:manipulation;user-select:none;-webkit-touch-callout:none}
+.live-break-presets{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--space-2);margin-block:var(--space-4)}
+.live-break-dialog button{font:inherit;min-height:var(--target);padding:var(--space-2);border:var(--stroke) solid var(--control-border);border-radius:var(--br-standard);cursor:pointer}
+.live-break-dialog>button{width:100%}
+.live-break-dialog h2{margin:0}
+.live-phone .live-break-mobile{display:flex;flex-direction:column;justify-content:center;align-items:center;gap:0}
+.live-break-mobile svg{width:var(--icon-size);height:var(--icon-size)}
+.live-break-mobile #break-preset{font-size:.65rem;line-height:1;font-variant-numeric:tabular-nums}
+.live-tool-dock{top:max(var(--space-2),min(50%,calc(100dvh - var(--live-mobile-nav-height) - 4 * var(--live-mobile-icon) - 4 * var(--space-2) - env(safe-area-inset-bottom))))}
