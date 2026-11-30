@@ -1,11 +1,11 @@
 {
   "name": "learning-cri",
-  "version": "0.5.68",
+  "version": "0.5.69",
   "private": true,
   "type": "module",
   "scripts": {
     "test": "node --test",
-    "check": "node --check src/app.js && node --check src/core.js && node --check src/demo.js && node --check src/i18n.js && node --check src/course-package.js && node --check src/icons.js && node --check src/reader.js && node --check src/studio-core.js && node --check src/studio.js && node --check src/storage.js && node --check src/reader-visual-schema.js && node --check src/reader-visual.js && node --check src/reader-sequence.js && node --check src/reader-visual-demo.js && node --check src/diagram-model.js && node --check src/diagram-engine.js && node --check src/diagram-view.js && node --check src/diagram-editor.js && node --check src/studio-rich.js && node --check src/studio-delete.js && node --check src/reader-comparison.js && node --check src/assessment-core.js && node --check src/assessment-ui.js && node --check src/classroom-ui.js && node --check server/classroom-core.js && node --check server/private-server.js && node --check src/supabase-config.js && node --check src/supabase-foundation.js && node --check src/supabase-check-ui.js && node --check src/supabase-auth-service.js && node --check src/supabase-auth-client.js && node --check src/supabase-preferences.js && node --check src/supabase-auth-ui.js && node --check scripts/build-cloud.mjs && node --check src/live-cloud-api.js && node --check src/live-cloud-qr.js && node --check src/live-cloud-ui.js && node --check src/live-cloud-phone.js && node --check src/live-cloud-slides.js",
+    "check": "node --check src/app.js && node --check src/core.js && node --check src/demo.js && node --check src/i18n.js && node --check src/course-package.js && node --check src/icons.js && node --check src/reader.js && node --check src/studio-core.js && node --check src/studio.js && node --check src/storage.js && node --check src/reader-visual-schema.js && node --check src/reader-visual.js && node --check src/reader-sequence.js && node --check src/reader-visual-demo.js && node --check src/diagram-model.js && node --check src/diagram-engine.js && node --check src/diagram-view.js && node --check src/diagram-editor.js && node --check src/studio-rich.js && node --check src/studio-delete.js && node --check src/reader-comparison.js && node --check src/assessment-core.js && node --check src/assessment-ui.js && node --check src/classroom-ui.js && node --check server/classroom-core.js && node --check server/private-server.js && node --check src/supabase-config.js && node --check src/supabase-foundation.js && node --check src/supabase-check-ui.js && node --check src/supabase-auth-service.js && node --check src/supabase-auth-client.js && node --check src/supabase-preferences.js && node --check src/supabase-auth-ui.js && node --check scripts/build-cloud.mjs && node --check src/live-cloud-api.js && node --check src/live-cloud-qr.js && node --check src/live-cloud-ui.js && node --check src/live-cloud-phone.js && node --check src/live-cloud-slides.js && node --check src/live-cloud-laser.js",
     "dev": "python -m http.server 8080",
     "build": "node scripts/build.mjs",
     "smoke": "node scripts/smoke-browser.mjs",
@@ -13,7 +13,7 @@
     "test:assessment": "node --test tests/assessment.test.js tests/classroom.test.js",
     "test:supabase": "node --test tests/supabase-foundation.test.js tests/supabase-auth.test.js",
     "build:cloud": "node scripts/build-cloud.mjs",
-    "test:live-cloud": "node --test tests/live-cloud.test.js tests/live-cloud-ui.test.js tests/live-cloud-slides.test.js"
+    "test:live-cloud": "node --test tests/live-cloud.test.js tests/live-cloud-ui.test.js tests/live-cloud-slides.test.js tests/live-cloud-laser.test.js"
   },
   "devDependencies": {
     "@tailwindcss/cli": "4.1.11",

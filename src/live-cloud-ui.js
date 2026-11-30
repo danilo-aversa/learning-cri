@@ -1,8 +1,9 @@
-import {teacherClient,teacherRequest,liveToken,timerText,publishPreview} from './live-cloud-api.js';
+import {createLaserLink,createLaserPainter} from './live-cloud-laser.js?v=0.5.69';
+import {teacherClient,teacherRequest,liveToken,timerText,publishPreview,teacherLaserSignal} from './live-cloud-api.js?v=0.5.69';
 import {qrElement} from './live-cloud-qr.js';
 import {sanitizeSlide,makePreviewFrame,previewKey,LIVE_WIDTH,LIVE_HEIGHT} from './live-cloud-slides.js';
-export function createLiveCloud({h,btn,stack,actions,heading,goto,language,lesson,mountContent=()=>()=>{},refreshIcons=()=>{},transport={teacherClient,teacherRequest,liveToken,timerText,qrElement,publishPreview},platform=globalThis,slides={sanitizeSlide,makePreviewFrame,previewKey}}){
- const {teacherClient,teacherRequest,liveToken,timerText,qrElement,publishPreview}=transport;
+export function createLiveCloud({h,btn,stack,actions,heading,goto,language,lesson,mountContent=()=>()=>{},refreshIcons=()=>{},transport={teacherClient,teacherRequest,liveToken,timerText,qrElement,publishPreview,teacherLaserSignal},platform=globalThis,slides={sanitizeSlide,makePreviewFrame,previewKey}}){
+ const {teacherClient,teacherRequest,liveToken,timerText,qrElement,publishPreview,teacherLaserSignal}=transport;
  const {window,location}=platform;
  const confirm=platform.confirm.bind(platform),setTimeout=platform.setTimeout.bind(platform),clearTimeout=platform.clearTimeout.bind(platform),setInterval=platform.setInterval.bind(platform),clearInterval=platform.clearInterval.bind(platform);
  const tr=(it,en)=>language()==='en'?en:it;let ctx=null,screen=null;
@@ -24,7 +25,7 @@ export function createLiveCloud({h,btn,stack,actions,heading,goto,language,lesso
    d.body.replaceChildren(stage,full);if(ctx)drawScreen(ctx,true);return screen;
   }catch{screen=null;return null}
  }
- function clearScreen(c=ctx){c?.screenCleanup?.();if(c)c.screenCleanup=null;try{if(screen&&!screen.closed){screen.document.querySelector('.live-screen-content')?.replaceChildren();const l=screen.document.querySelector('.live-laser');if(l)l.hidden=true}}catch{}}
+ function clearScreen(c=ctx){c?.laserPainter?.close();if(c){c.laserPainter=null;c.laserElement=null}c?.screenCleanup?.();if(c)c.screenCleanup=null;try{if(screen&&!screen.closed){screen.document.querySelector('.live-screen-content')?.replaceChildren();const l=screen.document.querySelector('.live-laser');if(l)l.hidden=true}}catch{}}
  function closeScreen(c=ctx){clearScreen(c);try{screen?.close()}catch{}screen=null}
  function slide(c,index,reveal){
   if(index<0||index>=c.lesson.count)return null;
@@ -47,11 +48,22 @@ export function createLiveCloud({h,btn,stack,actions,heading,goto,language,lesso
    if(!inner||!laser)return;
    const key=s&&!c.offline&&!s.closed&&!s.blank?[s.index,s.revealed].join('/'):'blank';
    if(force||c.screenKey!==key){c.screenCleanup?.();inner.replaceChildren();if(key!=='blank')c.screenCleanup=slides.makePreviewFrame(inner,slide(c,s.index,s.revealed),location.href);else c.screenCleanup=null;c.screenKey=key}
-   const p=s?.pointer,show=!c.offline&&!s?.closed&&!s?.blank&&p&&Date.parse(p.until)>Date.now();
-   laser.hidden=!show;if(show){laser.style.left=p.x*100+'%';laser.style.top=p.y*100+'%'}
+   paintLaser(c,laser);
   }catch{clearScreen(c)}
  }
- function status(c,text){if(ctx===c&&c.status.textContent!==text)c.status.textContent=text}
+ function paintLaser(c,laser=null){
+  if(ctx!==c||!screen||screen.closed)return;
+  try{
+   laser=laser||screen.document.querySelector('.live-laser');if(!laser)return;
+   if(c.laserElement!==laser&&typeof screen.requestAnimationFrame==='function'){
+    c.laserPainter?.close();c.laserElement=laser;c.laserPainter=createLaserPainter(laser,screen.requestAnimationFrame.bind(screen),screen.cancelAnimationFrame.bind(screen));
+   }
+   const s=c.state,direct=c.laserLink?.view(),p=s?.pointer;
+   const point=!c.offline&&!s?.closed&&!s?.blank&&s?.phone==='approved'?(direct?.direct?direct.point:p&&Date.parse(p.until)>Date.now()?p:null):null;
+   if(c.laserPainter)c.laserPainter.set(point,!!direct?.direct);else{laser.hidden=!point;if(point){laser.style.left=point.x*100+'%';laser.style.top=point.y*100+'%'}}
+  }catch{}
+ }
+ function status(c,text){if(ctx!==c)return;const label=text+(c.state?.phone==='approved'&&!c.offline&&text===tr('Sessione attiva','Session active')?(c.laserLink?.ready()?' · WebRTC':tr(' · Compatibilità HTTP',' · HTTP fallback')):'');if(c.status.textContent!==label)c.status.textContent=label}
  function controls(c){
   // Never toggle native disabled during background polling/preview transfer.
   const disabled=Boolean(c.offline||!c.state||c.state.closed);
@@ -85,24 +97,25 @@ export function createLiveCloud({h,btn,stack,actions,heading,goto,language,lesso
  }
  async function request(c,a,data={}){
   const value=await teacherRequest(c.client,a,c.state?.id??null,data);
-  if(ctx!==c)return null;c.state=value;c.offline=false;draw(c);if(a!=='end')void publish(c);return value;
+  if(ctx!==c)return null;c.state=value;c.offline=false;c.laserLink?.update(value);void c.laserLink?.sync();draw(c);if(a!=='end')void publish(c);return value;
  }
  function queue(c,delay){clearTimeout(c.poll);if(ctx===c&&c.state&&!c.state.closed)c.poll=setTimeout(()=>poll(c),delay)}
- function drain(c){if(ctx!==c||c.busy)return;const pending=c.pending;c.pending=null;if(pending){if(pending.a==='pair')void pair(c);else void act(c,pending.a,pending.data);return}queue(c,c.state?.phone==='approved'?300:c.dialog.open?600:1100)}
+ function drain(c){if(ctx!==c||c.busy)return;const pending=c.pending;c.pending=null;if(pending){if(pending.a==='pair')void pair(c);else void act(c,pending.a,pending.data);return}queue(c,c.state?.phone==='approved'?(c.laserLink?.ready()?500:300):c.dialog.open?600:1100)}
  async function poll(c){
   if(ctx!==c)return;if(c.busy){queue(c,150);return}
   c.busy=true;
   try{await request(c,'state');status(c,tr('Sessione attiva','Session active'))}
-  catch(e){if(ctx!==c)return;c.offline=true;draw(c);status(c,e.code==='42501'?tr('Sessione scaduta o revocata.','Session expired or revoked.'):tr('Connessione interrotta. Riconnessione…','Connection interrupted. Reconnecting…'));if(e.code==='42501'){c.state=null;c.pending=null;clearScreen(c);closeModal(c)}}
+  catch(e){if(ctx!==c)return;c.offline=true;c.laserLink?.close();draw(c);status(c,e.code==='42501'?tr('Sessione scaduta o revocata.','Session expired or revoked.'):tr('Connessione interrotta. Riconnessione…','Connection interrupted. Reconnecting…'));if(e.code==='42501'){c.state=null;c.pending=null;clearScreen(c);closeModal(c)}}
   finally{c.busy=false;controls(c);drain(c)}
  }
  async function act(c,a,data={}){
   if(ctx!==c||!c.state||c.offline)return;
+  if(['revoke','end','pair'].includes(a))c.laserLink?.close();
   if(c.busy){if(!c.pending||['end','revoke'].includes(a)){if(c.pending?.a==='blank'&&a!=='blank')c.blankDesired=null;c.pending={a,data}}else if(a==='blank'){c.blankDesired=null;draw(c)}return}
   if(a==='blank'&&c.blankDesired===c.state.blank){c.blankDesired=null;draw(c);drain(c);return}
   c.busy=true;clearTimeout(c.poll);
   try{await request(c,a,{revision:c.state.revision,...data});if(a==='revoke'){c.pairUrl=null;c.pairUntil=0;c.qr.replaceChildren();c.published=null;closeModal(c)}status(c,tr('Sessione attiva','Session active'))}
-  catch(e){status(c,tr('Comando non riuscito; aggiornamento stato.','Command failed; refreshing state.'));try{await request(c,'state')}catch{c.offline=true;draw(c)}}
+  catch(e){status(c,tr('Comando non riuscito; aggiornamento stato.','Command failed; refreshing state.'));try{await request(c,'state')}catch{c.offline=true;c.laserLink?.close();draw(c)}}
   finally{if(a==='blank')c.blankDesired=null;c.busy=false;draw(c)}
   if(a==='end'&&c.state?.closed){closeScreen(c);goto('lesson/'+c.lesson.id);return}drain(c);
  }
@@ -144,6 +157,7 @@ export function createLiveCloud({h,btn,stack,actions,heading,goto,language,lesso
   if(ctx?.lesson.id===id)return ctx.view;if(ctx)unmount();
   const l=lesson(id);if(!l)return stack(heading(tr('Classroom non disponibile','Classroom unavailable'),'course'));
   const c={lesson:l,state:null,busy:false,offline:false,commands:[],cache:new Map()};ctx=c;
+  if(teacherLaserSignal&&platform.RTCPeerConnection)c.laserLink=createLaserLink({role:'teacher',Peer:platform.RTCPeerConnection,signal:(a,g,s)=>teacherLaserSignal(c.client,c.state?.id,a,g,s),onChange:()=>{paintLaser(c);if(!c.offline&&c.state?.phone==='approved')status(c,tr('Sessione attiva','Session active'))}});
   c.status=h('p',{role:'status','aria-live':'polite'},tr('Avvio sessione…','Starting session…'));c.orgs=h('div',{class:'stack'});c.position=h('strong',{},'—');c.time=h('strong',{},'00:00');c.phoneStatus=h('p',{});c.qr=h('div',{class:'live-pair stack'});c.current=h('div',{class:'live-preview'});c.next=h('div',{class:'live-preview'});
   const command=(it,en,a,primary=false,ico=null)=>{const b=btn(tr(it,en),()=>act(c,a),primary,ico);c.commands.push(b);return b};
   c.phoneButton=iconButton('smartphone',tr('Collega smartphone','Connect phone'),()=>pair(c),'live-phone-icon');c.phoneButton.append(h('span',{class:'live-phone-revoke','aria-hidden':'true'},icon('x')));
@@ -165,7 +179,7 @@ export function createLiveCloud({h,btn,stack,actions,heading,goto,language,lesso
  }
  function launch(id){openScreen();goto('live/'+id)}
  function unmount(){
-  const c=ctx;if(!c)return;ctx=null;clearTimeout(c.poll);clearInterval(c.ticker);closeModal(c);c.previewCleanup?.();closeScreen(c);c.cache.clear();
+  const c=ctx;if(!c)return;ctx=null;c.laserLink?.close();clearTimeout(c.poll);clearInterval(c.ticker);closeModal(c);c.previewCleanup?.();closeScreen(c);c.cache.clear();
   if(c.state&&!c.state.closed&&c.client)teacherRequest(c.client,'end',c.state.id,{}).catch(()=>{}).finally(()=>c.client.auth.stopAutoRefresh());else c.client?.auth.stopAutoRefresh();
  }
  window.addEventListener('pagehide',unmount);
