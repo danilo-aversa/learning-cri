@@ -1185,6 +1185,7 @@ ol.content-list{list-style-type:decimal}
 .quiz-answer-line-label,.quiz-answer-section-label{font-size:var(--font-small);font-weight:var(--weight-medium);color:var(--text-muted);line-height:var(--leading-heading)}
 .quiz-answer-line-value{font-weight:var(--weight-medium);min-inline-size:0;white-space:pre-wrap}
 .quiz-answer-line.is-correct{color:var(--quiz-answer-correct-ink);background:var(--quiz-answer-correct-bg)}
+.quiz-answer-line:is(.is-solution,.is-rubric){color:var(--text);background:var(--quiz-answer-neutral-bg)}
 .quiz-answer-line:is(.is-incorrect,.is-timeout){color:var(--quiz-answer-incorrect-ink);background:var(--quiz-answer-incorrect-bg)}
 .quiz-answer-line.is-partial{color:var(--quiz-answer-partial-ink);background:var(--quiz-answer-partial-bg)}
 .quiz-answer-explanation-block{display:grid;gap:var(--space-1);min-inline-size:0}

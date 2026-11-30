@@ -125,8 +125,12 @@ try{
  assert.equal(await answerCards.count(),6);
  assert.ok(await answerCards.evaluateAll(cards=>cards.every(c=>c.open===(c.dataset.outcome!=='correct'))));
  assert.ok(await answerCards.evaluateAll(cards=>cards.every(c=>{const head=c.querySelector('.quiz-answer-heading'),idx=c.querySelector('.quiz-answer-index'),status=c.querySelector('.quiz-answer-status'),meta=c.querySelector('.quiz-answer-header-meta'),r=head.getBoundingClientRect(),i=idx.getBoundingClientRect();return status.getBoundingClientRect().height>2&&meta.querySelector('.quiz-answer-time')&&Math.abs(r.top+r.height/2-i.top-i.height/2)<2&&getComputedStyle(c).borderInlineStartWidth===getComputedStyle(c).borderInlineEndWidth&&getComputedStyle(c).borderInlineStartColor===getComputedStyle(c).borderInlineEndColor})));
- assert.ok(await answerCards.evaluateAll(cards=>cards.every(c=>{const labels=[...c.querySelectorAll('.quiz-answer-line-label')].map(e=>e.textContent);return labels[0]==='La tua risposta'&&(c.dataset.outcome==='correct'?labels.length===1:labels[1]==='Risposta corretta')})));
+ assert.ok(await answerCards.evaluateAll(cards=>cards.every(c=>{const labels=[...c.querySelectorAll('.quiz-answer-line-label')].map(e=>e.textContent);return c.dataset.outcome==='skipped'?labels.length===1&&labels[0]==='Risposta corretta':labels[0]==='La tua risposta'&&(c.dataset.outcome==='correct'?labels.length===1:labels[1]==='Risposta corretta')})));
  assert.equal(await answerReview.locator('.quiz-answer-preview,.quiz-answer-footer .quiz-answer-meta').count(),0);
+ assert.ok(await answerCards.evaluateAll(cards=>{
+  const probe=document.createElement('span');probe.style.backgroundColor='var(--quiz-answer-neutral-bg)';probe.style.color='var(--text)';document.body.append(probe);
+  try{const expected=getComputedStyle(probe);return cards.every(c=>{const rows=[...c.querySelectorAll('.quiz-answer-line')],solution=rows.find(r=>r.classList.contains('is-solution'));return (c.dataset.outcome!=='skipped'||rows.length===1)&&(!solution||(getComputedStyle(solution).backgroundColor===expected.backgroundColor&&getComputedStyle(solution).color===expected.color))&&rows.every(r=>!r.classList.contains('is-correct')||r.querySelector('.quiz-answer-line-label').textContent==='La tua risposta')})}finally{probe.remove()}
+ }));
  // A stale token sheet must not make the status rail/index or answer padding disappear.
  const fallbackResult=await answerCards.evaluateAll(cards=>{
   const root=document.documentElement,keys=['--quiz-answer-index-correct','--quiz-answer-index-incorrect','--quiz-answer-index-ink','--quiz-answer-line-pad','--quiz-answer-line-icon-size'];
