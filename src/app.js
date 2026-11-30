@@ -1,21 +1,21 @@
-import {diagramEditor} from "./diagram-editor.js?v=0.5.64";
-import {createClassroom,privateClassroomEnabled} from "./classroom-ui.js?v=0.5.64";
-import {createAssessment} from "./assessment-ui.js?v=0.5.64";
-import {renderComparison} from "./reader-comparison.js?v=0.5.64";
-import {renderSequence,mountSequences} from "./reader-sequence.js?v=0.5.64";
-import {visualTypes} from "./reader-visual-schema.js?v=0.5.64";
-import {renderVisual,renderReaderImage} from "./reader-visual.js?v=0.5.64";
-import {readerGalleryGroups,gallerySampleId} from "./reader-visual-demo.js?v=0.5.64";
-import {demo} from './demo.js?v=0.5.64';import {validate,score,moveBlock,initialState,normalizeState,shuffled,stableOrder} from './core.js?v=0.5.64';import {translate,direction} from './i18n.js?v=0.5.64';
-import {parseCoursePackage,questionOrder} from './course-package.js?v=0.5.64';
-import {createIcons} from './icons.js?v=0.5.64';
-import {stepTypes,termTypes,newSession,sessionFor,canVisit,answer,advance,finalScore} from './reader.js?v=0.5.64';
-import {createStudio} from './studio.js?v=0.5.64';
-import {pilotFor,compilePreview} from './studio-core.js?v=0.5.64';
-import {writeSnapshot} from './storage.js?v=0.5.64';
+import {diagramEditor} from "./diagram-editor.js?v=0.5.65";
+import {createClassroom,privateClassroomEnabled} from "./classroom-ui.js?v=0.5.65";
+import {createAssessment} from "./assessment-ui.js?v=0.5.65";
+import {renderComparison} from "./reader-comparison.js?v=0.5.65";
+import {renderSequence,mountSequences} from "./reader-sequence.js?v=0.5.65";
+import {visualTypes} from "./reader-visual-schema.js?v=0.5.65";
+import {renderVisual,renderReaderImage} from "./reader-visual.js?v=0.5.65";
+import {readerGalleryGroups,gallerySampleId} from "./reader-visual-demo.js?v=0.5.65";
+import {demo} from './demo.js?v=0.5.65';import {validate,score,moveBlock,initialState,normalizeState,shuffled,stableOrder} from './core.js?v=0.5.65';import {translate,direction} from './i18n.js?v=0.5.65';
+import {parseCoursePackage,questionOrder} from './course-package.js?v=0.5.65';
+import {createIcons} from './icons.js?v=0.5.65';
+import {stepTypes,termTypes,newSession,sessionFor,canVisit,answer,advance,finalScore} from './reader.js?v=0.5.65';
+import {createStudio} from './studio.js?v=0.5.65';
+import {pilotFor,compilePreview} from './studio-core.js?v=0.5.65';
+import {writeSnapshot} from './storage.js?v=0.5.65';
 import {readPreferenceHandoff,clearPreferenceHandoff} from './supabase-preferences.js';
 import {createLiveCloud} from './live-cloud-ui.js';
-const RELEASE = '0.5.64';
+const RELEASE = '0.5.65';
 const cloudAccountEnabled=document.querySelector('meta[name=cloud-auth]')?.content==='enabled';
 function bootstrap({demo,validate,score,moveBlock,initialState,normalizeState,shuffled,translate,direction}){
  const root=document.getElementById("app"), publicDemo=demo, packageKey="learning-cri-local-course-v1";
@@ -562,6 +562,8 @@ function bootstrap({demo,validate,score,moveBlock,initialState,normalizeState,sh
    const oldTiles=[...root.querySelectorAll(".step-tile")].map(e=>({current:e.classList.contains("current"),completed:e.classList.contains("completed"),review:e.classList.contains("review"),geometry:stepGeometry(e)}));
    const oldLinks=[...root.querySelectorAll(".step-link")].map(e=>e.classList.contains("completed"));
    const upcomingRoute=location.hash.slice(1)||'home';
+   // In-place quiz updates change document height, not the user's reading position.
+   const quizViewport=!focus&&previousRoute===upcomingRoute&&upcomingRoute==='assessment-run'?{left:window.scrollX,top:window.scrollY}:null;
    for(const entry of [...conceptCards.values()])if(!entry.pinned()||previousRoute!==upcomingRoute)entry.close(false);
    if(previousRoute!==upcomingRoute)releaseNav();
    if(studioSandbox&&studioSandbox.route!==upcomingRoute){demo=studioSandbox.demo;state=studioSandbox.state;studioSandbox=null}
@@ -590,6 +592,7 @@ function bootstrap({demo,validate,score,moveBlock,initialState,normalizeState,sh
    root.replaceChildren(head,main,h("footer",{class:"footer screen-only"},h("div",{class:"footer-copy"},isLocal()?t("localCourse"):t("demo"),h("p",{},disclaimer())),h("span",{class:"release-version",id:"release-version","aria-label":t("version")+" "+RELEASE},"v"+RELEASE)));
    unmountSequences=mountSequences(root);
    updateIcons();if(navHold)checkNavHold(navHold.x,navHold.y);if(focus){window.scrollTo(0,0);(root.querySelector("h1")||root.querySelector("#studio-lesson-title")||main).focus({preventScroll:true})}
+   else if(quizViewport)window.scrollTo({...quizViewport,behavior:"instant"});
    const newStep=root.querySelector(".reader-step"),stepChanged=sameRoute&&oldStep&&newStep&&oldStep!==newStep.dataset.readerStep;
    const motion=!state.motion&&!matchMedia("(prefers-reduced-motion: reduce)").matches;
    const duration=timeToken("--reader-transition");

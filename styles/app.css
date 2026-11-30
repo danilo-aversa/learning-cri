@@ -1359,3 +1359,6 @@ ol.content-list{list-style-type:decimal}
  .reader-gallery-page .gallery-diagram-preview{display:block}
 }
 @media print{.reader-gallery-page.reader2{max-inline-size:none}}
+
+/* Quiz updates must not let browser scroll anchoring reposition the viewport. */
+[data-page=assessment-run]{overflow-anchor:none}
