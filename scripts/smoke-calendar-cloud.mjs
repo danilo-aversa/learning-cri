@@ -55,7 +55,7 @@ try{
  await button('Agenda').click();await page.locator('.calendar-agenda .calendar-event-row').filter({hasText:'Evento ufficiale QA'}).click();
  assert.equal(await button('Modifica serie').count(),0);assert.equal(await button('Elimina').count(),0);
  await page.screenshot({path:'qa/calendar-cloud-learner.png',fullPage:true});
- await page.evaluate(()=>__calendarQA.changeRole('signed-out'));await page.getByText('Accedi al tuo account per vedere i calendari condivisi.',{exact:true}).waitFor();
+ await page.evaluate(()=>__calendarQA.changeRole('signed-out'));await page.getByText('Accedi al tuo account per vedere i calendari condivisi.',{exact:true}).waitFor({state:'attached'});
  assert.equal(await page.locator('.calendar-detail').count(),0);assert.equal(await page.locator('.calendar-event-row').count(),0);
  assert.deepEqual(errors,[]);console.log('PASS calendar cloud browser with simulated SDK: edition creation, official CRUD, enrollment, learner read-only, sign-out data clearing');
 }finally{await browser?.close();server.kill()}

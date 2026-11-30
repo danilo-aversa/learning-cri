@@ -1,7 +1,7 @@
 import test from 'node:test';import assert from 'node:assert/strict';import {createCalendar} from '../src/calendar-ui.js';import {dateKey,addDays,saveCalendar,readCalendar} from '../src/calendar-core.js';
 const h=(tag,attrs,...children)=>({tag,attrs:attrs||{},children:children.flat(Infinity).filter(x=>x!=null&&x!==false)});
 const find=(n,p)=>typeof n!=='object'||!n?null:p(n)?n:n.children?.map(x=>find(x,p)).find(Boolean);
-const button=(n,t)=>find(n,x=>x.tag==='button'&&x.children.includes(t));
+const button=(n,t)=>find(n,x=>x.tag==='button'&&(x.attrs?.['aria-label']===t||x.children.includes(t)));
 const course={id:'test',version:1,title:{it:'Test'},lessons:[{id:'l1',title:{it:'Lezione uno'}}]};
 function setup(cloud=null){const m=new Map(),storage={getItem:k=>m.get(k)??null,setItem:(k,v)=>m.set(k,v)};let route=null;const calendar=createCalendar({h,btn:(label,fn,primary,ico,attrs)=>h('button',{onClick:fn,...attrs},label),icon:x=>h('i',{},x),heading:x=>h('h1',{},x),goto:x=>route=x,course:()=>course,language:()=>'it',completed:()=>0,refresh:()=>{},storage,cloud});return {calendar,storage,route:()=>route}}
 test('calendar switches month and agenda, local event editor replaces workspace',()=>{const {calendar}=setup();assert.ok(find(calendar.render(),n=>n.attrs?.class==='calendar-grid'));button(calendar.render(),'Agenda').attrs.onClick();assert.ok(!find(calendar.render(),n=>n.attrs?.class==='calendar-grid'));button(calendar.render(),'Nuovo appuntamento personale').attrs.onClick();assert.ok(find(calendar.render(),n=>n.tag==='form'));assert.ok(!find(calendar.render(),n=>n.attrs?.class==='calendar-workspace'))});
