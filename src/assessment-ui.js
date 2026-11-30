@@ -292,7 +292,7 @@ export function createAssessment({h,btn,panel,stack,actions,heading,goto,icon,ri
  const reducedResultMotion=()=>document.documentElement.dataset.motion==='reduce'||matchMedia('(prefers-reduced-motion: reduce)').matches;
  function resultEncouragement(s,d){
   if(d.pending)return tr('Il risultato sarà completo dopo la valutazione delle risposte aperte.','Your result will be complete after the open answers are graded.');
-  if(s.reason!=='completed'||d.skipped)return tr('Continua ad allenarti: puoi ripartire dagli argomenti da recuperare.','Keep practising: start with the topics you need to review.');
+  if(s.reason!=='completed'||d.skipped)return d.incorrect||d.skipped?tr('Continua ad allenarti: puoi ripartire dagli argomenti da recuperare.','Keep practising: start with the topics you need to review.'):tr('Hai concluso il test. Continua ad allenarti!','You finished the test. Keep practising!');
   const exam=['exam','verification','diagnostic','challenge'].includes(s.config.mode);
   if(exam?d.passed:d.percent>=80)return tr('Complimenti! Ottimo lavoro.','Congratulations! Great work.');
   return tr('Ogni errore è un’occasione per migliorare. Continua così!','Every mistake is a chance to improve. Keep practising!');
@@ -300,7 +300,7 @@ export function createAssessment({h,btn,panel,stack,actions,heading,goto,icon,ri
  function animateResult(page,ringView,metrics,headingBlock,more,review,exportActions,d){
   const ringEl=ringView.querySelector('.metric-ring'),number=ringView.querySelector('.ring-center strong');
   const targets=metrics.map(([el,value])=>[el.querySelector('strong'),value]);
-  const paint=p=>{const n=Math.round(d.percent*p);ringEl.style.setProperty('--completion',n+'%');number.textContent=String(n);for(const [el,value] of targets)el.textContent=String(Math.round(value*p))};
+  const paint=p=>{const n=Math.round(d.percent*p);ringEl.style.setProperty('--completion',(p===1?d.percent:Number((d.percent*p).toFixed(3)))+'%');number.textContent=String(n);for(const [el,value] of targets)el.textContent=String(Math.round(value*p))};
   const revealHeading=()=>{headingBlock.classList.remove('is-waiting');headingBlock.classList.add('quiz-result-reveal')};
   const revealRest=()=>{for(const el of [more,review,exportActions]){el.hidden=false;el.classList.add('quiz-result-reveal')}page.dataset.resultPhase='complete'};
   const finish=()=>{paint(1);revealHeading();revealRest();resultFrame=null};
