@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createLiveCloud} from '../src/live-cloud-ui.js';
+import {createPresentationPreferences} from '../src/presentation-themes.js';
 
 class Element {
  constructor(tag,attrs={},children=[]){this.tag=tag;this.attrs={...attrs};this.className=attrs.class||'';this.children=children.flat(Infinity).filter(x=>x!=null&&x!==false);this.hidden=!!attrs.hidden;this.disabled=!!attrs.disabled;this.checked=!!attrs.checked;this.style={};this.dataset={};this.open=false;this.events={};this.classList={add:n=>this.className+=' '+n};}
@@ -20,7 +21,9 @@ class Element {
 }
 const h=(tag,attrs,...children)=>new Element(tag,attrs,children);
 async function settle(){for(let i=0;i<60;i++)await Promise.resolve()}
-function harness({lessonScope={},organizations=[{id:'org',name:'DEV'}],user='teacher'}={}){
+const button=(view,label)=>view.all().find(e=>e.tag==='button'&&(e.textContent===label||e.attrs['aria-label']===label));
+async function startSession(view){await settle();const start=button(view,'Avvia Classroom');assert.ok(start);await start.click();await settle()}
+function harness({lessonScope={},organizations=[{id:'org',name:'DEV'}],user='teacher',themeEcho=false,themePreferences=createPresentationPreferences(null)}={}){
  const timers=new Map();let sequence=0,route='',network=true,stopRefresh=0,holdState=null,openCount=0;
  const schedule=(fn,delay)=>{const id=++sequence;timers.set(id,{fn,delay});return id};
  const clear=id=>timers.delete(id);
@@ -50,11 +53,11 @@ function harness({lessonScope={},organizations=[{id:'org',name:'DEV'}],user='tea
    return {...state};
  },liveToken:()=> 'ABCDEFGHIJKLMNOPQRSTUVWXYZ012345',timerText:()=> '00:00',qrElement:()=>h('svg',{class:'live-qr'}),publishPreview:async(client,sid,s,frames)=>{publications.push({sid,index:s.index,revealed:s.revealed,frames});return true}};
  const slides={sanitizeSlide:x=>x,makePreviewFrame:(host,markup)=>{host.replaceChildren(...(markup?[markup]:[]));return ()=>{}},previewKey:s=>s?.phone==='approved'?s.index+'/'+!!s.revealed:null};
- const api=createLiveCloud({h,btn:(label,fn)=>h('button',{onClick:fn},label),stack:(...c)=>h('div',{},c),actions:(...c)=>h('div',{},c),heading:(name,back)=>h('div',{class:'page-heading'},back?h('a',{class:'back-link',href:'#'+back},'Indietro'):null,h('h1',{},name)),goto:r=>route=r,language:()=> 'it',lesson:id=>({id,title:'Demo',count:3,...lessonScope,frame:(i,reveal)=>h('div',{},'Frame '+i+(reveal?' answer':''))}),transport,platform,slides});
+ const api=createLiveCloud({h,btn:(label,fn)=>h('button',{onClick:fn},label),stack:(...c)=>h('div',{},c),actions:(...c)=>h('div',{},c),heading:(name,back)=>h('div',{class:'page-heading'},back?h('a',{class:'back-link',href:'#'+back},'Indietro'):null,h('h1',{},name)),goto:r=>route=r,language:()=> 'it',lesson:id=>({id,title:'Demo',count:3,...lessonScope,frame:(i,reveal,theme)=>h('div',{},'Frame '+i+(reveal?' answer':'')+(themeEcho?' · '+theme:''))}),themePreferences,transport,platform,slides});
  return {api,screen,calls,state,doc,timers,publications,get openCount(){return openCount},get route(){return route},get stopped(){return stopRefresh},setOnline:v=>network=v,holdPoll:()=>{let release;holdState=new Promise(r=>release=r);return ()=>{holdState=null;release()}},poll:async()=>{const job=[...timers.entries()].sort((a,b)=>a[1].delay-b[1].delay)[0];assert.ok(job);timers.delete(job[0]);await job[1].fn();await settle()}};
 }
 test('Presenter icon modal, no polling flicker, private preview scope, switch and cleanup',async()=>{
- const x=harness();x.api.launch('l1');assert.equal(x.route,'live/l1');const view=x.api.render('l1');await settle();
+ const x=harness();x.api.launch('l1');assert.equal(x.route,'live/l1');const view=x.api.render('l1');await startSession(view);
  const button=label=>view.all().find(e=>e.tag==='button'&&(e.textContent===label||e.title===label||e.attrs['aria-label']===label));
  const stage=()=>x.doc.querySelector('.live-screen-content'),dialog=view.all().find(e=>e.tag==='dialog'),blank=view.all().find(e=>e.attrs['aria-label']==='Schermo nero'),phone=view.querySelector('.live-phone-icon');
  assert.equal(x.openCount,0);assert.equal(stage(),null);await button('Apri proiezione').click();assert.equal(x.openCount,1);assert.ok(stage());assert.equal(stage().textContent,'Frame 0');assert.equal(dialog.open,false);assert.equal(view.querySelector('.live-qr'),null);assert.equal(x.publications.length,0);
@@ -74,7 +77,7 @@ test('Presenter icon modal, no polling flicker, private preview scope, switch an
 });
 
 test('Desktop session header, expandable teaching rail, centered position, timer and break states',async()=>{
- const x=harness(),view=x.api.render('l1');await settle();
+ const x=harness(),view=x.api.render('l1');await startSession(view);
  const nav=view.querySelector('.live-desktop-nav'),dock=view.querySelector('.live-desktop-dock'),cascade=view.querySelector('.live-desktop-cascade'),toggle=view.querySelector('.live-desktop-tool-toggle'),clock=view.querySelector('.live-desktop-clock'),status=view.all().find(e=>e.attrs.role==='status');
  assert.ok(nav&&dock&&cascade);assert.equal(nav.querySelector('.live-desktop-position').textContent,'1 / 3');assert.equal(cascade.hidden,true);assert.equal(clock.hidden,true);assert.equal(status.hidden,true);
  toggle.click();assert.equal(cascade.hidden,false);assert.equal(toggle.attrs['aria-expanded'],'true');
@@ -91,9 +94,22 @@ test('Desktop session header, expandable teaching rail, centered position, timer
  x.api.unmount();await settle();assert.equal(x.timers.size,0);
 });
 
-test('Cloud projection starts only in the course organization under the loaded account',async()=>{const x=harness({lessonScope:{organization:'org',user:'teacher',version:'v3'},organizations:[{id:'other',name:'Other'},{id:'org',name:'DEV'}]});x.api.launch('l1');const view=x.api.render('l1');await settle();assert.equal(x.calls.find(c=>c.a==='start').data.organization,'org');assert.equal(x.calls.find(c=>c.a==='start').data.course_version_id,'v3');assert.equal(x.openCount,0);assert.equal(x.doc.querySelector('.live-screen-content'),null);view.all().find(e=>e.attrs['aria-label']==='Apri proiezione').click();assert.equal(x.openCount,1);assert.equal(x.doc.querySelector('.live-screen-content').textContent,'Frame 0');assert.equal(x.api.render('l1'),view);x.api.unmount();await settle()});
+test('Cloud projection starts only in the course organization under the loaded account',async()=>{const x=harness({lessonScope:{organization:'org',user:'teacher',version:'v3'},organizations:[{id:'other',name:'Other'},{id:'org',name:'DEV'}]});x.api.launch('l1');const view=x.api.render('l1');await startSession(view);assert.equal(x.calls.find(c=>c.a==='start').data.organization,'org');assert.equal(x.calls.find(c=>c.a==='start').data.course_version_id,'v3');assert.equal(x.openCount,0);assert.equal(x.doc.querySelector('.live-screen-content'),null);view.all().find(e=>e.attrs['aria-label']==='Apri proiezione').click();assert.equal(x.openCount,1);assert.equal(x.doc.querySelector('.live-screen-content').textContent,'Frame 0');assert.equal(x.api.render('l1'),view);x.api.unmount();await settle()});
 test('Cloud projection rejects unrelated committee and changed account',async()=>{for(const options of [{lessonScope:{organization:'other',user:'teacher',version:'v3'}},{lessonScope:{organization:'org',user:'different',version:'v3'}}]){const x=harness(options);x.api.launch('l1');x.api.render('l1');await settle();assert.equal(x.calls.some(c=>c.a==='start'),false);assert.equal(x.openCount,0);x.api.unmount();await settle()}});
 
-test('Opening Classroom from a lesson or calendar never opens a popup; manual projection uses the current slide',async()=>{const x=harness();x.api.launch('l1');assert.equal(x.openCount,0);assert.equal(x.route,'live/l1');const view=x.api.render('l1');await settle();const button=label=>view.all().find(e=>e.tag==='button'&&(e.textContent===label||e.attrs['aria-label']===label));assert.equal(x.openCount,0);await button('Continua').click();await settle();assert.equal(x.openCount,0);await button('Apri proiezione').click();assert.equal(x.openCount,1);assert.equal(x.doc.querySelector('.live-screen-content').textContent,'Frame 1');await button('Apri proiezione').click();assert.equal(x.openCount,1);x.screen.close();await button('Apri proiezione').click();assert.equal(x.openCount,2);assert.equal(x.doc.querySelector('.live-screen-content').textContent,'Frame 1');x.api.unmount();await settle();assert.equal(x.screen.closed,true)});
+test('Opening Classroom from a lesson or calendar never opens a popup; manual projection uses the current slide',async()=>{const x=harness();x.api.launch('l1');assert.equal(x.openCount,0);assert.equal(x.route,'live/l1');const view=x.api.render('l1');await startSession(view);const button=label=>view.all().find(e=>e.tag==='button'&&(e.textContent===label||e.attrs['aria-label']===label));assert.equal(x.openCount,0);await button('Continua').click();await settle();assert.equal(x.openCount,0);await button('Apri proiezione').click();assert.equal(x.openCount,1);assert.equal(x.doc.querySelector('.live-screen-content').textContent,'Frame 1');await button('Apri proiezione').click();assert.equal(x.openCount,1);x.screen.close();await button('Apri proiezione').click();assert.equal(x.openCount,2);assert.equal(x.doc.querySelector('.live-screen-content').textContent,'Frame 1');x.api.unmount();await settle();assert.equal(x.screen.closed,true)});
 
-test('Classroom header omits redundant back navigation and retains end-session action',async()=>{const x=harness();const view=x.api.render('l1');await settle();assert.equal(view.querySelector('.back-link'),null);const end=view.all().find(e=>e.attrs['aria-label']==='Termina sessione');assert.ok(end);assert.equal(end.disabled,false);await end.click();await settle();assert.equal(x.route,'lesson/l1');assert.equal(x.calls.at(-1).a,'end');x.api.unmount();await settle()});
+test('Classroom header omits redundant back navigation and retains end-session action',async()=>{const x=harness();const view=x.api.render('l1');await startSession(view);assert.equal(view.querySelector('.back-link'),null);const end=view.all().find(e=>e.attrs['aria-label']==='Termina sessione');assert.ok(end);assert.equal(end.disabled,false);await end.click();await settle();assert.equal(x.route,'lesson/l1');assert.equal(x.calls.at(-1).a,'end');x.api.unmount();await settle()});
+
+test('Theme selection happens before starting, persists by authenticated teacher, and all session outputs agree',async()=>{
+ const prefs=createPresentationPreferences(null),x=harness({themeEcho:true,themePreferences:prefs,lessonScope:{organization:'org',user:'teacher',version:'v3'}}),view=x.api.render('l1');await settle();
+ assert.equal(x.calls.some(c=>c.a==='start'),false);assert.equal(x.openCount,0);
+ const choice=view.all().find(e=>e.attrs['data-theme-option']==='night');assert.ok(choice);choice.click();assert.equal(choice.attrs['aria-pressed'],'true');assert.match(view.querySelector('.live-theme-preview-grid').textContent,/Frame 0 · night/);assert.match(view.querySelector('.live-theme-preview-grid').textContent,/Frame 1 · night/);
+ assert.equal(prefs.get('teacher'),'editorial');await startSession(view);assert.equal(prefs.get('teacher'),'night');assert.equal(prefs.get('other'),'editorial');assert.equal(x.calls.find(c=>c.a==='start').data.count,3);
+ button(view,'Apri proiezione').click();assert.equal(x.doc.querySelector('.live-screen-content').textContent,'Frame 0 · night');
+ x.state.phone='approved';x.state.revision++;await x.poll();assert.deepEqual(x.publications.at(-1).frames,{current:'Frame 0 · night',previous:null,next:'Frame 1 · night'});
+ await button(view,'Continua').click();await settle();assert.equal(x.doc.querySelector('.live-screen-content').textContent,'Frame 1 · night');assert.equal(x.publications.at(-1).frames.current,'Frame 1 · night');
+ assert.equal(view.all().filter(e=>e.attrs['data-theme-option']).length,0);x.api.unmount();await settle();
+ const second=harness({themeEcho:true,themePreferences:prefs}),next=second.api.render('l2');await settle();assert.equal(next.all().find(e=>e.attrs['data-theme-option']==='night').attrs['aria-pressed'],'true');second.api.unmount();await settle();
+});
+test('Leaving theme setup does not create or end a live session',async()=>{const x=harness(),view=x.api.render('l1');await settle();button(view,'Annulla').click();assert.equal(x.route,'lesson/l1');x.api.unmount();await settle();assert.equal(x.calls.some(c=>['start','end'].includes(c.a)),false);assert.equal(x.timers.size,0)});

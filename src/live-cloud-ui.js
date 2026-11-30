@@ -4,8 +4,9 @@ import {paintInk} from './live-cloud-ink.js?v=0.5.80';
 import {createLaserLink,createLaserPainter} from './live-cloud-laser.js?v=0.5.80';
 import {teacherClient,teacherRequest,liveToken,timerText,publishPreview,teacherLaserSignal} from './live-cloud-api.js?v=0.5.74';
 import {qrElement} from './live-cloud-qr.js';
-import {sanitizeSlide,makePreviewFrame,previewKey,measureSlide,LIVE_WIDTH,LIVE_HEIGHT} from './live-cloud-slides.js?v=editorial1';
-export function createLiveCloud({h,btn,stack,actions,heading,goto,language,lesson,mountContent=()=>()=>{},refreshIcons=()=>{},transport={teacherClient,teacherRequest,liveToken,timerText,qrElement,publishPreview,teacherLaserSignal},platform=globalThis,slides={sanitizeSlide,makePreviewFrame,previewKey}}){
+import {sanitizeSlide,makePreviewFrame,previewKey,measureSlide,LIVE_WIDTH,LIVE_HEIGHT} from './live-cloud-slides.js?v=themes1';
+import {createPresentationPreferences,createPresentationThemePicker,DEFAULT_PRESENTATION_THEME} from './presentation-themes.js?v=themes1';
+export function createLiveCloud({h,btn,stack,actions,heading,goto,language,lesson,themePreferences=createPresentationPreferences(null),mountContent=()=>()=>{},refreshIcons=()=>{},transport={teacherClient,teacherRequest,liveToken,timerText,qrElement,publishPreview,teacherLaserSignal},platform=globalThis,slides={sanitizeSlide,makePreviewFrame,previewKey}}){
  const {teacherClient,teacherRequest,liveToken,timerText,qrElement,publishPreview,teacherLaserSignal}=transport;
  const {window,location}=platform;
  const confirm=platform.confirm.bind(platform),setTimeout=platform.setTimeout.bind(platform),clearTimeout=platform.clearTimeout.bind(platform),setInterval=platform.setInterval.bind(platform),clearInterval=platform.clearInterval.bind(platform);
@@ -17,8 +18,8 @@ export function createLiveCloud({h,btn,stack,actions,heading,goto,language,lesso
   try{
    screen=window.open('about:blank','_blank',projectionWindowFeatures(window.screen));if(!screen)return null;
    const d=screen.document;d.title='Learning CRI — Classroom';d.documentElement.lang=language();
-   for(const name of ['tokens.css','app.css','diagram.css','live-cloud.css']){
-    const l=d.createElement('link');l.rel='stylesheet';l.href=new URL('./styles/'+name+'?v=editorial1',location.href).href;d.head.append(l);
+   for(const name of ['tokens.css','app.css','diagram.css','live-cloud.css','presentation-themes.css']){
+    const l=d.createElement('link');l.rel='stylesheet';l.href=new URL('./styles/'+name+'?v=themes1',location.href).href;d.head.append(l);
    }
    d.body.className='live-screen-body';
    const stage=d.createElement('main');stage.className='live-screen-stage';
@@ -33,9 +34,9 @@ export function createLiveCloud({h,btn,stack,actions,heading,goto,language,lesso
  function closeScreen(c=ctx){clearScreen(c);try{screen?.close()}catch{}screen=null}
  function slide(c,index,reveal){
   if(index<0||index>=c.lesson.count)return null;
-  const key=index+'/'+!!reveal;
+  const key=c.theme+'/'+index+'/'+!!reveal;
   if(c.cache.has(key))return c.cache.get(key);
-  const el=c.lesson.frame(index,!!reveal);refreshIcons(el);
+  const el=c.lesson.frame(index,!!reveal,c.theme);refreshIcons(el);
   const doc=el.ownerDocument;measureSlide(el);
   const markup=slides.sanitizeSlide(el.outerHTML,doc);c.cache.set(key,markup);if(c.cache.size>18)c.cache.delete(c.cache.keys().next().value);return markup;
  }
@@ -166,29 +167,38 @@ export function createLiveCloud({h,btn,stack,actions,heading,goto,language,lesso
   finally{c.busy=false;draw(c);drain(c)}
  }
  async function start(c,org){
-  if(ctx!==c||c.busy)return;c.busy=true;
+  if(ctx!==c||c.busy||c.state)return;c.busy=true;c.themePicker?.setDisabled(true);if(c.startButton)c.startButton.disabled=true;if(c.orgPicker)c.orgPicker.disabled=true;
   try{
    let s;const data={organization:org,count:c.lesson.count,...(c.lesson.version?{course_version_id:c.lesson.version}:{})};
    try{s=await teacherRequest(c.client,'start',null,data)}catch(e){if(e.code!=='23505')throw e;if(!confirm(tr('Esiste già una sessione attiva. Sostituirla?','A session is already active. Replace it?'))){status(c,tr('Sessione precedente mantenuta.','Previous session preserved.'));return}s=await teacherRequest(c.client,'start',null,{...data,replace:true})}
    if(ctx!==c){await teacherRequest(c.client,'end',s.id,{}).catch(()=>{});return}
-   c.state=withBreakClock(s);c.offline=false;c.orgs.replaceChildren();c.orgs.hidden=true;c.body.hidden=false;c.headerActions.hidden=false;status(c,tr('Sessione attiva','Session active'));draw(c);
+   c.state=withBreakClock(s);c.offline=false;themePreferences.set(c.preferenceScope,c.theme);c.setupCleanup?.();c.setupCleanup=null;c.orgs.replaceChildren();c.orgs.hidden=true;c.body.hidden=false;c.headerActions.hidden=false;status(c,tr('Sessione attiva','Session active'));draw(c);
   }catch{status(c,tr('Impossibile avviare la sessione.','Unable to start session.'))}
-  finally{c.busy=false;draw(c);drain(c)}
+  finally{c.busy=false;if(!c.state){c.themePicker?.setDisabled(false);if(c.startButton)c.startButton.disabled=false;if(c.orgPicker)c.orgPicker.disabled=false}draw(c);drain(c)}
+ }
+ function setup(c,orgs){
+  const cover=h('div',{class:'live-preview'}),sample=h('div',{class:'live-preview'}),previewGrid=h('div',{class:'live-theme-preview-grid'},cover,c.lesson.count>1?sample:null);
+  function drawPreview(){c.setupCleanup?.();const a=slides.makePreviewFrame(cover,slide(c,0,false),location.href),b=c.lesson.count>1?slides.makePreviewFrame(sample,slide(c,1,false),location.href):()=>{};c.setupCleanup=()=>{a();b()}}
+  c.themePicker=createPresentationThemePicker({h,language:language(),value:c.theme,onChange:id=>{if(c.busy||c.state)return;c.theme=id;drawPreview()}});
+  c.orgPicker=orgs.length>1?h('select',{'aria-label':tr('Comitato','Committee'),class:'live-theme-organization'},orgs.map(o=>h('option',{value:o.id},o.name))):null;
+  c.startButton=btn(tr('Avvia Classroom','Start Classroom'),()=>start(c,c.orgPicker?.value||orgs[0].id),true,'presentation');
+  const cancel=btn(tr('Annulla','Cancel'),()=>goto('lesson/'+c.lesson.id));
+  c.orgs.replaceChildren(h('section',{class:'panel stack live-theme-setup'},h('h2',{},tr('Stile della presentazione','Presentation style')),c.themePicker.element,previewGrid,c.orgPicker?h('label',{class:'field'},tr('Comitato','Committee'),c.orgPicker):null,actions(cancel,c.startButton)));
+  status(c,tr('Sessione attiva','Session active'));drawPreview();
  }
  async function init(c){
   try{c.client=await teacherClient();if(ctx!==c){c.client.auth.stopAutoRefresh();return}
-   if(c.lesson.user){const auth=await c.client.auth.getUser();if(ctx!==c)return;if(auth.error||auth.data?.user?.id!==c.lesson.user)throw Error('login')}
+   const auth=await c.client.auth.getUser();if(ctx!==c)return;const user=auth.data?.user?.id;if(auth.error||!user||c.lesson.user&&user!==c.lesson.user)throw Error('login');c.preferenceScope=user;c.theme=themePreferences.get(user);
    const available=await teacherRequest(c.client,'organizations');if(ctx!==c)return;
    const orgs=c.lesson.organization?available.filter(o=>o.id===c.lesson.organization):available;
    if(!orgs.length){closeScreen(c);status(c,tr('Serve un ruolo docente o amministratore attivo.','An active teacher or admin role is required.'));return}
-   if(orgs.length===1){await start(c,orgs[0].id);return}
-   status(c,tr('Scegli il Comitato','Choose a committee'));for(const o of orgs)c.orgs.append(btn(o.name,()=>start(c,o.id),true));
+   setup(c,orgs);
   }catch(e){if(ctx!==c)return;closeScreen(c);status(c,e.message==='login'?tr('Accedi prima di avviare Classroom.','Sign in before starting Classroom.'):tr('Servizio Classroom non disponibile.','Classroom service unavailable.'));c.orgs.replaceChildren(h('a',{href:'./account.html',class:'btn'},tr('Account','Account')))}
  }
  function render(id){
   const l=lesson(id);if(ctx&&l&&ctx.lesson.id===id&&ctx.lesson.version===l.version&&ctx.lesson.user===l.user)return ctx.view;if(ctx)unmount();
   if(!l)return stack(heading(tr('Classroom non disponibile','Classroom unavailable'),'course'));
-  const c={lesson:l,state:null,busy:false,offline:false,commands:[],cache:new Map()};ctx=c;
+  const c={lesson:l,state:null,busy:false,offline:false,commands:[],cache:new Map(),theme:DEFAULT_PRESENTATION_THEME,preferenceScope:l.user||null};ctx=c;
   if(teacherLaserSignal&&platform.RTCPeerConnection)c.laserLink=createLaserLink({role:'teacher',annotations:true,onInk:()=>paintAnnotation(c),Peer:platform.RTCPeerConnection,signal:(a,g,s)=>teacherLaserSignal(c.client,c.state?.id,a,g,s),onChange:()=>{paintLaser(c);paintAnnotation(c);if(!c.offline&&c.state?.phone==='approved')status(c,tr('Sessione attiva','Session active'))}});
   c.status=h('p',{role:'status','aria-live':'polite'},tr('Avvio sessione…','Starting session…'));c.orgs=h('div',{class:'stack'});c.position=h('strong',{class:'live-desktop-position','aria-label':tr('Posizione slide','Slide position')},'—');c.time=h('strong',{class:'live-desktop-clock',hidden:true,'aria-label':tr('Timer','Timer')},'00:00');c.breakTime=h('strong',{class:'live-desktop-clock',hidden:true},'');c.phoneStatus=h('p',{});c.qr=h('div',{class:'live-pair stack'});c.current=h('div',{class:'live-preview'});c.next=h('div',{class:'live-preview'});
   const command=(it,en,a,primary=false,ico=null)=>{const b=btn(tr(it,en),()=>act(c,a),primary,ico);c.commands.push(b);return b};
@@ -246,7 +256,7 @@ export function createLiveCloud({h,btn,stack,actions,heading,goto,language,lesso
  }
  function launch(id){goto('live/'+id)}
  function unmount(){
-  const c=ctx;if(!c)return;ctx=null;c.timerGroup.close();c.breakGroup.close();c.laserLink?.close();clearTimeout(c.poll);clearInterval(c.ticker);closeModal(c);c.previewCleanup?.();closeScreen(c);c.cache.clear();
+  const c=ctx;if(!c)return;ctx=null;c.timerGroup.close();c.breakGroup.close();c.laserLink?.close();clearTimeout(c.poll);clearInterval(c.ticker);closeModal(c);c.previewCleanup?.();c.setupCleanup?.();c.setupCleanup=null;closeScreen(c);c.cache.clear();
   if(c.state&&!c.state.closed&&c.client)teacherRequest(c.client,'end',c.state.id,{}).catch(()=>{}).finally(()=>c.client.auth.stopAutoRefresh());else c.client?.auth.stopAutoRefresh();
  }
  window.addEventListener('pagehide',unmount);
