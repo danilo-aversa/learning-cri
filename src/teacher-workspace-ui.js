@@ -33,10 +33,11 @@ export function createTeacherWorkspaceView({h,btn,heading,stack,actions,icon,ser
     const section=h('div',{class:'stack'}), editor=h('div',{class:'stack compact'});
     const draftList=h('div',{class:'stack compact'}), releaseList=h('div',{class:'stack compact'});
     const newDraft=btn(tr('Nuovo corso','New course'),()=>openForm(null),true,'plus',{disabled:true});
-    function openForm(row){
-      if(!current()||busy||!canLeave())return;
+    function openForm(row,discardApproved=false){
+      if(!current()||busy||(!discardApproved&&!canLeave()))return;
       editing=row;dirty=false;
       const initial=row?.payload||{};
+      const courseId=row?.course_id||('course-'+globalThis.crypto.randomUUID());
       const inputs={};
       const field=(key,label,value,multiline=false)=>{
         const input=h(multiline?'textarea':'input',{id:'teacher-'+key,required:true,maxlength:multiline?12000:200,type:multiline?null:'text',onInput:()=>{dirty=true}});
@@ -49,16 +50,16 @@ export function createTeacherWorkspaceView({h,btn,heading,stack,actions,icon,ser
       const form=h('form',{class:'stack compact',onSubmit:async e=>{
         e.preventDefault();if(busy||!current())return;
         const id=org,token=request;busy=true;save.disabled=true;cancel.disabled=true;
-        const courseId=editing?.course_id||('course-'+globalThis.crypto.randomUUID());
         const values=Object.fromEntries(Object.entries(inputs).map(([k,v])=>[k,v.value.trim()]));
         if(Object.values(values).some(v=>!v)){state.textContent=errors('invalid-draft');busy=false;save.disabled=false;cancel.disabled=false;return}
+        Object.values(inputs).forEach(input=>{input.disabled=true});
         const payload={schemaVersion:1,id:courseId,version:1,modules:[],sources:{},concepts:[],questions:[],lessons:[],...initial,title:{it:values.titleIt,en:values.titleEn},description:{it:values.descIt,en:values.descEn}};
         try{
-          const saved=editing?await service.saveDraft(id,editing.id,courseId,editing.revision,payload):await service.createDraft(id,courseId,payload);
+          await (editing?await service.saveDraft(id,editing.id,courseId,editing.revision,payload):await service.createDraft(id,courseId,payload));
           if(!same(id,token))return;
           dirty=false;editing=null;redraw(editor,notice(tr('Bozza salvata.','Draft saved.')));await loadDrafts(id,token);
         }catch(e){if(same(id,token))state.textContent=errors(e.code)}
-        finally{if(same(id,token)){busy=false;save.disabled=false;cancel.disabled=false}}
+        finally{if(same(id,token)){busy=false;save.disabled=false;cancel.disabled=false;Object.values(inputs).forEach(input=>{input.disabled=false})}}
       }},h('h2',{},row?tr('Modifica dati del corso','Edit course details'):tr('Nuovo corso','New course')),
       field('titleIt',tr('Titolo (italiano)','Title (Italian)'),initial.title?.it),
       field('titleEn',tr('Titolo (inglese)','Title (English)'),initial.title?.en),
@@ -77,11 +78,11 @@ export function createTeacherWorkspaceView({h,btn,heading,stack,actions,icon,ser
         const open=async row=>{
           if(busy||!canLeave()||!same(id,token))return;
           busy=true;const item=++draftOpen;
-          try{const loaded=await service.loadDraft(id,row.id);if(same(id,token)&&item===draftOpen){busy=false;openForm(loaded)}}
-          catch(e){if(same(id,token)&&item===draftOpen)redraw(editor,notice(errors(e.code),true))}
+          try{const loaded=await service.loadDraft(id,row.id);if(same(id,token)&&item===draftOpen){busy=false;openForm(loaded,true)}}
+          catch(e){if(same(id,token)&&item===draftOpen)editor.append(notice(errors(e.code),true))}
           finally{if(same(id,token))busy=false}
         };
-        redraw(draftList,rows.length?rows.map(row=>listRow(row.course_id,tr('Revisione ','Revision ')+row.revision,btn(tr('Apri','Open'),()=>open(row),false,'pencil'))):notice(tr('Nessuna bozza.','No drafts.')),
+        redraw(draftList,rows.length?rows.map(row=>listRow(loc(row.title)||row.course_id,tr('Revisione ','Revision ')+row.revision,btn(tr('Apri','Open'),()=>open(row),false,'pencil'))):notice(tr('Nessuna bozza.','No drafts.')),
           actions(offset>0?btn(tr('Indietro','Previous'),()=>loadDrafts(id,token,offset-50)):null,rows.length===50?btn(tr('Avanti','Next'),()=>loadDrafts(id,token,offset+50)):null));
         newDraft.disabled=false;
       }catch(e){if(same(id,token))redraw(draftList,notice(errors(e.code),true),btn(tr('Riprova','Retry'),()=>loadDrafts(id,token,offset)))}
