@@ -1130,7 +1130,7 @@ ol.content-list{list-style-type:decimal}
 .quiz-review-topic-row,.quiz-review-lesson{display:flex;align-items:center;gap:var(--space-3);inline-size:100%;min-block-size:var(--target);padding:var(--quiz-review-row-padding);border:0;border-radius:var(--br-standard);background:transparent;color:var(--text);font:inherit;text-align:start;cursor:pointer;transition:background var(--motion) var(--motion-ease)}
 .quiz-review-topic-row:is(:hover,:focus-visible):not(.is-static),.quiz-review-lesson:is(:hover,:focus-visible){background:var(--accordion-hover-bg)}
 .quiz-review-topic-row.is-static{cursor:default}
-.quiz-review-topic-row>.icon:first-child{color:var(--accent);flex:none;inline-size:var(--quiz-review-book-size);block-size:var(--quiz-review-book-size)}
+.quiz-review-topic-row>.icon:first-child{color:var(--accent);flex:none;inline-size:var(--quiz-review-book-size);block-size:var(--quiz-review-book-size);stroke-width:var(--quiz-review-book-stroke)}
 .quiz-review-topic-row>.icon:last-child,.quiz-review-lesson>.icon{color:var(--text-muted);flex:none}
 .quiz-review-topic-copy{display:grid;flex:1;min-inline-size:0;gap:var(--space-1);overflow-wrap:anywhere;font-size:var(--font-body);line-height:var(--leading)}
 .quiz-review-topic-copy>.small{line-height:var(--leading-heading)}
