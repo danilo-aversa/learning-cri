@@ -22,6 +22,9 @@ export function createTeacherWorkspaceView({h,btn,heading,stack,actions,icon,ser
     'noncanonical-course':tr('La bozza deve essere normalizzata dal formato canonico prima della revisione.','The draft must be normalized to the canonical format before review.'),
     'missing-reader':tr('Ogni lezione deve avere una versione Reader completa.','Each lesson needs a complete Reader version.'),
     'unit-capacity':tr('La distribuzione di concetti o domande non è compatibile con le unità cloud.','Concept or question distribution is incompatible with cloud units.'),
+    'review-conflict':tr('Revisione non più valida. Aggiorna la pagina.','Review no longer valid. Refresh the page.'),
+    'publication-unconfirmed':tr('Pubblicazione non confermata. Riapri la revisione prima di riprovare.','Publication not confirmed. Reopen the review before retrying.'),
+    'publisher-unavailable':tr('Servizio di pubblicazione non disponibile.','Publishing service unavailable.'),
     'review-unavailable':tr('Revisione non disponibile.','Review unavailable.'),
     'invalid-review':tr('Richiesta di revisione non valida.','Invalid review request.'),
     'invalid-draft':tr('Completa i titoli e le descrizioni richiesti.','Complete the required titles and descriptions.'),
@@ -224,6 +227,15 @@ export function createTeacherWorkspaceView({h,btn,heading,stack,actions,icon,ser
           catch(e){if(same(id,token))feedback.textContent=errors(e.code)}
           finally{if(same(id,token)){busy=false;controls.forEach(([e,d])=>e.disabled=d)}}
         };
+        const canPublish=role()==='admin'&&valid&&r.status==='approved';
+        const publish=async()=>{
+          if(busy||!same(id,token)||!canPublish)return;
+          if(!globalThis.confirm(tr('Pubblicare una nuova versione approvata? Le edizioni esistenti non cambieranno. Confermi i diritti di diffusione del materiale di esercitazione?','Publish a new approved version? Existing editions remain unchanged. Confirm distribution rights for the practice material?')))return;
+          busy=true;const controls=[...reviewDetail.querySelectorAll('button,textarea')].map(e=>[e,e.disabled]);controls.forEach(([e])=>e.disabled=true);
+          try{await service.publishReview(id,r.id,true);if(same(id,token)){redraw(reviewDetail,notice(tr('Versione pubblicata. Crea una nuova edizione da I miei corsi.','Version published. Create a new edition from My courses.')));await Promise.all([loadReviews(id,token),loadDrafts(id,token),loadVersions(id,token)])}}
+          catch(e){if(same(id,token))feedback.textContent=errors(e.code)}
+          finally{if(same(id,token)){busy=false;controls.forEach(([e,d])=>e.disabled=d)}}
+        };
         const lessons=Array.isArray(r.payload?.lessons)?r.payload.lessons:[];
         const restore=async()=>{
           if(busy||!same(id,token)||!canEdit())return;
@@ -239,8 +251,8 @@ export function createTeacherWorkspaceView({h,btn,heading,stack,actions,icon,ser
           h('h4',{},tr('Lezioni della revisione','Reviewed lessons')),
           lessons.map(l=>listRow(loc(l.title)||l.id,l.id,valid&&onPreview?btn(tr('Anteprima','Preview'),()=>{if(!busy&&same(id,token))onPreview(r.payload,l.id)},false,'eye'):null)),
           independent?h('label',{class:'stack compact'},tr('Nota di revisione','Review note'),note):null,
-          feedback,actions(independent&&valid?btn(tr('Approva','Approve'),()=>decide('approved'),true,'check'):null,independent?btn(tr('Rifiuta','Reject'),()=>decide('rejected'),false,'x'):null,canWithdraw?btn(tr('Ritira','Withdraw'),()=>decide('withdrawn'),false,'x'):null,r.status==='published'&&canEdit()?btn(tr('Recupera nella bozza','Restore to draft'),restore,false,'history'):null,btn(tr('Chiudi','Close'),()=>{if(!busy)redraw(reviewDetail)},false,'x')),
-          r.status==='approved'?notice(tr('Approvato. La pubblicazione richiede il validatore server autorizzato; non è ancora abilitata dal portale.','Approved. Publication requires the authorized server validator; it is not enabled in the portal yet.')):null);
+          feedback,actions(canPublish?btn(tr('Pubblica','Publish'),publish,true,'check'):null,independent&&valid?btn(tr('Approva','Approve'),()=>decide('approved'),true,'check'):null,independent?btn(tr('Rifiuta','Reject'),()=>decide('rejected'),false,'x'):null,canWithdraw?btn(tr('Ritira','Withdraw'),()=>decide('withdrawn'),false,'x'):null,r.status==='published'&&canEdit()?btn(tr('Recupera nella bozza','Restore to draft'),restore,false,'history'):null,btn(tr('Chiudi','Close'),()=>{if(!busy)redraw(reviewDetail)},false,'x')),
+          r.status==='approved'&&!canPublish?notice(tr('Approvato. Un amministratore autorizzato può pubblicare la nuova versione.','Approved. An authorized administrator can publish the new version.')):null);
       }catch(e){if(same(id,token))redraw(reviewDetail,notice(errors(e.code),true))}
       finally{if(same(id,token))busy=false}
     }
