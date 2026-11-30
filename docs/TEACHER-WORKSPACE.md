@@ -73,3 +73,18 @@ Service and interface now include reviewer access, submission, review queue, dec
 ### Next gates
 
 Complete archival lifecycle without breaking editions pinned to old releases; deploy and verify the publisher in a controlled DEV Auth/HTTP/browser test before enabling publication in the portal; integrate existing Lesson Studio with draft CAS and preview, create and reorder new lessons, resolve protected exam question storage and question bank, then connect Wiki, Homework, class/calendar and Classroom using their existing contracts. Verify actual mobile/desktop UI, full Node/build regression and clean migration replay before proposing merge. Institutional review, source rights and privacy remain separate gates.
+
+
+## TW-05 — Cloud Lesson Studio (third implementation cycle)
+
+Implemented on the feature branch. This supersedes the earlier outstanding cloud Studio integration gate.
+
+- Create/edit lessons from a saved course draft, with module selection and stable lesson IDs.
+- The existing Studio editor and component gallery are reused in a separate teacher session. Authoring remains in memory until explicit Save; Save writes an incomplete `studioWork` document through the existing authenticated course-draft CAS RPC.
+- One pending Studio document per course draft is permitted for now. It can be resumed or explicitly discarded, with confirmation and revision checking. Other course lessons and release versions remain unchanged.
+- Apply validates via the existing Studio compiler, merges the lesson into the canonical course draft, increments the lesson version as appropriate, and removes private authoring work. Empty modules may remain in an editable draft; the complete release validator still rejects incomplete courses.
+- Reader preview uses isolated disposable state and suppresses learner progress writes. Teacher/editor navigation and pending asynchronous responses are scoped to the authenticated session; unsaved exits require confirmation.
+- The client review flow and trusted release validator reject pending Studio work. Direct review RPC enforcement of this additional condition remains a server-side hardening gate before deployment.
+- No new migration, publication, production change, or GitHub Actions run in this cycle.
+
+QA: 18/18 new Studio-session scenarios, 14/14 course-draft scenarios and 15/15 existing Studio scenarios passed using the V8 source-loading harness (47/47 in this cycle). The harness executes actual JS source with test/assert adapters; it is not native Node, a browser or a live authenticated Supabase UI. Prior SQL receipts belong to the previous cycle. Native build, browser interaction and end-to-end account/HTTP QA remain outstanding.
