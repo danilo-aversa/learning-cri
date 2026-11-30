@@ -269,3 +269,6 @@ Category navigation keeps the page, topbar, Back button, title, stepper, and Rea
 
 ## Home Atelier v0.5.96
 Four-panel home retains the shared theme and stable navigation. The study panel prioritizes the current lesson and reader step; course navigation no longer duplicates progress. Practice prioritizes an unfinished session, then available targeted recovery, then exam simulation after course completion. Encyclopedia suggestions use authored lesson references with live local filtering. No account data or course content leaves the browser.
+
+## Minimal Atelier v0.5.98
+The home keeps four surfaces but reduces their content to course/lesson/progress, one navigation action per secondary card, and encyclopedia search. Search suggestions are anchored, hidden until interaction, and dismiss on Escape or focus leaving the search area. Practice keeps the existing adaptive action priorities. No duplicate progress, fixed hero height, or always-visible suggestions.

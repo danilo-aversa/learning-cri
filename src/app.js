@@ -19,7 +19,7 @@ import {loadLiveSdk} from './live-cloud-api.js?v=0.5.74';
 import {createPortalClient} from './supabase-auth-client.js';
 import {createAccountService} from './supabase-auth-service.js?v=0.5.79';
 import {personalGreeting} from './personal-greeting.js?v=0.5.79';
-const RELEASE = '0.5.97';
+const RELEASE = '0.5.98';
 const cloudAccountEnabled=document.querySelector('meta[name=cloud-auth]')?.content==='enabled';
 function bootstrap({demo,validate,score,moveBlock,initialState,normalizeState,shuffled,translate,direction}){
  const root=document.getElementById("app"), publicDemo=demo, packageKey="learning-cri-local-course-v1";
@@ -100,29 +100,27 @@ function bootstrap({demo,validate,score,moveBlock,initialState,normalizeState,sh
    const done=completedCount(),total=demo.lessons.length,allDone=total>0&&done===total;
    const last=lBy(state.last),next=demo.lessons.find(x=>!state.completed.includes(x.id));
    const l=last&&!state.completed.includes(last.id)?last:next||last||demo.lessons[0];
-   const homeAction=(label,route,extra="")=>h("a",{href:"#"+route,class:"home-action "+extra},h("span",{},label),icon("arrow-right"));
-   const primaryLabel=allDone?tr("Avvia una simulazione","Start an exam simulation"):last||done?tr("Continua la lezione","Continue lesson"):tr("Inizia a studiare","Start learning");
+   const fullTitle=courseTitle(),shortTitle=fullTitle.match(/^([A-Z][A-Z0-9]{1,15})\s+[—–-]\s+/)?.[1]||fullTitle;
+   const primaryLabel=allDone?tr("Avvia simulazione","Start simulation"):last||done?t("continue"):t("start");
    const pilot=l?pilotFor(demo,l.id):null;
-   const session=pilot&&state.readerSessions?.[l.id+"/"+l.version+"/reader2"];
-   const step=Number.isInteger(session?.index)&&!session.finished?pilot.steps[session.index]:null;
    const resume=h("section",{class:"panel study-card stack","aria-labelledby":"home-study-title"},
-     h("div",{class:"study-top"},h("span",{class:"course-chip"},allDone?t("courseComplete"):l?moduleTitle(l):t("courses")),h("span",{class:"study-mark","aria-hidden":"true"},icon(allDone?"clipboard-check":"book-open"))),
-     h("div",{class:"study-copy"},h("p",{class:"home-course-name"},courseTitle()),h("h2",{id:"home-study-title"},allDone?tr("Verifica la tua preparazione","Test your preparation"):l?loc(l.title):t("courses")),step?h("p",{class:"muted home-step"},t("stepPosition")+" "+(session.index+1)+" / "+pilot.steps.length+" · "+loc(step.title)):null),
-     h("div",{class:"study-progress"},ring(percent(done,total),t("progress")),h("div",{},h("strong",{},done+" / "+total+" "+t("lessonsMany")),h("p",{class:"muted small"},t("done")))),
-     h("div",{class:"home-study-actions"},btn(primaryLabel,()=>goto(allDone?"practice-level/exam":l?"lesson/"+l.id:"courses"),true,"arrow-right",{class:"btn primary study-cta"})));
+     h("div",{class:"study-top"},h("span",{class:"course-chip",title:fullTitle},shortTitle),h("span",{class:"study-mark","aria-hidden":"true"},icon(allDone?"clipboard-check":"book-open"))),
+     h("div",{class:"study-copy"},h("h2",{id:"home-study-title"},allDone?tr("Verifica la tua preparazione","Test your preparation"):l?loc(l.title):t("courses"))),
+     h("div",{class:"study-progress"},h("div",{class:"home-progress-main"},progress(),h("span",{class:"muted small"},done+" / "+total+" "+t("lessonsMany"))),h("strong",{class:"home-progress-value"},percent(done,total)+"%")),
+     btn(primaryLabel,()=>goto(allDone?"practice-level/exam":l?"lesson/"+l.id:"courses"),true,"arrow-right",{class:"btn primary study-cta"}));
    const ao=assessment.overview(),oldLatest=state.history.find(x=>x.total>0),latest=ao.latest&&(!oldLatest||Date.parse(ao.latest.at)>=Date.parse(oldLatest.at))?ao.latest:oldLatest;
    const legacyActive=state.attempt&&qBy(state.attempt.order?.[state.attempt.index]);
    const active=ao.active||legacyActive;
-   const recovery= !active&&ao.recovery&&latest===ao.latest?ao.recovery:null;
+   const recovery=!active&&ao.recovery&&latest===ao.latest?ao.recovery:null;
    const examReady=!active&&!recovery&&allDone;
-   const courses=h("section",{class:"panel resource-card home-courses"},resourceHead(t("courses"),"book-open","courses"),
-     h("div",{class:"home-resource-body"},h("strong",{},t("availableCourse")),h("p",{class:"muted small"},demo.modules?.length?demo.modules.length+" "+t("modules")+" · "+total+" "+t("lessonsMany"):total+" "+t("lessonsMany"))),
-     homeAction(tr("Consulta il programma","View course outline"),"course"));
-   const practiceTitle=active?t("attemptInProgress"):recovery?tr("Ripasso mirato","Targeted review"):examReady?tr("Simulazione d’esame","Exam simulation"):latest?t("lastResult"):tr("Allenati e ripassa","Practice and review");
-   const practiceDetail=ao.active?ao.activeDetail?tr("Domanda ","Question ")+ao.activeDetail.index+" / "+ao.activeDetail.total:tr("Riprendi dall’ultima domanda","Resume where you left off"):legacyActive?tr("Domanda ","Question ")+(state.attempt.index+1)+" / "+state.attempt.order.length:recovery?tr("Consolida gli argomenti del tuo ultimo test","Review topics from your latest test"):examReady?tr("Verifica le conoscenze acquisite","Check what you have learned"):latest?latest.score+" / "+latest.total+" "+t("score").toLocaleLowerCase(state.language):ao.count+" "+t("questionsMany");
-   const practice=h("section",{class:"panel resource-card home-practice"},resourceHead(t("practice"),"clipboard-check","practice"),
-     h("div",{class:"resource-score home-resource-body"},h("div",{},h("strong",{},practiceTitle),h("p",{class:"muted small"},practiceDetail)),!active&&!recovery&&!examReady&&latest&&!latest.pending?h("span",{class:"score-value"},percent(latest.score,latest.total),h("span",{},"%")):null),
-     recovery?btn(tr("Ripassa gli errori","Review mistakes"),()=>assessment.resumeRecovery(recovery),false,"arrow-right",{class:"home-action home-recovery"}):homeAction(active?tr("Riprendi","Resume"):examReady?tr("Avvia simulazione","Start simulation"):tr("Esercitati","Practice"),ao.active?"assessment-run":legacyActive?"quiz":examReady?"practice-level/exam":"practice-level/training"));
+   const tile=(key,name,ico,detail,action,accent=false)=>h("section",{class:"panel resource-card home-"+key+" home-nav-card"},
+     h("button",{type:"button",class:"resource-heading home-tile","aria-label":name,"aria-describedby":"home-"+key+"-detail",onClick:action},
+       h("span",{class:"symbol"},icon(ico)),
+       h("span",{class:"home-tile-copy"},h("span",{class:"resource-name"},name),h("span",{id:"home-"+key+"-detail",class:"home-tile-detail "+(accent?"home-tile-accent":"muted")},detail)),
+       h("span",{class:"resource-arrow"},icon("chevron-right"))));
+   const courses=tile("courses",t("courses"),"book-open",t("availableCourse"),()=>goto("courses"));
+   const practiceDetail=active?tr("Riprendi il tentativo","Resume attempt")+(ao.activeDetail?" · "+ao.activeDetail.index+"/"+ao.activeDetail.total:legacyActive?" · "+(state.attempt.index+1)+"/"+state.attempt.order.length:""):recovery?tr("Ripasso consigliato","Review recommended"):examReady?tr("Simulazione consigliata","Simulation recommended"):tr("Allenamento e simulazioni","Practice and simulations");
+   const practice=tile("practice",t("practice"),"clipboard-check",practiceDetail,()=>{if(ao.active)goto("assessment-run");else if(legacyActive)goto("quiz");else if(recovery)assessment.resumeRecovery(recovery);else if(examReady)goto("practice-level/exam");else goto("practice")},!!(active||recovery||examReady));
    const refs=new Set();
    if(l&&!allDone){
      for(const b of l.blocks||[]){if(b.type==="concept")refs.add(b.ref);if(b.type==="sequence")for(const id of b.refs||[])refs.add(id);if(b.type==="question")refs.add(qBy(b.ref)?.concept)}
@@ -130,19 +128,29 @@ function bootstrap({demo,validate,score,moveBlock,initialState,normalizeState,sh
      for(const s of pilot?.steps||[])for(const id of s.questions||[s.question,s.recovery?.question].filter(Boolean))refs.add(qBy(id)?.concept);
    }
    const related=[...refs].map(cBy).filter(Boolean).slice(0,3);
-   const suggestions=h("div",{class:"home-suggestions"}),suggestionTitle=h("p",{class:"home-suggestion-label muted small"}),termList=h("div",{class:"term-list home-term-list"});
+   const suggestions=h("div",{class:"home-suggestions",id:"home-search-suggestions","aria-label":tr("Suggerimenti di ricerca","Search suggestions")});
+   suggestions.hidden=true;
+   const suggestionTitle=h("p",{class:"home-suggestion-label muted small",role:"status"}),termList=h("div",{class:"term-list home-term-list"});
    const search=searchBox(),input=search.querySelector("input");
+   input.setAttribute("aria-controls",suggestions.id);
    function refreshTerms(){
      const q=input.value.trim().toLocaleLowerCase(state.language);
      const matches=q?demo.concepts.filter(c=>(loc(c.title)+" "+loc(c.text)).toLocaleLowerCase(state.language).includes(q)).sort((a,b)=>Number(loc(b.title).toLocaleLowerCase(state.language).startsWith(q))-Number(loc(a.title).toLocaleLowerCase(state.language).startsWith(q))):related.length?related:demo.concepts.slice(0,3);
      suggestionTitle.textContent=q?tr("Risultati","Results")+" · "+matches.length:related.length?tr("Correlati alla lezione","Related to your lesson"):tr("Concetti da esplorare","Explore concepts");
      termList.replaceChildren(...matches.slice(0,3).map(c=>h("a",{class:"term-link home-term",href:"#"+queryRoute(loc(c.title))},h("span",{},loc(c.title)),icon("arrow-up-right"))));
      if(q&&!matches.length)termList.append(h("p",{class:"muted small"},t("empty")));
-     if(q&&matches.length>3)termList.append(homeAction(tr("Tutti i risultati","All results"),queryRoute(input.value.trim())));
+     if(q&&matches.length>3)termList.append(h("a",{class:"term-link home-term",href:"#"+queryRoute(input.value.trim())},h("span",{},tr("Tutti i risultati","All results")),icon("arrow-right")));
      createIcons(suggestions);
    }
-   suggestions.append(suggestionTitle,termList);input.addEventListener("input",refreshTerms);refreshTerms();
-   const library=h("section",{class:"panel resource-card home-library"},resourceHead(t("library"),"library-big","library"),search,suggestions);
+   suggestions.append(suggestionTitle,termList);
+   const searchArea=h("div",{class:"home-search-area"},search,suggestions);
+   const openSuggestions=()=>{refreshTerms();suggestions.hidden=false};
+   input.addEventListener("focus",openSuggestions);
+   input.addEventListener("click",()=>{if(suggestions.hidden)openSuggestions()});
+   input.addEventListener("input",openSuggestions);
+   searchArea.addEventListener("focusout",e=>{if(!searchArea.contains(e.relatedTarget))suggestions.hidden=true});
+   searchArea.addEventListener("keydown",e=>{if(e.key==="Escape"&&!suggestions.hidden){e.preventDefault();input.focus();suggestions.hidden=true}});
+   const library=h("section",{class:"panel resource-card home-library"},resourceHead(t("library"),"library-big","library"),searchArea);
    return h("div",{class:"home-view stack"},h("h1",{tabindex:"-1",class:"home-title"},tr("Il tuo percorso","Your learning path")),h("div",{class:"home-layout"},resume,h("div",{class:"resource-stack"},courses,practice,library)));
  }
  function courses(){const done=completedCount(),total=demo.lessons.length;return stack(heading(t("courses"),"home"),h("section",{class:"panel catalog-card stack"},sectionHead(courseTitle(),"book-open"),h("p",{class:"muted"},isLocal()?demo.modules.length+" "+t("modules")+" · "+total+" "+t("lessonsMany"):t("module")),h("div",{class:"course-summary"},ring(percent(done,total),t("progress")),stack(h("p",{},done+" / "+total+" "+t("lessonsMany")+" "+t("done")),progress())),actions(btn(t("open"),()=>goto("course"),true,"arrow-right"))),actions(btn(t("importCourse"),()=>goto("import"),false,"upload"))); }
