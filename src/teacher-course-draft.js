@@ -40,7 +40,7 @@ export function moveCourseModule(d,id,delta){
 }
 export function moduleReferenced(d,id){
   if(!Array.isArray(d.lessons)||!Array.isArray(d.questions))fail('invalid-draft');
-  return d.lessons.some(l=>l.moduleId===id)||d.questions.some(q=>q.moduleId===id);
+  return d.lessons.some(l=>l.moduleId===id)||d.questions.some(q=>q.moduleId===id)||d.studioWork?.document?.moduleId===id||d.studioWork?.document?.questions?.some(q=>q.moduleId===id)===true;
 }
 export function removeCourseModule(d,id){
   const i=index(d,id);
