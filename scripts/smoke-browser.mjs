@@ -12,11 +12,11 @@ try{
  await mkdir('qa',{recursive:true});await page.goto('http://127.0.0.1:8765/');
  const button=name=>page.getByRole('button',{name,exact:true});
  await page.getByRole('heading',{name:'Continua a studiare'}).waitFor();
- assert.equal(await page.locator('#release-version').textContent(),'v0.5.49');
+ assert.equal(await page.locator('#release-version').textContent(),'v0.5.50');
  assert.ok(await page.evaluate(()=>!CSS.supports('scrollbar-color','red white')||getComputedStyle(document.documentElement).scrollbarColor.startsWith('rgb(181, 29, 53)')),'native CRI scrollbar color');
  assert.ok(await page.evaluate(()=>getComputedStyle(document.documentElement).scrollbarWidth==='auto'),'native scrollbar sizing retained');
- assert.equal(await page.locator('meta[name=application-version]').getAttribute('content'),'0.5.49');
- assert.ok(await page.locator('script[type=module]').getAttribute('src').then(x=>x.endsWith('?v=0.5.49')));
+ assert.equal(await page.locator('meta[name=application-version]').getAttribute('content'),'0.5.50');
+ assert.ok(await page.locator('script[type=module]').getAttribute('src').then(x=>x.endsWith('?v=0.5.50')));
  await page.screenshot({path:'qa/home-desktop.png',fullPage:true});
  assert.ok(await page.locator('svg.lucide').count()>0,'Lucide icons rendered');
  await page.locator('.home-layout').waitFor();
@@ -71,7 +71,21 @@ try{
  assert.ok(await page.locator('.quiz-result-summary > .reader-step-header').isVisible());
  assert.equal(await page.locator('.quiz-result-hero').getByText(/risposte corrette/).count(),0);
  const summaryToggle=page.locator('.quiz-didactic>summary');await summaryToggle.hover();await page.waitForTimeout(200);assert.notEqual(await summaryToggle.evaluate(e=>getComputedStyle(e).backgroundColor),'rgba(0, 0, 0, 0)');
- await page.locator('.quiz-didactic>summary').click();assert.ok(await page.locator('.quiz-didactic-body').isVisible());
+ await page.evaluate(()=>window.getSelection().removeAllRanges());
+ await summaryToggle.click();assert.ok(await page.locator('.quiz-didactic-body').isVisible());
+ assert.equal(await summaryToggle.evaluate(e=>getComputedStyle(e).userSelect),'none');
+ assert.equal(await summaryToggle.locator('span').evaluate(e=>getComputedStyle(e).userSelect),'none');
+ assert.notEqual(await page.locator('.quiz-didactic-body').evaluate(e=>getComputedStyle(e).userSelect),'none');
+ // A slight mouse drag from the disclosure must not select the body or its label.
+ const disclosureRect=await summaryToggle.boundingBox();
+ await page.mouse.move(disclosureRect.x+disclosureRect.width/2,disclosureRect.y+disclosureRect.height/2);
+ await page.mouse.down();await page.mouse.move(disclosureRect.x+disclosureRect.width/2,disclosureRect.y+disclosureRect.height+12,{steps:5});await page.mouse.up();
+ assert.equal(await page.evaluate(()=>window.getSelection().toString()),'');
+ if(await page.locator('.quiz-didactic').getAttribute('open')===null)await summaryToggle.click();
+ await summaryToggle.dblclick();assert.equal(await page.evaluate(()=>window.getSelection().toString()),'');
+ if(await page.locator('.quiz-didactic').getAttribute('open')===null)await summaryToggle.click();
+ await summaryToggle.focus();await page.keyboard.press('Enter');assert.equal(await page.locator('.quiz-didactic').getAttribute('open'),null);
+ await page.keyboard.press('Space');assert.ok(await page.locator('.quiz-didactic-body').isVisible());
  assert.equal(await page.locator('.quiz-didactic-heading').count(),2);
  assert.equal(await page.locator('.quiz-result-actions > .btn').count(),4);
  assert.equal(await page.locator('.quiz-result-actions > .btn.primary').count(),1);
