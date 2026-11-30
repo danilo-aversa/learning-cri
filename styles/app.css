@@ -1472,3 +1472,22 @@ ol.content-list{list-style-type:decimal}
 
 :root[data-contrast=high] .quiz-answer-card{background-image:none}
 @media print{.quiz-answer-card{background-image:none}}
+
+/* Native shared accordion motion, including nested and dynamically inserted details.
+   Keep the open state native; clip content only while the size is changing. */
+@supports (interpolate-size:allow-keywords) and selector(details::details-content) and (transition-behavior:allow-discrete){
+ details::details-content{
+  interpolate-size:allow-keywords;
+  block-size:0;
+  overflow:clip;
+  transition:block-size var(--accordion-motion-duration,260ms) var(--motion-ease,ease-out),content-visibility var(--accordion-motion-duration,260ms) allow-discrete,overflow 0s allow-discrete;
+ }
+ details[open]::details-content{
+  block-size:auto;
+  overflow:visible;
+  transition:block-size var(--accordion-motion-duration,260ms) var(--motion-ease,ease-out),content-visibility var(--accordion-motion-duration,260ms) allow-discrete,overflow 0s var(--accordion-motion-duration,260ms) allow-discrete;
+ }
+ :root[data-motion=reduce] details::details-content{transition:none}
+ @media(prefers-reduced-motion:reduce){details::details-content{transition:none}}
+ @media print{details::details-content{transition:none}}
+}
