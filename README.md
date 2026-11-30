@@ -209,3 +209,7 @@ Node commands are now in a native context popover styled like the Studio Actions
 ## v0.5.37 — Modern freeform diagram palette
 
 Five fresh diagram-specific gradient palettes plus the unchanged solid institutional CRI red. SVG shapes use scene-local diagonal gradients, softer outlines and larger rectangle corner radii; context swatches use the same palette. Dark mode has dedicated gradient tokens; high contrast and print use solid shapes. No changes to graph geometry, ports, authoring or data formats. Palette endpoint text contrast checked for both themes (minimum 4.5:1).
+
+## Live Classroom — S17 local candidate
+
+Run `npm run serve:live` to enable the presenter and projection routes at `http://127.0.0.1:8781`. Opt in to trusted LAN phone control with `CRI_LIVE_LAN=1`. Pairing uses a local QR URL, PIN and explicit approval. See [Live Classroom setup and acceptance](docs/LIVE-CLASSROOM.md). No Supabase, external runtime services or GitHub Actions required for local preview; public Pages remains unchanged.
