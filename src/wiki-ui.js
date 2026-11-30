@@ -22,6 +22,7 @@ export function createWikiUI(ctx){
   const form=h('form',{class:'search-box wiki-search',role:'search',onSubmit:e=>{e.preventDefault();update('q',q.value.trim())}},h('span',{class:'search-icon','aria-hidden':'true'},icon('search')),q,h('button',{type:'submit',class:'search-submit','aria-label':t('searchAction')},icon('arrow-right')));
   const select=(key,label,options)=>{const s=h('select',{'aria-label':label,onChange:e=>update(key,e.target.value)},options.map(([v,n])=>h('option',{value:v},n)));s.value=options.some(([v])=>v===p.get(key))?p.get(key):options[0][0];return s};
   const all=tr('Tutti','All'),presentTypes=[...new Set(model.articles.map(a=>a.type))],presentTopics=Object.keys(wikiTopics).filter(k=>model.articles.some(a=>a.topics.includes(k)));
+  if(p.get('topic')&&!presentTopics.includes(p.get('topic')))p.delete('topic');if(p.get('type')&&!presentTypes.includes(p.get('type')))p.delete('type');
   const topics=select('topic',tr('Argomento','Topic'),[['',all],...presentTopics.map(k=>[k,loc(wikiTopics[k])])]);
   const types=select('type',tr('Tipo di voce','Entry type'),[['',all],...presentTypes.map(k=>[k,typeLabel(k)])]);
   const modules=select('module',tr('Modulo','Module'),[['',all],...(model.course.modules||[]).map(m=>[m.id,loc(m.title)])]);
@@ -68,7 +69,7 @@ export function createWikiUI(ctx){
    refreshCategories();createIcons(list);
   }
   q.addEventListener('input',()=>update('q',q.value));more.addEventListener('click',()=>{limit+=60;draw()});
-  lastIndex=routeWith(view,p);draw();if(positions.has(lastIndex)){const y=positions.get(lastIndex);requestAnimationFrame(()=>window.scrollTo(0,y))}
+  lastIndex=routeWith(view,p);if(location.hash!=='#'+lastIndex)history.replaceState(history.state,'','#'+lastIndex);draw();if(positions.has(lastIndex)){const y=positions.get(lastIndex);requestAnimationFrame(()=>window.scrollTo(0,y))}
   return h('section',{class:'wiki-index stack'},heading(t('library'),'home'),form,h('div',{class:'wiki-index-navigation'},tabs,h('a',{class:'wiki-action',href:'#library/new',title:tr('Nuova voce','New entry'),'aria-label':tr('Nuova voce','New entry')},icon('plus'))),
    h('div',{class:'wiki-catalog'},presentTopics.length?h('aside',{class:'wiki-categories screen-only'},h('h2',{},tr('Argomenti','Topics')),categoryNav):null,
     h('div',{class:'wiki-catalog-main'},h('div',{class:'wiki-controls screen-only'},filters,field(tr('Ordina','Sort'),sort)),letters,h('div',{class:'wiki-results-head'},count,clear),list,more)));
