@@ -26,6 +26,29 @@ try{
  const page=await browser.newPage({viewport:{width:1280,height:800},acceptDownloads:true});
  const errors=[];page.on('pageerror',e=>errors.push(String(e)));
  await mkdir('qa',{recursive:true});
+ // Compare actual browser geometry and visual properties against the existing Gallery.
+ const measure=async selector=>page.locator(selector).evaluate(el=>{const s=getComputedStyle(el),b=el.querySelector('.reader-step-content'),h=el.querySelector('.reader-step-header'),bs=getComputedStyle(b),hs=getComputedStyle(h);return {width:el.getBoundingClientRect().width,background:s.backgroundColor,radius:s.borderTopLeftRadius,border:s.borderTopWidth,shadow:s.boxShadow,headerGradient:hs.backgroundImage,headerColor:hs.color,headerRadius:hs.borderTopLeftRadius,paddingLeft:bs.paddingLeft,paddingRight:bs.paddingRight,fontSize:bs.fontSize,lineHeight:bs.lineHeight}});
+ const sameFrame=(actual,expected,width)=>{assert.ok(Math.abs(actual.width-expected.width)<1,'Wiki/Reader frame width differs at '+width);for(const k of Object.keys(expected).filter(k=>k!=='width'))assert.equal(actual[k],expected[k],'Wiki/Reader '+k+' differs at '+width)};
+ const tileStyle=async selector=>page.locator(selector).evaluate(el=>{const s=getComputedStyle(el);return [s.backgroundColor,s.color,s.borderRadius,s.width,s.height]});
+ for(const width of [1920,1280,768,390,320]){
+  await page.setViewportSize({width,height:800});
+  await page.goto(origin+'#studio-gallery/content');await page.locator('.gallery-catalog.screen-only .reader-step').waitFor();
+  const expected=await measure('.gallery-catalog.screen-only .reader-step'),expectedTile=await tileStyle('.gallery-category-nav .step-tile.current');
+  await page.goto(origin+'#library');await page.locator('.wiki-catalog-main.reader-step').waitFor();
+  sameFrame(await measure('.wiki-catalog-main.reader-step'),expected,width);
+  assert.deepEqual(await tileStyle('.wiki-tabs .step-tile.current'),expectedTile,'Wiki uses the Gallery active circle');
+  assert.equal(await page.locator('.wiki-tabs .step-link').count(),0);
+  assert.equal(await page.locator('.wiki-categories,.wiki-article-nav').count(),0);
+  assert.equal(await page.locator('.wiki-index .lesson-document').count(),1);
+  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=document.documentElement.clientWidth+1),'Wiki index must reflow at '+width);
+  await page.screenshot({path:'qa/wiki-atelier-catalogue-'+width+'.png',fullPage:true});
+  await page.goto(origin+'#library/article/prevent');await page.locator('.wiki-document h1').waitFor();
+  sameFrame(await measure('.wiki-document'),expected,width);
+  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=document.documentElement.clientWidth+1),'Wiki article must reflow at '+width);
+  await page.screenshot({path:'qa/wiki-atelier-article-'+width+'.png',fullPage:true});
+ }
+ console.log('PASS Wiki/Reader visual contract at 1920, 1280, 768, 390 and 320px');
+ await page.setViewportSize({width:1280,height:800});
  await page.goto(origin+'#library');
  const search=()=>page.getByRole('searchbox',{name:'Cerca un concetto',exact:true});
  await page.getByRole('heading',{name:'Enciclopedia',exact:true}).waitFor();

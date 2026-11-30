@@ -675,7 +675,7 @@ function bootstrap({demo,validate,score,moveBlock,initialState,normalizeState,sh
  }
  let previousRoute=null,unmountSequences=()=>{},galleryNavigation=null;
  const assessment=createAssessment({h,btn,panel,stack,actions,heading,goto,icon,ring,readerHeader,readerNavButton,questionChoice,questionPresentation,feedbackPresentation,sourceDisclosure,course:()=>demo,language:()=>state.language,refresh:()=>render(false)});
- const wiki=createWikiUI({h,icon,t,loc,heading,readerHeader,readerDocument,course:()=>demo,language:()=>state.language,readPrefs:()=>state.wiki,
+ const wiki=createWikiUI({h,icon,t,loc,heading,readerHeader,readerDocument,readerStage,course:()=>demo,language:()=>state.language,readPrefs:()=>state.wiki,
    writePrefs:next=>{const before=state.wiki;state.wiki=next;if(save())return true;state.wiki=before;return false},
    activeBlock,richSegment,source,createIcons,practice:id=>assessment.reviewTopic(id),
    exportPackage:(id,title,text,wikiMeta,sourceId)=>{

@@ -1,16 +1,16 @@
 /* Encyclopedia composes existing Atelier primitives; only local layout lives here. */
 .wiki-index,.wiki-article,.wiki-editor{inline-size:100%;min-inline-size:0;overflow-wrap:anywhere}
-.wiki-index-navigation{position:relative;display:grid;grid-template-columns:1fr auto;align-items:center;gap:var(--space-2)}
 .wiki-tabs{min-inline-size:0}
+.wiki-heading-tools{display:flex;align-items:center;justify-content:space-between;gap:var(--space-2)}
 .wiki-index-tools{display:flex;justify-content:flex-end}
 .wiki-index .reader-step-content{gap:var(--space-3)}
 .wiki-controls{display:grid;gap:var(--space-3);min-inline-size:0}
 .wiki-search{margin:0}
-.wiki-filter-details{box-shadow:none;background:var(--surface);border-radius:var(--br-standard)}
-.wiki-filter-details>summary{padding:var(--space-2) var(--space-3);border-radius:var(--br-standard)}
+.wiki-filter-details.wb-accordion{box-shadow:none;background:transparent;border:0;border-block-end:var(--stroke) solid var(--border);border-radius:0;align-self:stretch;inline-size:100%}
+.wiki-filter-details.wb-accordion>summary{padding:var(--space-2) var(--space-1);border-radius:var(--br-standard)}
 .wiki-filter-label{display:flex;align-items:center;gap:var(--space-2)}
 .wiki-filter-count:not(:empty){font-size:var(--font-small);color:var(--accent)}
-.wiki-filters{display:grid;padding:0 var(--space-3)}
+.wiki-filters{display:grid;padding:0 var(--space-1)}
 .wiki-filter-field{min-inline-size:0}
 .wiki-alphabet{display:flex;flex-wrap:wrap;gap:var(--space-1);align-items:center}
 .wiki-letter.btn{min-inline-size:var(--space-8);min-block-size:var(--space-8);padding:var(--space-1) var(--space-2);border:0;border-radius:var(--br-standard);font-size:var(--font-small);background:var(--canvas);color:var(--text-muted)}
@@ -46,8 +46,8 @@
 .wiki-topic-chip{text-decoration:none;overflow-wrap:anywhere}
 .wiki-summary{margin:0;font-size:var(--font-body)}
 .wiki-section-heading{margin:0;scroll-margin-block-start:var(--space-6)}
-.wiki-toc.wb-accordion{box-shadow:none;border-radius:var(--br-standard);background:var(--surface)}
-.wiki-toc>summary{padding:var(--space-2) var(--space-3)}
+.wiki-toc.wb-accordion{box-shadow:none;border:0;border-block-end:var(--stroke) solid var(--border);border-radius:0;background:transparent;inline-size:100%;align-self:stretch}
+.wiki-toc.wb-accordion>summary{padding:var(--space-2) var(--space-1)}
 .wiki-toc nav{display:grid;gap:var(--space-2)}
 .wiki-toc a{font-size:var(--font-small);color:var(--text);text-decoration:none}
 .wiki-toc a:is(:hover,[aria-current=location]){color:var(--accent);text-decoration:underline}
@@ -63,7 +63,6 @@
 .wiki-sources li span{display:block}
 .wiki-lessons a{display:inline-flex;align-items:center;gap:var(--space-2)}
 .wiki-article-link{color:var(--accent);font-weight:var(--weight-medium);text-underline-offset:var(--space-1)}
-.wiki-editor{max-inline-size:var(--reading-width);margin-inline:auto}
 .wiki-editor textarea{inline-size:100%;min-block-size:5rem;resize:vertical}
 .wiki-editor .wiki-editor-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--space-3)}
 .wiki-editor .wiki-editor-block{border-block-start:var(--stroke) solid var(--border);padding-block:var(--space-3)}
@@ -78,8 +77,12 @@
 .wiki-editor input,.wiki-editor select{min-inline-size:0;max-inline-size:100%}
 .wiki-index [hidden],.wiki-article [hidden]{display:none!important}
 @media(max-width:48rem){.wiki-editor .wiki-editor-grid{grid-template-columns:minmax(0,1fr)}.wiki-result{gap:var(--space-2)}.wiki-article-tools .wiki-action-status{flex-basis:100%}}
-@media(max-width:30rem){.wiki-index-navigation{grid-template-columns:minmax(0,1fr) auto}.wiki-result-end{gap:0}.wiki-result .symbol{inline-size:var(--target);block-size:var(--target)}}
+@media(max-width:30rem){.wiki-result-end{gap:0}.wiki-result .symbol{inline-size:var(--target);block-size:var(--target)}}
 @media(pointer:coarse){.wiki-letter.btn{min-inline-size:var(--target);min-block-size:var(--target)}}
-:root[data-large-text=true] .wiki-index-navigation{grid-template-columns:minmax(0,1fr)}
-:root[data-large-text=true] .wiki-index-tools{justify-content:center}
-@media print{.wiki-document{border:0;box-shadow:none;background:none}.wiki-document .reader-step-header{background:var(--white);color:var(--print-ink);border-radius:0}.wiki-document .reader-step-content{padding:0}.wiki-section-heading{break-after:avoid}.wiki-document a{color:inherit;text-decoration:underline}}
+@media print{.wiki-article .wiki-frame.reader-stage{display:block!important}.wiki-document{border:0;box-shadow:none;background:none}.wiki-document .reader-step-header{background:var(--white);color:var(--print-ink);border-radius:0}.wiki-document .reader-step-content{padding:0}.wiki-section-heading{break-after:avoid}.wiki-document a{color:inherit;text-decoration:underline}}
+
+/* Shared Reader frame is intentionally identical to the Gallery at each breakpoint. */
+.wiki-frame .wb-accordion{inline-size:100%;padding:0}
+.wiki-frame .wiki-filter-details,.wiki-frame .wiki-toc{border:0;border-block-end:var(--stroke) solid var(--border)}
+.wiki-tabs .step-tile{text-decoration:none}
+.wiki-result-end .icon{inline-size:var(--icon-size);block-size:var(--icon-size)}
