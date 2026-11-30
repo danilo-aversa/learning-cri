@@ -379,3 +379,6 @@
 
 /* Compact settings rows and reusable native-checkbox switch geometry. */
 :root{--settings-select-width:11rem;--settings-row-height:3.25rem;--settings-switch-width:2.75rem;--settings-switch-height:1.5rem;--settings-switch-thumb:1rem;--settings-switch-inset:.1875rem}
+
+/* Keep page content centered when vertical scrolling becomes necessary. */
+@media screen{html{scrollbar-gutter:stable both-edges}html.live-preview-document,html:has(body.live-screen-body){scrollbar-gutter:auto}}

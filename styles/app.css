@@ -719,7 +719,7 @@ h3{letter-spacing:var(--tracking-normal)}
 :root[data-motion=reduce] .studio-picker-option:hover .studio-picker-circle,:root[data-motion=reduce] .studio-picker-option:focus-visible .studio-picker-circle{transform:none}
 
 /* Prevent scrollbar appearance/disappearance between Reader steps from shifting the layout. */
-@media screen{html:has(.reader2){scrollbar-gutter:stable}}
+
 
 /* Reader gallery: categories remain distinct without changing production block styles. */
 .reader-gallery-page{inline-size:100%;min-inline-size:0}
