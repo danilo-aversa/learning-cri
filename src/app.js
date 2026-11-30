@@ -1,4 +1,5 @@
-import {createCalendar} from './calendar-ui.js?v=1';
+import {createCalendarCloud} from './calendar-cloud.js?v=1';
+import {createCalendar} from './calendar-ui.js?v=2';
 import {createClassroom,privateClassroomEnabled} from "./classroom-ui.js?v=0.5.66";
 import {createAssessment} from "./assessment-ui.js?v=0.5.96";
 import {renderComparison} from "./reader-comparison.js?v=0.5.66";
@@ -700,7 +701,7 @@ function bootstrap({demo,validate,score,moveBlock,initialState,normalizeState,sh
  }
  const live=createLiveCloud({h,btn,stack,actions,heading,goto,language:()=>state.language,lesson:cloudLesson,mountContent:mountSequences,refreshIcons:target=>createIcons(target)});
  const classroom=createClassroom({h,btn,panel,stack,actions,heading,goto,course:()=>demo,language:()=>state.language,refresh:()=>render(false)});
- const calendar=createCalendar({h,btn,icon,heading,goto,course:()=>demo,language:()=>state.language,completed:completedCount,refresh:()=>render(false),storage:{getItem:k=>localStorage.getItem(k),setItem:(k,v)=>localStorage.setItem(k,v)},refreshIcons:createIcons});
+ const calendar=createCalendar({h,btn,icon,heading,goto,course:()=>demo,language:()=>state.language,completed:completedCount,refresh:()=>{if(['home','calendar'].includes((location.hash.slice(1)||'home').split('/')[0]))render(false)},cloud:cloudAccountEnabled?createCalendarCloud():null,storage:{getItem:k=>localStorage.getItem(k),setItem:(k,v)=>localStorage.setItem(k,v)},refreshIcons:createIcons});
  function render(focus=false,fadeReader=false){
    const galleryRoute=location.hash.slice(1)||"home";
    if(galleryNavigation?.view.isConnected&&previousRoute!==galleryRoute&&galleryRoute.startsWith("studio-gallery/")){
@@ -777,6 +778,8 @@ function bootstrap({demo,validate,score,moveBlock,initialState,normalizeState,sh
  document.getElementById("skip").addEventListener("click",e=>{e.preventDefault();document.getElementById("main")?.focus()});
  render();
  if(cloudAccountEnabled){
+   window.addEventListener('pageshow',e=>{if(e.persisted)calendar.invalidateCloud()});
+   document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&['home','calendar'].includes((location.hash.slice(1)||'home').split('/')[0]))calendar.invalidateCloud()});
    refreshProfileGreeting();
    window.addEventListener('pageshow',e=>{if(e.persisted)refreshProfileGreeting()});
    document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')refreshProfileGreeting()});

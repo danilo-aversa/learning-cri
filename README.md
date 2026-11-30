@@ -278,3 +278,5 @@ Primary buttons keep a constant gradient over an opaque background color and ani
 
 ## Course Calendar v0.5.102
 Personal calendar per course, stored on this browser only. Month and agenda, event categories, linked lessons, weekly recurrence, editing/deletion, upcoming home agenda, indicative exam pace, ICS export (floating local times). Shared official course editions, enrollment, permissions and cloud sync are not implemented in this release; personal events are not official announcements. No default fake appointments.
+
+Shared calendar candidate: Supabase organization-scoped editions, active learner enrollments, official events and admin roster. Staff can create editions and maintain events; admins enroll active learners only. Official records stay in memory and require a verified account; local calendar remains distinct. Official times use Europe/Rome civil time; calendar export currently uses floating local times. DEV migration applied and synthetic role-policy test passed. HTTP/browser and cross-device acceptance not yet performed.
