@@ -245,7 +245,7 @@ export function createLiveCloud({h,btn,stack,actions,heading,goto,language,lesso
   c.ticker=setInterval(()=>{if(ctx===c&&c.state){updateClocks(c);drawScreen(c);if(c.pairUntil&&Date.now()>c.pairUntil&&c.state.phone==='none')draw(c)}},250);
   controls(c);init(c);return c.view;
  }
- function launch(id){openScreen();goto('live/'+id)}
+ function launch(id){goto('live/'+id)}
  function unmount(){
   const c=ctx;if(!c)return;ctx=null;c.timerGroup.close();c.breakGroup.close();c.laserLink?.close();clearTimeout(c.poll);clearInterval(c.ticker);closeModal(c);c.previewCleanup?.();closeScreen(c);c.cache.clear();
   if(c.state&&!c.state.closed&&c.client)teacherRequest(c.client,'end',c.state.id,{}).catch(()=>{}).finally(()=>c.client.auth.stopAutoRefresh());else c.client?.auth.stopAutoRefresh();
