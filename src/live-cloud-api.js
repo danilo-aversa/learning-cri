@@ -56,3 +56,19 @@ export async function fetchPreview(token,state,fetcher=globalThis.fetch){
   if(!res.ok){const e=Error('preview');e.status=res.status;throw e}return await res.json();
  }finally{clearTimeout(timer)}
 }
+
+export async function teacherLaserSignal(client,session,action,generation=null,sdp=null){
+ const abort=new AbortController(),timer=setTimeout(()=>abort.abort(),6000);
+ try{
+  const {data,error}=await client.rpc('cri_live_laser_teacher',{p_action:action,p_session:session,p_generation:generation,p_sdp:sdp}).abortSignal(abort.signal);
+  if(error)throw Error('laser signaling');return data;
+ }finally{clearTimeout(timer)}
+}
+export async function phoneLaserSignal(token,action,generation,sdp=null,fetcher=globalThis.fetch){
+ if(!liveTokenPattern.test(token))throw Error('invalid-token');
+ const abort=new AbortController(),timer=setTimeout(()=>abort.abort(),6000);
+ try{
+  const res=await fetcher(supabaseConfig.url+'/rest/v1/rpc/cri_live_laser_phone',{method:'POST',headers:{apikey:supabaseConfig.publishableKey,'Content-Type':'application/json'},body:JSON.stringify({p_action:action,p_token:token,p_generation:generation,p_sdp:sdp}),signal:abort.signal,credentials:'omit',redirect:'error',cache:'no-store',referrerPolicy:'no-referrer'});
+  if(!res.ok)throw Error('laser signaling');return await res.json();
+ }finally{clearTimeout(timer)}
+}
