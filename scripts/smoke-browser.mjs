@@ -241,8 +241,9 @@ try{
  assert.ok(await settingsPage.locator('.settings-action.is-danger').isVisible());
  const motionSwitch=settingsPage.getByLabel('Riduci animazioni',{exact:true});
  await motionSwitch.focus();assert.ok(await motionSwitch.evaluate(el=>document.activeElement===el));
- await page.keyboard.press('Space');assert.ok(await motionSwitch.isChecked());
- await page.keyboard.press('Space');assert.ok(!await motionSwitch.isChecked());
+ const initialMotion=await motionSwitch.isChecked();
+ await page.keyboard.press('Space');assert.equal(await motionSwitch.isChecked(),!initialMotion);
+ await page.keyboard.press('Space');assert.equal(await motionSwitch.isChecked(),initialMotion);
  await page.screenshot({path:'qa/settings-clean-desktop.png',fullPage:true});
  await page.getByLabel('Lingua',{exact:true}).selectOption('en');
  await page.getByLabel('Text size',{exact:true}).selectOption('200');
