@@ -281,5 +281,24 @@ export function createTeacherWorkspace({clientFactory}){
       return pageRows(result(await c.rpc('cri_qb_duplicate_candidates',{p_course:course,p_prompt:prompt,p_exclude:exclude})),50);
     });
   }
-  return Object.freeze({access,invalidate,listVersions,listDrafts,loadDraft,createDraft,saveDraft,listReviews,loadReview,submitReview,decideReview,publishReview,adoptVersion,restoreReview,listBankCourses,questionBank,questionShareQueue,requestQuestionShare,decideQuestionShare,revokeQuestionShare,bankMetadata,saveQuestion,setQuestionGroup,duplicateCandidates});
+  function bankAdoptionCatalog(org,course,query='',after=null){
+    if(!uuid(course)||typeof query!=='string'||query.length>200||after!==null&&!uuid(after))fail('invalid-page');
+    return scoped(org,async(c,user,role)=>{
+      if(role==='reviewer')fail('forbidden');
+      const rows=pageRows(result(await c.rpc('cri_qb_adoption_catalog',{p_course:course,p_query:query,p_after:after,p_limit:30})),30);
+      if(rows.some(r=>!uuid(r.id)||!uuid(r.revisionId)||!validRev(r.revision)||typeof r.own!=='boolean'||typeof r.prompt?.it!=='string'||typeof r.prompt?.en!=='string'))fail('request-failed');
+      return rows;
+    });
+  }
+  function adoptQuestionRevision(org,course,question,revision,concept,module){
+    if(!uuid(course)||!uuid(question)||!uuid(revision)||!courseKey(concept)||!courseKey(module))fail('invalid-question');
+    return scoped(org,async(c,user,role)=>{
+      if(role==='reviewer')fail('forbidden');
+      const receipt=result(await c.rpc('cri_qb_adopt_revision',{p_course:course,p_question:question,p_revision:revision,p_concept:concept,p_module:module}));
+      const q=receipt?.payload,bi=v=>typeof v?.it==='string'&&v.it.trim()&&typeof v?.en==='string'&&v.en.trim();
+      if(!uuid(receipt?.adoptionId)||receipt.questionId!==question||receipt.revisionId!==revision||!validRev(receipt.revision)||q?.id!=='qb-adopt-'+receipt.adoptionId||q.concept!==concept||q.moduleId!==module||!bi(q.prompt)||!bi(q.explanation)||!Array.isArray(q.options)||q.options.length<2||q.options.length>8||!q.options.every(bi)||!Number.isInteger(q.correct)||q.correct<0||q.correct>=q.options.length)fail('request-failed');
+      return receipt;
+    });
+  }
+  return Object.freeze({access,invalidate,listVersions,listDrafts,loadDraft,createDraft,saveDraft,listReviews,loadReview,submitReview,decideReview,publishReview,adoptVersion,restoreReview,listBankCourses,questionBank,questionShareQueue,requestQuestionShare,decideQuestionShare,revokeQuestionShare,bankMetadata,saveQuestion,setQuestionGroup,duplicateCandidates,bankAdoptionCatalog,adoptQuestionRevision});
 }
