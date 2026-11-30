@@ -48,14 +48,14 @@ export function createAssessment({h,btn,panel,stack,actions,heading,goto,course,
  }
  function levels(id){
   const {mode,lessonId}=parseGuided(id),label=guidedTitle(mode),profiles=Object.keys(PROFILES);
-  const scope={lessonId};
+  const selectionScope={lessonId};
   const items=bank(),completed=data.sessions.filter(x=>x.status==='finished');
-  const available=profiles.map(p=>{try{return generateGuided(items,mode,p,completed,()=>.5,Date.now(),scope).items.length>0}catch{return false}});
+  const available=profiles.map(p=>{try{return generateGuided(items,mode,p,completed,()=>.5,Date.now(),selectionScope).items.length>0}catch{return false}});
   const caption=lessonId?loc(course().lessons.find(l=>l.id===lessonId)?.title):'';
   return h('section',{class:'stack guided-level-page'},heading(label,'practice'),
    h('div',{class:'guided-level-intro stack'},h('h2',{},tr('Scegli la difficoltà','Choose your difficulty')),caption?h('p',{class:'muted'},caption):null),
    h('p',{id:'assessment-error',role:'alert'},failure),
-   h('div',{class:'guided-levels',role:'group','aria-label':tr('Livelli di difficoltà','Difficulty levels')},profiles.map((p,i)=>h('button',{type:'button',class:'guided-level-button',disabled:!available[i],onClick:()=>{try{startGenerated(generateGuided(bank(),mode,p,data.sessions.filter(x=>x.status==='finished'),Math.random,Date.now(),scope),false)}catch{error(tr('Non ci sono domande disponibili per questo livello.','No questions are available for this level.'))}}},h('span',{class:'guided-level-disc','aria-hidden':'true'},h('span',{class:'guided-level-bars'},Array.from({length:5},(_,j)=>h('span',{class:'guided-level-bar'+(j<=i?' filled':''),'data-height':j+1})))),h('span',{class:'guided-level-label'},L(p))))),
+   h('div',{class:'guided-levels',role:'group','aria-label':tr('Livelli di difficoltà','Difficulty levels')},profiles.map((p,i)=>h('button',{type:'button',class:'guided-level-button',disabled:!available[i],onClick:()=>{try{startGenerated(generateGuided(bank(),mode,p,data.sessions.filter(x=>x.status==='finished'),Math.random,Date.now(),selectionScope),false)}catch{error(tr('Non ci sono domande disponibili per questo livello.','No questions are available for this level.'))}}},h('span',{class:'guided-level-disc','aria-hidden':'true'},h('span',{class:'guided-level-bars'},Array.from({length:5},(_,j)=>h('span',{class:'guided-level-bar'+(j<=i?' filled':''),'data-height':j+1})))),h('span',{class:'guided-level-label'},L(p))))),
    available.some(x=>!x)?h('p',{class:'muted small guided-level-notice'},tr('I livelli non disponibili richiedono altre domande nella banca.','Unavailable levels need more items in the bank.')):null,
    h('div',{class:'guided-custom'},h('button',{type:'button',class:'guided-custom-button',onClick:()=>{preset='normal';settings={...guidedConfig(mode,preset),guided:false,guidedProfile:null,lessonId};scope=lessonId;goto('assessment')}},h('i',{'data-lucide':'sliders-horizontal','aria-hidden':'true',class:'icon'}),tr('Personalizza','Customize'))));
  }
