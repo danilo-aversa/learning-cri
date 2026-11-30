@@ -196,3 +196,8 @@ Edit node titles and optional descriptions inside shapes. Contextual circular co
 ## v0.5.35 — Diagram text measurement
 
 The shared layout now calculates a single bilingual content envelope, a bounded font hierarchy and an exact inner width. Browser textarea measurements supplement the line-wrapping estimates; HTML and print use the same type sizes and shapes grow in grid increments. Editing reflows during typing, and blank optional descriptions reserve their own line. Long unbroken strings and multiline text are covered by geometry tests.
+
+
+## Quiz and assessment feature branch
+
+The assessment candidate adds a local quiz engine, authoring, mastery and classroom analytics plus an optional private Node classroom pilot. See [Assessment subsystem](docs/ASSESSMENT.md) for functionality, setup, test commands, security boundaries and outstanding validation. The public Pages build remains offline and does not enable the private service.
