@@ -272,3 +272,7 @@
 :root{--studio-block-label-max:17rem;--studio-block-tool-border:0px}
 
 :root[data-contrast=high]{--studio-block-tool-border:var(--stroke)}
+
+/* Local classroom presentation and companion */
+:root{--live-pointer-size:var(--space-4);--live-pointer-color:var(--red-light);--live-screen-black:#000;--live-frame-ratio:16/9;--live-phone-max:34rem;--live-pad-min:10rem;--live-projection-width:94vw;--live-projection-font:clamp(1.125rem,2.1vw,2.5rem);--live-stage-min:60vh}
+:root{--live-qr-size:10rem}
