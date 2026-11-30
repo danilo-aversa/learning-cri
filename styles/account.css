@@ -9,3 +9,5 @@
 .account :focus-visible{outline:var(--focus-width) solid var(--focus-ring);outline-offset:var(--focus-offset)}
 .account [hidden]{display:none!important}.account #status{overflow-wrap:anywhere;min-height:var(--target)}.account #status[data-error=true]{color:var(--error)}
 .account #account-email,.account li{overflow-wrap:anywhere}.account #logout{margin-top:var(--space-3)}
+
+@media screen{html[data-scrollbar-frame] body{padding-left:calc(var(--mobile-gutter) + var(--page-scrollbar-size));padding-right:calc(var(--mobile-gutter) + max(0px,calc(var(--page-scrollbar-size) + 100% - 100vw)))}}

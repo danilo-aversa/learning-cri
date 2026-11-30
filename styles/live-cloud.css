@@ -241,3 +241,14 @@ html.live-preview-document{font-size:100%!important;background:var(--white);colo
 .live-mobile-tool-row{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:var(--space-2);min-inline-size:0}
 .live-mobile-tool-actions,.live-mobile-tool-row .live-ink-actions{display:flex;align-items:center;gap:var(--space-2);flex-wrap:nowrap}
 .live-mobile-tool-row .live-ink-actions{margin-inline-start:auto}
+
+@media screen{
+ html[data-scrollbar-frame] #app .live-desktop-nav{padding-inline:0}
+ html[data-scrollbar-frame] #app .live-desktop-nav-inner{
+  inline-size:min(var(--max-width),var(--page-frame-width));
+  margin-left:max(var(--page-scrollbar-size),calc((100vw - var(--max-width))/2));
+  margin-right:0;padding-inline:var(--space-4);
+ }
+ html[data-scrollbar-frame] .live-mobile-nav{left:50vw;inline-size:min(var(--page-frame-width),var(--live-phone-width))}
+}
+@media screen and (max-width:48rem){html[data-scrollbar-frame] #app .live-desktop-nav-inner{padding-inline:var(--mobile-gutter)}}

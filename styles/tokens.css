@@ -380,5 +380,11 @@
 /* Compact settings rows and reusable native-checkbox switch geometry. */
 :root{--settings-select-width:11rem;--settings-row-height:3.25rem;--settings-switch-width:2.75rem;--settings-switch-height:1.5rem;--settings-switch-thumb:1rem;--settings-switch-inset:.1875rem}
 
-/* Keep page content centered when vertical scrolling becomes necessary. */
-@media screen{html{scrollbar-gutter:stable both-edges}html.live-preview-document,html:has(body.live-screen-body){scrollbar-gutter:auto}}
+/* Reserve the classic scrollbar's width in content frames, not the viewport paint area.
+   The native stable gutter remains a no-script fallback. */
+:root{--page-scrollbar-size:0px;--page-frame-width:max(0px,calc(100vw - 2 * var(--page-scrollbar-size)))}
+@media screen{
+ html:not([data-scrollbar-frame]){scrollbar-gutter:stable both-edges}
+ html[data-scrollbar-frame],html.live-preview-document,html:has(body.live-screen-body){scrollbar-gutter:auto}
+ .page-scrollbar-probe{position:fixed;inset:0 auto auto 0;inline-size:100px;block-size:100px;overflow:scroll;scrollbar-gutter:auto;visibility:hidden;pointer-events:none;border:0;padding:0;contain:strict}
+}

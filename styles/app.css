@@ -718,7 +718,7 @@ h3{letter-spacing:var(--tracking-normal)}
 @media(prefers-reduced-motion:reduce){.studio-picker-option:hover .studio-picker-circle,.studio-picker-option:focus-visible .studio-picker-circle{transform:none}}
 :root[data-motion=reduce] .studio-picker-option:hover .studio-picker-circle,:root[data-motion=reduce] .studio-picker-option:focus-visible .studio-picker-circle{transform:none}
 
-/* Prevent scrollbar appearance/disappearance between Reader steps from shifting the layout. */
+
 
 
 /* Reader gallery: categories remain distinct without changing production block styles. */
@@ -1669,3 +1669,15 @@ ol.content-list{list-style-type:decimal}
 @media(max-width:48rem){.inline-quiz .visual-match-row.choice{grid-template-columns:minmax(0,1fr)}}
 :root[data-large-text=true] .inline-quiz .visual-match-row.choice{grid-template-columns:minmax(0,1fr)}
 @media print{.inline-quiz .practice-feedback,.inline-quiz .quiz-action-row{display:none!important}}
+
+/* Full-width bands paint to the available viewport edges. Only their content
+   and the main/footer frames retain a symmetric scrollbar reserve. */
+@media screen{
+ html[data-scrollbar-frame] #app :is(.top-inner,.shell,.footer){
+  --page-frame-max:var(--max-width);
+  inline-size:min(var(--page-frame-max),var(--page-frame-width));
+  margin-left:max(var(--page-scrollbar-size),calc((100vw - var(--page-frame-max))/2));
+  margin-right:0;
+ }
+ html[data-scrollbar-frame] #app:is([data-page=studio],[data-page=editor],[data-page=draft])>.shell{--page-frame-max:var(--studio-max)}
+}
