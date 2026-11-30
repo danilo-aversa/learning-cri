@@ -1782,6 +1782,51 @@ ol.content-list{list-style-type:decimal}
 .studio-comparison-grip svg{pointer-events:none}
 .studio-comparison-cell.studio-dragging .studio-comparison-grip{cursor:grabbing}
 
+/* Course calendar: compact agenda on home, dedicated responsive workspace. */
+.calendar-home{display:grid;gap:var(--space-3);border-radius:var(--br-large)}
+.calendar-home .resource-heading .symbol{border-radius:50%}
+.calendar-home-events{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--space-3)}
+.calendar-event-row{display:flex;align-items:center;text-align:start;gap:var(--space-3);padding:var(--space-2);background:transparent;border:0;border-radius:var(--br-standard);min-width:0;width:100%;color:var(--text);transition:background-color var(--motion)}
+.calendar-event-row:hover{background:var(--tint)}
+.calendar-event-copy{display:grid;gap:0;flex:1;min-width:0;line-height:1.45}
+.calendar-event-copy small{font-size:var(--font-small)}
+.calendar-date-tile{background:var(--canvas);color:var(--calendar-color,var(--accent));display:grid;justify-items:center;min-width:3rem;padding:var(--space-1);border-radius:var(--br-standard);line-height:1.2}
+.calendar-date-tile strong{font-size:var(--font-heading)}
+.calendar-date-tile small{text-transform:uppercase;font-size:var(--font-small)}
+[data-event-type=lesson]{--calendar-color:var(--term-acronym-ink)}
+[data-event-type=practice]{--calendar-color:var(--term-role-ink)}
+[data-event-type=exam]{--calendar-color:var(--accent)}
+[data-event-type=deadline]{--calendar-color:var(--term-legal-ink)}
+[data-event-type=personal]{--calendar-color:var(--term-organization-ink)}
+.calendar-toolbar,.calendar-section-head,.calendar-month-nav{display:flex;align-items:center;justify-content:space-between;gap:var(--space-3);flex-wrap:wrap}
+.calendar-workspace{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:var(--space-4);align-items:start}
+.calendar-month-nav h2{text-transform:capitalize;text-align:center;flex:1}
+.calendar-view-toggle,.calendar-filters{display:flex;flex-wrap:wrap;gap:var(--space-2)}
+.calendar-icon-button{padding:0;min-inline-size:var(--target)}
+.calendar-filter{border:var(--stroke) solid var(--border);background:transparent;border-radius:var(--br-pill);color:var(--text-muted);font-size:var(--font-small);padding:var(--space-1) var(--space-3);min-height:var(--target)}
+.calendar-filter[aria-pressed=true]{background:var(--tint);color:var(--accent);border-color:var(--accent)}
+.calendar-filter[data-event-type]:not([data-event-type=all])::before{content:'';display:inline-block;background:var(--calendar-color);width:.5em;height:.5em;border-radius:50%;margin-inline-end:var(--space-2)}
+.calendar-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:var(--space-1)}
+.calendar-weekday{text-align:center;font-size:var(--font-small);color:var(--text-muted);overflow-wrap:anywhere}
+.calendar-day,.calendar-empty-day{min-inline-size:0;min-block-size:var(--target);border:var(--stroke) solid transparent;background:var(--canvas);border-radius:var(--br-standard);display:grid;place-content:center;justify-items:center;gap:var(--space-1);padding:var(--space-1)}
+.calendar-empty-day{background:transparent}
+.calendar-day.today{border-color:var(--accent)}
+.calendar-day.selected{background:var(--accent);color:var(--on-accent)}
+.calendar-day:not(.selected):hover{background:var(--tint)}
+.calendar-dots{display:flex;gap:2px;min-height:6px;max-width:100%;flex-wrap:wrap}
+.calendar-dots span{inline-size:6px;block-size:6px;background:var(--calendar-color);border-radius:50%}
+.calendar-day.selected .calendar-dots span{background:var(--on-accent)}
+.calendar-agenda .calendar-event-row{border-block-end:var(--stroke) solid var(--border)}
+.calendar-exam{border-block-start:var(--stroke) solid var(--border);padding-block-start:var(--space-3)}
+.calendar-editor,.calendar-detail{scroll-margin-block:var(--space-4)}
+.calendar-time-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--space-3)}
+.calendar-lesson-options{display:grid;gap:var(--space-2);padding:var(--space-3);max-height:18rem;overflow:auto}
+.calendar-lesson-options label{display:flex;align-items:center;gap:var(--space-2)}
+@media(max-width:48rem){.calendar-workspace,.calendar-home-events{grid-template-columns:minmax(0,1fr)}.calendar-time-fields{grid-template-columns:minmax(0,1fr)}.calendar-grid{gap:2px}.calendar-day{border-radius:var(--br-small)}}
+:root[data-large-text=true] .calendar-workspace,:root[data-large-text=true] .calendar-home-events{grid-template-columns:minmax(0,1fr)}
+
+.calendar-source-bar{display:flex;align-items:end;gap:var(--space-3);flex-wrap:wrap}.calendar-source-bar>.field{flex:1;min-width:min(100%,14rem)}.calendar-source-bar>p{flex-basis:100%}.calendar-source-bar .actions{align-items:center}
+
 
 /* S19 Homework: shared visual vocabulary; no nested card treatments. */
 .homework-field{display:flex;flex-direction:column;gap:.35rem;min-width:0}
