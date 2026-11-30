@@ -40,6 +40,9 @@ try{
  for(const [label,value] of [['Risposta 1 (IT)','Sette'],['Risposta 1 (EN)','Seven'],['Risposta 2 (IT)','Otto'],['Risposta 2 (EN)','Eight'],['Spiegazione (IT)','Sono sette.'],['Spiegazione (EN)','There are seven.'],['Riferimento alla fonte','Fonte QA']])await page.getByLabel(label,{exact:true}).fill(value);
  await page.getByLabel('Obiettivo didattico',{exact:true}).selectOption(await page.evaluate(()=>__qb.objective));
  await page.getByLabel('Difficoltà',{exact:true}).selectOption('3');
+ await page.getByLabel('Nuovo argomento (IT)',{exact:true}).fill('Principi QA');
+ await page.getByLabel('Nuovo argomento (EN)',{exact:true}).fill('QA principles');
+ await page.getByRole('button',{name:'Aggiungi argomento',exact:true}).click();
  await page.getByRole('button',{name:'Salva revisione',exact:true}).click();
  await page.getByText('Quanti principi?',{exact:true}).waitFor();
  assert.equal(await page.evaluate(()=>__qb.dirty()),false);
@@ -50,6 +53,7 @@ try{
  await page.getByRole('button',{name:'Salva gruppo',exact:true}).click();
  await page.waitForFunction(()=>__qb.rows[0].groupId===__qb.group);
  assert.equal(await page.evaluate(()=>__qb.calls.find(c=>c[0]==='save')[3].payload.correct),0);
+ assert.deepEqual(await page.evaluate(()=>__qb.calls.find(c=>c[0]==='save')[3].newTopics),[{it:'Principi QA',en:'QA principles'}]);
  // Actual Studio module; an exact approved receipt is consumed through its injected cloud service.
  await page.evaluate(async()=>{
   const {createStudio}=await import('/src/studio.js');const {createDraft}=await import('/src/studio-core.js');

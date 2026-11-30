@@ -129,6 +129,13 @@ try{
  const tools=page.getByRole('navigation',{name:'Gestione del corso',exact:true});
  assert.equal(await tools.locator('.step-track .step-slot .step-tile').count(),7);
  assert.equal(await tools.locator('.step-tile.current').getAttribute('aria-label'),'Programma');
+ await tools.getByRole('button',{name:'Banca domande',exact:true}).click();
+ await page.getByRole('button',{name:'Gestisci banca domande',exact:true}).click();
+ await page.getByRole('heading',{name:'Banca domande',exact:true}).waitFor();
+ await page.getByRole('button',{name:'Nuova domanda',exact:true}).waitFor();
+ assert.equal(await page.getByRole('searchbox',{name:'Cerca un corso'}).count(),0);
+ await page.getByRole('link',{name:'Indietro',exact:true}).first().click();
+ await page.getByRole('navigation',{name:'Gestione del corso',exact:true}).waitFor();
  await tools.getByRole('button',{name:'Risultati',exact:true}).click();
  await page.getByText(/0 \/ 2 lezioni completate/).waitFor();
  await tools.getByRole('button',{name:'Edizioni',exact:true}).click();
