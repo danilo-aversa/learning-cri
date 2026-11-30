@@ -78,7 +78,7 @@ revoke all on function public.cri_foundation_version() from public, anon, authen
 grant execute on function public.cri_foundation_version() to anon, authenticated;
 
 -- Abort the entire migration if these minimum privilege invariants do not hold.
-do $
+do $qa$
 declare t text;
 begin
   foreach t in array array['cri_profiles','cri_organizations','cri_memberships','cri_user_preferences']
@@ -101,7 +101,7 @@ begin
      or pg_catalog.has_column_privilege('authenticated','public.cri_user_preferences','user_id','UPDATE')
   then raise exception 'Identity column must not be editable'; end if;
   if public.cri_foundation_version() <> 1 then raise exception 'Version mismatch'; end if;
-end $;
+end $qa$;
 
 commit;
 
