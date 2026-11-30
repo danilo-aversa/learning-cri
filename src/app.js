@@ -4,18 +4,18 @@ import {renderComparison} from "./reader-comparison.js?v=0.5.66";
 import {renderSequence,mountSequences} from "./reader-sequence.js?v=0.5.69";
 import {visualTypes} from "./reader-visual-schema.js?v=0.5.69";
 import {renderVisual,renderReaderImage} from "./reader-visual.js?v=0.5.76";
-import {readerGalleryGroups,gallerySampleId} from "./reader-visual-demo.js?v=0.5.69";
+import {readerGalleryGroups,gallerySampleId} from "./reader-visual-demo.js?v=0.5.78";
 import {demo} from './demo.js?v=0.5.66';import {validate,score,moveBlock,initialState,normalizeState,shuffled,stableOrder} from './core.js?v=0.5.66';import {translate,direction} from './i18n.js?v=0.5.66';
 import {parseCoursePackage,questionOrder} from './course-package.js?v=0.5.69';
 import {createIcons} from './icons.js?v=0.5.66';
 import {stepTypes,termTypes,newSession,sessionFor,canVisit,answer,advance,finalScore} from './reader.js?v=0.5.69';
-import {createStudio} from './studio.js?v=0.5.76';
-import {pilotFor,compilePreview} from './studio-core.js?v=0.5.69';
+import {createStudio} from './studio.js?v=0.5.78';
+import {pilotFor,compilePreview} from './studio-core.js?v=0.5.78';
 import {writeSnapshot} from './storage.js?v=0.5.66';
 import {readPreferenceHandoff,clearPreferenceHandoff} from './supabase-preferences.js';
 import {createLiveCloud} from './live-cloud-ui.js?v=0.5.77';
 import {planLiveFrames,measureSlide,makePreviewFrame} from './live-cloud-slides.js?v=0.5.75';
-const RELEASE = '0.5.77';
+const RELEASE = '0.5.78';
 const cloudAccountEnabled=document.querySelector('meta[name=cloud-auth]')?.content==='enabled';
 function bootstrap({demo,validate,score,moveBlock,initialState,normalizeState,shuffled,translate,direction}){
  const root=document.getElementById("app"), publicDemo=demo, packageKey="learning-cri-local-course-v1";
@@ -492,8 +492,10 @@ function bootstrap({demo,validate,score,moveBlock,initialState,normalizeState,sh
    const exit=btn(t("exit"),()=>{if(document.fullscreenElement)document.exitFullscreen?.();goto("lesson/"+id)});
    return h("article",{class:"presentation reading stack"},heading(loc(l.title),"lesson/"+id),h("section",{class:"panel projection-stage stack"},body),h("p",{class:"muted"},(presentIndex+1)+" / "+frames.length),actions(back,next,full,exit));
  }
- let galleryPreviewMode='desktop';
  function readerGallery(routeId){
+   // Explicit URL override for design QA only; the normal Gallery always uses the responsive Reader.
+   const requestedPreview=new URLSearchParams(location.search).get('gallery-preview');
+   const galleryPreviewMode=['mobile','presentation'].includes(requestedPreview)?requestedPreview:'desktop';
    const en=state.language==="en",label=(it,eng)=>en?eng:it,groups=readerGalleryGroups();
    const [requested,returnId]=String(routeId||"").split("~");
    const active=groups.find(g=>g.id===requested)||groups[0];
@@ -533,10 +535,8 @@ function bootstrap({demo,validate,score,moveBlock,initialState,normalizeState,sh
    };
    const categories=h("nav",{class:"step-strip gallery-category-nav screen-only","aria-label":label("Categorie della galleria","Gallery categories")},h("div",{class:"step-track"},groups.map(g=>h("div",{class:"step-slot"},h("button",{type:"button",class:"step-tile completed"+(g.id===active.id?" current":""),"data-gallery-category":g.id,"aria-current":g.id===active.id?"page":null,"aria-label":loc(g.title),title:loc(g.title),onClick:()=>{if(g.id!==requestedCategory)goto(routeFor(g.id))}},icon(icons[g.id]))))));
    const panel=renderGroup(active),body=panel.querySelector(".reader-step-content"),header=panel.querySelector(".reader-step-header-content");
-   const modes=[["desktop","monitor","Desktop"],["mobile","smartphone","Mobile"],["presentation","presentation","Presentation"]];
-   const modePicker=h("div",{class:"gallery-view-modes screen-only",role:"group","aria-label":label("Visualizzazione","View mode")},modes.map(([id,glyph,name])=>h("button",{type:"button",class:"btn gallery-view-mode","data-view-mode":id,"aria-pressed":String(id===galleryPreviewMode),onClick:()=>setMode(id)},icon(glyph),name)));
    const view=h("article",{class:"reading stack lesson-view reader2 reader-gallery-page","data-preview-mode":galleryPreviewMode},heading(label("Galleria componenti","Component gallery"),back),
-     modePicker,categories,readerStage(panel,null,null,"gallery-catalog screen-only"),
+     categories,readerStage(panel,null,null,"gallery-catalog screen-only"),
      h("div",{class:"lesson-document gallery-catalog stack print-only"},groups.map(g=>renderGroup(g,true))));
    const targets=[header,body];let revision=0,animations=[];
    function cancelAnimations(){for(const animation of animations)animation.cancel();animations=[]}
@@ -554,13 +554,6 @@ function bootstrap({demo,validate,score,moveBlock,initialState,normalizeState,sh
      body.replaceChildren(...replacement.querySelector(".reader-step-content").childNodes);
      panel.dataset.galleryGroup=next.id;shownCategory=next.id;
      createIcons(panel);unmountSequences=mountSequences(root);mountPreviews();
-   }
-   function setMode(id){
-     if(id===galleryPreviewMode||!modes.some(m=>m[0]===id))return;
-     revision++;cancelAnimations();body.inert=false;galleryPreviewMode=id;
-     view.dataset.previewMode=id;
-     for(const button of modePicker.querySelectorAll("[data-view-mode]"))button.setAttribute("aria-pressed",String(button.dataset.viewMode===id));
-     replaceGroup(groups.find(g=>g.id===requestedCategory)||groups[0]);
    }
    async function navigate(id){
      const next=groups.find(g=>g.id===id)||groups[0];

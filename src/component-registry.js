@@ -2,10 +2,11 @@
 export const componentGroups=[
  {id:"content",it:"Contenuto e formattazione",en:"Content and formatting",icon:"file-text",types:["rich","heading","list","table","reference"]},
  {id:"learning",it:"Supporti allo studio",en:"Study aids",icon:"book-open",types:["key-points","comparison","example","warning","recap"]},
- {id:"structure",it:"Schemi e diagrammi",en:"Structures and diagrams",icon:"workflow",types:["sequence","timeline","hierarchy","flowchart","diagram","site-plan"]},
+ {id:"structure",it:"Schemi e diagrammi",en:"Structures and diagrams",icon:"workflow",types:["sequence","timeline","hierarchy","diagram","site-plan"]},
  {id:"media",it:"Immagini e dati",en:"Images and data",icon:"image",types:["image","gallery","bar-chart","formula"]},
  {id:"practice",it:"Esercizi interattivi",en:"Interactive exercises",icon:"clipboard-check",types:["matching","ordering","classification","flashcards","checklist","completion"]}
 ];
+// Legacy flowchart blocks remain readable and editable, but are no longer offered for insertion.
 export const componentTypes=componentGroups.flatMap(g=>g.types);
 export const dedicatedVisualTypes=componentTypes.filter(t=>["timeline","hierarchy","flowchart","site-plan","formula","bar-chart","gallery","matching","ordering","reference","classification","flashcards","checklist","completion"].includes(t));
 export function newVisualBlock(type,{uid,bi}){

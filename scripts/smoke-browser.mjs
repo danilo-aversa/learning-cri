@@ -12,11 +12,11 @@ try{
  await mkdir('qa',{recursive:true});await page.goto('http://127.0.0.1:8765/');
  const button=name=>page.getByRole('button',{name,exact:true});
  await page.getByRole('heading',{name:'Continua a studiare'}).waitFor();
- assert.equal(await page.locator('#release-version').textContent(),'v0.5.76');
+ assert.equal(await page.locator('#release-version').textContent(),'v0.5.78');
  assert.ok(await page.evaluate(()=>!CSS.supports('scrollbar-color','red white')||getComputedStyle(document.documentElement).scrollbarColor.startsWith('rgb(181, 29, 53)')),'native CRI scrollbar color');
  assert.ok(await page.evaluate(()=>getComputedStyle(document.documentElement).scrollbarWidth==='auto'),'native scrollbar sizing retained');
- assert.equal(await page.locator('meta[name=application-version]').getAttribute('content'),'0.5.76');
- assert.ok(await page.locator('script[type=module]').getAttribute('src').then(x=>x.endsWith('?v=0.5.76')));
+ assert.equal(await page.locator('meta[name=application-version]').getAttribute('content'),'0.5.78');
+ assert.ok(await page.locator('script[type=module]').getAttribute('src').then(x=>x.endsWith('?v=0.5.78')));
  await page.screenshot({path:'qa/home-desktop.png',fullPage:true});
  // Exercise the common native details rule, without a component-specific wrapper.
  const accordionMotion=await page.evaluate(async()=>{
@@ -626,7 +626,7 @@ await page.getByLabel('Content language',{exact:true}).selectOption('it');await 
   const {geometry,widths}=await measureGallery();
   for(const key of ['panel','body','content'])assert.ok(Math.abs(actual[key]-geometry[key])<1,'Reader/gallery '+key+' mismatch at '+width+': '+actual[key]+' vs '+geometry[key]);
   for(const key of ['paddingLeft','paddingRight','lineHeight','fontSize'])assert.equal(geometry[key],actual[key],'Reader/gallery '+key+' mismatch');
-  assert.ok(widths.length===5&&widths.every(w=>Math.abs(w-actual.content)<1),'all preview blocks have the Reader content width at '+width);
+  assert.ok(widths.length===6&&widths.every(w=>Math.abs(w-actual.content)<1),'all preview blocks have the Reader content width at '+width);
  };
  for(const width of [1920,1280,768,320])await checkGalleryGeometry(width);
  await page.setViewportSize({width:1280,height:800});
@@ -651,7 +651,7 @@ await page.getByLabel('Content language',{exact:true}).selectOption('it');await 
  assert.ok(await split.evaluate(el=>{const symbol=el.querySelector('.block-symbol').getBoundingClientRect(),body=el.querySelector('.reader-comparison').getBoundingClientRect(),header=el.querySelector('.comparison-header').getBoundingClientRect();return Math.abs(body.left-symbol.left)<2&&body.top>=Math.max(symbol.bottom,header.bottom)}),'comparison spans both header columns');
  await chooseGallery('Structures and diagrams');
  await gallery.locator('[data-gallery-group="structure"]').waitFor();
- assert.equal(await gallery.locator('.visual-gallery-section').count(),6);
+ assert.equal(await gallery.locator('.visual-gallery-section').count(),5);
  const diagram=gallery.locator('[data-visual="diagram"]');
  assert.equal(await gallery.getByRole('button',{name:/Try editor/i}).count(),0);
  assert.equal(await gallery.locator('.diagram-editor').count(),0);
@@ -754,13 +754,7 @@ await page.getByLabel('Content language',{exact:true}).selectOption('it');await 
  await plan.getByRole('button',{name:'3. Area A',exact:true}).click();
  assert.equal(await plan.getByRole('button',{name:'3. Area A',exact:true}).getAttribute('aria-pressed'),'true');
  assert.match(await plan.locator('.visual-plan-info').textContent(),/Demo space A/);
- const flow=gallery.locator('[data-visual="flowchart"]');
- assert.ok(!(await flow.locator('.visual-flow-current').textContent()).includes('null'),'flowchart contains no null placeholder before a choice');
- await flow.getByRole('button',{name:'No, review',exact:true}).click();
- assert.match(await flow.locator('.visual-flow-current h4').textContent(),/Review/);
- await flow.getByRole('button',{name:'Back',exact:true}).click();
- assert.match(await flow.locator('.visual-flow-current h4').textContent(),/Check/);
- assert.ok(!(await flow.locator('.visual-flow-current').textContent()).includes('null'),'flowchart contains no null placeholder after going back');
+ assert.equal(await gallery.locator('[data-visual="flowchart"]').count(),0);
  await chooseGallery('Images and data');
  await gallery.locator('[data-gallery-group="media"]').waitFor();
  const calc=gallery.locator('[data-visual="formula"]');
@@ -787,27 +781,27 @@ await page.getByLabel('Content language',{exact:true}).selectOption('it');await 
  await order.getByRole('button',{name:'Check',exact:true}).click();
  assert.equal(await order.locator('.visual-status').getAttribute('data-outcome'),'success');
  await page.screenshot({path:'qa/reader-components-desktop.png',fullPage:true});
- // Inspect the same component category in the three Gallery modes.
+ // The regular Gallery has no preview toolbar; QA may explicitly select a mode in the URL.
+ assert.equal(await page.locator('.gallery-view-modes').count(),0);
  await page.setViewportSize({width:1280,height:900});
- const modePicker=page.locator('.gallery-view-modes');
- await modePicker.getByRole('button',{name:'Mobile',exact:true}).click();
+ await page.goto('http://127.0.0.1:8765/?gallery-preview=mobile#studio-gallery/practice');
  await page.waitForFunction(()=>document.querySelector('.reader-gallery-page')?.dataset.previewMode==='mobile');
  assert.ok(await gallery.locator('.reader-step').evaluate(el=>el.getBoundingClientRect().width<=390.5));
  assert.equal(await gallery.locator('[data-visual="matching"] .visual-match-row').first().evaluate(el=>getComputedStyle(el).gridTemplateColumns.split(' ').length),1);
  await page.screenshot({path:'qa/gallery-mobile-preview.png',fullPage:true});
- await modePicker.getByRole('button',{name:'Presentation',exact:true}).click();
+ await page.goto('http://127.0.0.1:8765/?gallery-preview=presentation#studio-gallery/practice');
  const slideHost=gallery.locator('.gallery-presentation-frame').first();
  await slideHost.locator('iframe').waitFor();
  assert.ok(await slideHost.evaluate(el=>Math.abs(el.clientWidth/el.clientHeight-16/9)<.02));
  assert.deepEqual(await slideHost.locator('iframe').evaluate(el=>[el.offsetWidth,el.offsetHeight]),[1280,720]);
  await page.screenshot({path:'qa/gallery-presentation-preview.png',fullPage:true});
- await modePicker.getByRole('button',{name:'Desktop',exact:true}).click();
+ await page.goto('http://127.0.0.1:8765/#studio-gallery/practice');
+ await gallery.locator('[data-visual="matching"]').waitFor();
  assert.equal(await gallery.locator('iframe').count(),0);
- assert.ok(await gallery.locator('[data-visual="matching"]').isVisible());
-
+ assert.equal(await page.locator('.gallery-view-modes').count(),0);
  await page.emulateMedia({media:'print'});
  assert.equal(await page.locator('.reader-gallery-page .print-only [data-gallery-group]').count(),5);
- assert.equal(await page.locator('.reader-gallery-page .print-only [data-sample]').count(),30);
+ assert.equal(await page.locator('.reader-gallery-page .print-only [data-sample]').count(),29);
  const printGallery=page.locator('.reader-gallery-page .gallery-catalog.print-only');
  assert.equal(await printGallery.locator('.diagram-print-svg .diagram-edge').count(),8);
  assert.equal(await printGallery.locator('.diagram-print-svg linearGradient').count(),0);

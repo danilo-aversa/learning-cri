@@ -1,5 +1,5 @@
 import {parseHotspots} from "./image-hotspots.js";
-import {componentTypes,newVisualBlock} from "./component-registry.js";
+import {componentTypes,newVisualBlock} from "./component-registry.js?v=0.5.78";
 import {parseDiagram,newDiagram} from "./diagram-model.js?v=0.5.59";
 import {hasIcon} from "./icons.js?v=0.5.16";
 import {visualTypes,parseVisual} from "./reader-visual-schema.js?v=0.5.69";
