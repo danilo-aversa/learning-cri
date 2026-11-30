@@ -45,7 +45,9 @@ export function questionErrors(q){
 }
 export function legacyBank(course){
  return course.questions.map(q=>{
-  const c=course.concepts.find(c=>c.id===q.concept),lesson=course.lessons.find(l=>l.blocks?.some(b=>b.ref===q.id));
+  const c=course.concepts.find(c=>c.id===q.concept),overlays=[course.readerPilot,...Object.values(course.readerLessons||{})].filter(Boolean);
+  const overlay=overlays.find(p=>p.steps?.some(s=>s.question===q.id||s.recovery?.question===q.id||s.questions?.includes(q.id)));
+  const lesson=course.lessons.find(l=>l.id===overlay?.lessonId||l.blocks?.some(b=>b.ref===q.id));
   const options=q.options.map((label,i)=>({id:'o'+i,label}));
   return {id:q.id,revision:1,type:'single',prompt:q.prompt,options,correct:['o'+q.correct],objective:q.concept,topic:q.concept,moduleId:q.moduleId||lesson?.moduleId||'',lessonId:lesson?.id||'',difficulty:1,cognitive:'recall',importance:'ordinary',weight:1,expectedSeconds:0,source:c?.source||'legacy',explanation:q.explanation||c?.text||q.options[q.correct],status:'published',estimated:true};
  });
@@ -59,7 +61,7 @@ export function configuration(input={}){
  if(p.feedback==='immediate')p.revisit=false;
  if(['exam','verification','diagnostic'].includes(p.mode)){p.hints=false;p.feedback='final'}
  if(p.feedback==='immediate')p.revisit=false;
- if(!p.skip)p.revisit=false;
+ if(p.stopOnErrors||p.mode==='adaptive'||!p.skip)p.revisit=false;
  p.moduleId=p.moduleId||'';p.lessonId=p.lessonId||'';
  p.topics=Array.isArray(p.topics)?p.topics.filter(text):[];
  p.types=Array.isArray(p.types)?p.types.filter(t=>TYPES.includes(t)):[...TYPES];
@@ -68,7 +70,7 @@ export function configuration(input={}){
 }
 export function attempts(sessions){return sessions.flatMap(s=>s.items.flatMap((q,i)=>{const a=s.answers[i];return a&&a.status!=='skipped'?[{...a,q,mode:s.config.mode,sessionId:s.id}]:[]}))}
 export function mastery(sessions,bank,now=Date.now()){
- const eligible=attempts(sessions).filter(a=>a.status==='graded'&&!a.hints&&!a.revealedBefore);
+ const eligible=attempts(sessions).filter(a=>a.status==='graded'&&!a.hints&&!a.revealedBefore&&bank.some(q=>q.id===a.q.id&&q.revision===a.q.revision));
  const objectives=[...new Set(bank.filter(q=>q.status==='published').map(q=>q.objective))];
  return objectives.map(objective=>{
   const all=eligible.filter(a=>a.q.objective===objective).sort((a,b)=>a.at-b.at);
@@ -81,7 +83,7 @@ export function mastery(sessions,bank,now=Date.now()){
   const firstAccuracy=n?[...first.values()].reduce((v,a)=>v+a.credit,0)/n:null;
   const retention=retained.length?retained.reduce((v,a)=>v+a.credit,0)/retained.length:null;
   const independent=n>=3;const last=n?Math.max(...evidence.map(a=>a.at)):null;
-  return {objective,n,accuracy,firstAccuracy,retention,last,due:last===null||now-last>=7*86400000,coverage:n/Math.max(1,bank.filter(q=>q.objective===objective&&q.status==='published').length),state:!independent?'insufficient':accuracy>=.85&&fresh.length>=2?'consolidated':accuracy>=.65?'developing':'weak'};
+  return {objective,n,accuracy,firstAccuracy,retention,last,due:last===null||now-last>=7*86400000,coverage:Math.min(1,n/Math.max(1,bank.filter(q=>q.objective===objective&&q.status==='published').length)),state:!independent?'insufficient':accuracy>=.85&&fresh.length>=2?'consolidated':accuracy>=.65?'developing':'weak'};
  });
 }
 export function generate(bank,input,sessions=[],rng=Math.random,now=Date.now()){
@@ -137,6 +139,7 @@ export function submit(s,value,{lang='it',confidence=null,now=Date.now(),timeout
  closeClock(s,now);
  s.answers[i]={...result,value:timeout?null:clone(value),lang,confidence:int(confidence,1,5)?confidence:null,hints:s.hints[i]||0,changes:s.changes[i]||0,ms:s.elapsed[i],at:now,revealedBefore:!!s.answers[i]&&s.config.feedback==='immediate',timedOut:timeout};
  if(s.config.stopOnErrors&&summary(s).errors>allowedErrors(s))finish(s,now,'error-limit');
+ else if(s.config.mode==='adaptive'&&result.status==='graded')adaptNext(s,result.credit);
  return true;
 }
 export function allowedErrors(s){return Math.floor(s.items.length*s.config.errorPercent/100)}
@@ -165,9 +168,37 @@ export function questionAnalytics(sessions){
  const groups=new Map();
  for(const a of attempts(sessions).filter(a=>a.status==='graded')){
   const key=a.q.id+'@'+a.q.revision+':'+a.q.options?.length+':'+a.mode;
-  const g=groups.get(key)||{id:a.q.id,revision:a.q.revision,options:a.q.options?.length||0,mode:a.mode,n:0,correct:0,ms:0,choices:{}};
-  g.n++;g.correct+=a.credit;g.ms+=a.ms||0;for(const choice of Array.isArray(a.value)?a.value:[a.value])if(typeof choice==='string'&&a.q.options?.some(o=>o.id===choice))g.choices[choice]=(g.choices[choice]||0)+1;
+  const g=groups.get(key)||{id:a.q.id,revision:a.q.revision,options:a.q.options?.length||0,mode:a.mode,n:0,correct:0,ms:0,timedN:0,choices:{}};
+  g.n++;g.correct+=a.credit;if(Number.isFinite(a.ms)){g.ms+=a.ms;g.timedN++;}for(const choice of Array.isArray(a.value)?a.value:[a.value])if(typeof choice==='string'&&a.q.options?.some(o=>o.id===choice))g.choices[choice]=(g.choices[choice]||0)+1;
   groups.set(key,g);
  }
- return [...groups.values()].map(g=>({...g,accuracy:g.correct/g.n,meanMs:g.ms/g.n,review:g.n>=20&&g.correct/g.n<.3}));
+ return [...groups.values()].map(g=>({...g,accuracy:g.correct/g.n,meanMs:g.timedN?g.ms/g.timedN:null,review:g.n>=20&&g.correct/g.n<.3}));
+}
+
+export function adaptNext(s,credit){
+ const i=s.index+1;if(i>=s.items.length||s.config.mode!=='adaptive')return false;
+ const current=s.items[s.index],target=Math.max(s.config.min,Math.min(s.config.max,current.difficulty+(credit===1?1:-1)));
+ let best=i,rank=-Infinity;
+ for(let j=i;j<s.items.length;j++){if(s.answers[j]||s.drafts[j]||s.elapsed[j])continue;const q=s.items[j],v=(q.objective===current.objective&&credit!==1?3:0)-Math.abs(q.difficulty-target);if(v>rank){rank=v;best=j}}
+ if(best!==i){[s.items[i],s.items[best]]=[s.items[best],s.items[i]];return true}return false;
+}
+export function legacyObservation(course,question,index,{lessonId='',mode='training',at=Date.now(),id,lang='it',order}={}){
+ const q=legacyBank(course).find(x=>x.id===question.id);
+ if(!q||!Number.isInteger(index)||!q.options[index])return null;
+ q.lessonId=lessonId||q.lessonId;
+ if(Array.isArray(order)&&order.length===q.options.length&&unique(order)&&order.every(i=>int(i,0,q.options.length-1)))q.options=order.map(i=>q.options[i]);
+ const s=createSession({config:configuration({mode,count:1,seconds:0,totalSeconds:0,errorPercent:100,options:q.options.length}),items:[q],shortfall:0},id,at);
+ s.startedAt=at;s.finishedAt=at;s.status='finished';s.reason='reader';s.answers[0]={...grade(q,'o'+index,lang),value:'o'+index,lang,confidence:null,hints:0,changes:null,ms:null,at,revealedBefore:false};return s;
+}
+export function profileMetrics(sessions,bank,now=Date.now()){
+ const a=attempts(sessions),graded=a.filter(x=>x.status==='graded'),timed=graded.map(x=>x.ms).filter(Number.isFinite).sort((a,b)=>a-b),objectives=mastery(sessions,bank,now);
+ const average=rows=>rows.length?rows.reduce((n,x)=>n+x.credit,0)/rows.length:null;
+ const by=key=>[...new Set(graded.map(x=>x.q[key]))].map(value=>{const rows=graded.filter(x=>x.q[key]===value);return {value,n:rows.length,accuracy:average(rows)}});
+ const confidence=graded.filter(x=>Number.isInteger(x.confidence)),retained=objectives.filter(x=>x.retention!==null);
+ return {attempts:a.length,graded:graded.length,accuracy:average(graded),autonomy:graded.length?graded.filter(x=>!x.hints).length/graded.length:null,coverage:objectives.length?objectives.filter(x=>x.n).length/objectives.length:null,retention:retained.length?retained.reduce((n,x)=>n+x.retention,0)/retained.length:null,medianMs:timed.length?(timed[Math.floor((timed.length-1)/2)]+timed[Math.ceil((timed.length-1)/2)])/2:null,confidence:confidence.length?confidence.reduce((n,x)=>n+x.confidence,0)/confidence.length:null,highConfidenceErrors:confidence.filter(x=>x.confidence>=4&&x.credit!==1).length,byCognitive:by('cognitive'),byDifficulty:by('difficulty'),byType:by('type')};
+}
+export function validSession(s){
+ if(!s||!validId(s.id)||s.status!=='finished'||!Number.isFinite(s.createdAt)||!Array.isArray(s.items)||!s.items.length||s.items.length>200||!s.items.every(q=>!questionErrors(q).length)||!s.answers||typeof s.answers!=='object')return false;
+ try{configuration(s.config)}catch{return false}
+ return s.items.every((q,i)=>{const a=s.answers[i];return a&&['graded','pending','skipped','timeout'].includes(a.status)&&(a.status==='pending'?q.type==='open'&&a.credit===null:[0,.5,1].includes(a.credit))&&Number.isFinite(a.at)&&(a.ms==null||Number.isFinite(a.ms)&&a.ms>=0)});
 }
