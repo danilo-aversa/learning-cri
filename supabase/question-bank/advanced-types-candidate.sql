@@ -273,7 +273,7 @@ begin
  if f->'recoveryFrom'<>'null'::jsonb then f:=jsonb_set(f,'{recoveryFrom}',to_jsonb((f->>'recoveryFrom')::uuid::text));end if;
  if p ? 'types' then
   arr:=p->'types';
-  if jsonb_typeof(arr) is distinct from 'array' or jsonb_array_length(arr) not between 1 and 6 or exists(select 1 from jsonb_array_elements(arr) v where jsonb_typeof(v) is distinct from 'string' or v#>>'{}' not in ('single','multiple','boolean','matching','ordering','completion')) then raise exception 'question_filter_invalid' using errcode='22023';end if;
+  if jsonb_typeof(arr) is distinct from 'array' or jsonb_array_length(arr) not between 1 and 6 or exists(select 1 from jsonb_array_elements(arr) as types(item) where jsonb_typeof(types.item) is distinct from 'string' or types.item#>>'{}' not in ('single','multiple','boolean','matching','ordering','completion')) then raise exception 'question_filter_invalid' using errcode='22023';end if;
   select jsonb_agg(x order by x) into result from (select distinct value x from jsonb_array_elements_text(arr)) s;
   f:=jsonb_set(f,'{types}',result);
  end if;
