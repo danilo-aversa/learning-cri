@@ -54,9 +54,10 @@ async function init(){
  if(pair){
   history.replaceState(null,'',location.pathname);
   if(!liveTokenPattern.test(pair)){stop('invalid');return}
-  token=liveToken();remember(token);
+  token=liveToken();remember(token);busy=true;
   try{state=await phoneRequest('claim',pair,{phoneToken:token});offline=false;message('pending');draw();schedule(250)}
   catch(e){if(e.status===401||e.status===403||e.status===400)stop('invalid');else{message('error');schedule(300)}}
+  finally{busy=false;draw()}
   return;
  }
  try{token=sessionStorage.getItem(key)}catch{}

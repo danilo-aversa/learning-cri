@@ -27,7 +27,7 @@ export function createLiveCloud({h,btn,stack,actions,heading,goto,language,lesso
   try{
    const d=screen.document,inner=d.querySelector('.live-screen-content'),laser=d.querySelector('.live-laser'),s=c.state;
    if(!inner||!laser)return;
-   const key=s&&!c.offline?[s.index,s.revealed,s.blank].join('/'):'blank';
+   const key=s&&!c.offline&&!s.closed?[s.index,s.revealed,s.blank].join('/'):'blank';
    if(force||c.screenKey!==key){
     inner.replaceChildren();if(s&&!s.blank&&!c.offline&&!s.closed)inner.append(d.importNode(c.lesson.frame(s.index,s.revealed),true));
     c.screenKey=key;
@@ -91,7 +91,7 @@ export function createLiveCloud({h,btn,stack,actions,heading,goto,language,lesso
   finally{c.busy=false;draw(c);queue(c,250)}
  }
  async function start(c,org){
-  if(ctx!==c)return;c.busy=true;
+  if(ctx!==c||c.busy)return;c.busy=true;
   try{
    const s=await teacherRequest(c.client,'start',null,{organization:org,count:c.lesson.count});
    if(ctx!==c){await teacherRequest(c.client,'end',s.id,{}).catch(()=>{});return}
@@ -112,6 +112,7 @@ export function createLiveCloud({h,btn,stack,actions,heading,goto,language,lesso
  }
  function render(id){
   if(ctx?.lesson.id===id)return ctx.view;
+  if(ctx)unmount();
   const l=lesson(id);if(!l)return stack(heading(tr('Classroom non disponibile','Classroom unavailable'),'course'));
   const c={lesson:l,state:null,busy:false,offline:false,commands:[]};ctx=c;
   c.status=h('p',{role:'status','aria-live':'polite'},tr('Avvio sessione…','Starting session…'));
@@ -129,6 +130,6 @@ export function createLiveCloud({h,btn,stack,actions,heading,goto,language,lesso
   if(c.state&&!c.state.closed&&c.client)teacherRequest(c.client,'end',c.state.id,{}).catch(()=>{}).finally(()=>c.client.auth.stopAutoRefresh());else c.client?.auth.stopAutoRefresh();
  }
  window.addEventListener('pagehide',unmount);
- window.addEventListener('keydown',e=>{const c=ctx;if(!c||!c.state||e.altKey||e.ctrlKey||e.metaKey||e.target.closest('input,textarea,select,button,a,[contenteditable]'))return;const a={ArrowRight:'next',ArrowLeft:'previous',b:'blank',r:'reveal'}[e.key];if(a){e.preventDefault();act(c,a)}});
+ window.addEventListener('keydown',e=>{const c=ctx;if(!c||!c.state||e.altKey||e.ctrlKey||e.metaKey||e.target?.closest?.('input,textarea,select,button,a,[contenteditable]'))return;const a={ArrowRight:'next',ArrowLeft:'previous',b:'blank',r:'reveal'}[e.key];if(a){e.preventDefault();act(c,a)}});
  return {launch,render,unmount};
 }
