@@ -184,5 +184,52 @@ export function createTeacherWorkspace({clientFactory}){
     if(snapshot.draft_id!==draftId||snapshot.status!=='published')fail('invalid-review');
     return saveDraft(org,draftId,snapshot.course_id,expected,snapshot.payload);
   }
-  return Object.freeze({access,invalidate,listVersions,listDrafts,loadDraft,createDraft,saveDraft,listReviews,loadReview,submitReview,decideReview,adoptVersion,restoreReview});
+  function listBankCourses(org){
+    return scoped(org,async(c,user,role)=>{
+      if(role==='reviewer')return [];
+      const rows=result(await c.rpc('cri_course_personal_catalog'));
+      if(!Array.isArray(rows)||rows.length>2000)fail('page-capacity');
+      return rows.filter(x=>x.organization_id===org&&x.staff===true&&x.archived!==true&&uuid(x.id)&&courseKey(x.course_id)).map(x=>({id:x.id,courseId:x.course_id,type:x.type_code,owner:x.owner===true}));
+    });
+  }
+  function questionBank(org,course,after=null){
+    if(!uuid(course)||after!==null&&!uuid(after))fail('invalid-page');
+    return scoped(org,async(c,user,role)=>{
+      if(role==='reviewer')fail('forbidden');
+      const rows=result(await c.rpc('cri_qb_course_bank',{p_course:course,p_after:after,p_limit:50}));
+      return pageRows(rows,50);
+    });
+  }
+  function questionShareQueue(org,after=null){
+    if(after!==null&&!uuid(after))fail('invalid-page');
+    return scoped(org,async(c,user,role)=>{
+      if(!['admin','reviewer'].includes(role))fail('forbidden');
+      return pageRows(result(await c.rpc('cri_qb_share_review_queue',{p_org:org,p_after:after,p_limit:50})),50);
+    });
+  }
+  function requestQuestionShare(org,question,revision,rights){
+    if(!uuid(question)||!uuid(revision)||rights!==true)fail('invalid-review');
+    return scoped(org,async(c,user,role)=>{
+      if(role==='reviewer')fail('forbidden');
+      const receipt=result(await c.rpc('cri_qb_request_share',{p_question:question,p_revision:revision,p_confirm_rights:true}));
+      if(!uuid(receipt))fail('review-unavailable');return receipt;
+    });
+  }
+  function decideQuestionShare(org,request,decision,note=''){
+    if(!uuid(request)||!['approved','rejected','withdrawn'].includes(decision)||typeof note!=='string'||note.length>2000)fail('invalid-review');
+    return scoped(org,async(c,user,role)=>{
+      if(decision==='withdrawn'?role==='reviewer':!['admin','reviewer'].includes(role))fail('forbidden');
+      const receipt=result(await c.rpc('cri_qb_review_share',{p_request:request,p_decision:decision,p_note:note}));
+      if(receipt!==request)fail('review-unavailable');return receipt;
+    });
+  }
+  function revokeQuestionShare(org,question,revision){
+    if(!uuid(question)||!uuid(revision))fail('invalid-review');
+    return scoped(org,async(c,user,role)=>{
+      if(role==='reviewer')fail('forbidden');
+      if(result(await c.rpc('cri_qb_revoke_share',{p_question:question,p_revision:revision}))!==true)fail('review-unavailable');
+      return true;
+    });
+  }
+  return Object.freeze({access,invalidate,listVersions,listDrafts,loadDraft,createDraft,saveDraft,listReviews,loadReview,submitReview,decideReview,adoptVersion,restoreReview,listBankCourses,questionBank,questionShareQueue,requestQuestionShare,decideQuestionShare,revokeQuestionShare});
 }
