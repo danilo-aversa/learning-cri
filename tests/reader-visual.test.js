@@ -22,5 +22,21 @@ test("comparison preserves optional registered icons and old icon-less concepts"
  sample.items[0].icon="unregistered";assert.throws(()=>parse([sample]));
 });
 
-test("formula extensions stay bounded and arithmetic-only",()=>{assert.equal(calculateFormula("subtract",[8,3]),5);assert.equal(calculateFormula("percent",[200,15]),30);assert.equal(calculateFormula("percent",[1,2,3]),null);const b=structuredClone(visualSamples().find(b=>b.type==="formula"));b.operation="subtract";assert.equal(parse([b]).steps[0].blocks[0].operation,"subtract")});
+test("formula extensions stay bounded and arithmetic-only",()=>{assert.equal(calculateFormula("subtract",[8,3]),5);assert.equal(calculateFormula("percent",[200,15]),30);assert.equal(calculateFormula("percent",[1,2,3]),null);const b=structuredClone(visualSamples().find(b=>b.type==="formula"));b.operation="subtract";b.variables=b.variables.slice(0,2);assert.equal(parse([b]).steps[0].blocks[0].operation,"subtract")});
 test("chart modes and hotspot positions survive validation",()=>{const samples=visualSamples();for(const mode of ["line","pie"]){const b=structuredClone(samples.find(x=>x.type==="bar-chart"&&x.mode===mode));assert.equal(parse([b]).steps[0].blocks[0].mode,mode)}const im=structuredClone(samples.find(x=>x.hotspots?.length));assert.deepEqual(parse([im]).steps[0].blocks[0].hotspots,im.hotspots);im.hotspots[0].x=1.1;assert.throws(()=>parse([im]));});
+
+test("custom formula retains symbols, expression and fractions and rejects executable syntax",()=>{
+ const b=structuredClone(visualSamples().find(b=>b.type==="formula"));
+ assert.equal(b.operation,"expression");assert.equal(b.expression,"(P*V*E)/C");
+ const symbols=b.variables.map(v=>v.symbol);
+ assert.equal(calculateFormula(b.operation,[3,2,4,2],b.expression,symbols),12);
+ assert.equal(calculateFormula(b.operation,[3,2,4,0],b.expression,symbols),null);
+ assert.deepEqual(parse([b]).steps[0].blocks[0],b);
+ for(const expression of ["P;alert(1)","P.constructor","P+unknown","(P*V","P+V+E","P+V+E+C()"]){assert.throws(()=>parse([{...b,expression}]))}
+});
+test("gallery supports ten images, rejects eleven",()=>{
+ const b=structuredClone(visualSamples().find(b=>b.type==="gallery"));
+ b.items=Array.from({length:10},()=>structuredClone(b.items[0]));
+ assert.equal(parse([b]).steps[0].blocks[0].items.length,10);
+ b.items.push(b.items[0]);assert.throws(()=>parse([b]));
+});

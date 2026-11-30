@@ -1,9 +1,10 @@
+import {renderEquation,formulaSymbols,formulaExpression} from "./formula-expression.js?v=0.5.87";
 import {renderChartGraphic} from "./reader-chart.js";
-import {calculateFormula} from "./reader-visual-schema.js?v=0.5.69";
-import {renderVisual} from "./reader-visual.js?v=0.5.83";
+import {calculateFormula} from "./reader-visual-schema.js?v=0.5.87";
+import {renderVisual} from "./reader-visual.js?v=0.5.87";
 import {iconNames,createIcons} from "./icons.js";
 import {guardDelete} from "./studio-delete.js";
-import {bi,uid,validImage} from "./studio-core.js?v=0.5.69";
+import {bi,uid,validImage} from "./studio-core.js?v=0.5.87";
 
 // The draft is the only source of truth. Structural changes use the Studio history;
 // typing captures one history entry per focus session and never redraws the page.
@@ -61,16 +62,28 @@ export function visualEditor(b,{h,icon,tr,lang,mutate,capture,persist,sourceOpts
   const max=Math.max(1,...b.items.map(x=>x.value));
   body=h("div",{},choice(txt("Tipo grafico","Chart type"),[["bar",txt("Barre","Bars")],["line",txt("Linee","Line")],["pie",txt("Torta","Pie")]],b.mode||"bar",v=>b.mode=v),field(b,"unit",txt("Unità","Unit")),b.mode&&b.mode!=="bar"?renderChartGraphic(b,{h,loc:local,language:lang}):null,h("ul",{class:"visual-bars"},b.items.map((n,i)=>{const fill=h("span",{class:"visual-bar-fill"});fill.style.inlineSize=(100*n.value/max)+"%";return h("li",{},h("div",{class:"visual-bar-label"},field(n,"label",txt("Etichetta","Label")),numeric(n,"value",txt("Valore","Value"),0,1000000,0.01)),!b.mode||b.mode==="bar"?h("div",{class:"visual-bar-track"},fill):null,controls(b.items,i))})),footer(plus(txt("Aggiungi valore","Add value"),()=>b.items.push({label:bi(),value:1}),b.items.length>=16)));
  }else if(b.type==="formula"){
-  const ops=[["multiply","×"],["sum","+"],["divide","÷"],["subtract","−"],["percent","%"]];
-  body=h("div",{class:"studio-visual-stack"},field(b,"text",description,"",true),choice(txt("Operazione","Operation"),ops,b.operation,v=>{if(["divide","subtract","percent"].includes(v)&&b.variables.length!==2){notify(txt("Questa operazione richiede due variabili.","This operation requires two variables."));return}b.operation=v;if(v==="divide")b.variables.forEach(x=>{x.min=Math.max(.01,x.min);x.max=Math.max(x.min,x.max);x.value=Math.max(x.min,x.value)})}),
-   h("div",{class:"visual-variables"},b.variables.map((v,i)=>h("div",{class:"studio-visual-option-row"},field(v,"label",txt("Variabile","Variable")+" "+(i+1)),numeric(v,"value",txt("Valore iniziale","Initial value"),v.min,v.max,v.step),field(v,"unit",txt("Unità","Unit")),h("details",{},h("summary",{},txt("Limiti","Limits")),h("div",{class:"studio-visual-options"},numeric(v,"min","Min",b.operation==="divide"?.01:0,v.value,.01),numeric(v,"max","Max",v.value,10000,.01),numeric(v,"step",txt("Incremento","Step"),.01,10000,.01))),remove(txt("Elimina variabile","Delete variable"),()=>b.variables.splice(i,1),b.variables.length<=2)))),
-   footer(plus(txt("Aggiungi variabile","Add variable"),()=>b.variables.push({id:uid("variable"),label:bi(),unit:bi(),min:1,max:100,value:1,step:1}),["divide","subtract","percent"].includes(b.operation)||b.variables.length>=6)),
-   h("div",{class:"visual-result"},field(b,"resultLabel",txt("Risultato","Result")),h("strong",{},String(calculateFormula(b.operation,b.variables.map(v=>v.value))??"—")),field(b,"unit",txt("Unità","Unit"))));
+  const custom=b.operation==="expression",ops=[["multiply","×"],["sum","+"],["divide","÷"],["subtract","−"],["percent","%"],["expression",txt("Formula personalizzata","Custom formula")]];
+  const equation=h("div",{class:"studio-formula-preview"}),result=h("strong",{}),error=h("span",{class:"small muted","aria-live":"polite"});
+  const refresh=()=>{equation.replaceChildren(renderEquation(b,{h,loc:local}));const n=calculateFormula(b.operation,b.variables.map(v=>v.value),b.expression,formulaSymbols(b));result.textContent=n===null?"—":String(Math.round(n*10000)/10000);error.textContent=n===null?txt("Controlla formula e valori.","Check formula and values."):""};
+  const plain=(obj,key,name,max=240)=>{let captured=false;return h("input",{type:"text",class:"studio-visual-field",value:obj[key]||"",maxlength:max,"aria-label":name,placeholder:name,onFocus:()=>{captured=false},onInput:e=>{if(!captured){capture();captured=true}obj[key]=e.target.value;persist();refresh()}})};
+  const expr=custom?plain(b,"expression",txt("Espressione matematica","Math expression")):null;
+  const insert=t=>{if(!expr)return;const start=expr.selectionStart??expr.value.length,end=expr.selectionEnd??start;expr.setRangeText(t,start,end,"end");expr.dispatchEvent(new Event("input",{bubbles:true}));expr.focus()};
+  const nextSymbol=()=>Array.from({length:26},(_,i)=>String.fromCharCode(65+i)).find(s=>!b.variables.some(v=>v.symbol===s));
+  refresh();
+  body=h("div",{class:"studio-visual-stack"},field(b,"text",description,"",true),choice(txt("Operazione","Operation"),ops,b.operation,v=>{
+   if(["divide","subtract","percent"].includes(v)&&b.variables.length!==2){notify(txt("Questa operazione richiede due variabili.","This operation requires two variables."));return}
+   if(v==="expression"&&!custom){const expression=formulaExpression(b);b.variables.forEach((x,i)=>x.symbol=formulaSymbols(b)[i]);b.expression=expression;b.resultSymbol="R"}
+   if(v!=="expression"){delete b.expression;delete b.resultSymbol;b.variables.forEach(x=>delete x.symbol)}
+   b.operation=v;if(v==="divide")b.variables.forEach(x=>{x.min=Math.max(.01,x.min);x.max=Math.max(x.min,x.max);x.value=Math.max(x.min,x.value)})
+  }),custom?h("div",{class:"studio-formula-builder"},h("div",{class:"studio-formula-entry"},plain(b,"resultSymbol",txt("Simbolo risultato","Result symbol"),12),h("span",{},"="),expr),h("div",{class:"studio-formula-keys"},[...formulaSymbols(b),"+","−","×","÷","(",")","^"].map(t=>h("button",{type:"button",class:"btn",onClick:()=>insert(t)},t))),error):null,equation,
+   h("div",{class:"visual-variables"},b.variables.map((v,i)=>h("div",{class:"studio-visual-option-row"},custom?plain(v,"symbol",txt("Simbolo","Symbol"),12):null,field(v,"label",txt("Variabile","Variable")+" "+(i+1)),numeric(v,"value",txt("Valore iniziale","Initial value"),v.min,v.max,v.step),field(v,"unit",txt("Unità","Unit")),h("details",{},h("summary",{},txt("Limiti","Limits")),h("div",{class:"studio-visual-options"},numeric(v,"min","Min",b.operation==="divide"?.01:0,v.value,.01),numeric(v,"max","Max",v.value,10000,.01),numeric(v,"step",txt("Incremento","Step"),.01,10000,.01))),remove(txt("Elimina variabile","Delete variable"),()=>b.variables.splice(i,1),b.variables.length<=2)))),
+   footer(plus(txt("Aggiungi variabile","Add variable"),()=>b.variables.push({id:uid("variable"),label:bi(),unit:bi(),min:1,max:100,value:1,step:1,...(custom?{symbol:nextSymbol()}:{})}),["divide","subtract","percent"].includes(b.operation)||b.variables.length>=10)),
+   h("div",{class:"visual-result"},field(b,"resultLabel",txt("Risultato","Result")),result,field(b,"unit",txt("Unità","Unit"))));
  }else if(b.type==="gallery"){
   body=h("div",{},h("div",{class:"visual-gallery"},b.items.map((n,i)=>{
    const file=h("input",{type:"file",accept:"image/png,image/jpeg,image/webp","aria-label":txt("Carica immagine","Upload image"),onChange:e=>{const f=e.target.files?.[0];if(!f||f.size>250000){notify(txt("Massimo 250 KB.","Maximum 250 KB."));return}const reader=new FileReader();reader.onload=()=>{if(!file.isConnected)return;if(validImage(reader.result))mutate(()=>n.src=reader.result);else notify(txt("Immagine non valida.","Invalid image."))};reader.readAsDataURL(f)}});
    return h("figure",{class:"studio-visual-image"},n.src?h("img",{src:n.src,alt:local(n.alt)}):h("div",{class:"studio-visual-image-empty"},icon("image")),file,field(n,"caption",txt("Didascalia","Caption")),h("details",{},h("summary",{},txt("Accessibilità e fonte","Accessibility and source")),field(n,"alt",txt("Testo alternativo","Alternative text"),"",true),choice(txt("Fonte","Source"),sourceOpts(),n.source,v=>n.source=v)),controls(b.items,i));
-  })),footer(plus(txt("Aggiungi immagine","Add image"),()=>b.items.push({src:"",caption:bi(),alt:bi(),source:""}),b.items.length>=8)));
+  })),footer(plus(txt("Aggiungi immagine","Add image"),()=>b.items.push({src:"",caption:bi(),alt:bi(),source:""}),b.items.length>=10)));
  }else if(b.type==="reference"){
   body=h("div",{class:"studio-visual-stack"},h("blockquote",{class:"practice-reference"},field(b,"text",txt("Testo del riferimento","Reference text"),"",true)),choice(txt("Fonte","Source"),sourceOpts(),b.source,v=>b.source=v));
  }else if(b.type==="classification"){

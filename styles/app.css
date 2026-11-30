@@ -1564,3 +1564,46 @@ ol.content-list{list-style-type:decimal}
 .visual-plan-accordion .visual-plan-legend>li:last-child{padding-block-end:0;border:0}
 .visual-plan-accordion .visual-plan-legend p{margin:var(--space-1) 0 0}
 @media print{.component-status-pill{display:none!important}}
+
+/* Inline image zoom keeps the document position stable. */
+.visual-image-viewport{display:block;overflow:hidden;border-radius:var(--br-standard)}
+.visual-image-viewport img{display:block;inline-size:100%;block-size:auto;max-block-size:none;transform-origin:var(--zoom-x,50%) var(--zoom-y,50%);transition:transform var(--motion) var(--motion-ease)}
+.visual-image-trigger[data-zoomed=true]{cursor:zoom-out}
+.visual-image-trigger[data-zoomed=true] img{transform:scale(2)}
+@media(prefers-reduced-motion:reduce){.visual-image-viewport img{transition:none}}
+:root[data-motion=reduce] .visual-image-viewport img{transition:none}
+/* A point opens one contextual card; there is no duplicate inline index. */
+.hotspot-popover{position:absolute;z-index:5;inline-size:min(19rem,calc(100% - 16px));max-block-size:min(18rem,calc(100% - 16px));overflow:auto;background:var(--surface);color:var(--text);border:var(--stroke) solid var(--border);border-radius:var(--br-standard);box-shadow:var(--surface-shadow);text-align:start}
+.hotspot-popover-head{position:sticky;inset-block-start:0;display:flex;justify-content:space-between;align-items:center;gap:var(--space-2);padding:var(--space-2) var(--space-3);background:var(--accent);color:var(--on-accent);z-index:1}
+.hotspot-popover-head .hotspot-close{background:transparent;color:inherit;border:0;min-block-size:var(--target);min-inline-size:var(--target)}
+.hotspot-popover-body{padding:var(--space-3);display:grid;gap:var(--space-2)}
+.hotspot-popover-body p{margin:0}
+.hotspot-fields{display:grid;grid-template-columns:minmax(0,auto) minmax(0,1fr);gap:var(--space-1) var(--space-3);margin:0;overflow-wrap:anywhere}
+.hotspot-fields dt{font-weight:var(--weight-medium);color:var(--text-muted)}.hotspot-fields dd{margin:0}
+.hotspot-field-editor{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto;gap:var(--space-2);align-items:start}
+.hotspot-fields-editor{display:grid;gap:var(--space-2)}
+/* Carousel controls remain stable while one slide is displayed. */
+.reader-image-carousel{display:grid;gap:var(--space-2);min-inline-size:0;touch-action:pan-y}
+.gallery-slide-content{min-inline-size:0}
+.gallery-slide-navigation{display:flex;align-items:center;justify-content:space-between;gap:var(--space-2)}
+.gallery-slide-progress{display:flex;flex-direction:column;align-items:center;gap:var(--space-1);min-inline-size:0}
+.gallery-slide-dots{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:var(--space-1)}
+.gallery-slide-dot{border:0;background:transparent;display:grid;place-items:center;inline-size:24px;block-size:24px;padding:0;cursor:pointer}
+.gallery-slide-dot::before{content:"";inline-size:8px;block-size:8px;background:var(--border);border-radius:var(--br-pill)}
+.gallery-slide-dot[aria-current=true]::before{background:var(--accent)}
+.gallery-slide-count{font-size:var(--font-small);color:var(--text-muted);font-variant-numeric:tabular-nums}
+.gallery-slide-arrow{flex:none}
+.formula-equation{display:flex;align-items:center;justify-content:center;gap:var(--space-2);flex-wrap:wrap;min-inline-size:0;padding:var(--space-3);font-size:clamp(1.05rem,3cqi,1.65rem);font-weight:var(--weight-medium)}
+.formula-term,.formula-group{display:inline-flex;align-items:center;gap:.22em;flex-wrap:wrap;justify-content:center}
+.formula-symbol{font-style:italic}
+.formula-fraction{display:inline-grid;grid-template-rows:auto auto;text-align:center;align-items:center;vertical-align:middle;min-inline-size:0;max-inline-size:100%}
+.formula-numerator,.formula-denominator{padding:.15em .35em;min-inline-size:0;overflow-wrap:anywhere}
+.formula-numerator{border-block-end:1.5px solid currentColor}
+.formula-term sup{font-size:.72em;align-self:start;line-height:1}
+.studio-formula-builder{display:grid;gap:var(--space-2)}
+.studio-formula-entry{display:grid;grid-template-columns:minmax(3rem,auto) auto minmax(0,1fr);align-items:center;gap:var(--space-2)}
+.studio-formula-entry>input:first-child{max-inline-size:6rem}
+.studio-formula-keys{display:flex;flex-wrap:wrap;gap:var(--space-1)}
+.studio-formula-keys .btn{min-inline-size:var(--target)}
+@media(max-width:30rem){.hotspot-field-editor{grid-template-columns:minmax(0,1fr) auto}.hotspot-field-editor>textarea:nth-child(2){grid-column:1}.hotspot-field-editor>button{grid-column:2;grid-row:1}}
+@media print{.formula-equation{font-size:var(--font-large)}.hotspot-popover,.gallery-slide-navigation{display:none!important}}
