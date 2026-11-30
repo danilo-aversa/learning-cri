@@ -1,0 +1,50 @@
+import assert from 'node:assert/strict';
+import {chromium} from 'playwright';
+import {spawn} from 'node:child_process';
+import {mkdir} from 'node:fs/promises';
+const port=8767,base='http://127.0.0.1:'+port,server=spawn('python3',['-m','http.server',String(port),'--bind','127.0.0.1','--directory','dist'],{stdio:'ignore'});let browser;
+const key='learning-cri-calendar/v1/pc-demo';
+const check=async(page)=>assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=document.documentElement.clientWidth+2),'no horizontal document overflow');
+try{
+ for(let i=0;i<60;i++){try{if((await fetch(base)).ok)break}catch{}await new Promise(r=>setTimeout(r,150))}
+ await mkdir('qa',{recursive:true});browser=await chromium.launch();
+ const page=await browser.newPage({viewport:{width:1280,height:800}}),errors=[];page.on('pageerror',e=>errors.push(String(e)));
+ await page.goto(base+'/#calendar');const button=n=>page.getByRole('button',{name:n,exact:true});
+ await button('Nuovo appuntamento personale').click();
+ const form=page.locator('.calendar-editor form');
+ await form.getByLabel('Titolo',{exact:true}).fill('QA esame');
+ await form.getByLabel('Tipo',{exact:true}).selectOption('exam');
+ const date=await page.evaluate(()=>{const d=new Date();d.setDate(d.getDate()+1);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')});
+ await form.getByLabel('Data',{exact:true}).fill(date);
+ await form.getByLabel('Inizio',{exact:true}).fill('15:00');await form.getByLabel('Fine',{exact:true}).fill('14:00');
+ await button('Salva').click();await page.getByRole('alert').waitFor();
+ assert.equal(await page.evaluate(k=>localStorage.getItem(k),key),null);
+ await form.getByLabel('Fine',{exact:true}).fill('16:00');
+ await form.getByLabel('Numero di appuntamenti settimanali',{exact:true}).fill('3');
+ await form.getByText('Collega lezioni',{exact:true}).click();
+ await form.locator('input[type=checkbox]').first().check();
+ await button('Salva').click();await page.locator('.calendar-agenda .calendar-event-row').waitFor();
+ assert.equal(await page.evaluate(k=>JSON.parse(localStorage.getItem(k)).events[0].repeat,key),3);
+ await page.goto(base+'/#home');await page.locator('.calendar-home .calendar-event-row').first().waitFor();assert.equal(await page.locator('.calendar-home .calendar-event-row').count(),3);
+ await page.screenshot({path:'qa/calendar-home-desktop.png',fullPage:true});
+ await page.locator('.calendar-home .calendar-event-row').first().click();await page.locator('.calendar-detail').waitFor();
+ assert.ok(await page.locator('.calendar-detail a[href^="#lesson/"]').count()>0);
+ await button('Modifica serie').click();await form.getByLabel('Titolo',{exact:true}).fill('QA modifica');
+ await page.evaluate(k=>{const x=JSON.parse(localStorage.getItem(k));x.events[0].title='Modifica concorrente';localStorage.setItem(k,JSON.stringify(x))},key);
+ await button('Salva').click();await page.getByRole('alert').waitFor();
+ assert.equal(await page.evaluate(k=>JSON.parse(localStorage.getItem(k)).events[0].title,key),'Modifica concorrente');
+ await button('Chiudi').click();
+ await page.goto(base+'/#home');await page.locator('.calendar-home .calendar-event-row').first().click();
+ await button('Chiudi').click();await button('Agenda').click();assert.equal(await page.locator('.calendar-grid').count(),0);
+ await button('Mese').click();assert.ok(await page.locator('.calendar-day').count()>=28);const selected=page.locator('.calendar-day[tabindex="0"]');assert.equal(await selected.count(),1);await selected.focus();await selected.press('ArrowRight');assert.equal(await page.locator('.calendar-day:focus[tabindex="0"]').count(),1);await page.locator('.calendar-day:focus').press('ArrowLeft');
+ await button('Esame').click();await button('Lezione').click();assert.equal(await page.locator('.calendar-agenda .calendar-event-row').count(),0);
+ await button('Tutti').click();await page.screenshot({path:'qa/calendar-desktop.png',fullPage:true});
+ for(const width of [768,390,320]){await page.setViewportSize({width,height:820});await check(page);await page.screenshot({path:'qa/calendar-'+width+'.png',fullPage:true});}
+ await page.evaluate(()=>{document.documentElement.dataset.theme='dark';document.documentElement.dataset.largeText='true'});await check(page);
+ await page.screenshot({path:'qa/calendar-mobile-dark.png',fullPage:true});
+ await page.reload();await page.getByRole('heading',{name:'Calendario',exact:true}).waitFor();
+ await page.goto(base+'/#home');await page.locator('.calendar-home .calendar-event-row').first().click();
+ const download=page.waitForEvent('download');await button('Esporta').click();assert.equal((await download).suggestedFilename(),'formazione-calendario.ics');
+ page.once('dialog',d=>d.accept());await button('Elimina').click();assert.equal(await page.evaluate(k=>JSON.parse(localStorage.getItem(k)).events.length,key),0);
+ assert.deepEqual(errors,[]);await page.close();console.log('PASS calendar real browser: labels, invalid time, CRUD, recurrence, links, stale storage, filtering, 320/390/768px, export, persistence');
+}finally{await browser?.close();server.kill()}
