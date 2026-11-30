@@ -72,7 +72,7 @@ begin
  or exists(select 1 from jsonb_array_elements(r.content->'options') o group by lower(normalize(btrim(o->>a.language),NFKC)) having count(*)>1)
  then raise exception 'question_homework_incompatible' using errcode='22023';end if;
  select jsonb_agg(jsonb_build_object('id',a.block_id||'-o'||ord,'text',o->>a.language) order by ord) into opts from jsonb_array_elements(r.content->'options') with ordinality x(o,ord);
- return jsonb_build_object('id',a.block_id,'type','single','prompt',r.content->>a.language,'required',true,'points',1,'options',opts,'correct',jsonb_build_array(a.block_id||'-o'||(correct_index+1)));
+ return jsonb_build_object('id',a.block_id,'type','single','prompt',r.content->'prompt'->>a.language,'required',true,'points',1,'options',opts,'correct',jsonb_build_array(a.block_id||'-o'||(correct_index+1)));
 end $$;
 
 create function cri_question_private.adopt_homework(p_edition uuid,p_document uuid,p_key text,p_question uuid,p_revision uuid,p_language text)
