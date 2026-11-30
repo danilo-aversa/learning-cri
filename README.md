@@ -209,3 +209,8 @@ Node commands are now in a native context popover styled like the Studio Actions
 ## v0.5.37 — Modern freeform diagram palette
 
 Five fresh diagram-specific gradient palettes plus the unchanged solid institutional CRI red. SVG shapes use scene-local diagonal gradients, softer outlines and larger rectangle corner radii; context swatches use the same palette. Dark mode has dedicated gradient tokens; high contrast and print use solid shapes. No changes to graph geometry, ports, authoring or data formats. Palette endpoint text contrast checked for both themes (minimum 4.5:1).
+
+
+## v0.5.38 — Guided practice
+
+Practice opens two simple cards (Practice / Exam simulation). Start opens five circular difficulty controls; selecting a level immediately creates a session in the existing assessment engine. Customize opens advanced configuration with the chosen mode and lesson scope retained. The question bank is accessible from the course page; the learner profile links to mastery and history. The guided flow never creates artificial distractors or invents question classifications; unclassified legacy banks may use available items with the chosen preset rules and an explicit notice. Existing sessions and legacy results remain accessible. Guided simulation Easy uses a 40% error allowance; practice Easy remains untimed with unrestricted errors. Domain suite: 35 passing cases in isolated JS; simulated UI: ten complete sessions, both modes/all levels, no intermediate confirmations, and Customize. Browser smoke updated but not executed; no CI dispatched. 
