@@ -28,8 +28,9 @@ import {pilotFor,compilePreview} from './studio-core.js?v=classroom2';
 import {writeSnapshot} from './storage.js?v=0.5.66';
 import {readPreferenceHandoff,clearPreferenceHandoff} from './supabase-preferences.js';
 import {createLiveCloud} from './live-cloud-ui.js?v=qb5';
-import {planLiveFrames,measureSlide,makePreviewFrame,PRESENTATION_ENGINE,MIN_CONTENT_SCALE} from './live-cloud-slides.js?v=editorial1';
-import {renderPresentationSlide} from './presentation-renderer.js?v=editorial1';
+import {planLiveFrames,measureSlide,makePreviewFrame,PRESENTATION_ENGINE,MIN_CONTENT_SCALE} from './live-cloud-slides.js?v=themes1';
+import {renderPresentationSlide} from './presentation-renderer.js?v=themes1';
+import {createPresentationPreferences,createPresentationThemePicker,DEFAULT_PRESENTATION_THEME} from './presentation-themes.js?v=themes1';
 import {loadLiveSdk} from './live-cloud-api.js?v=0.5.74';
 import {createPortalClient} from './supabase-auth-client.js';
 import {createAccountService} from './supabase-auth-service.js?v=0.5.79';
@@ -636,19 +637,20 @@ function bootstrap({demo,validate,score,moveBlock,initialState,normalizeState,sh
    const host=h('div',{class:'live-preview studio-slide-preview-frame',role:'region','aria-label':tr('Diapositiva','Slide')});
    const count=h('span',{class:'small',role:'status'}),diagnostic=h('p',{class:'live-layout-diagnostic',hidden:true,role:'status'});
    const message=h('p',{class:'muted',hidden:true},tr('Nessun elemento da proiettare.','No elements to project.'));
-   let index=0,frames=null,revealed=false,dispose=()=>{};
+   let index=0,frames=null,revealed=false,dispose=()=>{},theme=presentationPreferences.get(cloudActive?.user);
+   const themePicker=createPresentationThemePicker({h,language:state.language,value:theme,onChange:id=>{theme=id;if(cloudActive?.user)presentationPreferences.set(cloudActive.user,id);if(frames)draw()}});
    const previous=btn(tr('Precedente','Previous'),()=>{index--;revealed=false;draw()},false,'arrow-left');
    const next=btn(tr('Successiva','Next'),()=>{index++;revealed=false;draw()},true,'arrow-right');
    const reveal=btn(tr('Mostra risposta','Reveal answer'),()=>{revealed=!revealed;draw()},false,'eye');
    const controls=actions(previous,count,reveal,next);
-   const preview=h('section',{class:'studio-slide-preview stack',hidden:true},diagnostic,message,host,controls);
+   const preview=h('section',{class:'studio-slide-preview stack',hidden:true},themePicker.element,diagnostic,message,host,controls);
    const readerBtn=btn(tr('Reader','Reader'),()=>select(false),true,'book-open');
    const slidesBtn=btn(tr('Diapositive','Slides'),()=>select(true),false,'presentation');
    function draw(){
      dispose();dispose=()=>{};
      if(!frames?.length){host.hidden=true;controls.hidden=true;message.hidden=false;return}
      host.hidden=false;controls.hidden=false;message.hidden=true;index=Math.max(0,Math.min(index,frames.length-1));
-     const f=frames[index],el=projectionFrame(frames,index,revealed,l.title);createIcons(el);measureSlide(el);
+     const f=frames[index],el=projectionFrame(frames,index,revealed,l.title,theme);createIcons(el);measureSlide(el);
      dispose=makePreviewFrame(host,el.outerHTML,location.href);
      count.textContent=(index+1)+' / '+frames.length+' · Classroom '+PRESENTATION_ENGINE;previous.disabled=index===0;next.disabled=index===frames.length-1;
      reveal.hidden=!(f.q||['matching','ordering','classification','flashcards','completion'].includes(f.block?.type));
@@ -676,8 +678,9 @@ function bootstrap({demo,validate,score,moveBlock,initialState,normalizeState,sh
    if(!frames.length)return stack(heading(loc(l.title),"lesson/"+id),h("p",{class:"muted"},tr("Nessun elemento da proiettare.","No elements to project.")));
    presentIndex=Math.max(0,Math.min(presentIndex,frames.length-1));
    const frame=frames[presentIndex],host=h("div",{class:"live-preview local-presentation-frame","aria-label":tr("Diapositiva","Slide")});
-   let dispose=()=>{};
-   function draw(){dispose();const el=projectionFrame(frames,presentIndex,localSlideRevealed,l.title);createIcons(el);measureSlide(el);dispose=makePreviewFrame(host,el.outerHTML,location.href)}
+   let dispose=()=>{},theme=presentationPreferences.get(cloudActive?.user);
+   const themePicker=createPresentationThemePicker({h,language:state.language,value:theme,onChange:id=>{theme=presentationPreferences.set(cloudActive?.user,id);draw()}});
+   function draw(){dispose();const el=projectionFrame(frames,presentIndex,localSlideRevealed,l.title,theme);createIcons(el);measureSlide(el);dispose=makePreviewFrame(host,el.outerHTML,location.href)}
    requestAnimationFrame(()=>{if(host.isConnected)draw()});
    studioSlidePreviewCleanup=()=>{dispose();dispose=()=>{}};
    const move=delta=>{presentIndex=Math.max(0,Math.min(frames.length-1,presentIndex+delta));localSlideRevealed=false;render(true)};
@@ -686,7 +689,7 @@ function bootstrap({demo,validate,score,moveBlock,initialState,normalizeState,sh
    const reveal=frame.q||["matching","ordering","classification","flashcards","completion"].includes(frame.block?.type)?btn(tr("Mostra / nascondi risposta","Reveal / hide answer"),()=>{localSlideRevealed=!localSlideRevealed;draw()},false,"eye"):null;
    const full=btn(t("present"),()=>{if(document.fullscreenElement)document.exitFullscreen?.();else document.documentElement.requestFullscreen?.().catch(()=>{})},false,"maximize");
    const exit=btn(t("exit"),()=>{if(document.fullscreenElement)document.exitFullscreen?.();goto("lesson/"+id)});
-   return h("article",{class:"presentation reading stack"},heading(loc(l.title),"lesson/"+id),host,h("p",{class:"muted"},(presentIndex+1)+" / "+frames.length+" · Classroom "+PRESENTATION_ENGINE),actions(back,reveal,next,full,exit));
+   return h("article",{class:"presentation reading stack"},heading(loc(l.title),"lesson/"+id),themePicker.element,host,h("p",{class:"muted"},(presentIndex+1)+" / "+frames.length+" · Classroom "+PRESENTATION_ENGINE),actions(back,reveal,next,full,exit));
  }
  function readerGallery(routeId,teacherMode=false){
    // Explicit URL override for design QA only; the normal Gallery always uses the responsive Reader.
@@ -798,9 +801,10 @@ function bootstrap({demo,validate,score,moveBlock,initialState,normalizeState,sh
  const wikiCloud=createWikiCloudUI({enabled:cloudAccountEnabled,h,icon,t,loc,heading,readerHeader,readerDocument,readerStage,searchBox,language:()=>state.language,activeBlock,richSegment,source,sourceDisclosure,createIcons,localCourse:()=>demo,practice:id=>assessment.reviewTopic(id),refresh:()=>render(false),goto});
  // Dedicated projection adapter: split long visual blocks, preserve the authored Reader.
    const local=(it,en)=>state.language==="en"?en:it;
-   function projectionFrame(frames,index,revealed,lessonTitle){
+   const presentationPreferences=createPresentationPreferences((()=>{try{return localStorage}catch{return null}})());
+   function projectionFrame(frames,index,revealed,lessonTitle,theme=DEFAULT_PRESENTATION_THEME){
      const projectionSource=id=>{const s=demo.sources?.[id];if(!s)return '';return [loc(s.title),s.file&&!loc(s.title).includes(s.file)?s.file:null,s.pages&&!loc(s.title).includes(s.pages)?s.pages:null].filter(Boolean).join(' · ')};
-     return renderPresentationSlide(frames,index,revealed,lessonTitle,{h,loc,t,language:state.language,richSegment,sourceLabel:projectionSource,concept:cBy,engine:PRESENTATION_ENGINE,icon});
+     return renderPresentationSlide(frames,index,revealed,lessonTitle,{h,loc,t,language:state.language,richSegment,sourceLabel:projectionSource,concept:cBy,engine:PRESENTATION_ENGINE,icon,theme});
    }
 
  const classroomPlans=new WeakMap();
@@ -813,12 +817,12 @@ function bootstrap({demo,validate,score,moveBlock,initialState,normalizeState,sh
    const l=lBy(id);if(!l||studioSandbox||cloudActive&&!cloudActive.staff)return null;
    const frames=classroomPlan(l);
    if(!frames.length||frames.length>1000)return null;
-   const frame=(index,revealed)=>projectionFrame(frames,index,revealed,l.title);
+   const frame=(index,revealed,theme)=>projectionFrame(frames,index,revealed,l.title,theme);
    const version=cloudActive?.version,displayed=frames.filter(f=>f.q).map(f=>f.sourceId||f.q.id);
    const verifyQuestions=version?client=>verifyClassroomQuestions(client,version,id,displayed):null;
    return {id,verifyQuestions,title:loc(l.title),count:frames.length,frame,engine:PRESENTATION_ENGINE,composed:frames.filter(f=>f.blocks?.length>1).length,diagnostics:frames.diagnostics||[],...(cloudActive?{organization:cloudActive.organization,user:cloudActive.user,version:cloudActive.version}: {})};
  }
- const live=createLiveCloud({h,btn,stack,actions,heading,goto,language:()=>state.language,lesson:cloudLesson,mountContent:mountSequences,refreshIcons:target=>createIcons(target)});
+ const live=createLiveCloud({h,btn,stack,actions,heading,goto,language:()=>state.language,lesson:cloudLesson,themePreferences:presentationPreferences,mountContent:mountSequences,refreshIcons:target=>createIcons(target)});
  const classroom=createClassroom({h,btn,panel,stack,actions,heading,goto,course:()=>demo,language:()=>state.language,refresh:()=>render(false)});
  const homework=createHomework({h,btn,stack,panel,actions,heading,goto,icon,readerHeader,readerDocument,readerStage,readerNavButton,course:()=>demo,language:()=>state.language,refresh:()=>render(false),loc,createIcons,storage:cloudAccountEnabled?{getItem:()=>null,setItem:()=>{throw Error('cloud-only')}}:localStorage});
  const homeworkCloud=createHomeworkCloudUI({h,btn,stack,panel,actions,heading,goto,readerHeader,readerDocument,readerStage,readerNavButton,course:()=>cloudActive?{...demo,cloudOrganization:cloudActive.organization,cloudEdition:cloudActive.edition}:{id:null,version:null},language:()=>state.language,refresh:()=>render(false),api:createHomeworkCloud(),controls:homework,enabled:()=>homeworkCloudEnabled,confirm:s=>window.confirm(s)});

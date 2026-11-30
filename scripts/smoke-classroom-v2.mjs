@@ -7,7 +7,7 @@ import {resolve,sep,extname} from 'node:path';
 const root=resolve('.'),mime={'.js':'text/javascript','.css':'text/css'};
 const server=createServer(async(req,res)=>{try{
  const path=new URL(req.url,'http://127.0.0.1').pathname;
- if(path==='/fixture'){res.setHeader('content-type','text/html');res.end('<!doctype html><html lang="it"><head><meta charset="utf-8"><link rel="stylesheet" href="/styles/tokens.css"><link rel="stylesheet" href="/styles/app.css"><link rel="stylesheet" href="/styles/diagram.css"><link rel="stylesheet" href="/styles/live-cloud.css"></head><body><main id="root"></main></body></html>');return}
+ if(path==='/fixture'){res.setHeader('content-type','text/html');res.end('<!doctype html><html lang="it"><head><meta charset="utf-8"><link rel="stylesheet" href="/styles/tokens.css"><link rel="stylesheet" href="/styles/app.css"><link rel="stylesheet" href="/styles/diagram.css"><link rel="stylesheet" href="/styles/live-cloud.css"><link rel="stylesheet" href="/styles/presentation-themes.css"></head><body><main id="root"></main></body></html>');return}
  const target=resolve(root,'.'+path);if(!target.startsWith(root+sep))throw Error('path');res.setHeader('content-type',mime[extname(target)]||'application/octet-stream');res.end(await readFile(target));
  }catch{res.statusCode=404;res.end('Not found')}});
 await new Promise(r=>server.listen(0,'127.0.0.1',r));const base='http://127.0.0.1:'+server.address().port;

@@ -7,7 +7,7 @@ import {resolve,sep,extname} from 'node:path';
 const root=resolve('.'),mime={'.js':'text/javascript','.css':'text/css'};
 const server=createServer(async(req,res)=>{try{
  const path=new URL(req.url,'http://127.0.0.1').pathname;
- if(path==='/fixture'){res.setHeader('content-type','text/html');res.end('<!doctype html><html lang="it"><head><meta charset="utf-8"><link rel="stylesheet" href="/styles/tokens.css"><link rel="stylesheet" href="/styles/app.css"><link rel="stylesheet" href="/styles/diagram.css"><link rel="stylesheet" href="/styles/live-cloud.css"></head><body><main id="root"></main></body></html>');return}
+ if(path==='/fixture'){res.setHeader('content-type','text/html');res.end('<!doctype html><html lang="it"><head><meta charset="utf-8"><link rel="stylesheet" href="/styles/tokens.css"><link rel="stylesheet" href="/styles/app.css"><link rel="stylesheet" href="/styles/diagram.css"><link rel="stylesheet" href="/styles/live-cloud.css"><link rel="stylesheet" href="/styles/presentation-themes.css"></head><body><main id="root"></main></body></html>');return}
  const target=resolve(root,'.'+path);if(!target.startsWith(root+sep))throw Error('path');res.setHeader('content-type',mime[extname(target)]||'application/octet-stream');res.end(await readFile(target));
  }catch{res.statusCode=404;res.end('Not found')}});
 await new Promise(r=>server.listen(0,'127.0.0.1',r));const base='http://127.0.0.1:'+server.address().port;
@@ -20,6 +20,7 @@ try{
   const {planLiveFrames,measureSlide,makePreviewFrame,MIN_CONTENT_SCALE,PRESENTATION_ENGINE,sanitizeSlide}=await import('/src/live-cloud-slides.js');
   const {renderPresentationSlide,PROJECTION_ELEMENT_TYPES}=await import('/src/presentation-renderer.js');
   const {componentTypes}=await import('/src/component-registry.js');
+  const {PRESENTATION_THEMES}=await import('/src/presentation-themes.js');
   const {visualSamples,gallerySampleId}=await import('/src/reader-visual-demo.js');
   const {diagramSample}=await import('/src/diagram-model.js');
   const {createIcons}=await import('/src/icons.js');
@@ -29,18 +30,21 @@ try{
   const samples=[...visualSamples(),rich('rich','Definizione di prova'),rich('heading','Titolo di prova'),diagramSample(),{type:'flowchart',title:bi('Decisione'),start:'a',nodes:[{id:'a',title:bi('Inizio'),text:bi('Valuta'),next:[{to:'b',label:bi('Continua')}]},{id:'b',title:bi('Fine'),text:bi('Completa'),next:[]}]},{type:'classification',title:bi('Classifica'),groups:[{id:'a',title:bi('A'),items:[{id:'one',text:bi('Uno')}]},{id:'b',title:bi('B'),items:[{id:'two',text:bi('Due')}]}],feedback:bi('FEEDBACK ONLY')},{type:'concept',ref:'x'},{type:'text',text:bi('Testo storico')}];
   const required=[...componentTypes,'flowchart','classification','text','concept'];
   const missing=required.filter(type=>!samples.some(b=>b.type===type)||!PROJECTION_ELEMENT_TYPES.includes(type));
-  const stats=[],failures=[],htmls={},root=document.getElementById('root');
-  for(const language of ['it','en']){
-   const loc=x=>typeof x==='string'?x:x?.[language]||'',ctx={h,loc,t:x=>x.replace('block_',''),language,richSegment:s=>s.bold?h('strong',{},s.text):s.text,sourceLabel:id=>'Fonte '+id,concept:()=>({title:bi('Concept'),text:bi('Concept text')}),engine:PRESENTATION_ENGINE,icon:name=>h('i',{class:'icon','data-lucide':name,'aria-hidden':'true'})};
+  const stats=[],failures=[],htmls={},root=document.getElementById('root'),planSignatures=new Map();
+  for(const language of ['it','en'])for(const {id:theme} of PRESENTATION_THEMES){
+   const loc=x=>typeof x==='string'?x:x?.[language]||'',ctx={h,loc,t:x=>x.replace('block_',''),language,richSegment:s=>s.bold?h('strong',{},s.text):s.text,sourceLabel:id=>'Fonte '+id,concept:()=>({title:bi('Concept'),text:bi('Concept text')}),engine:PRESENTATION_ENGINE,theme,icon:name=>h('i',{class:'icon','data-lucide':name,'aria-hidden':'true'})};
    const make=(f,show)=>{const el=renderPresentationSlide([f],0,show,bi('Lezione demo'),ctx);createIcons(el);measureSlide(el);return el};
-   for(const b of samples){
+   for(const [sampleIndex,b] of samples.entries()){
     const sample=gallerySampleId(b);
     try{
      const frames=planLiveFrames({title:bi('Lezione demo')},{steps:[{id:'s',title:bi('Argomento dimostrativo'),blocks:[b]}]},()=>null,{language,fits:f=>Number(make(f,true).dataset.fit)>=MIN_CONTENT_SCALE});
      if(!frames.length)throw Error('empty plan');
+     const signature=JSON.stringify(frames),key=language+'/'+sampleIndex+'/'+sample;
+     if(theme==='editorial')planSignatures.set(key,signature);else if(planSignatures.get(key)!==signature)throw Error('theme changed semantic plan');
      for(const f of frames){
       const el=make(f,false),revealed=make(f,true),sanitized=sanitizeSlide(el.outerHTML);
       if(!sanitized.includes('data-projection-element="'+b.type+'"'))throw Error('missing projection element');
+      if(!sanitized.includes('data-presentation-theme="'+theme+'"'))throw Error('theme not retained in preview');
       if(el.querySelector('.reader-visual,.active-block,button,input,select,textarea'))throw Error('Reader widget/control leaked');
       if(!el.textContent.trim())throw Error('empty content');
       if(b.type==='diagram'&&!el.querySelector('svg.diagram-print-svg'))throw Error('no authored diagram SVG');
@@ -51,14 +55,15 @@ try{
       if(b.type==='matching'&&el.querySelector('[data-revealed=true]'))throw Error('matching answer leaked');
       const fit=Math.min(Number(el.dataset.fit),Number(revealed.dataset.fit));
       if(!Number.isFinite(fit)||fit<MIN_CONTENT_SCALE)throw Error('readability fit '+fit);
-      stats.push({language,sample,fit,diagnostic:!!f.dense});
-      if(language==='it'&&!htmls[sample])htmls[sample]=sanitized;
+      stats.push({language,theme,sample,fit,diagnostic:!!f.dense});
+      const sampleKey=theme+'-'+sample;
+      if(language==='it'&&!htmls[sampleKey])htmls[sampleKey]=sanitized;
      }
-    }catch(e){failures.push({language,sample,error:String(e)})}
+    }catch(e){failures.push({language,theme,sample,error:String(e)})}
    }
    const q={q:{prompt:bi('Domanda?'),options:[bi('A'),bi('B')],correct:1},title:bi('Verifica'),layout:'question'};
    if(make(q,false).querySelector('[data-correct=true]')||!make(q,true).querySelector('[data-correct=true]'))failures.push({language,sample:'question',error:'reveal'});
-   if(language==='it')htmls.question=sanitizeSlide(make(q,false).outerHTML);
+   if(language==='it'){htmls[theme+'-question']=sanitizeSlide(make(q,false).outerHTML);htmls[theme+'-cover']=sanitizeSlide(make({layout:'cover',title:bi('Lezione demo')},false).outerHTML)}
   }
   window.__projectionHtmls=htmls;
   window.__mountEditorial=id=>{root.replaceChildren();const host=h('div',{class:'live-preview'});host.style.width='1280px';root.append(host);makePreviewFrame(host,htmls[id],location.href)};
@@ -68,11 +73,13 @@ try{
  await mkdir('qa/classroom-editorial',{recursive:true});
  for(const id of result.samples){
   await page.evaluate(id=>window.__mountEditorial(id),id);
-  const iframe=page.frameLocator('iframe.live-mini-frame');await iframe.locator('.live-editorial[data-engine="2.2"]').waitFor();
+  const iframe=page.frameLocator('iframe.live-mini-frame');await iframe.locator('.live-editorial[data-engine="2.2"][data-presentation-theme="'+id.split('-')[0]+'"]').waitFor();
+  const paint=await iframe.locator('.live-editorial').evaluate(el=>({bg:getComputedStyle(el).backgroundColor,color:getComputedStyle(el).color,accent:getComputedStyle(el).getPropertyValue('--e-red').trim()}));
+  if(id.endsWith('-rich')){if(id.startsWith('night-'))assert.equal(paint.color,'rgb(245, 247, 250)');else assert.equal(paint.bg,'rgb(255, 255, 255)');}
   await iframe.locator('.live-editorial').evaluate(async e=>{await e.ownerDocument.fonts.ready;await Promise.all([...e.querySelectorAll('img')].map(img=>img.decode().catch(()=>{})))});
   await page.screenshot({path:'qa/classroom-editorial/'+id+'.png'});
  }
  const dense=result.stats.filter(x=>x.diagnostic);
- console.log('CLASSROOM ELEMENTS PASS',JSON.stringify({registered:result.required.length-4,legacy:4,variants:result.samples.length,rendered:result.stats.length,minFit:Math.min(...result.stats.map(s=>s.fit)),dense}));
+ console.log('CLASSROOM ELEMENTS PASS',JSON.stringify({registered:result.required.length-4,legacy:4,themes:3,variants:result.samples.length,rendered:result.stats.length,minFit:Math.min(...result.stats.map(s=>s.fit)),dense}));
  assert.deepEqual(errors,[]);
 }finally{await browser?.close();await new Promise(r=>server.close(r))}
