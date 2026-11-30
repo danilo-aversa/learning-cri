@@ -9,8 +9,8 @@ import {guardDelete} from "./studio-delete.js?v=0.5.11";
 import {richEditor,editSelection} from './studio-rich.js?v=0.5.105';
 import {visualTypes} from "./reader-visual-schema.js?v=0.5.87";
 // Teaching Studio UI. The serializable draft is the only authoring source of truth.
-import {createDraft,createStep,createBlock,blockTypes,clone,uid,bi,resourceIndex,move,duplicateStep,duplicateBlock,diagnose,compileDraft,compilePreview,historyFor,validImage,pilotFor,parseDraft,safeId} from './studio-core.js?v=wiki-intro1';
-import {stepTypes,termTypes} from './reader.js?v=0.5.87';
+import {createDraft,createStep,createBlock,blockTypes,clone,uid,bi,resourceIndex,move,duplicateStep,duplicateBlock,diagnose,compileDraft,compilePreview,historyFor,validImage,pilotFor,parseDraft,safeId} from './studio-core.js?v=classroom2';
+import {stepTypes,termTypes} from './reader.js?v=classroom2';
 export function createStudio(ctx){
  const {h,icon,btn,heading,stack,actions,loc,t,goto,save,render,getState,getCourse}=ctx;
  const views=new Map();let menuSerial=0;
@@ -216,6 +216,9 @@ export function createStudio(ctx){
    const list=b.type==='sequence'?renderSequence(b.items.map(str),{h,label:blockName(b.type),editCell:(_,i)=>edit(b.items[i],i)}):h(b.type==='list'&&b.ordered?'ol':'ul',{class:b.type==='list'?'content-list reader-content-list studio-inline-list':'reader-list studio-inline-list'},b.items.map((v,k)=>h('li',{},edit(v,k))));
    return h('div',{class:'studio-inline-items'},toggle,list,h('div',{class:'studio-inline-add'},iconButton('Aggiungi voce','Add item','plus',append,{disabled:b.items.length>=12})));
   }
+  function projectionToggle(checked,change,label=tr('Mostra in Classroom','Show in Classroom')){
+   return h('label',{class:'studio-projection-toggle',title:label},h('input',{type:'checkbox',role:'switch',checked,'aria-label':label,onChange:e=>change(e.target.checked)}),h('span',{},icon('presentation'),h('span',{class:'studio-projection-label'},label)));
+  }
   function blockEditor(b,i){
    const name=blockName(b.type),commandsLabel=tr('Comandi blocco','Block commands')+' '+(i+1)+' · '+name;
    const trigger=iconButton('Comandi blocco','Block commands',blockIcon(b.type),()=>{}, {class:'btn studio-icon-button studio-block-command','aria-label':commandsLabel,title:commandsLabel});
@@ -230,7 +233,7 @@ export function createStudio(ctx){
    trigger.addEventListener('dragend',e=>{e.stopPropagation();clearDrag()});
    const label=h('span',{class:'studio-block-command-label','aria-hidden':'true'},h('span',{},name));
    trigger.append(label);
-   const tool=h('div',{class:'studio-block-tools',role:'group','aria-label':commandsLabel},trigger,menu);
+   const tool=h('div',{class:'studio-block-tools',role:'group','aria-label':commandsLabel},trigger,menu,projectionToggle(b.classroomVisible!==false,v=>mutate(()=>{b.classroomVisible=v})));
    const alignLabel=()=>{
     if(getComputedStyle(tool).position!=='absolute')return;
     const r=tool.getBoundingClientRect(),rtl=getComputedStyle(tool).direction==='rtl';
@@ -288,14 +291,14 @@ export function createStudio(ctx){
 
   function questionSummary(id){const q=resources().questions.find(q=>q.id===id);return q?h('div',{class:'studio-question-summary'},h('strong',{},optionLabel(q)),h('p',{class:'small muted'},tr('Soluzione','Correct answer')+': '+str(q.options[q.correct])),small('Apri banca domande','Open question bank',()=>{ui.question=q.id;gotoTab('questions')},'clipboard-check')):null}
   function checkpointContent(){
-   return stack(select(tr('Domanda','Question'),questionOpts(),step.question,v=>mutate(()=>step.question=v)),questionSummary(step.question),h('label',{class:'studio-check'},h('input',{type:'checkbox',checked:!!step.recovery,onChange:e=>mutate(()=>{if(e.target.checked)step.recovery={text:bi(),question:''};else delete step.recovery})}),tr('Percorso di recupero','Recovery path')),step.recovery?stack(textBox(tr('Spiegazione alternativa','Alternative explanation'),step.recovery,'text'),select(tr('Domanda di recupero','Recovery question'),questionOpts(),step.recovery.question,v=>mutate(()=>step.recovery.question=v)),questionSummary(step.recovery.question)):null,
+   return stack(projectionToggle(step.classroomVisible!==false,v=>mutate(()=>{step.classroomVisible=v})),select(tr('Domanda','Question'),questionOpts(),step.question,v=>mutate(()=>step.question=v)),questionSummary(step.question),h('label',{class:'studio-check'},h('input',{type:'checkbox',checked:!!step.recovery,onChange:e=>mutate(()=>{if(e.target.checked)step.recovery={text:bi(),question:''};else delete step.recovery})}),tr('Percorso di recupero','Recovery path')),step.recovery?stack(textBox(tr('Spiegazione alternativa','Alternative explanation'),step.recovery,'text'),select(tr('Domanda di recupero','Recovery question'),questionOpts(),step.recovery.question,v=>mutate(()=>step.recovery.question=v)),questionSummary(step.recovery.question)):null,
    button('Crea una domanda','Create a question',()=>newQuestion('checkpoint'),'clipboard-check'));
   }
   function finalContent(){
    const selected=new Set(step.questions||[]);
    const filter=h('input',{type:'search','aria-label':tr('Cerca domande','Search questions'),placeholder:tr('Cerca domande','Search questions'),onInput:e=>{const needle=e.target.value.toLocaleLowerCase();list.querySelectorAll('.studio-question-option').forEach(el=>el.hidden=!el.textContent.toLocaleLowerCase().includes(needle))}});
-   const list=h('div',{class:'studio-bank-list'},resources().questions.map(q=>h('label',{class:'studio-question-option'},h('input',{type:'checkbox',value:q.id,checked:selected.has(q.id),onChange:e=>mutate(()=>{if(e.target.checked)step.questions.push(q.id);else step.questions=step.questions.filter(id=>id!==q.id)})}),h('span',{},optionLabel(q)))));
-   return stack(h('p',{class:'muted'},tr('Le domande e le opzioni vengono mescolate all’avvio di ogni nuovo tentativo.','Questions and options are shuffled at the start of each new attempt.')),h('p',{},selected.size+' '+tr('domande selezionate','selected questions')),filter,list,button('Crea una domanda','Create a question',()=>newQuestion('final'),'clipboard-check'));
+   const list=h('div',{class:'studio-bank-list'},resources().questions.map(q=>h('label',{class:'studio-question-option'},h('input',{type:'checkbox',value:q.id,checked:selected.has(q.id),onChange:e=>mutate(()=>{if(e.target.checked)step.questions.push(q.id);else {step.questions=step.questions.filter(id=>id!==q.id);if(step.classroomHiddenQuestions)step.classroomHiddenQuestions=step.classroomHiddenQuestions.filter(id=>id!==q.id)}})}),h('span',{},optionLabel(q)))));
+   return stack(projectionToggle(step.classroomVisible!==false,v=>mutate(()=>{step.classroomVisible=v})),h('div',{class:'stack compact'},resources().questions.filter(q=>selected.has(q.id)).map(q=>h('div',{class:'studio-projection-question'},h('span',{},optionLabel(q)),projectionToggle(!(step.classroomHiddenQuestions||[]).includes(q.id),v=>mutate(()=>{const hidden=new Set(step.classroomHiddenQuestions||[]);if(v)hidden.delete(q.id);else hidden.add(q.id);step.classroomHiddenQuestions=[...hidden]}))))),h('p',{class:'muted'},tr('Le domande e le opzioni vengono mescolate all’avvio di ogni nuovo tentativo.','Questions and options are shuffled at the start of each new attempt.')),h('p',{},selected.size+' '+tr('domande selezionate','selected questions')),filter,list,button('Crea una domanda','Create a question',()=>newQuestion('final'),'clipboard-check'));
   }
   function content(){
    if(!step)return h('section',{class:'panel studio-empty stack'},h('p',{class:'muted'},tr('Usa il + nello stepper per aggiungere il primo step.','Use + in the stepper to add the first step.')));

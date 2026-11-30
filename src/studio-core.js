@@ -1,11 +1,12 @@
+import {visibilityFields,questionVisibilityFields} from './classroom-visibility.js?v=classroom2';
 import {parseHotspots} from "./image-hotspots.js?v=0.5.87";
 import {componentTypes,newVisualBlock} from "./component-registry.js?v=0.5.95";
 import {parseDiagram,newDiagram} from "./diagram-model.js?v=0.5.59";
 import {hasIcon} from "./icons.js?v=0.5.16";
 import {visualTypes,parseVisual} from "./reader-visual-schema.js?v=0.5.87";
 // Proprietary, serializable draft model. No DOM, AI, HTML or persistence dependency.
-import {parseCoursePackage} from './course-package.js?v=wiki-intro1';
-import {stepTypes,termTypes} from './reader.js?v=0.5.87';
+import {parseCoursePackage} from './course-package.js?v=classroom2';
+import {stepTypes,termTypes} from './reader.js?v=classroom2';
 const visualBlock=(b,draft=false)=>parseVisual(b,{draft,bi:x=>{if(!x||typeof x.it!=="string"||typeof x.en!=="string"||(!draft&&(!x.it.trim()||!x.en.trim()))||x.it.length>12000||x.en.length>12000)throw Error("Invalid visual translation");return {it:x.it,en:x.en}},list:(x,n)=>{if(!Array.isArray(x)||!x.length||x.length>n)throw Error("Invalid visual list");return x},id:safeId,fail:()=>{throw Error("Invalid visual block")}});
 export const blockTypes=componentTypes;
 export const clone=x=>JSON.parse(JSON.stringify(x));
@@ -40,16 +41,16 @@ export function createDraft(course,lesson=null,mode='guided',preset='theory'){
   let group=null;
   const start=()=>{group=createStep('theory');group.title=clone(lesson.title);group.blocks=[];draft.steps.push(group);return group};
   for(const b of lesson.blocks||[]){
-   if(b.type==='question'){const s=createStep('checkpoint');s.question=b.ref;s.title=bi('Verifica intermedia','Checkpoint');draft.steps.push(s);group=null;continue}
+   if(b.type==='question'){const s=createStep('checkpoint');s.question=b.ref;if(b.classroomVisible===false)s.classroomVisible=false;s.title=bi('Verifica intermedia','Checkpoint');draft.steps.push(s);group=null;continue}
    if(b.type==='heading'){start().title=clone(b.text);continue}
    const s=group||start();
-   if(b.type==='text')s.blocks.push({id:b.id,type:'rich',content:{it:[{text:b.text.it}],en:[{text:b.text.en}]}});
+   if(b.type==='text')s.blocks.push({id:b.id,type:'rich',...visibilityFields(b,()=>{throw Error('Invalid visibility')}),content:{it:[{text:b.text.it}],en:[{text:b.text.en}]}});
    if(b.type==='concept'){
     const c=course.concepts.find(x=>x.id===b.ref);if(!c)continue;
     draft.terms[c.id]={category:'concept',fields:[]};
-    s.blocks.push({id:b.id,type:'rich',content:Object.fromEntries(['it','en'].map(lang=>[lang,[{ref:c.id,label:c.title[lang]},{text:' — '+c.text[lang]}]]))});
+    s.blocks.push({id:b.id,type:'rich',...visibilityFields(b,()=>{throw Error('Invalid visibility')}),content:Object.fromEntries(['it','en'].map(lang=>[lang,[{ref:c.id,label:c.title[lang]},{text:' — '+c.text[lang]}]]))});
    }
-   if(b.type==='sequence')s.blocks.push({id:b.id,type:'sequence',items:b.refs.map(id=>clone(course.concepts.find(c=>c.id===id)?.title||bi()))});
+   if(b.type==='sequence')s.blocks.push({id:b.id,type:'sequence',...visibilityFields(b,()=>{throw Error('Invalid visibility')}),items:b.refs.map(id=>clone(course.concepts.find(c=>c.id===id)?.title||bi()))});
   }
   for(const s of draft.steps)if(s.blocks&&!s.blocks.length)s.blocks.push(createBlock());
   if(!draft.steps.length||['checkpoint','final'].includes(draft.steps[0].type))draft.steps.unshift(createStep());
@@ -69,7 +70,7 @@ export function move(items,index,delta){
  const dest=index+delta;if(dest<0||dest>=items.length)return false;
  [items[index],items[dest]]=[items[dest],items[index]];return true;
 }
-export function duplicateStep(step){const s=clone(step);s.id=uid('step');if(s.blocks)s.blocks=s.blocks.map(b=>({...b,id:uid()}));if(s.type==='checkpoint'){s.question='';delete s.recovery}if(s.type==='final')s.questions=[];return s}
+export function duplicateStep(step){const s=clone(step);s.id=uid('step');if(s.blocks)s.blocks=s.blocks.map(b=>({...b,id:uid()}));if(s.type==='checkpoint'){s.question='';delete s.recovery}if(s.type==='final'){s.questions=[];delete s.classroomHiddenQuestions}return s}
 export function duplicateBlock(block){return {...clone(block),id:uid()}}
 export function splitSegment(segment,start,end,patch){
  if(typeof segment.text!=='string'||start<0||end>segment.text.length||end<=start)return null;
@@ -176,7 +177,7 @@ export function parseDraft(text,course){
  const segment=x=>{if(!x||typeof x!=='object')fail();if(typeof x.text==='string'){const out={text:str(x.text)};if(x.bold===true)out.bold=true;if(x.italic===true)out.italic=true;if(typeof x.href==='string')out.href=str(x.href,2048);return out}return{ref:ref(x.ref),label:str(x.label,120)}};
  const block=x=>{
   if(!x||(!blockTypes.includes(x.type)&&!visualTypes.has(x.type)))fail();
-  const b={id:unique(x.id),type:x.type};
+  const b={id:unique(x.id),type:x.type,...visibilityFields(x,fail)};
   if(x.type==='diagram')return{...b,...parseDiagram(x,{draft:true})};
   if(visualTypes.has(x.type))return{...b,...visualBlock(x,true)};
   if(x.type==='rich'||x.type==='heading')return{...b,content:{it:list(x.content?.it,100,segment),en:list(x.content?.en,100,segment)}};
@@ -186,7 +187,7 @@ export function parseDraft(text,course){
   if(['key-points','sequence','recap','list'].includes(x.type))return{...b,items:list(x.items,12,local),...(x.type==='list'?{ordered:x.ordered===true}:{})};
   return{...b,text:local(x.text)};
  };
- const steps=list(d.steps,50,s=>{if(!s||!Object.hasOwn(stepTypes,s.type))fail();const b={id:unique(s.id),type:s.type,title:local(s.title)};if(s.type==='checkpoint')return{...b,question:ref(s.question),...(s.recovery?{recovery:{text:local(s.recovery.text),question:ref(s.recovery.question)}}:{})};if(s.type==='final')return{...b,questions:list(s.questions,10,ref)};return{...b,blocks:list(s.blocks,40,block)}});
+ const steps=list(d.steps,50,s=>{if(!s||!Object.hasOwn(stepTypes,s.type))fail();const b={id:unique(s.id),type:s.type,title:local(s.title),...visibilityFields(s,fail)};if(s.type==='checkpoint')return{...b,question:ref(s.question),...(s.recovery?{recovery:{text:local(s.recovery.text),question:ref(s.recovery.question)}}:{})};if(s.type==='final')return{...b,questions:list(s.questions,10,ref),...questionVisibilityFields(s,fail)};return{...b,blocks:list(s.blocks,40,block)}});
  const terms=dict(d.terms,1000,m=>{if(!m||!Object.hasOwn(termTypes,m.category))fail();return{category:m.category,...(m.expanded?{expanded:local(m.expanded)}:{}),fields:list(m.fields,8,f=>({label:local(f.label),value:local(f.value)}))}});
  const concepts=list(d.concepts,1000,c=>({id:unique(c.id),title:local(c.title),text:local(c.text),source:ref(c.source)}));
  const questions=list(d.questions,2000,q=>{if(!Number.isInteger(q.correct)||q.correct<-1||q.correct>7)fail();return{id:unique(q.id),prompt:local(q.prompt),options:list(q.options,8,local),correct:q.correct,concept:ref(q.concept),explanation:local(q.explanation),moduleId:ref(q.moduleId)}});
