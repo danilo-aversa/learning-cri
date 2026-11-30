@@ -41,6 +41,7 @@ begin
  or exists(select 1 from jsonb_array_elements(p_payload->'options') o group by cri_question_private.normalized_text(o->>'it') having count(*)>1)
  or exists(select 1 from jsonb_array_elements(p_payload->'options') o group by cri_question_private.normalized_text(o->>'en') having count(*)>1)
  then raise exception 'question_invalid_options' using errcode='22023';end if;
+ perform pg_advisory_xact_lock(hashtextextended('question-bank:'||c.id::text,0));
  if p_question is null then
   if p_expected is not null then raise exception 'question_revision_conflict' using errcode='40001';end if;
   q.id:=gen_random_uuid();qid:='qb-'||q.id::text;
