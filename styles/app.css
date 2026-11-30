@@ -1362,3 +1362,15 @@ ol.content-list{list-style-type:decimal}
 
 /* Quiz updates must not let browser scroll anchoring reposition the viewport. */
 [data-page=assessment-run]{overflow-anchor:none}
+
+/* Result entrance affects only the result page, never the saved score. */
+.quiz-result-outcome{display:grid;justify-items:center;gap:var(--space-1);text-align:center;min-inline-size:0}
+.quiz-result-outcome.is-waiting{visibility:hidden}
+.quiz-result-encouragement{font-size:var(--font-body);color:var(--text-muted);line-height:var(--leading);margin:0}
+.quiz-result-more{gap:var(--quiz-result-gap)}
+.quiz-result-page [hidden]{display:none!important}
+.quiz-result-metric>strong{font-variant-numeric:tabular-nums}
+.quiz-result-reveal{animation:reader-fade-in var(--quiz-result-reveal-duration,260ms) var(--motion-ease) both}
+:root[data-motion=reduce] .quiz-result-reveal{animation:none}
+@media(prefers-reduced-motion:reduce){.quiz-result-reveal{animation:none}}
+@media print{.quiz-result-page .quiz-result-reveal{animation:none}}
