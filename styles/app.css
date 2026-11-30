@@ -2103,3 +2103,11 @@ ol.content-list{list-style-type:decimal}
 }
 :root[data-contrast=high] .teacher-module-name>input{border-color:var(--control-border)}
 @media(forced-colors:active){.teacher-hover-tools{opacity:1;pointer-events:auto}.teacher-builder-grip{color:ButtonText}.teacher-module-head[data-teacher-drop],.teacher-lesson-row[data-teacher-drop]{outline:2px solid Highlight}}
+
+/* Teaching Studio: projection visibility switch. */
+.studio-projection-toggle{display:inline-flex;align-items:center;gap:6px;cursor:pointer;white-space:nowrap;font-size:.8rem;color:var(--text);padding:4px;position:relative}
+.studio-projection-toggle input{appearance:none;inline-size:30px;block-size:17px;border-radius:20px;border:1px solid var(--border);background:var(--surface);position:relative;margin:0;cursor:pointer}
+.studio-projection-toggle input:before{content:'';position:absolute;inset:2px auto 2px 2px;aspect-ratio:1;border-radius:50%;background:var(--text-muted)}
+.studio-projection-toggle input:checked{background:var(--accent);border-color:var(--accent)}
+.studio-projection-toggle input:checked:before{inset-inline-start:15px;background:white}
+.studio-projection-toggle>span{display:inline-flex;align-items:center;gap:4px}.studio-block-tools .studio-projection-label{display:none}.studio-projection-question{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}

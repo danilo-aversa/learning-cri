@@ -1,5 +1,6 @@
+import {visibilityFields,questionVisibilityFields} from './classroom-visibility.js?v=classroom2';
 import {parseWikiMeta} from './wiki-core.js?v=wiki3';
-import {parsePilot} from './reader.js?v=0.5.87';
+import {parsePilot} from './reader.js?v=classroom2';
 // Strict local course interchange, schema v1. Imported URLs and executable markup are never accepted.
 const id=x=>typeof x==='string'&&/^[a-zA-Z0-9][a-zA-Z0-9_-]{0,80}$/.test(x)&&!Object.hasOwn(Object.prototype,x)&&x!=='prototype';
 const string=x=>typeof x==='string'&&x.trim().length>0&&x.length<=12000;
@@ -24,7 +25,7 @@ export function parseCoursePackage(raw){
   if(!mids.has(l.moduleId)||!Number.isSafeInteger(l.version)||l.version<1)fail();
   const blocks=list(l.blocks,200).map(b=>{
    if(!id(b.id)||blockIds.has(b.id))fail();blockIds.add(b.id);
-   const basic={id:b.id,type:b.type};
+   const basic={id:b.id,type:b.type,...visibilityFields(b,fail)};
    if(b.type==='text'||b.type==='heading')return{...basic,text:bi(b.text)};
    if(b.type==='concept'&&cids.has(b.ref)||b.type==='question'&&qids.has(b.ref))return{...basic,ref:b.ref};
    if(b.type==='sequence'){const refs=list(b.refs,20);if(refs.some(ref=>!cids.has(ref)))fail();return{...basic,refs:[...refs]}}
