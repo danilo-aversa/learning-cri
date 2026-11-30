@@ -192,3 +192,14 @@ button.diagram-node-label:active{cursor:grabbing}
 .diagram-menu-access:focus-visible{position:static;inline-size:var(--target)!important;block-size:var(--target)!important;min-inline-size:var(--target)!important;min-block-size:var(--target)!important;clip-path:none}
 @media (hover:none),(pointer:coarse){.diagram-menu-access{position:static;inline-size:var(--target)!important;block-size:var(--target)!important;min-inline-size:var(--target)!important;min-block-size:var(--target)!important;clip-path:none}}
 @media print{.diagram-menu-root,.diagram-menu-access{display:none!important}}
+
+/* Cascading menus: a continuous join on the actual opening side. */
+.diagram-menu-sub[data-side=right]{border-top-left-radius:0;border-bottom-left-radius:0}
+.diagram-menu-sub[data-side=left]{border-top-right-radius:0;border-bottom-right-radius:0}
+.diagram-menu-sub[data-side=top]{border-bottom-left-radius:0;border-bottom-right-radius:0}
+.diagram-menu-sub[data-side=bottom]{border-top-left-radius:0;border-top-right-radius:0}
+.diagram-menu-panel .diagram-icon-grid .studio-icon-button{border:0;box-shadow:none;background:transparent}
+.diagram-menu-panel .diagram-icon-grid .studio-icon-button:is(:hover,[aria-pressed=true]){background:var(--tint);color:var(--accent)}
+.diagram-menu-panel .diagram-icon-grid .studio-icon-button:focus-visible{outline:var(--focus-width) solid var(--focus-ring)}
+.diagram-edge-hit:focus-visible{stroke:var(--focus-ring);stroke-opacity:.35}
+.diagram-edge-tools{display:block}

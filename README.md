@@ -218,3 +218,7 @@ Practice opens two simple cards (Practice / Exam simulation). Start opens five c
 ## v0.5.39 — Contextual diagram workspace
 
 Right-click nodes for cascading color, icon and shape menus; right-click empty space for shape insertion at the snapped pointer location, zoom and auto arrangement. A native top-layer popover closes on outside interaction or selection. Submenus open on hover or keyboard/click and preserve the main menu. Alt-wheel zooms at the cursor and Ctrl-wheel scrolls horizontally in Reader and Studio. Desktop toolbar removed; focus/touch-only menu entry remains. Section rail buttons move 4px outward. Keyboard linking remains through the ports themselves, not a menu item.
+
+## v0.5.40 — Connection context menus and stable cascades
+
+Connections now use the same context-menu system as nodes, with inline text editing only when requested, connection type, both ports, and deletion. Hover switching has a 350ms grace period while a submenu is open; entering the child cancels the pending switch. Submenus join on the appropriate side with square inner corners and rounded outer corners. Icon choices use borderless buttons with hover/selection and keyboard focus feedback. Existing graph data remains unchanged.

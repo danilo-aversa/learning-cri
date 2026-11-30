@@ -15,7 +15,7 @@ function shape(b){
 }
 function makeSvg(g,{loc,selected,selectedEdge,printing=false,edgeClick=null}){
  const marker="diagram-arrow-"+(++serial);
- const svg=svgEl("svg",{class:printing?"diagram-print-svg":"diagram-lines",viewBox:[g.x,g.y,g.w,g.h].join(" "),role:"presentation","aria-hidden":"true",focusable:"false"});
+ const svg=svgEl("svg",{class:printing?"diagram-print-svg":"diagram-lines",viewBox:[g.x,g.y,g.w,g.h].join(" "),role:edgeClick?"group":"presentation","aria-hidden":edgeClick?null:"true",focusable:"false"});
  const defs=svgEl("defs",{},svgEl("marker",{id:marker,markerWidth:5,markerHeight:5,refX:4.7,refY:2.5,orient:"auto-start-reverse",markerUnits:"strokeWidth"},svgEl("path",{d:"M0 0 L5 2.5 L0 5 Z",class:"diagram-arrowhead"})));
  // SVG gradients are local to each scene, including independently mounted Reader/Studio instances.
  const gradients=new Map();
@@ -29,7 +29,7 @@ function makeSvg(g,{loc,selected,selectedEdge,printing=false,edgeClick=null}){
   const d=roundedPath(e.points),ar="url(#"+marker+")",group=svgEl("g",{"data-edge-kind":e.kind,"data-selected":String(selectedEdge===e.id)});
   const line=svgEl("path",{d,class:"diagram-edge","marker-end":e.kind==="relation"?null:ar,"marker-start":e.kind==="bidirectional"?ar:null});
   group.append(line);
-  if(edgeClick){const hit=svgEl("path",{d,class:"diagram-edge-hit","data-diagram-edge":e.id});hit.addEventListener("click",()=>edgeClick(e.id));group.append(hit)}
+  if(edgeClick){const hit=svgEl("path",{d,class:"diagram-edge-hit","data-diagram-edge":e.id,tabindex:"0",role:"button","aria-label":loc(e.label)||e.id});hit.addEventListener("click",()=>edgeClick(e.id));hit.addEventListener("keydown",ev=>{if(ev.key==="Enter"||ev.key===" "){ev.preventDefault();edgeClick(e.id)}});group.append(hit)}
   svg.append(group);
  }
  for(const b of g.boxes){const color=nodeColor(b),id=gradients.get(color),group=svgEl("g",{"data-node-kind":nodeShape(b),"data-node-color":color,"data-selected":String(selected===b.id),"data-shape-id":b.id,...(id?{style:"--diagram-paint:url(#"+id+")"}:{})},shape(b));svg.append(group)}

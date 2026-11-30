@@ -1,5 +1,5 @@
 import {NODE_TYPES,NODE_COLORS,nodeShape,nodeColor,EDGE_TYPES,PORTS,LIMITS,newNode,parseDiagram} from "./diagram-model.js?v=0.5.32";
-import {geometryFor,createScene,translateKind} from "./diagram-view.js?v=0.5.39";
+import {geometryFor,createScene,translateKind} from "./diagram-view.js?v=0.5.40";
 import {port,autoArrange,labelPoint} from "./diagram-engine.js?v=0.5.35";
 import {iconNames,createIcons} from "./icons.js";
 import {guardDelete} from "./studio-delete.js";
@@ -18,7 +18,7 @@ export function diagramEditor(block,{h,icon,tr,language,onChange}){
  const kindOptions=types=>types.map(k=>[k,translateKind(k,tr)]);
  function focusNode(id){[...scene.stage.querySelectorAll("[data-diagram-node]")].find(el=>el.dataset.diagramNode===id)?.focus({preventScroll:true})}
  function selectNode(id,focus=false){selected=id;selectedEdge=null;scene.setSelection(selected,null);closeEdgeTools();if(focus)focusNode(id)}
- function selectEdge(id){selected=null;selectedEdge=id;scene.setSelection(null,id);showEdgeTools(id,true)}
+ function selectEdge(id){closeEdgeTools();selected=null;selectedEdge=id;scene.setSelection(null,id)}
  function commit(next,message=null,focus=false){
   try{
    clearTimeout(layoutTimer);layoutTimer=null;
@@ -46,7 +46,7 @@ export function diagramEditor(block,{h,icon,tr,language,onChange}){
   if(from===to||!nodeBy(from)||!nodeBy(to)||data.edges.length>=LIMITS.edges){draw();say("Collegamento non valido o limite raggiunto.","Invalid connection or limit reached.");return}
   if(data.edges.some(e=>e.from===from&&e.to===to&&e.fromPort===fromPort&&e.toPort===toPort)){draw();say("Il collegamento esiste già.","Connection already exists.");return}
   const id=uid("edge",data.edges);selected=null;selectedEdge=id;
-  if(!edit(b=>b.edges.push({id,from,to,fromPort,toPort,kind,label}),["Collegamento creato.","Connection created."])){selected=from;selectedEdge=null;draw();say("Collegamento non valido.","Invalid connection.")}else showEdgeTools(id,true);
+  if(!edit(b=>b.edges.push({id,from,to,fromPort,toPort,kind,label}),["Collegamento creato.","Connection created."])){selected=from;selectedEdge=null;draw();say("Collegamento non valido.","Invalid connection.")}else selectEdge(id);
  }
  function moveNode(id,x,y,focus=false){
   // The moved node gets priority during collision resolution. Keep source reading order afterwards.
@@ -91,23 +91,6 @@ export function diagramEditor(block,{h,icon,tr,language,onChange}){
   });
   field.addEventListener("blur",()=>{if(layout&&layoutTimer)refreshLayout()});
  }
- let menuSerial=0;
- function menuControl(label,preview,build,cls=""){
-  const id="diagram-context-"+(++serial)+"-"+(++menuSerial),menu=h("div",{id,class:"studio-contextual diagram-context-menu "+cls,popover:"auto",role:"dialog","aria-label":label});
-  const trigger=h("button",{type:"button",class:"btn studio-icon-button diagram-context-trigger","aria-label":label,title:label,popovertarget:id,"aria-controls":id,"aria-expanded":"false","data-diagram-ui":"true"},preview);
-  const close=()=>{if(menu.matches(":popover-open"))menu.hidePopover()};
-  const choose=fn=>{close();fn()};
-  let built=false;
-  menu.addEventListener("toggle",()=>{
-   const open=menu.matches(":popover-open");trigger.setAttribute("aria-expanded",String(open));if(!open)return;
-   if(!built){menu.append(build(choose));createIcons(menu);built=true}
-   const r=trigger.getBoundingClientRect(),m=menu.getBoundingClientRect(),gap=parseFloat(getComputedStyle(document.documentElement).fontSize)/2;
-   menu.style.left=Math.max(gap,Math.min(r.right+gap,innerWidth-m.width-gap))+"px";
-   menu.style.top=Math.max(gap,Math.min(r.top,innerHeight-m.height-gap))+"px";
-   menu.querySelector("input[type=search],button:not(:disabled),select")?.focus({preventScroll:true});
-  });
-  return h("div",{class:"diagram-context-control","data-diagram-ui":"true"},trigger,menu);
- }
  function nodeContent(b){
   const n=nodeBy(b.id),id=n.id;
   const patch=fn=>{selected=id;selectedEdge=null;edit(d=>fn(d.nodes.find(x=>x.id===id)));focusNode(id)};
@@ -127,29 +110,48 @@ export function diagramEditor(block,{h,icon,tr,language,onChange}){
  const nodeMenu=h("div",{id:"diagram-menu-"+(++serial),class:"diagram-menu-root",popover:"auto",role:"dialog","aria-label":tr("Comandi schema","Diagram commands")});
  const mainMenu=h("div",{class:"studio-dropdown diagram-menu-panel diagram-menu-main"}),subMenu=h("div",{class:"studio-dropdown diagram-menu-panel diagram-menu-sub",hidden:""});
  nodeMenu.append(mainMenu,subMenu);
- let menuNode=null,subTrigger=null,dismiss=null,insertPosition=null;
- function closeSub(){subMenu.hidden=true;subMenu.replaceChildren();subTrigger?.setAttribute("aria-expanded","false");subTrigger=null}
+ let menuNode=null,subTrigger=null,dismiss=null,insertPosition=null,hoverTimer=null,menuMode="workspace";
+ function cancelHover(){clearTimeout(hoverTimer);hoverTimer=null}
+ function closeSub(){cancelHover();subMenu.hidden=true;subMenu.replaceChildren();subTrigger?.setAttribute("aria-expanded","false");subTrigger=null}
+ // Do not tear down the current submenu while the pointer traverses neighbouring parent rows.
+ // The adjacent panels overlap by a pixel, and entering the child cancels a pending switch.
+ function queueHover(fn){cancelHover();if(subMenu.hidden)fn();else hoverTimer=setTimeout(()=>{hoverTimer=null;if(nodeMenu.matches(":popover-open"))fn()},350)}
+ subMenu.addEventListener("pointerenter",cancelHover);
+ subMenu.addEventListener("pointermove",cancelHover);
+ mainMenu.addEventListener("pointerleave",cancelHover);
  function resetMenu(){dismiss?.abort();dismiss=null;closeSub();menuNode=null}
  function closeNodeMenu(){if(nodeMenu.matches(":popover-open"))nodeMenu.hidePopover();resetMenu()}
  function place(panel,x,y){const gap=8,r=panel.getBoundingClientRect();panel.style.left=Math.max(gap,Math.min(x,innerWidth-r.width-gap))+"px";panel.style.top=Math.max(gap,Math.min(y,innerHeight-r.height-gap))+"px"}
  function placeSub(trigger){
+  subMenu.style.removeProperty("max-height");
   const p=mainMenu.getBoundingClientRect(),r=trigger.getBoundingClientRect(),s=subMenu.getBoundingClientRect(),right=innerWidth-p.right-8,left=p.left-8;
-  if(right>=s.width||left>=s.width)place(subMenu,right>=s.width?p.right-1:p.left-s.width+1,r.top);
-  else place(subMenu,p.left,p.bottom+s.height<=innerHeight-8?p.bottom:Math.max(8,p.top-s.height));
+  if(right>=s.width||left>=s.width){
+   const side=right>=s.width?"right":"left";subMenu.dataset.side=side;
+   place(subMenu,side==="right"?p.right-1:p.left-s.width+1,r.top);
+  }else{
+   const below=innerHeight-p.bottom-8,above=p.top-8,side=below>=s.height||below>=above?"bottom":"top";
+   subMenu.dataset.side=side;
+   // On smaller screens the child is attached vertically and scrolls inside its available space.
+   let available=side==="bottom"?below:above;
+   if(available<64){place(mainMenu,p.left,side==="bottom"?8:innerHeight-p.height-8);const moved=mainMenu.getBoundingClientRect();available=side==="bottom"?innerHeight-moved.bottom-8:moved.top-8}
+   subMenu.style.maxHeight=Math.max(32,available+1)+"px";
+   const parent=mainMenu.getBoundingClientRect(),child=subMenu.getBoundingClientRect();
+   place(subMenu,parent.left,side==="bottom"?parent.bottom-1:parent.top-child.height+1);
+  }
  }
  function finish(fn){closeNodeMenu();fn()}
  const group=(...children)=>h("div",{class:"studio-menu-group"},children);
  function action(it,en,ico,fn,extra=null,attrs={}){
   const el=h("button",{type:"button",class:"studio-menu-item",onClick:fn,...attrs},ico?icon(ico):null,h("span",{},tr(it,en)),extra);
-  el.addEventListener("pointerenter",()=>{if(!el.hasAttribute("aria-haspopup"))closeSub()});return el
+  el.addEventListener("pointerenter",ev=>{if(ev.pointerType!=="touch"&&mainMenu.contains(el)&&!el.hasAttribute("aria-haspopup"))queueHover(closeSub)});return el
  }
  function submenu(it,en,ico,preview,build){
   const trigger=action(it,en,ico,()=>open(true),h("span",{class:"diagram-menu-value"},preview,icon("chevron-right")),{"aria-haspopup":"dialog","aria-expanded":"false"});
   function open(focus=false){
-   if(subTrigger!==trigger||subMenu.hidden){closeSub();subTrigger=trigger;trigger.setAttribute("aria-expanded","true");subMenu.replaceChildren(build());subMenu.hidden=false;createIcons(subMenu);placeSub(trigger)}
+   cancelHover();if(subTrigger!==trigger||subMenu.hidden){closeSub();subTrigger=trigger;trigger.setAttribute("aria-expanded","true");subMenu.replaceChildren(build());subMenu.hidden=false;createIcons(subMenu);placeSub(trigger)}
    if(focus)subMenu.querySelector("input[type=search],button:not(:disabled)")?.focus({preventScroll:true})
   }
-  trigger.addEventListener("pointerenter",ev=>{if(ev.pointerType!=="touch")open()});
+  trigger.addEventListener("pointerenter",ev=>{if(ev.pointerType!=="touch"){if(subTrigger===trigger)cancelHover();else queueHover(()=>open())}});
   trigger.addEventListener("keydown",ev=>{if(ev.key==="ArrowRight"){ev.preventDefault();open(true)}});
   return trigger
  }
@@ -170,6 +172,18 @@ export function diagramEditor(block,{h,icon,tr,language,onChange}){
     action("Modifica descrizione","Edit description","pencil",()=>finish(()=>{emptyDescription=id;selected=id;selectedEdge=null;draw();focusField(id,"text")})),
     action("Elimina nodo","Delete node","trash-2",remove,null,{disabled:data.nodes.length<=1})));
  }
+ function renderEdgeMenu(id){
+  const edge=data.edges.find(e=>e.id===id);if(!edge)return;
+  const patch=fn=>finish(()=>{selected=null;selectedEdge=id;edit(d=>fn(d.edges.find(e=>e.id===id)))});
+  const options=(values,current,fn)=>group(values.map(value=>{const label=translateKind(value,tr);return h("button",{type:"button",class:"studio-menu-item","aria-pressed":String(value===current),onClick:()=>patch(e=>fn(e,value))},h("span",{},label),value===current?icon("check"):null)}));
+  const remove=guardDelete(()=>finish(()=>edit(d=>d.edges=d.edges.filter(e=>e.id!==id))),tr);
+  mainMenu.replaceChildren(group(
+   action("Modifica testo","Edit text","pencil",()=>finish(()=>showEdgeTools(id,true))),
+   submenu("Tipo di collegamento","Connection type","workflow",h("span",{},translateKind(edge.kind,tr)),()=>options(EDGE_TYPES,edge.kind,(e,v)=>e.kind=v)),
+   submenu("Maniglia di partenza","Source port","sliders-horizontal",h("span",{},translateKind(edge.fromPort,tr)),()=>options(PORTS,edge.fromPort,(e,v)=>e.fromPort=v)),
+   submenu("Maniglia di arrivo","Target port","sliders-horizontal",h("span",{},translateKind(edge.toPort,tr)),()=>options(PORTS,edge.toPort,(e,v)=>e.toPort=v))),
+   group(action("Elimina collegamento","Delete connection","trash-2",remove)));
+ }
  function arrange(){finish(()=>{try{commit(autoArrange(data,language),["Disposizione automatica applicata.","Automatic arrangement applied."])}catch{say("Disposizione automatica non disponibile.","Automatic arrangement unavailable.")}})}
  function renderWorkspaceMenu(){
   mainMenu.replaceChildren(group(submenu("Aggiungi forma","Add shape","plus",null,()=>group(NODE_TYPES.map(kind=>h("button",{type:"button",class:"studio-menu-item","data-add-diagram-node":kind,disabled:data.nodes.length>=LIMITS.nodes||!geometry,onClick:()=>{const position=insertPosition;finish(()=>add(kind,position))}},h("span",{class:"diagram-shape-tool","data-shape":kind,"aria-hidden":"true"}),h("span",{},translateKind(kind,tr))))))),
@@ -181,10 +195,10 @@ export function diagramEditor(block,{h,icon,tr,language,onChange}){
     action("Disposizione automatica","Auto arrange","workflow",arrange)));
  }
  function openMenu(mode,id,x,y,position=null){
-  closeNodeMenu();menuNode=id;insertPosition=position;
-  nodeMenu.classList.toggle("diagram-node-menu",mode==="node");nodeMenu.classList.toggle("diagram-workspace-menu",mode==="workspace");
-  nodeMenu.setAttribute("aria-label",mode==="node"?tr("Comandi nodo","Node commands"):tr("Comandi schema","Diagram commands"));
-  if(mode==="node"){selectNode(id);renderNodeMenu(id)}else{selected=null;selectedEdge=null;scene.setSelection(null,null);closeEdgeTools();renderWorkspaceMenu()}
+  closeNodeMenu();menuMode=mode;menuNode=id;insertPosition=position;
+  nodeMenu.classList.toggle("diagram-node-menu",mode==="node");nodeMenu.classList.toggle("diagram-workspace-menu",mode==="workspace");nodeMenu.classList.toggle("diagram-connection-menu",mode==="edge");
+  nodeMenu.setAttribute("aria-label",mode==="node"?tr("Comandi nodo","Node commands"):mode==="edge"?tr("Comandi collegamento","Connection commands"):tr("Comandi schema","Diagram commands"));
+  if(mode==="node"){selectNode(id);renderNodeMenu(id)}else if(mode==="edge"){selectEdge(id);renderEdgeMenu(id)}else{selected=null;selectedEdge=null;scene.setSelection(null,null);closeEdgeTools();renderWorkspaceMenu()}
   createIcons(nodeMenu);nodeMenu.showPopover();place(mainMenu,x,y);
   dismiss=new AbortController();const signal=dismiss.signal;
   document.addEventListener("pointerdown",ev=>{if(!nodeMenu.isConnected||!nodeMenu.contains(ev.target))closeNodeMenu()},{capture:true,signal});
@@ -195,27 +209,29 @@ export function diagramEditor(block,{h,icon,tr,language,onChange}){
  }
  nodeMenu.addEventListener("toggle",()=>{if(!nodeMenu.matches(":popover-open"))resetMenu()});
  nodeMenu.addEventListener("keydown",ev=>{
-  if(ev.key==="Escape"){ev.preventDefault();const id=menuNode;closeNodeMenu();if(id)focusNode(id);else scene.viewport.focus({preventScroll:true});return}
+  if(ev.key==="Escape"){ev.preventDefault();const id=menuNode,mode=menuMode;closeNodeMenu();if(id&&mode==="node")focusNode(id);else if(id&&mode==="edge")focusEdge(id);else scene.viewport.focus({preventScroll:true});return}
   if(ev.key==="ArrowLeft"&&subMenu.contains(ev.target)&&!ev.target.matches("input")){ev.preventDefault();const trigger=subTrigger;closeSub();trigger?.focus();return}
   if(!["ArrowUp","ArrowDown","Home","End"].includes(ev.key)||ev.target.matches("input"))return;
   const panel=subMenu.contains(ev.target)?subMenu:mainMenu,buttons=[...panel.querySelectorAll("button:not(:disabled):not([hidden])")];if(!buttons.length)return;
   ev.preventDefault();const i=buttons.indexOf(document.activeElement);
   buttons[ev.key==="Home"?0:ev.key==="End"?buttons.length-1:(i+(ev.key==="ArrowDown"?1:-1)+buttons.length)%buttons.length].focus();
  });
+ scene.viewport.addEventListener("dblclick",ev=>{const edge=ev.target.closest("[data-diagram-edge]");if(edge){ev.preventDefault();showEdgeTools(edge.dataset.diagramEdge,true)}});
  scene.viewport.addEventListener("contextmenu",ev=>{
   if(ev.target.closest("[data-diagram-ui]"))return;
   const box=ev.target.closest("[data-diagram-node]"),handle=ev.target.closest("[data-diagram-port]"),id=box?.dataset.diagramNode||handle?.dataset.portNode;
   ev.preventDefault();ev.stopPropagation();
   if(id)openMenu("node",id,ev.clientX,ev.clientY);
-  else if(ev.target.closest("[data-diagram-edge]")){closeNodeMenu();selectEdge(ev.target.closest("[data-diagram-edge]").dataset.diagramEdge)}
+  else if(ev.target.closest("[data-diagram-edge]"))openMenu("edge",ev.target.closest("[data-diagram-edge]").dataset.diagramEdge,ev.clientX,ev.clientY);
   else openMenu("workspace",null,ev.clientX,ev.clientY,geometry?scene.logical(ev):null);
  });
  scene.viewport.addEventListener("keydown",ev=>{
   if(ev.key!=="ContextMenu"&&!(ev.shiftKey&&ev.key==="F10"))return;
   const box=ev.target.closest("[data-diagram-node]"),handle=ev.target.closest("[data-diagram-port]"),id=box?.dataset.diagramNode||handle?.dataset.portNode;
-  ev.preventDefault();const r=(box||handle||scene.viewport).getBoundingClientRect(),x=r.left+r.width/2,y=r.top+r.height/2;
-  openMenu(id?"node":"workspace",id||null,x,y,geometry?scene.logical({clientX:x,clientY:y}):null);
+  const edge=ev.target.closest("[data-diagram-edge]");ev.preventDefault();const r=(box||handle||edge||scene.viewport).getBoundingClientRect(),x=r.left+r.width/2,y=r.top+r.height/2;
+  openMenu(id?"node":edge?"edge":"workspace",id||edge?.dataset.diagramEdge||null,x,y,geometry?scene.logical({clientX:x,clientY:y}):null);
  });
+ function focusEdge(id){[...scene.stage.querySelectorAll(".diagram-edge-hit")].find(el=>el.dataset.diagramEdge===id)?.focus({preventScroll:true})}
  function positionEdgeTools(){
   const tools=scene.stage.querySelector(".diagram-edge-tools"),edge=geometry?.edges.find(x=>x.id===selectedEdge);if(!tools||!edge?.points)return;
   const point=labelPoint(edge.points);if(!point)return;
@@ -223,17 +239,12 @@ export function diagramEditor(block,{h,icon,tr,language,onChange}){
   tools.dataset.horizontal=String(point.horizontal);
  }
  function showEdgeTools(id,focus=false){
-  closeEdgeTools();const edge=data.edges.find(x=>x.id===id);if(!edge)return;
+  selectEdge(id);const edge=data.edges.find(x=>x.id===id);if(!edge)return;
   const label=h("input",{type:"text",maxlength:LIMITS.label,class:"diagram-edge-input","data-diagram-label-input":"true","aria-label":tr("Testo sulla freccia","Text on arrow"),placeholder:tr("Testo sulla freccia","Text on arrow"),value:local(edge.label)});
   inlineSave(label,d=>local(d.edges.find(x=>x.id===id).label),(d,value)=>{d.edges.find(x=>x.id===id).label[language]=value});
   label.addEventListener("keydown",ev=>{if(ev.key==="Escape"||ev.key==="Enter"&&!ev.isComposing){ev.preventDefault();label.blur();closeEdgeTools();selectedEdge=null;scene.setSelection(null,null);scene.viewport.focus({preventScroll:true})}});
-  const options=menuControl(tr("Tipo e maniglie del collegamento","Connection type and ports"),icon("sliders-horizontal"),choose=>{
-   const kind=select(tr("Tipo di collegamento","Connection type"),kindOptions(EDGE_TYPES),edge.kind),from=select(tr("Maniglia di partenza","Source port"),kindOptions(PORTS),edge.fromPort),to=select(tr("Maniglia di arrivo","Target port"),kindOptions(PORTS),edge.toPort);
-   for(const input of [kind.input,from.input,to.input])input.addEventListener("change",()=>choose(()=>{edit(d=>{const target=d.edges.find(x=>x.id===id);target.kind=kind.input.value;target.fromPort=from.input.value;target.toPort=to.input.value});closeEdgeTools();selectedEdge=null;scene.setSelection(null,null)}));
-   return h("div",{class:"diagram-edge-menu"},kind.el,from.el,to.el);
-  });
-  const remove=button(tr("Elimina collegamento","Delete connection"),guardDelete(()=>edit(d=>d.edges=d.edges.filter(x=>x.id!==id)),tr),{class:"btn studio-icon-button studio-property-delete"},"trash-2",true);
-  const tools=h("div",{class:"diagram-edge-tools studio-property-group","data-diagram-ui":"true"},label,options,remove);
+  const tools=h("div",{class:"diagram-edge-tools","data-diagram-ui":"true"},label);
+  label.addEventListener("blur",()=>{if(tools.isConnected)tools.remove()});
   if(!geometry?.edges.find(x=>x.id===id)?.points){props.replaceChildren(tools);tools.classList.add("diagram-unrouted-tools")}else{scene.stage.append(tools);positionEdgeTools()}
   createIcons(tools);if(focus)label.focus({preventScroll:true});
  }
@@ -249,7 +260,6 @@ export function diagramEditor(block,{h,icon,tr,language,onChange}){
   }
   props.replaceChildren();
   scene.draw(geometry,{loc:local,editor:true,selected,selectedEdge,edgeClick:selectEdge,nodeClick:id=>selectNode(id,true),nodeKey,nodeContent});
-  if(selectedEdge&&data.edges.some(x=>x.id===selectedEdge))showEdgeTools(selectedEdge);
   if(geometry.edges.some(e=>!e.points))say("Un collegamento non ha un percorso disponibile. Sposta le caselle o cambia maniglie.","A connection could not be routed. Move nodes or change ports.");
  }
  scene.stage.addEventListener("pointerdown",e=>{
@@ -293,7 +303,7 @@ export function diagramEditor(block,{h,icon,tr,language,onChange}){
  });
  scene.stage.addEventListener("keydown",ev=>{if(ev.key==="Escape")connectionSource=null});
  const menuAccess=button(tr("Apri comandi schema","Open diagram commands"),()=>{
-  const r=menuAccess.getBoundingClientRect(),id=selected&&nodeBy(selected)?selected:null;openMenu(id?"node":"workspace",id,r.left,r.bottom)
+  const r=menuAccess.getBoundingClientRect(),id=selected&&nodeBy(selected)?selected:null;openMenu(id?"node":selectedEdge?"edge":"workspace",id||selectedEdge,r.left,r.bottom)
  },{class:"btn studio-icon-button diagram-menu-access","aria-haspopup":"dialog","aria-controls":nodeMenu.id},"ellipsis",true);
  const title=h("input",{type:"text",class:"diagram-inline-diagram-title",maxlength:LIMITS.title,"aria-label":tr("Titolo dello schema","Diagram title"),placeholder:tr("Titolo dello schema","Diagram title"),value:local(data.title)});
  inlineSave(title,d=>local(d.title),(d,value)=>{d.title[language]=value},{layout:false});
