@@ -125,7 +125,7 @@ begin
   values(aid,n,rec.id,rec.revision_id,rec.group_id,rec.hash_it,rec.hash_en,options);
   exit when n>=p_count;
  end loop;
- if n=0 then raise exception case when recovery is not null then 'question_recovery_empty' else 'question_filter_empty' end using errcode='22023';end if;
+ if n=0 then raise exception using message=case when recovery is not null then 'question_recovery_empty' else 'question_filter_empty' end,errcode='22023';end if;
  update cri_question_private.quiz_attempts set item_count=n where id=aid;
  return cri_question_private.attempt_state(aid);
 end $$;
