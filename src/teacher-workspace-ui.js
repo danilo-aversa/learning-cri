@@ -1,9 +1,9 @@
 import {blankCourseDraft,appendCourseModule,renameCourseModule,moveCourseModule,moduleReferenced,removeCourseModule,validateCourseDraftMetadata,moveCourseLesson,renameCourseLesson,reorderCourseItem,courseModuleRecap} from './teacher-course-draft.js?v=builder3';
-import {createQuestionBankPanel} from './question-bank-view.js?v=qb5';
+import {createQuestionBankPanel} from './question-bank-view.js?v=qb6';
 import {discardStudioDocument} from './teacher-studio-session.js?v=tw3';
 import {prepareCourseRelease} from './course-release.js?v=tw1';
 // The workspace consumes the same portal DOM helpers; no separate UI framework.
-export function createTeacherWorkspaceView({h,btn,heading,stack,actions,icon,service,language,refreshIcons,enabled,onPreview,onEditLesson,takeResume,onBack}){
+export function createTeacherWorkspaceView({h,btn,heading,stack,actions,icon,service,language,refreshIcons,enabled,onPreview,onEditLesson,takeResume,onBack,readerHeader,readerDocument}){
   let generation=0,active=null,dirty=false;
   const tr=(it,en)=>language()==='en'?en:it;
   const loc=x=>typeof x==='string'?x:x?.[language()]||x?.it||'';
@@ -404,9 +404,9 @@ export function createTeacherWorkspaceView({h,btn,heading,stack,actions,icon,ser
         const orgControl=h('label',{class:'teacher-organization',for:'teacher-organization'},h('span',{class:'teacher-symbol','aria-hidden':'true'},icon('users')),h('span',{class:'teacher-org-copy'},h('span',{class:'small muted'},tr('Organizzazione','Organization')),select));
         const navigation=h('nav',{class:'teacher-tabs','aria-label':tr('Versioni e revisioni','Versions and reviews')},mode==='legacy'||mode==='versions'?navButton('courses',tr('Versioni','Versions'),'book-open'):null,mode==='legacy'?navButton('drafts',tr('Bozze','Drafts'),'pencil'):null,mode==='legacy'||mode==='versions'?navButton('reviews',tr('Revisioni','Reviews'),'clipboard-check'):null);
         redraw(body,mode==='legacy'||mode==='reviews'&&orgs.length>1?h('div',{class:'teacher-toolbar'},orgs.length>1?orgControl:null,mode==='legacy'?newDraft:null):null,mode==='legacy'||mode==='versions'?navigation:null,releaseSection,draftSection,reviewSection);
-        redraw(releaseSection,sectionTitle('teacher-courses-title',tr('Versioni pubblicate','Published versions'),tr('Le edizioni restano associate alla versione scelta.','Editions remain pinned to their selected version.')),releaseList);
+        redraw(releaseSection,mode==='versions'&&readerDocument?readerDocument(readerHeader(tr('Versioni pubblicate','Published versions'),null,null,'teacher-courses-title'),[h('p',{class:'small muted'},tr('Le edizioni restano associate alla versione scelta.','Editions remain pinned to their selected version.')),releaseList],{class:'teacher-reader-section'}):[sectionTitle('teacher-courses-title',tr('Versioni pubblicate','Published versions'),tr('Le edizioni restano associate alla versione scelta.','Editions remain pinned to their selected version.')),releaseList]);
         redraw(draftSection,sectionTitle('teacher-drafts-title',tr('Bozze dei corsi','Course drafts'),tr('Crea, modifica e prepara i tuoi materiali didattici.','Create, edit and prepare your teaching materials.')),editor,draftList);
-        redraw(reviewSection,sectionTitle('teacher-reviews-title',tr('Revisioni','Reviews'),tr('Consulta lo stato e lo storico delle revisioni.','View review status and history.')),reviewDetail,reviewList);
+        redraw(reviewSection,mode!=='legacy'&&readerDocument?readerDocument(readerHeader(tr('Revisioni','Reviews'),null,null,'teacher-reviews-title'),[h('p',{class:'small muted'},tr('Consulta lo stato e lo storico delle revisioni.','View review status and history.')),reviewDetail,reviewList],{class:'teacher-reader-section'}):[sectionTitle('teacher-reviews-title',tr('Revisioni','Reviews'),tr('Consulta lo stato e lo storico delle revisioni.','View review status and history.')),reviewDetail,reviewList]);
         const resume=takeResume?.(user);
         const target=resume&&roles.has(resume.org)&&['teacher','admin'].includes(roles.get(resume.org))?resume:null;
         if(mode==='editor'&&!target||mode==='versions'&&(!courseScope||courseScope.user!==user||!roles.has(courseScope.org))){redraw(body,notice(tr('Apri il corso da I miei corsi.','Open the course from My courses.')),btn(tr('Torna ai corsi','Back to courses'),onBack,false,'arrow-left'));return}
