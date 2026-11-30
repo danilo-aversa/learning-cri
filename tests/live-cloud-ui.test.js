@@ -44,7 +44,8 @@ function harness(){
    if(a==='blank'){state.blank=!state.blank;state.revision++}
    if(a==='timer'){state.timerStarted=state.timerStarted?null:new Date().toISOString();state.revision++}
    if(a==='reset-timer'){state.timerStarted=null;state.timerSeconds=0;state.revision++}
-   if(a==='pause'){state.pauseUntil=state.pauseUntil?null:new Date(Date.now()+300000).toISOString();state.revision++}
+   if(a==='pause-duration'){state.pauseMinutes=data.minutes;state.revision++}
+   if(a==='pause'){state.pauseUntil=state.pauseUntil?null:new Date(Date.now()+(state.pauseMinutes||5)*60000).toISOString();state.revision++}
    if(a==='end'){state.closed=true;state.revision++}
    return {...state};
  },liveToken:()=> 'ABCDEFGHIJKLMNOPQRSTUVWXYZ012345',timerText:()=> '00:00',qrElement:()=>h('svg',{class:'live-qr'}),publishPreview:async(client,sid,s,frames)=>{publications.push({sid,index:s.index,revealed:s.revealed,frames});return true}};
@@ -62,7 +63,7 @@ test('Presenter icon modal, no polling flicker, private preview scope, switch an
  await button('Approva smartphone').click();await settle();assert.equal(x.state.phone,'approved');assert.equal(dialog.open,false);assert.equal(phone.dataset.connected,'true');assert.deepEqual(x.publications.at(-1).frames,{current:'Frame 0',previous:null,next:'Frame 1'});
  const release=x.holdPoll(),inFlight=x.poll();await settle();
  assert.equal(button('Continua').disabled,false);assert.equal(phone.disabled,false);await button('Continua').click();release();await inFlight;await settle();assert.equal(stage().textContent,'Frame 1');assert.equal(button('Continua').disabled,false);
- await button('Mostra/nascondi risposta').click();await settle();assert.equal(stage().textContent,'Frame 1 answer');assert.deepEqual(x.publications.at(-1).frames,{current:'Frame 1 answer',previous:'Frame 0',next:'Frame 2'});
+ await button('Mostra elementi nascosti').click();await settle();assert.equal(stage().textContent,'Frame 1 answer');assert.deepEqual(x.publications.at(-1).frames,{current:'Frame 1 answer',previous:'Frame 0',next:'Frame 2'});
  await blank.click();await settle();assert.equal(blank.attrs['aria-pressed'],'true');assert.equal(stage().textContent,'');await blank.click();await settle();assert.equal(blank.attrs['aria-pressed'],'false');assert.equal(stage().textContent,'Frame 1 answer');
  x.setOnline(false);await x.poll();assert.equal(stage().textContent,'');assert.equal(button('Continua').disabled,true);
  x.setOnline(true);await x.poll();assert.equal(stage().textContent,'Frame 1 answer');assert.equal(button('Continua').disabled,false);
@@ -77,10 +78,15 @@ test('Desktop session header, expandable teaching rail, centered position, timer
  const nav=view.querySelector('.live-desktop-nav'),dock=view.querySelector('.live-desktop-dock'),cascade=view.querySelector('.live-desktop-cascade'),toggle=view.querySelector('.live-desktop-tool-toggle'),clock=view.querySelector('.live-desktop-clock'),status=view.all().find(e=>e.attrs.role==='status');
  assert.ok(nav&&dock&&cascade);assert.equal(nav.querySelector('.live-desktop-position').textContent,'1 / 3');assert.equal(cascade.hidden,true);assert.equal(clock.hidden,true);assert.equal(status.hidden,true);
  toggle.click();assert.equal(cascade.hidden,false);assert.equal(toggle.attrs['aria-expanded'],'true');
- const timer=view.querySelector('.live-desktop-timer');await timer.click();await settle();assert.equal(clock.hidden,false);assert.equal(timer.attrs['aria-pressed'],'true');
- await timer.click();await settle();assert.equal(clock.hidden,true);
- const br=view.querySelector('.live-break-tool');await br.click();await settle();assert.equal(br.attrs['aria-pressed'],'true');assert.equal(nav.all().filter(e=>e.tag==='button').every(e=>e.disabled),true);
- await br.click();await settle();assert.equal(br.attrs['aria-pressed'],'false');
+ const timer=view.querySelector('.live-desktop-timer'),timerOptions=view.all().find(e=>e.attrs.id==='live-timer-options');
+ assert.equal(timerOptions.hidden,true);timer.click();assert.equal(timerOptions.hidden,false);
+ await timerOptions.children[0].click();await settle();assert.equal(clock.hidden,false);assert.equal(timer.attrs['aria-pressed'],'true');assert.ok(timer.className.includes('nav-next'));
+ await timerOptions.children[0].click();await settle();assert.equal(clock.hidden,true);
+ await timerOptions.children[1].click();await settle();assert.equal(x.calls.at(-1).a,'reset-timer');
+ const br=view.querySelector('.live-break-tool'),breakOptions=view.all().find(e=>e.attrs.id==='live-break-options');br.click();assert.equal(breakOptions.hidden,false);
+ assert.deepEqual(breakOptions.children.slice(0,3).map(e=>e.textContent),['2 min','5 min','10 min']);
+ await breakOptions.children[0].click();await settle();assert.equal(x.state.pauseMinutes,2);assert.equal(br.attrs['aria-pressed'],'true');assert.equal(nav.all().filter(e=>e.tag==='button').every(e=>e.disabled),true);
+ assert.equal(breakOptions.children[0].hidden,true);assert.equal(breakOptions.children[3].hidden,false);br.click();await breakOptions.children[3].click();await settle();assert.equal(br.attrs['aria-pressed'],'false');
  toggle.click();assert.equal(cascade.hidden,true);
  x.api.unmount();await settle();assert.equal(x.timers.size,0);
 });
