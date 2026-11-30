@@ -178,3 +178,6 @@ Removes the Properties inspector and moves step operations to Actions. Validatio
 ## v0.5.30 — Minimal Diagram Studio chrome
 
 Diagram authoring reuses the Teaching Studio's circular icon buttons and compact tool styles. Node insertion and auto arrange share a single toolbar with zoom navigation. Grid dots are quieter in regular themes and remain visible in high contrast. Properties use tighter spacing; the optional non-drag connection form is collapsed by default and opens on keyboard activation of a port. Rendering, routing, gestures and draft schema are unchanged.
+
+## v0.5.31 — Centred block type controls
+Block command buttons use the stepper's red/white palette, circular geometry and regular step size. Desktop controls are vertically centred against the content block, independent of its height. Compact and touch layouts retain controls below the block to avoid clipping. Actions were not dispatched or re-enabled.

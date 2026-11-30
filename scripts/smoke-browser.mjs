@@ -12,9 +12,9 @@ try{
  await mkdir('qa',{recursive:true});await page.goto('http://127.0.0.1:8765/');
  const button=name=>page.getByRole('button',{name,exact:true});
  await page.getByRole('heading',{name:'Continua a studiare'}).waitFor();
- assert.equal(await page.locator('#release-version').textContent(),'v0.5.30');
- assert.equal(await page.locator('meta[name=application-version]').getAttribute('content'),'0.5.30');
- assert.ok(await page.locator('script[type=module]').getAttribute('src').then(x=>x.endsWith('?v=0.5.30')));
+ assert.equal(await page.locator('#release-version').textContent(),'v0.5.31');
+ assert.equal(await page.locator('meta[name=application-version]').getAttribute('content'),'0.5.31');
+ assert.ok(await page.locator('script[type=module]').getAttribute('src').then(x=>x.endsWith('?v=0.5.31')));
  await page.screenshot({path:'qa/home-desktop.png',fullPage:true});
  assert.ok(await page.locator('svg.lucide').count()>0,'Lucide icons rendered');
  await page.locator('.home-layout').waitFor();
@@ -92,6 +92,8 @@ try{
  assert.ok(await originalBlock.locator('.studio-block-body').isVisible());
  assert.ok(await originalBlock.locator('.studio-block-tools').isVisible());
  assert.ok(await originalBlock.evaluate(e=>e.querySelector('.studio-block-body').getBoundingClientRect().right<=e.querySelector('.studio-block-tools').getBoundingClientRect().left+1));
+ assert.ok(await originalBlock.evaluate(e=>{const b=e.querySelector('.studio-block-body').getBoundingClientRect(),c=e.querySelector('.studio-block-command'),r=c.getBoundingClientRect(),s=getComputedStyle(c);return Math.abs(b.top+b.height/2-r.top-r.height/2)<1&&Math.abs(r.width-r.height)<1&&parseFloat(s.borderTopLeftRadius)>=r.width/2&&s.backgroundColor==='rgb(181, 29, 53)'&&s.color==='rgb(255, 255, 255)'}),'block type command matches stepper palette and vertical centre');
+
  await originalBlock.locator('.studio-block-command').click();await page.locator('.studio-dropdown:popover-open').waitFor();
  assert.equal(await page.locator('.studio-dropdown:popover-open').getByRole('button',{name:'Move up',exact:true}).isDisabled(),true);
  await page.keyboard.press('Escape');
