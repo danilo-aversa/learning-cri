@@ -1156,7 +1156,7 @@ ol.content-list{list-style-type:decimal}
 .quiz-answer-filter:not([aria-pressed=true]):hover{background:var(--accordion-hover-bg)}
 .quiz-answer-filter-count{font-variant-numeric:tabular-nums;font-weight:var(--weight-normal)}
 .quiz-answer-cards{display:grid;gap:var(--quiz-answer-card-gap);min-inline-size:0}
-.quiz-answer-card{background:var(--quiz-answer-surface);border:var(--stroke) solid var(--quiz-answer-edge);border-radius:var(--br-standard);min-inline-size:0;--answer-review-ink:var(--quiz-answer-neutral-ink);--answer-review-solid:var(--text-muted);--answer-review-index-ink:var(--surface)}
+.quiz-answer-card{background:var(--quiz-answer-surface);background-image:radial-gradient(ellipse var(--quiz-answer-glow-width,16rem) var(--quiz-answer-glow-height,7rem) at top left,color-mix(in srgb,var(--answer-review-ink) var(--quiz-answer-glow-strength,10%),transparent),transparent 100%);border:var(--stroke) solid var(--quiz-answer-edge);border-radius:var(--br-standard);min-inline-size:0;--answer-review-ink:var(--quiz-answer-neutral-ink);--answer-review-solid:var(--text-muted);--answer-review-index-ink:var(--surface)}
 .quiz-answer-card[hidden],.quiz-answer-empty[hidden]{display:none!important}
 .quiz-answer-card.is-correct{--answer-review-ink:var(--quiz-answer-correct-ink);--answer-review-solid:var(--quiz-answer-index-correct,var(--outcome-success-solid,var(--success)));--answer-review-index-ink:var(--quiz-answer-index-ink,var(--white))}
 .quiz-answer-card:is(.is-incorrect,.is-timeout){--answer-review-ink:var(--quiz-answer-incorrect-ink);--answer-review-solid:var(--quiz-answer-index-incorrect,var(--outcome-failure-solid,var(--error)));--answer-review-index-ink:var(--quiz-answer-index-ink,var(--white))}
@@ -1469,3 +1469,6 @@ ol.content-list{list-style-type:decimal}
 .studio-hotspot-controls{display:flex;justify-content:center;gap:var(--space-2)}
 .hotspot-index li p{margin-block:var(--space-1)}
 @media print{.image-hotspot-marker{print-color-adjust:exact}.reader-chart-svg{max-height:12rem}}
+
+:root[data-contrast=high] .quiz-answer-card{background-image:none}
+@media print{.quiz-answer-card{background-image:none}}

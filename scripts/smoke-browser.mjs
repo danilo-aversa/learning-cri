@@ -12,11 +12,11 @@ try{
  await mkdir('qa',{recursive:true});await page.goto('http://127.0.0.1:8765/');
  const button=name=>page.getByRole('button',{name,exact:true});
  await page.getByRole('heading',{name:'Continua a studiare'}).waitFor();
- assert.equal(await page.locator('#release-version').textContent(),'v0.5.70');
+ assert.equal(await page.locator('#release-version').textContent(),'v0.5.71');
  assert.ok(await page.evaluate(()=>!CSS.supports('scrollbar-color','red white')||getComputedStyle(document.documentElement).scrollbarColor.startsWith('rgb(181, 29, 53)')),'native CRI scrollbar color');
  assert.ok(await page.evaluate(()=>getComputedStyle(document.documentElement).scrollbarWidth==='auto'),'native scrollbar sizing retained');
- assert.equal(await page.locator('meta[name=application-version]').getAttribute('content'),'0.5.70');
- assert.ok(await page.locator('script[type=module]').getAttribute('src').then(x=>x.endsWith('?v=0.5.70')));
+ assert.equal(await page.locator('meta[name=application-version]').getAttribute('content'),'0.5.71');
+ assert.ok(await page.locator('script[type=module]').getAttribute('src').then(x=>x.endsWith('?v=0.5.71')));
  await page.screenshot({path:'qa/home-desktop.png',fullPage:true});
  assert.ok(await page.locator('svg.lucide').count()>0,'Lucide icons rendered');
  await page.locator('.home-layout').waitFor();
@@ -142,6 +142,9 @@ try{
  const answerCards=answerReview.locator('.quiz-answer-card');
  assert.equal(await answerCards.count(),6);
  assert.ok(await answerCards.evaluateAll(cards=>cards.every(c=>c.open===(c.dataset.outcome!=='correct'))));
+ assert.ok(await answerCards.evaluateAll(cards=>cards.every(c=>getComputedStyle(c).backgroundImage.startsWith('radial-gradient('))));
+ assert.ok(await answerCards.evaluateAll(cards=>cards.every(c=>{const style=getComputedStyle(c);return style.backgroundImage.includes('0% 0%')||style.backgroundImage.includes('left top')||style.backgroundImage.includes('top left')})));
+ assert.ok(await answerCards.evaluateAll(cards=>{const root=document.documentElement,old=root.getAttribute('data-contrast');try{root.dataset.contrast='high';return cards.every(c=>getComputedStyle(c).backgroundImage==='none')}finally{if(old===null)root.removeAttribute('data-contrast');else root.setAttribute('data-contrast',old)}}));
  assert.ok(await answerCards.evaluateAll(cards=>cards.every(c=>{const head=c.querySelector('.quiz-answer-heading'),idx=c.querySelector('.quiz-answer-index'),status=c.querySelector('.quiz-answer-status'),meta=c.querySelector('.quiz-answer-header-meta'),r=head.getBoundingClientRect(),i=idx.getBoundingClientRect();return status.getBoundingClientRect().height>2&&meta.querySelector('.quiz-answer-time')&&Math.abs(i.top-r.top-parseFloat(getComputedStyle(idx).marginBlockStart))<2&&getComputedStyle(c).borderInlineStartWidth===getComputedStyle(c).borderInlineEndWidth&&getComputedStyle(c).borderInlineStartColor===getComputedStyle(c).borderInlineEndColor})));
  assert.ok(await answerCards.evaluateAll(cards=>cards.every(c=>{const labels=[...c.querySelectorAll('.quiz-answer-line-label')].map(e=>e.textContent);return c.dataset.outcome==='skipped'?labels.length===1&&labels[0]==='Risposta corretta':labels[0]==='La tua risposta'&&(c.dataset.outcome==='correct'?labels.length===1:labels[1]==='Risposta corretta')})));
  assert.equal(await answerReview.locator('.quiz-answer-preview,.quiz-answer-footer .quiz-answer-meta').count(),0);
