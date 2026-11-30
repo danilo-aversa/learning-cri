@@ -1,3 +1,4 @@
+import {createAssessment} from "./assessment-ui.js";
 import {renderComparison} from "./reader-comparison.js?v=0.5.35";
 import {renderSequence,mountSequences} from "./reader-sequence.js?v=0.5.35";
 import {visualTypes} from "./reader-visual-schema.js?v=0.5.35";
@@ -99,7 +100,7 @@ function bootstrap({demo,validate,score,moveBlock,initialState,normalizeState,sh
  function course(){
    const row=(l,i)=>{const done=state.completed.includes(l.id);return h("li",{class:"list-row lesson-row"},h("div",{class:"lesson-label"},h("span",{class:"lesson-index"+(done?" is-complete":""),"aria-label":done?t("lessonComplete"):null},done?icon("check"):String(i+1).padStart(2,"0")),h("span",{class:"lesson-name"},loc(l.title),done?h("small",{class:"muted"},t("lessonComplete")):null)),h("div",{class:"lesson-row-actions"},btn(t("printLesson"),()=>goto("print-lesson/"+l.id),false,"printer"),btn(t("open"),()=>goto("lesson/"+l.id),false,"arrow-right")))};
    const groups=isLocal()?demo.modules.map(m=>{const ls=demo.lessons.filter(l=>l.moduleId===m.id);const done=ls.filter(l=>state.completed.includes(l.id)).length;return h("section",{class:"panel stack"},sectionHead(loc(m.title),"book-open"),h("p",{class:"small muted"},done+" / "+ls.length+" "+t("lessonsMany")+" "+t("done")),h("ol",{class:"list"},ls.map((l,i)=>row(l,i))))}):[panel(h("ol",{class:"list"},demo.lessons.map(row)))];
-   return stack(heading(courseTitle(),"courses"),h("section",{class:"panel course-summary"},ring(percent(completedCount(),demo.lessons.length),t("progress")),stack(h("strong",{},completedCount()+" / "+demo.lessons.length+" "+t("lessonsMany")+" "+t("done")),progress())),groups,actions(btn(t("studio"),()=>goto("studio"),false,"pencil"),btn(t("manual"),()=>goto("manual"),false,"printer"),btn(t("exam"),()=>startQuiz("exam"),true,"clipboard-check")));
+   return stack(heading(courseTitle(),"courses"),h("section",{class:"panel course-summary"},ring(percent(completedCount(),demo.lessons.length),t("progress")),stack(h("strong",{},completedCount()+" / "+demo.lessons.length+" "+t("lessonsMany")+" "+t("done")),progress())),groups,actions(btn(t("studio"),()=>goto("studio"),false,"pencil"),btn(t("manual"),()=>goto("manual"),false,"printer"),btn(t("exam"),()=>startQuiz("exam"),true,"clipboard-check"),btn(state.language==="en"?"Quiz and tests":"Quiz e test",()=>goto("assessment"),false,"clipboard-check")));
  }
  function renderBlock(b,printing=false){
    if(b.type==="heading")return h("h2",{},loc(b.text));
@@ -366,7 +367,7 @@ function bootstrap({demo,validate,score,moveBlock,initialState,normalizeState,sh
  function practice(){
    const resume=state.attempt?h("section",{class:"panel stack"},sectionHead(t("attemptInProgress"),"history"),actions(btn(t("continue"),()=>goto("quiz"),true,"arrow-right"))):null;
    const modes=[["exercise","practiceDesc","practice","clipboard-check"],["exam","examDesc","exam","list-checks"]];
-   return stack(heading(t("practice"),"home"),resume,h("div",{class:"two-grid"},modes.map(([name,desc,mode,ico])=>{
+   return stack(heading(t("practice"),"home"),panel(sectionHead(state.language==="en"?"Quiz and assessment engine":"Motore quiz e test","clipboard-check"),h("p",{class:"muted"},state.language==="en"?"Configure assessments, manage items and track mastery.":"Configura test, gestisci domande e monitora la preparazione."),actions(btn(state.language==="en"?"Open assessment":"Apri sistema quiz",()=>goto("assessment"),true,"arrow-right"))),resume,h("div",{class:"two-grid"},modes.map(([name,desc,mode,ico])=>{
      const select=isLocal()&&mode==="practice"?h("select",{"aria-label":t("moduleChoice")},h("option",{value:""},t("allModules")),demo.modules.map(m=>h("option",{value:m.id},loc(m.title)))):null;
      const count=h("p",{class:"small"});function update(){const pool=select?.value?demo.questions.filter(q=>q.moduleId===select.value).length:demo.questions.length;count.textContent=Math.min(pool,mode==="exam"?30:10)+" "+t("questionsMany")}
      select?.addEventListener("change",update);update();
@@ -396,7 +397,7 @@ function bootstrap({demo,validate,score,moveBlock,initialState,normalizeState,sh
  function profile(){
    const history=state.history.map(a=>h("div",{class:"list-row"},t(a.mode==="exam"?"exam":"exercise")+" · "+a.score+"/"+a.total,btn(t("open"),()=>goto("result/"+a.id))));
    const notes=Object.entries(state.notes).filter(([id,n])=>n.trim()&&lBy(id)).map(([id,n])=>stack(h("h3",{},loc(lBy(id).title)),h("p",{},n),actions(btn(t("open"),()=>goto("lesson/"+id)))));
-   return stack(heading(t("profile"),"home"),h("div",{class:"two-grid"},panel(sectionHead(t("history"),"clipboard-check"),history.length?history:h("p",{class:"muted"},t("noHistory"))),panel(sectionHead(t("notes"),"notebook-pen"),notes.length?notes:h("p",{class:"muted"},t("empty")))));
+   return stack(heading(t("profile"),"home"),actions(btn(state.language==="en"?"Mastery profile":"Profilo di preparazione",()=>goto("assessment-mastery"),true,"clipboard-check")),h("div",{class:"two-grid"},panel(sectionHead(t("history"),"clipboard-check"),history.length?history:h("p",{class:"muted"},t("noHistory"))),panel(sectionHead(t("notes"),"notebook-pen"),notes.length?notes:h("p",{class:"muted"},t("empty")))));
  }
  function settings(){
    const field=(label,input)=>{input.setAttribute("aria-label",label);return h("label",{class:"field"},label,input)};
@@ -484,6 +485,7 @@ function bootstrap({demo,validate,score,moveBlock,initialState,normalizeState,sh
      h("div",{class:"lesson-document gallery-catalog stack print-only"},groups.map(g=>renderGroup(g,true))));
  }
  let previousRoute=null,unmountSequences=()=>{};
+ const assessment=createAssessment({h,btn,panel,stack,actions,heading,goto,course:()=>demo,language:()=>state.language,refresh:()=>render(false)});
  function render(focus=false,fadeReader=false){
    const oldStep=root.querySelector(".reader-step")?.dataset.readerStep;
    const oldHeaderText=root.querySelector(".reader-step-header-content")?.textContent;
@@ -503,11 +505,14 @@ function bootstrap({demo,validate,score,moveBlock,initialState,normalizeState,sh
    preferences();
    const route=location.hash.slice(1)||"home";const [page,id]=route.split("/");const routeChanged=previousRoute!==null&&previousRoute!==route;const sameRoute=previousRoute===route;previousRoute=route;
    const routes={home,courses,course,lesson,"reader-gallery":readerGallery,"print-lesson":printLesson,library,practice,quiz,result,profile,settings,manual,studio:studio.hub,editor:studio.editor,draft:studio.editor,"studio-preview":previewStudio,present:presentation,import:importCourse};
-   const view=(Object.hasOwn(routes,page)?routes[page]:home)(id);freshOutcome=null;
+   const assessmentPage=["assessment","assessment-bank","assessment-run","assessment-result","assessment-history","assessment-mastery","assessment-analytics"].includes(page);
+   if(!assessmentPage)assessment.unmount();
+   const view=assessmentPage?assessment.render(page,id):(Object.hasOwn(routes,page)?routes[page]:home)(id);freshOutcome=null;
+   if(page==="lesson"&&lBy(id))view.append(actions(btn(state.language==="en"?"Practice this lesson":"Esercitati su questa lezione",()=>goto("assessment/"+id),false,"clipboard-check")));
    const nav=h("nav",{class:"header-actions","aria-label":t("home")},h("button",{type:"button",class:"header-button",onClick:()=>goto("profile")},icon("user-round"),t("profile")),h("button",{type:"button",class:"header-button",onClick:()=>goto("settings")},icon("settings"),t("settings")));
    const head=h("header",{class:"topbar screen-only"},h("div",{class:"top-inner flex items-center justify-between"},h("a",{href:"#home",class:"brand"},h("span",{class:"brand-mark"},icon("book-open")),t("brand")),nav));
    const main=h("main",{id:"main",class:"shell",tabindex:"-1"},view,h("div",{id:"status",role:"status","aria-live":"polite",class:"small muted"},storageError?t(saveReason==="conflict"?"studioConflict":"localFail"):""));
-   root.dataset.page=Object.hasOwn(routes,page)?page:"home";
+   root.dataset.page=assessmentPage?page:Object.hasOwn(routes,page)?page:"home";
    unmountSequences();
    root.replaceChildren(head,main,h("footer",{class:"footer screen-only"},h("div",{class:"footer-copy"},isLocal()?t("localCourse"):t("demo"),h("p",{},disclaimer())),h("span",{class:"release-version",id:"release-version","aria-label":t("version")+" "+RELEASE},"v"+RELEASE)));
    unmountSequences=mountSequences(root);
