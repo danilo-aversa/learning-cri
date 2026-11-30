@@ -96,5 +96,12 @@ set local role authenticated;
 select set_config('request.jwt.claims','{"sub":"eb000000-0000-4000-8000-000000000004","role":"authenticated","is_anonymous":false}',true);
 do $$ begin if (select count(*) from public.cri_course_versions where course_id='tw-review-qa')<>1 or not exists(select 1 from public.cri_course_versions where id=current_setting('twqa.release')::uuid) then raise exception 'edition version pin changed';end if;end $$;
 reset role;
+do $$ declare v1 uuid:=current_setting('twqa.release')::uuid;v2 uuid;begin
+ select id into strict v2 from public.cri_course_versions where course_id='tw-review-qa' and organization_id='eb100000-0000-4000-8000-000000000001' and course_version=2;
+ if (select count(*) from cri_question_private.course_question_revisions where version_id in (v1,v2))<>4 then raise exception 'QB publication pins missing';end if;
+ if (select count(distinct question_id) from cri_question_private.course_question_revisions where version_id in (v1,v2))<>2 then raise exception 'QB publication question identity changed';end if;
+ if (select count(distinct revision_id) from cri_question_private.course_question_revisions where version_id in (v1,v2))<>4 then raise exception 'QB publication history not pinned';end if;
+ if (select count(*) from cri_question_private.import_receipts where version_id in (v1,v2))<>2 then raise exception 'QB receipt not atomic';end if;
+end $$;
 rollback;
-select 'TW REVIEW RELEASE PASS' result;
+select 'TW REVIEW RELEASE + QB PIN PASS' result;
