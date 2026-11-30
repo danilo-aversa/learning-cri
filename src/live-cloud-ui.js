@@ -177,15 +177,17 @@ export function createLiveCloud({h,btn,stack,actions,heading,goto,language,lesso
  }
  async function init(c){
   try{c.client=await teacherClient();if(ctx!==c){c.client.auth.stopAutoRefresh();return}
-   const orgs=await teacherRequest(c.client,'organizations');if(ctx!==c)return;
+   if(c.lesson.user){const auth=await c.client.auth.getUser();if(ctx!==c)return;if(auth.error||auth.data?.user?.id!==c.lesson.user)throw Error('login')}
+   const available=await teacherRequest(c.client,'organizations');if(ctx!==c)return;
+   const orgs=c.lesson.organization?available.filter(o=>o.id===c.lesson.organization):available;
    if(!orgs.length){closeScreen(c);status(c,tr('Serve un ruolo docente o amministratore attivo.','An active teacher or admin role is required.'));return}
    if(orgs.length===1){await start(c,orgs[0].id);return}
    status(c,tr('Scegli il Comitato','Choose a committee'));for(const o of orgs)c.orgs.append(btn(o.name,()=>start(c,o.id),true));
   }catch(e){if(ctx!==c)return;closeScreen(c);status(c,e.message==='login'?tr('Accedi prima di avviare Classroom.','Sign in before starting Classroom.'):tr('Servizio Classroom non disponibile.','Classroom service unavailable.'));c.orgs.replaceChildren(h('a',{href:'./account.html',class:'btn'},tr('Account','Account')))}
  }
  function render(id){
-  if(ctx?.lesson.id===id)return ctx.view;if(ctx)unmount();
-  const l=lesson(id);if(!l)return stack(heading(tr('Classroom non disponibile','Classroom unavailable'),'course'));
+  const l=lesson(id);if(ctx&&l&&ctx.lesson.id===id&&ctx.lesson.version===l.version&&ctx.lesson.user===l.user)return ctx.view;if(ctx)unmount();
+  if(!l)return stack(heading(tr('Classroom non disponibile','Classroom unavailable'),'course'));
   const c={lesson:l,state:null,busy:false,offline:false,commands:[],cache:new Map()};ctx=c;
   if(teacherLaserSignal&&platform.RTCPeerConnection)c.laserLink=createLaserLink({role:'teacher',annotations:true,onInk:()=>paintAnnotation(c),Peer:platform.RTCPeerConnection,signal:(a,g,s)=>teacherLaserSignal(c.client,c.state?.id,a,g,s),onChange:()=>{paintLaser(c);paintAnnotation(c);if(!c.offline&&c.state?.phone==='approved')status(c,tr('Sessione attiva','Session active'))}});
   c.status=h('p',{role:'status','aria-live':'polite'},tr('Avvio sessione…','Starting session…'));c.orgs=h('div',{class:'stack'});c.position=h('strong',{class:'live-desktop-position','aria-label':tr('Posizione slide','Slide position')},'—');c.time=h('strong',{class:'live-desktop-clock',hidden:true,'aria-label':tr('Timer','Timer')},'00:00');c.breakTime=h('strong',{class:'live-desktop-clock',hidden:true},'');c.phoneStatus=h('p',{});c.qr=h('div',{class:'live-pair stack'});c.current=h('div',{class:'live-preview'});c.next=h('div',{class:'live-preview'});

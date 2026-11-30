@@ -19,13 +19,13 @@ import {createStudio} from './studio.js?v=wiki-cloud1';
 import {pilotFor,compilePreview} from './studio-core.js?v=0.5.99';
 import {writeSnapshot} from './storage.js?v=0.5.66';
 import {readPreferenceHandoff,clearPreferenceHandoff} from './supabase-preferences.js';
-import {createLiveCloud} from './live-cloud-ui.js?v=0.5.90';
+import {createLiveCloud} from './live-cloud-ui.js?v=0.5.113';
 import {planLiveFrames,measureSlide,makePreviewFrame} from './live-cloud-slides.js?v=0.5.75';
 import {loadLiveSdk} from './live-cloud-api.js?v=0.5.74';
 import {createPortalClient} from './supabase-auth-client.js';
 import {createAccountService} from './supabase-auth-service.js?v=0.5.79';
 import {personalGreeting} from './personal-greeting.js?v=0.5.79';
-const RELEASE = '0.5.112';
+const RELEASE = '0.5.113';
 const cloudAccountEnabled=document.querySelector('meta[name=cloud-auth]')?.content==='enabled';
 function bootstrap({demo,validate,score,moveBlock,initialState,normalizeState,shuffled,translate,direction}){
  const root=document.getElementById("app"), publicDemo=demo, packageKey="learning-cri-local-course-v1";
@@ -172,7 +172,7 @@ function bootstrap({demo,validate,score,moveBlock,initialState,normalizeState,sh
  }
  function restoreCloud(){
    ++cloudGeneration;if(!cloudActive)return;
-   const old=cloudActive.previous;for(const entry of [...conceptCards.values()])entry.close(false);cloudActive=null;cloudStore.clear();demo=old.demo;state=old.state;storage=old.storage;lastSaved=old.lastSaved;storageError=old.storageError;saveReason=old.saveReason;studioSandbox=null;editorId=null;editorUndo=[];editorRedo=[];calendar.invalidateCloud();
+   const old=cloudActive.previous;live.unmount();for(const entry of [...conceptCards.values()])entry.close(false);cloudActive=null;cloudStore.clear();demo=old.demo;state=old.state;storage=old.storage;lastSaved=old.lastSaved;storageError=old.storageError;saveReason=old.saveReason;studioSandbox=null;editorId=null;editorUndo=[];editorRedo=[];calendar.invalidateCloud();
  }
  async function verifyCloud(){if(!cloudActive||cloudVerifying)return;cloudVerifying=true;const active=cloudActive;try{const status=await courseCloud.verify(active.version,active.user);if(cloudActive===active&&status!==active.status)throw Error('course-changed')}catch{if(cloudActive===active){restoreCloud();goto('cloud-courses')}}finally{cloudVerifying=false}}
  function cloudCourses(){
@@ -748,11 +748,11 @@ function bootstrap({demo,validate,score,moveBlock,initialState,normalizeState,sh
    const frames=planLiveFrames(l,pilotFor(demo,id),qBy);
    if(!frames.length||frames.length>1000)return null;
    const frame=(index,revealed)=>projectionFrame(frames,index,revealed,l.title);
-   return {id,title:loc(l.title),count:frames.length,frame};
+   return {id,title:loc(l.title),count:frames.length,frame,...(cloudActive?{organization:cloudActive.organization,user:cloudActive.user,version:cloudActive.version}: {})};
  }
  const live=createLiveCloud({h,btn,stack,actions,heading,goto,language:()=>state.language,lesson:cloudLesson,mountContent:mountSequences,refreshIcons:target=>createIcons(target)});
  const classroom=createClassroom({h,btn,panel,stack,actions,heading,goto,course:()=>demo,language:()=>state.language,refresh:()=>render(false)});
- const calendar=createCalendar({h,btn,icon,heading,goto,course:()=>demo,language:()=>state.language,completed:completedCount,refresh:(focusKey=null)=>{const p=(location.hash.slice(1)||'home').split('/')[0];if(p==='calendar'){const active=document.activeElement,wasCalendar=!!active?.closest('.calendar-page'),key=focusKey||active?.dataset?.calendarFocus,id=wasCalendar?active.id:null,range=wasCalendar&&typeof active.selectionStart==='number'?[active.selectionStart,active.selectionEnd]:null;render(false);const target=key?[...root.querySelectorAll('[data-calendar-focus]')].find(el=>el.dataset.calendarFocus===key):id?document.getElementById(id):null;if(target){target.focus({preventScroll:true});if(range&&typeof target.setSelectionRange==='function')try{target.setSelectionRange(...range)}catch{}}else if(wasCalendar){const next=root.querySelector('.calendar-editor input:not([type=checkbox]):not(:disabled),.calendar-detail button:not(:disabled),.calendar-day[tabindex="0"]');next?.focus({preventScroll:true})}}else if(p==='home'){const old=root.querySelector('.calendar-home');if(old){const next=calendar.home();old.replaceWith(next);createIcons(next)}}},cloud:cloudAccountEnabled?createCalendarCloud():null,launchClassroom:cloudAccountEnabled?id=>{if(!cloudActive)live.launch(id)}:null,canLaunchClassroom:id=>!cloudActive&&!!cloudLesson(id),storage:courseStorage,refreshIcons:createIcons});
+ const calendar=createCalendar({h,btn,icon,heading,goto,course:()=>demo,language:()=>state.language,completed:completedCount,refresh:(focusKey=null)=>{const p=(location.hash.slice(1)||'home').split('/')[0];if(p==='calendar'){const active=document.activeElement,wasCalendar=!!active?.closest('.calendar-page'),key=focusKey||active?.dataset?.calendarFocus,id=wasCalendar?active.id:null,range=wasCalendar&&typeof active.selectionStart==='number'?[active.selectionStart,active.selectionEnd]:null;render(false);const target=key?[...root.querySelectorAll('[data-calendar-focus]')].find(el=>el.dataset.calendarFocus===key):id?document.getElementById(id):null;if(target){target.focus({preventScroll:true});if(range&&typeof target.setSelectionRange==='function')try{target.setSelectionRange(...range)}catch{}}else if(wasCalendar){const next=root.querySelector('.calendar-editor input:not([type=checkbox]):not(:disabled),.calendar-detail button:not(:disabled),.calendar-day[tabindex="0"]');next?.focus({preventScroll:true})}}else if(p==='home'){const old=root.querySelector('.calendar-home');if(old){const next=calendar.home();old.replaceWith(next);createIcons(next)}}},cloud:cloudAccountEnabled?createCalendarCloud():null,launchClassroom:cloudAccountEnabled?id=>{if(cloudLesson(id))live.launch(id)}:null,canLaunchClassroom:id=>!!cloudLesson(id),storage:courseStorage,refreshIcons:createIcons});
  function render(focus=false,fadeReader=false){
    const galleryRoute=location.hash.slice(1)||"home";
    if(galleryNavigation?.view.isConnected&&previousRoute!==galleryRoute&&galleryRoute.startsWith("studio-gallery/")){
@@ -790,11 +790,11 @@ function bootstrap({demo,validate,score,moveBlock,initialState,normalizeState,sh
    if(!assessmentPage)assessment.unmount();
    if(page!=="classroom")classroom.unmount();
    if(page!=="live"||!cloudAccountEnabled)live.unmount();
-   const restricted=cloudActive&&['import','studio','editor','draft','studio-preview','reader-gallery','studio-gallery','classroom','live','assessment-bank','assessment-class'].includes(page);
+   const restricted=cloudActive&&['import','studio','editor','draft','studio-preview','reader-gallery','studio-gallery','classroom','assessment-bank','assessment-class'].includes(page);
     const view=restricted?stack(heading(tr('Corso cloud in sola lettura','Read-only cloud course'),'course'),h('p',{class:'muted'},tr('Questa funzione non è disponibile nell’anteprima cloud.','This feature is unavailable in the cloud preview.'))):page==="live"&&cloudAccountEnabled?live.render(id):page==="classroom"?classroom.render():assessmentPage?assessment.render(page,id):(Object.hasOwn(routes,page)?routes[page]:home)(id);freshOutcome=null;
    if(!cloudActive&&(page==="assessment"||page==="assessment-class")&&privateClassroomEnabled())view.append(actions(btn(state.language==="en"?"Private classroom":"Classe privata",()=>goto("classroom"),true,"users")));
    if(page==="lesson"&&lBy(id)&&!studioSandbox){
-     if(cloudAccountEnabled&&!cloudActive&&cloudLesson(id))view.prepend(actions(btn("Classroom",()=>live.launch(id),true,"presentation")));
+     if(cloudAccountEnabled&&cloudLesson(id))view.prepend(actions(btn("Classroom",()=>live.launch(id),true,"presentation")));
      view.append(actions(btn(state.language==="en"?"Practice this lesson":"Esercitati su questa lezione",()=>goto("practice-level/training~"+id),false,"clipboard-check")));
    }
    const nav=h("nav",{class:"header-actions","aria-label":t("home")},h("button",{type:"button",class:"header-button",onClick:()=>{goto("profile");refreshProfileGreeting()}},icon("user-round"),h("span",{id:"header-profile-label"},profileTitle())),h("button",{type:"button",class:"header-button header-button-icon","aria-label":t("settings"),title:t("settings"),onClick:()=>goto("settings")},icon("settings")));
