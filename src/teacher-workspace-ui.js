@@ -1,0 +1,272 @@
+import {blankCourseDraft,appendCourseModule,renameCourseModule,moveCourseModule,moduleReferenced,removeCourseModule,validateCourseDraftMetadata,moveCourseLesson,renameCourseLesson} from './teacher-course-draft.js?v=tw2';
+import {discardStudioDocument} from './teacher-studio-session.js?v=tw3';
+import {prepareCourseRelease} from './course-release.js?v=tw1';
+// The workspace consumes the same portal DOM helpers; no separate UI framework.
+export function createTeacherWorkspaceView({h,btn,heading,stack,actions,icon,service,language,refreshIcons,enabled,onPreview,onEditLesson,takeResume}){
+  let generation=0,active=null,dirty=false;
+  const tr=(it,en)=>language()==='en'?en:it;
+  const loc=x=>typeof x==='string'?x:x?.[language()]||x?.it||'';
+  const notice=(message,alert=false)=>h('p',{class:'small muted',role:alert?'alert':'status'},message);
+  const errors=code=>({
+    'signed-out':tr('Accedi con il tuo account docente.','Sign in with your teacher account.'),
+    'forbidden':tr('Non disponi delle autorizzazioni richieste.','You do not have the required permissions.'),
+    'account-changed':tr('Account cambiato. Riapri l’Area docente.','Account changed. Reopen the teacher workspace.'),
+    'revision-conflict':tr('La revisione è cambiata. Le modifiche restano nel modulo; riapri la bozza per confrontarle.','The revision changed. Your edits remain in the form; reopen the draft to compare.'),
+    'schema-unavailable':tr('Archivio bozze cloud non ancora attivo.','Cloud draft storage is not active yet.'),
+    'draft-unavailable':tr('Bozza non disponibile.','Draft unavailable.'),
+    'draft-under-review':tr('La bozza è bloccata dalla revisione attiva. Ritira o concludi la revisione prima di modificarla.','The draft is locked by an active review. Withdraw or complete the review before editing.'),
+    'unfinished-lesson':tr('Completa prima la lezione in lavorazione.','Complete the unfinished lesson first.'),
+    'invalid-studio-work':tr('Bozza Studio incompatibile.','Incompatible Studio draft.'),
+    'module-unavailable':tr('Modulo non disponibile.','Module unavailable.'),
+    'invalid-course':tr('Il corso non supera il validatore didattico. Completa lezioni, fonti e verifiche.','The course does not pass validation. Complete lessons, sources and checks.'),
+    'noncanonical-course':tr('La bozza deve essere normalizzata dal formato canonico prima della revisione.','The draft must be normalized to the canonical format before review.'),
+    'missing-reader':tr('Ogni lezione deve avere una versione Reader completa.','Each lesson needs a complete Reader version.'),
+    'unit-capacity':tr('La distribuzione di concetti o domande non è compatibile con le unità cloud.','Concept or question distribution is incompatible with cloud units.'),
+    'review-unavailable':tr('Revisione non disponibile.','Review unavailable.'),
+    'invalid-review':tr('Richiesta di revisione non valida.','Invalid review request.'),
+    'invalid-draft':tr('Completa i titoli e le descrizioni richiesti.','Complete the required titles and descriptions.'),
+    'invalid-modules':tr('Struttura dei moduli non valida.','Invalid module structure.'),
+    'module-referenced':tr('Il modulo contiene lezioni o domande e non può essere eliminato.','The module contains lessons or questions and cannot be removed.')
+  })[code]||tr('Operazione non riuscita. Riprova.','Operation failed. Retry.');
+  function leave(){
+    generation++;service?.invalidate();dirty=false;
+    if(active)active.replaceChildren();
+    active=null;
+  }
+  function canLeave(){return !dirty||globalThis.confirm(tr('Abbandonare le modifiche non salvate?','Discard unsaved changes?'))}
+  function render(){
+    leave();
+    const ticket=generation;
+    const body=h('div',{class:'stack compact'},notice(tr('Verifica accesso…','Checking access…')));
+    active=body;
+    const view=h('section',{class:'reading stack teacher-workspace'},heading(tr('Area docente','Teacher workspace'),'home'),body);
+    const current=()=>ticket===generation&&active===body;
+    const redraw=(target,...children)=>{if(current()){target.replaceChildren(...children.flat(Infinity).filter(x=>x!==null&&x!==undefined&&x!==false));refreshIcons(view)}};
+    if(!enabled){redraw(body,notice(errors('forbidden'),true));return view}
+    let org=null,request=0,editing=null,busy=false,user=null,roles=new Map();
+    const role=()=>roles.get(org),canEdit=()=>['teacher','admin'].includes(role());
+    const same=(id,token)=>current()&&org===id&&request===token;
+    const editor=h('div',{class:'stack compact'});
+    const draftList=h('div',{class:'stack compact'}), releaseList=h('div',{class:'stack compact'}),reviewList=h('div',{class:'stack compact'}),reviewDetail=h('div',{class:'stack compact'}),draftSection=h('section',{class:'stack'});
+    const newDraft=btn(tr('Nuovo corso','New course'),()=>openForm(null),true,'plus',{disabled:true});
+    function openForm(row,discardApproved=false){
+      if(!current()||busy||!canEdit()||(!discardApproved&&!canLeave()))return;
+      editing=row;dirty=false;
+      const courseId=row?.course_id||('course-'+globalThis.crypto.randomUUID());
+      const initial=row?.payload||blankCourseDraft(courseId);
+      let working=initial;
+      const inputs={};
+      const field=(key,label,value,multiline=false)=>{
+        const input=h(multiline?'textarea':'input',{id:'teacher-'+key,required:true,maxlength:12000,type:multiline?null:'text',onInput:()=>{dirty=true}});
+        input.value=value||'';inputs[key]=input;
+        return h('label',{class:'stack compact',for:'teacher-'+key},h('span',{},label),input);
+      };
+      const state=h('div',{role:'status','aria-live':'polite',class:'small'});
+      const modules=h('div',{class:'stack compact'}),lessons=h('div',{class:'stack compact'});
+      function paintModules(focusId=null){
+        if(!Array.isArray(working.modules)){redraw(modules,notice(errors('invalid-modules'),true));return}
+        const fieldFor=(m,lang)=>h('label',{class:'stack compact'},tr('Titolo','Title')+' ('+lang.toUpperCase()+')',h('input',{id:'module-'+m.id+'-'+lang,type:'text',required:true,maxlength:12000,value:m.title[lang],onInput:e=>{working=renameCourseModule(working,m.id,lang,e.target.value);dirty=true}}));
+        const move=(id,delta)=>{if(busy)return;working=moveCourseModule(working,id,delta);dirty=true;paintModules(id);paintLessons()};
+        const remove=id=>{if(busy)return;try{working=removeCourseModule(working,id);dirty=true;paintModules();paintLessons()}catch(e){state.textContent=errors(e.code)}};
+        const add=()=>{if(busy)return;try{const id='module-'+globalThis.crypto.randomUUID();working=appendCourseModule(working,id);dirty=true;paintModules(id);paintLessons()}catch(e){state.textContent=errors(e.code)}};
+        redraw(modules,h('h3',{},tr('Moduli','Modules')),working.modules.map((m,i)=>h('div',{class:'stack compact'},h('div',{class:'list-row'},h('strong',{},tr('Modulo ','Module ')+(i+1)),actions(
+          btn('',()=>move(m.id,-1),false,'arrow-up',{disabled:i===0,'aria-label':tr('Sposta su','Move up'),title:tr('Sposta su','Move up')}),
+          btn('',()=>move(m.id,1),false,'arrow-down',{disabled:i===working.modules.length-1,'aria-label':tr('Sposta giù','Move down'),title:tr('Sposta giù','Move down')}),
+          btn('',()=>remove(m.id),false,'trash-2',{disabled:moduleReferenced(working,m.id),'aria-label':tr('Elimina modulo vuoto','Remove empty module'),title:tr('Elimina modulo vuoto','Remove empty module')}))),fieldFor(m,'it'),fieldFor(m,'en'))),btn(tr('Aggiungi modulo','Add module'),add,false,'plus',{disabled:working.modules.length>=100}));
+        if(focusId)modules.querySelector('#module-'+focusId+'-it')?.focus();
+      }
+      async function editLesson(lessonId,moduleId=null){
+        if(!row||busy||!current()||!canEdit())return;
+        if(dirty){state.textContent=tr('Salva le modifiche del corso prima di aprire lo Studio.','Save course changes before opening Studio.');return}
+        if(!onEditLesson)return;
+        busy=true;
+        try{await onEditLesson(org,row,lessonId,moduleId,user)}
+        catch(e){if(current())state.textContent=errors(e.code)}
+        finally{if(current())busy=false}
+      }
+      async function discardLesson(id){
+        if(!row||busy||!current()||!canEdit())return;
+        if(dirty){state.textContent=tr('Salva le modifiche del corso prima di eliminare la lezione in lavorazione.','Save course changes before discarding the unfinished lesson.');return}
+        if(!globalThis.confirm(tr('Eliminare le modifiche della lezione non applicate? Le lezioni già salvate nel corso non cambieranno.','Discard unapplied lesson changes? Existing course lessons will remain unchanged.')))return;
+        const organization=org,token=request;busy=true;
+        try{
+          const payload=discardStudioDocument(working,id);
+          const saved=await service.saveDraft(organization,row.id,courseId,row.revision,payload);
+          if(!same(organization,token))return;
+          busy=false;openForm(saved,true);await loadDrafts(organization,token);
+        }catch(e){if(same(organization,token))state.textContent=errors(e.code)}
+        finally{if(same(organization,token))busy=false}
+      }
+      function paintLessons(focusId=null){
+        if(!Array.isArray(working.lessons))return;
+        const pending=working.studioWork?.document;
+        const lessonEditAllowed=!!row&&!!onEditLesson&&!pending;
+        const move=(id,delta)=>{if(busy)return;try{working=moveCourseLesson(working,id,delta);dirty=true;paintLessons(id)}catch(e){state.textContent=errors(e.code)}};
+        const groups=working.modules.map(m=>{
+          const list=working.lessons.filter(l=>l.moduleId===m.id);
+          return h('section',{class:'stack compact'},h('div',{class:'section-head'},h('h4',{},loc(m.title)||m.id),lessonEditAllowed?btn(tr('Nuova lezione','New lesson'),()=>editLesson(null,m.id),false,'plus'):null),list.map((l,i)=>h('div',{class:'list-row'},h('strong',{id:'teacher-lesson-'+l.id,tabindex:'-1'},loc(l.title)||l.id),actions(
+            btn('',()=>move(l.id,-1),false,'arrow-up',{disabled:i===0,'aria-label':tr('Sposta lezione su','Move lesson up')}),
+            btn('',()=>move(l.id,1),false,'arrow-down',{disabled:i===list.length-1,'aria-label':tr('Sposta lezione giù','Move lesson down')}),
+            lessonEditAllowed?btn(tr('Modifica','Edit'),()=>editLesson(l.id,m.id),false,'pencil'):null
+          ))));
+        });
+        redraw(lessons,h('h3',{},tr('Lezioni','Lessons')),pending?listRow(loc(pending.title)||tr('Lezione senza titolo','Untitled lesson'),tr('Modifiche da applicare al corso','Unapplied lesson changes'),actions(btn(tr('Riprendi nello Studio','Resume in Studio'),()=>editLesson(pending.id),true,'pencil'),btn(tr('Elimina modifiche','Discard changes'),()=>discardLesson(pending.id),false,'trash-2'))):null,groups);
+        if(focusId)lessons.querySelector('#teacher-lesson-'+focusId)?.focus();
+      }
+      const save=btn(tr('Salva bozza','Save draft'),()=>{},true,'save',{type:'submit'});
+      const cancel=btn(tr('Chiudi','Close'),()=>{if(!busy&&canLeave()){dirty=false;editing=null;redraw(editor)}},false,'x');
+      const submitReview=row?btn(tr('Invia in revisione','Submit for review'),async()=>{
+        if(busy||!current())return;if(working.studioWork){state.textContent=tr('Completa e applica la lezione nello Studio prima della revisione.','Complete and apply the lesson in Studio before review.');return}if(dirty){state.textContent=tr('Salva le modifiche prima di inviare la revisione.','Save changes before submitting for review.');return}
+        if(!globalThis.confirm(tr('Confermi che il materiale è autorizzato alla diffusione e che tutte le domande sono esercitazioni, senza risposte di esami riservati?','Confirm that distribution is authorized and all questions are practice questions, with no confidential examination answers.')))return;
+        const id=org,token=request;busy=true;submitReview.disabled=true;
+        try{
+          await service.submitReview(id,row.id,row.revision,true);
+          if(!same(id,token))return;
+          dirty=false;editing=null;redraw(editor,notice(tr('Revisione inviata.','Review submitted.')));
+          await Promise.all([loadDrafts(id,token),loadReviews(id,token)]);
+        }catch(e){if(same(id,token))state.textContent=errors(e.code)}
+        finally{if(same(id,token)){busy=false;submitReview.disabled=false}}
+      },false,'clipboard-check'):null;
+      const form=h('form',{class:'stack compact',onSubmit:async e=>{
+        e.preventDefault();if(busy||!current())return;
+        const id=org,token=request;
+        const values=Object.fromEntries(Object.entries(inputs).map(([k,v])=>[k,v.value.trim()]));
+        const payload={...working,title:{...working.title,it:values.titleIt,en:values.titleEn},description:{...working.description,it:values.descIt,en:values.descEn}};
+        try{validateCourseDraftMetadata(payload)}catch(e){state.textContent=errors(e.code);return}
+        busy=true;
+        const controls=[...form.querySelectorAll('input,textarea,button,select')].map(el=>[el,el.disabled]);
+        controls.forEach(([el])=>{el.disabled=true});
+        try{
+          const saved=editing?await service.saveDraft(id,editing.id,courseId,editing.revision,payload):await service.createDraft(id,courseId,payload);
+          if(!same(id,token))return;
+          dirty=false;busy=false;openForm(saved,true);await loadDrafts(id,token);
+        }catch(e){if(same(id,token))state.textContent=errors(e.code)}
+        finally{if(same(id,token)){busy=false;controls.forEach(([el,disabled])=>{el.disabled=disabled})}}
+      }},h('h2',{},row?tr('Modifica dati del corso','Edit course details'):tr('Nuovo corso','New course')),
+      field('titleIt',tr('Titolo (italiano)','Title (Italian)'),initial.title?.it),
+      field('titleEn',tr('Titolo (inglese)','Title (English)'),initial.title?.en),
+      field('descIt',tr('Descrizione (italiano)','Description (Italian)'),initial.description?.it,true),
+      field('descEn',tr('Descrizione (inglese)','Description (English)'),initial.description?.en,true),
+      modules,lessons,state,actions(save,cancel,submitReview));
+      try{paintModules();paintLessons()}catch(e){save.disabled=true;state.textContent=errors(e.code)}
+      
+      redraw(editor,form);inputs.titleIt.focus();
+    }
+    function listRow(label,meta,control){return h('div',{class:'list-row'},h('div',{class:'stack compact'},h('strong',{},label),h('span',{class:'small muted'},meta)),control)}
+    async function loadDrafts(id,token,offset=0){
+      if(!same(id,token))return;
+      newDraft.disabled=true;redraw(draftList,notice(tr('Caricamento bozze…','Loading drafts…')));
+      try{
+        if(!canEdit())return;
+        const rows=await service.listDrafts(id,offset);
+        if(!same(id,token))return;
+        const open=async row=>{
+          if(busy||!canLeave()||!same(id,token))return;
+          busy=true;const item=++draftOpen;
+          try{const loaded=await service.loadDraft(id,row.id);if(same(id,token)&&item===draftOpen){busy=false;openForm(loaded,true)}}
+          catch(e){if(same(id,token)&&item===draftOpen)editor.append(notice(errors(e.code),true))}
+          finally{if(same(id,token))busy=false}
+        };
+        redraw(draftList,rows.length?rows.map(row=>listRow(loc(row.title)||row.course_id,tr('Revisione ','Revision ')+row.revision,btn(tr('Apri','Open'),()=>open(row),false,'pencil'))):notice(tr('Nessuna bozza.','No drafts.')),
+          actions(offset>0?btn(tr('Indietro','Previous'),()=>loadDrafts(id,token,offset-50)):null,rows.length===50?btn(tr('Avanti','Next'),()=>loadDrafts(id,token,offset+50)):null));
+        newDraft.disabled=false;
+      }catch(e){if(same(id,token))redraw(draftList,notice(errors(e.code),true),btn(tr('Riprova','Retry'),()=>loadDrafts(id,token,offset)))}
+    }
+    let draftOpen=0;
+    async function loadVersions(id,token,offset=0){
+      if(!same(id,token))return;
+      redraw(releaseList,notice(tr('Caricamento versioni…','Loading versions…')));
+      try{
+        const rows=await service.listVersions(id,offset);
+        if(!same(id,token))return;
+        const adopt=async row=>{
+          if(busy||!same(id,token)||!canLeave()||role()!=='admin')return;
+          if(!globalThis.confirm(tr('Crea una bozza modificabile da questa versione, senza alterare il catalogo?','Create an editable draft from this version without altering the catalogue?')))return;
+          busy=true;
+          try{const saved=await service.adoptVersion(id,row.id);if(same(id,token)){busy=false;dirty=false;openForm(saved,true);await loadDrafts(id,token)}}
+          catch(e){if(same(id,token))releaseList.append(notice(errors(e.code),true))}
+          finally{if(same(id,token))busy=false}
+        };
+        redraw(releaseList,rows.length?rows.map(row=>listRow(loc(row.title)||row.course_id,'v'+row.course_version+' · '+({published:tr('Pubblicato','Published'),draft:tr('Importato in bozza','Imported draft'),archived:tr('Archiviato','Archived')}[row.status]||row.status),canEdit()&&['draft','published'].includes(row.status)?btn(tr('Crea bozza','Create draft'),()=>adopt(row),false,'copy'):null)):notice(tr('Nessuna versione disponibile.','No versions available.')),
+          actions(offset>0?btn(tr('Indietro','Previous'),()=>loadVersions(id,token,offset-50)):null,rows.length===50?btn(tr('Avanti','Next'),()=>loadVersions(id,token,offset+50)):null));
+      }catch(e){if(same(id,token))redraw(releaseList,notice(errors(e.code),true),btn(tr('Riprova','Retry'),()=>loadVersions(id,token,offset)))}
+    }
+    const reviewStatus=s=>({submitted:tr('In revisione','Under review'),approved:tr('Approvato','Approved'),rejected:tr('Rifiutato','Rejected'),withdrawn:tr('Ritirato','Withdrawn'),published:tr('Pubblicato','Published')})[s]||s;
+    async function loadReviews(id,token,offset=0){
+      if(!same(id,token))return;
+      redraw(reviewList,notice(tr('Caricamento revisioni…','Loading reviews…')));
+      try{
+        const rows=await service.listReviews(id,offset);
+        if(!same(id,token))return;
+        redraw(reviewList,rows.length?rows.map(row=>listRow(loc(row.title)||row.course_id,reviewStatus(row.status)+' · '+tr('Revisione ','Revision ')+row.draft_revision,btn(tr('Apri','Open'),()=>openReview(row,id,token),false,'eye'))):notice(tr('Nessuna revisione.','No reviews.')),
+          actions(offset>0?btn(tr('Indietro','Previous'),()=>loadReviews(id,token,offset-50)):null,rows.length===50?btn(tr('Avanti','Next'),()=>loadReviews(id,token,offset+50)):null));
+      }catch(e){if(same(id,token))redraw(reviewList,notice(errors(e.code),true),btn(tr('Riprova','Retry'),()=>loadReviews(id,token,offset)))}
+    }
+    async function openReview(summary,id,token){
+      if(busy||!same(id,token)||!canLeave())return;
+      busy=true;redraw(reviewDetail,notice(tr('Caricamento…','Loading…')));
+      try{
+        const r=await service.loadReview(id,summary.id);
+        if(!same(id,token))return;
+        dirty=false;editing=null;redraw(editor);
+        let valid=true,problem='';
+        try{prepareCourseRelease(r.payload,r.publication_scope)}catch(e){valid=false;problem=errors(e.code)}
+        const note=h('textarea',{maxlength:2000,'aria-label':tr('Nota di revisione','Review note')});
+        const feedback=h('p',{role:'status',class:'small'});
+        const independent=r.status==='submitted'&&['admin','reviewer'].includes(role())&&r.author_id!==user&&r.submitted_by!==user;
+        const canWithdraw=['submitted','approved'].includes(r.status)&&(r.submitted_by===user||role()==='admin');
+        const decide=async status=>{
+          if(busy||!same(id,token))return;
+          if(status==='approved'&&(!valid||!globalThis.confirm(tr('Confermi la revisione didattica indipendente, le fonti e le autorizzazioni di diffusione?','Confirm independent instructional review, sources and distribution rights?'))))return;
+          if(status==='rejected'&&!note.value.trim()){feedback.textContent=tr('Indica il motivo del rifiuto.','Enter a reason for rejection.');return}
+          busy=true;const controls=[...reviewDetail.querySelectorAll('button,textarea')].map(e=>[e,e.disabled]);controls.forEach(([e])=>e.disabled=true);
+          try{await service.decideReview(id,r.id,status,note.value.trim());if(same(id,token)){redraw(reviewDetail,notice(tr('Decisione registrata.','Decision recorded.')));await Promise.all([loadReviews(id,token),canEdit()?loadDrafts(id,token):Promise.resolve()])}}
+          catch(e){if(same(id,token))feedback.textContent=errors(e.code)}
+          finally{if(same(id,token)){busy=false;controls.forEach(([e,d])=>e.disabled=d)}}
+        };
+        const lessons=Array.isArray(r.payload?.lessons)?r.payload.lessons:[];
+        const restore=async()=>{
+          if(busy||!same(id,token)||!canEdit())return;
+          if(!globalThis.confirm(tr('Recuperare questa versione storica come nuova revisione della bozza?','Restore this historical version as a new draft revision?')))return;
+          busy=true;
+          try{const d=await service.loadDraft(id,r.draft_id);const next=await service.restoreReview(id,d.id,d.revision,r.id);if(same(id,token)){dirty=false;busy=false;redraw(reviewDetail);openForm(next,true);await loadDrafts(id,token)}}
+          catch(e){if(same(id,token))feedback.textContent=errors(e.code)}
+          finally{if(same(id,token))busy=false}
+        };
+        redraw(reviewDetail,h('h3',{},loc(r.payload?.title)||r.course_id),notice(reviewStatus(r.status)+' · '+tr('Revisione ','Revision ')+r.draft_revision),
+          valid?notice(tr('Validazione strutturale superata.','Structural validation passed.')):notice(problem,true),
+          r.review_note?h('p',{},r.review_note):null,
+          h('h4',{},tr('Lezioni della revisione','Reviewed lessons')),
+          lessons.map(l=>listRow(loc(l.title)||l.id,l.id,valid&&onPreview?btn(tr('Anteprima','Preview'),()=>{if(!busy&&same(id,token))onPreview(r.payload,l.id)},false,'eye'):null)),
+          independent?h('label',{class:'stack compact'},tr('Nota di revisione','Review note'),note):null,
+          feedback,actions(independent&&valid?btn(tr('Approva','Approve'),()=>decide('approved'),true,'check'):null,independent?btn(tr('Rifiuta','Reject'),()=>decide('rejected'),false,'x'):null,canWithdraw?btn(tr('Ritira','Withdraw'),()=>decide('withdrawn'),false,'x'):null,r.status==='published'&&canEdit()?btn(tr('Recupera nella bozza','Restore to draft'),restore,false,'history'):null,btn(tr('Chiudi','Close'),()=>{if(!busy)redraw(reviewDetail)},false,'x')),
+          r.status==='approved'?notice(tr('Approvato. La pubblicazione richiede il validatore server autorizzato; non è ancora abilitata dal portale.','Approved. Publication requires the authorized server validator; it is not enabled in the portal yet.')):null);
+      }catch(e){if(same(id,token))redraw(reviewDetail,notice(errors(e.code),true))}
+      finally{if(same(id,token))busy=false}
+    }
+    function choose(id){
+      org=id;const token=++request;draftOpen++;editing=null;dirty=false;busy=false;
+      redraw(editor);redraw(reviewDetail);draftSection.hidden=!canEdit();if(canEdit())loadDrafts(id,token);else redraw(draftList);loadVersions(id,token);loadReviews(id,token);
+    }
+    async function start(){
+      try{
+        const access=await service.access();if(!current())return;user=access.user;roles=new Map(access.organizations.map(o=>[o.id,o.role]));
+        const select=h('select',{id:'teacher-organization',onChange:e=>{if(busy||!canLeave()){e.target.value=org;return}choose(e.target.value)}},access.organizations.map(o=>h('option',{value:o.id},o.name)));
+        redraw(body,h('label',{class:'stack compact',for:'teacher-organization'},tr('Organizzazione','Organization'),select),
+          draftSection,h('h2',{},tr('Revisioni','Reviews')),reviewList,reviewDetail,h('h2',{},tr('Versioni dei miei corsi','My course versions')),releaseList);
+        redraw(draftSection,h('div',{class:'section-head'},h('h2',{},tr('Bozze dei corsi','Course drafts')),newDraft),draftList,editor);
+        const resume=takeResume?.(user);
+        const target=resume&&roles.has(resume.org)&&['teacher','admin'].includes(roles.get(resume.org))?resume:null;
+        const chosen=target?.org||access.organizations[0].id;select.value=chosen;choose(chosen);
+        if(target){
+          const token=request;busy=true;
+          try{const row=await service.loadDraft(chosen,target.id);if(same(chosen,token)){busy=false;openForm(row,true)}}
+          catch(e){if(same(chosen,token))redraw(editor,notice(errors(e.code),true))}
+          finally{if(same(chosen,token))busy=false}
+        }
+      }catch(e){if(current())redraw(body,notice(errors(e.code),true),btn(tr('Riprova','Retry'),start))}
+    }
+    start();return view;
+  }
+  return {render,leave,canLeave,isDirty:()=>dirty};
+}

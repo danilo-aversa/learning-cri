@@ -14,6 +14,7 @@ insert into public.cri_memberships(organization_id,user_id,role) values
 ('d1000000-0000-4000-8000-000000000002','d0000000-0000-4000-8000-000000000003','admin'),
 ('d1000000-0000-4000-8000-000000000001','d0000000-0000-4000-8000-000000000004','learner'),
 ('d1000000-0000-4000-8000-000000000001','d0000000-0000-4000-8000-000000000005','teacher');
+insert into public.cri_courses(organization_id,course_id,owner_id) values ('d1000000-0000-4000-8000-000000000001','qa-content','d0000000-0000-4000-8000-000000000001');
 insert into public.cri_course_versions(id,organization_id,course_id,course_version,title,description,modules,unit_count,status) values
 ('d2000000-0000-4000-8000-000000000001','d1000000-0000-4000-8000-000000000001','qa-content',1,'{"it":"QA","en":"QA"}','{"it":"QA","en":"QA"}','[{"id":"m","title":{"it":"M","en":"M"}}]',1,'draft'),
 ('d2000000-0000-4000-8000-000000000002','d1000000-0000-4000-8000-000000000001','qa-content',2,'{"it":"QA","en":"QA"}','{"it":"QA","en":"QA"}','[{"id":"m","title":{"it":"M","en":"M"}}]',1,'published'),
@@ -30,7 +31,7 @@ insert into public.cri_course_enrollments(edition_id,user_id) values
 set local role authenticated;
 select set_config('request.jwt.claims','{"sub":"d0000000-0000-4000-8000-000000000002","role":"authenticated","is_anonymous":false}',true);
 do $$ declare n integer;begin
- insert into public.cri_course_progress(version_id,kind,payload) values ('d2000000-0000-4000-8000-000000000002','reader','{"schemaVersion":1,"completed":["qa"]}');
+ insert into public.cri_course_progress(version_id,edition_id,kind,payload) values ('d2000000-0000-4000-8000-000000000002','d3000000-0000-4000-8000-000000000002','reader','{"schemaVersion":1,"completed":["qa"]}');
  if (select count(*) from public.cri_course_progress where version_id='d2000000-0000-4000-8000-000000000002')<>1 then raise exception 'own progress read';end if;
  update public.cri_course_progress set payload='{"schemaVersion":1}',revision=2 where version_id='d2000000-0000-4000-8000-000000000002' and revision=1;get diagnostics n=row_count;if n<>1 then raise exception 'CAS success';end if;
  update public.cri_course_progress set payload='{}',revision=2 where version_id='d2000000-0000-4000-8000-000000000002' and revision=1;get diagnostics n=row_count;if n<>0 then raise exception 'stale CAS';end if;

@@ -168,7 +168,7 @@ export function createLiveCloud({h,btn,stack,actions,heading,goto,language,lesso
  async function start(c,org){
   if(ctx!==c||c.busy)return;c.busy=true;
   try{
-   let s;const data={organization:org,count:c.lesson.count};
+   let s;const data={organization:org,count:c.lesson.count,...(c.lesson.version?{course_version_id:c.lesson.version}:{})};
    try{s=await teacherRequest(c.client,'start',null,data)}catch(e){if(e.code!=='23505')throw e;if(!confirm(tr('Esiste già una sessione attiva. Sostituirla?','A session is already active. Replace it?'))){status(c,tr('Sessione precedente mantenuta.','Previous session preserved.'));return}s=await teacherRequest(c.client,'start',null,{...data,replace:true})}
    if(ctx!==c){await teacherRequest(c.client,'end',s.id,{}).catch(()=>{});return}
    c.state=withBreakClock(s);c.offline=false;c.orgs.replaceChildren();c.orgs.hidden=true;c.body.hidden=false;c.headerActions.hidden=false;status(c,tr('Sessione attiva','Session active'));draw(c);
