@@ -12,11 +12,11 @@ try{
  await mkdir('qa',{recursive:true});await page.goto('http://127.0.0.1:8765/');
  const button=name=>page.getByRole('button',{name,exact:true});
  await page.getByRole('heading',{name:'Continua a studiare'}).waitFor();
- assert.equal(await page.locator('#release-version').textContent(),'v0.5.62');
+ assert.equal(await page.locator('#release-version').textContent(),'v0.5.63');
  assert.ok(await page.evaluate(()=>!CSS.supports('scrollbar-color','red white')||getComputedStyle(document.documentElement).scrollbarColor.startsWith('rgb(181, 29, 53)')),'native CRI scrollbar color');
  assert.ok(await page.evaluate(()=>getComputedStyle(document.documentElement).scrollbarWidth==='auto'),'native scrollbar sizing retained');
- assert.equal(await page.locator('meta[name=application-version]').getAttribute('content'),'0.5.62');
- assert.ok(await page.locator('script[type=module]').getAttribute('src').then(x=>x.endsWith('?v=0.5.62')));
+ assert.equal(await page.locator('meta[name=application-version]').getAttribute('content'),'0.5.63');
+ assert.ok(await page.locator('script[type=module]').getAttribute('src').then(x=>x.endsWith('?v=0.5.63')));
  await page.screenshot({path:'qa/home-desktop.png',fullPage:true});
  assert.ok(await page.locator('svg.lucide').count()>0,'Lucide icons rendered');
  await page.locator('.home-layout').waitFor();
@@ -525,8 +525,32 @@ await page.getByLabel('Content language',{exact:true}).selectOption('it');await 
  await page.goto('http://127.0.0.1:8765/#studio');
  await page.getByRole('button',{name:'Component gallery',exact:true}).click();
  await page.getByRole('heading',{name:'Component gallery',exact:true}).waitFor();
- const gallery=page.locator('.reader-gallery-page .lesson-document.screen-only');
+ const gallery=page.locator('.reader-gallery-page .gallery-catalog.screen-only');
  const chooseGallery=async name=>{await page.locator('.gallery-category-nav').getByRole('button',{name,exact:true}).click();await page.locator('.gallery-category-nav').getByRole('button',{name,exact:true}).waitFor();await page.waitForFunction(()=>document.querySelectorAll('.gallery-catalog.screen-only [data-gallery-group]').length===1);};
+ // Compare real Reader geometry to every specimen at each responsive breakpoint.
+ const measureReader=()=>page.locator('.reader-stage>.reader-step').evaluate(panel=>{
+  const body=panel.querySelector('.reader-step-content'),css=getComputedStyle(body),r=body.getBoundingClientRect();
+  return {panel:panel.getBoundingClientRect().width,body:r.width,content:r.width-parseFloat(css.paddingLeft)-parseFloat(css.paddingRight)-parseFloat(css.borderLeftWidth)-parseFloat(css.borderRightWidth),paddingLeft:css.paddingLeft,paddingRight:css.paddingRight,lineHeight:css.lineHeight,fontSize:css.fontSize};
+ });
+ const measureGallery=async()=>{
+  const geometry=await measureReader();
+  const widths=await gallery.locator('.gallery-specimen-preview').evaluateAll(nodes=>nodes.map(el=>el.getBoundingClientRect().width));
+  return {geometry,widths};
+ };
+ const checkGalleryGeometry=async(width)=>{
+  await page.setViewportSize({width,height:800});
+  await page.goto('http://127.0.0.1:8765/#lesson/l1');
+  await page.locator('.reader-stage>.reader-step').waitFor();
+  const actual=await measureReader();
+  await page.goto('http://127.0.0.1:8765/#studio-gallery/content');
+  await gallery.locator('[data-gallery-group="content"]').waitFor();
+  const {geometry,widths}=await measureGallery();
+  for(const key of ['panel','body','content'])assert.ok(Math.abs(actual[key]-geometry[key])<1,'Reader/gallery '+key+' mismatch at '+width+': '+actual[key]+' vs '+geometry[key]);
+  for(const key of ['paddingLeft','paddingRight','lineHeight','fontSize'])assert.equal(geometry[key],actual[key],'Reader/gallery '+key+' mismatch');
+  assert.ok(widths.length===5&&widths.every(w=>Math.abs(w-actual.content)<1),'all preview blocks have the Reader content width at '+width);
+ };
+ for(const width of [1920,1280,768,320])await checkGalleryGeometry(width);
+ await page.setViewportSize({width:1280,height:800});
  assert.equal(await gallery.locator('.visual-gallery-section').count(),5);
  assert.equal(await gallery.locator('[data-gallery-group]').count(),1);
  for(const id of ['rich','heading','list-unordered','list-ordered','table'])assert.equal(await gallery.locator('[data-sample="'+id+'"]').count(),1);
@@ -703,6 +727,8 @@ await page.getByLabel('Content language',{exact:true}).selectOption('it');await 
  await page.getByLabel('Text size',{exact:true}).selectOption('200');
  await page.getByLabel('High contrast',{exact:true}).check();
  await page.getByLabel('Theme',{exact:true}).selectOption('dark');
+ await checkGalleryGeometry(320);
+ await checkGalleryGeometry(1280);
  await page.goto('http://127.0.0.1:8765/#studio-gallery/structure');
  await page.setViewportSize({width:320,height:800});
  await page.waitForFunction(()=>document.querySelector('.gallery-catalog.screen-only .reader-sequence')?.dataset.columns==='1');

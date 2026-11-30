@@ -254,3 +254,7 @@ Every sequence transition has a directional midpoint arrow, including horizontal
 ## v0.5.59 — Teaching Studio component gallery
 
 The gallery is available from Teaching Studio and lesson-editor Actions, not the learner home. Category routes show exactly one category; print explicitly retains all examples. The legacy learner gallery route opens the Studio hub. Navigation uses Studio tabs and icon controls. Freeform diagram specimens use explicit modern shape/color records, the same versioned module graph as the editor, compact Reader zoom controls and an isolated live authoring sandbox (no course persistence). The demo does not enforce teacher authentication; navigation is not an authorization boundary.
+
+## v0.5.63 — Reader-accurate component gallery
+
+Screen gallery specimens now use the same Reader document and stage constructors as live lessons, including the shared reader2 width, rail grid, content padding, typography and responsive/accessibility rules. Removed the undefined gallery width token, duplicate specimen padding and gallery-only diagram surface overrides. Category and print navigation remain unchanged. Smoke tests compare measured Reader and gallery panel/content widths at desktop, tablet and phone sizes, including 200% text scaling.
