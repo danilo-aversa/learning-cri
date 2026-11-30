@@ -137,7 +137,7 @@ export function createLaserLink({role,signal,onChange=()=>{},annotations=false,o
   const visible=!!p?.on&&!state.blank&&Number.isFinite(p.x)&&Number.isFinite(p.y)&&p.x>=0&&p.x<=1&&p.y>=0&&p.y<=1;
   const payload={r:state.revision,on:visible,x:visible?p.x:0,y:visible?p.y:0};
   const key=JSON.stringify(payload),elapsed=now()-lastTx;
-  if((elapsed<31&&visible)||key===lastPayload&&elapsed<LASER_HEARTBEAT)return false;
+  if((elapsed<31&&visible)||key===lastPayload&&elapsed<LASER_HEARTBEAT&&!(p.repeat&&!visible&&elapsed>=30))return false;
   sent++;if(!safeSend({t:'p',n:sent,...payload})){sent--;return false}
   lastPayload=key;lastTx=now();return true;
  }
