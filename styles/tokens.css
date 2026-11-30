@@ -364,3 +364,5 @@
 :root{--quiz-result-count-duration:1250ms;--quiz-result-reveal-delay:320ms;--quiz-result-reveal-duration:260ms}
 :root[data-motion=reduce]{--quiz-result-count-duration:0ms;--quiz-result-reveal-delay:0ms;--quiz-result-reveal-duration:0ms}
 @media(prefers-reduced-motion:reduce){:root{--quiz-result-count-duration:0ms;--quiz-result-reveal-delay:0ms;--quiz-result-reveal-duration:0ms}}
+
+:root{--chart-blue:var(--block-symbol-example);--chart-amber:var(--block-symbol-warning);--chart-green:var(--success);--chart-purple:var(--block-symbol-comparison);--chart-neutral:var(--text-muted)}

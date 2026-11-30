@@ -31,7 +31,7 @@ export function parseCoursePackage(raw){
   return{id:l.id,version:l.version,moduleId:l.moduleId,title:bi(l.title),blocks};
  });unique(lessons);
  if(modules.some(m=>!lessons.some(l=>l.moduleId===m.id)))fail();
- const parseOverlay=raw=>{const overlay=parsePilot(raw,concepts,questions,lessons);for(const s of overlay.steps)for(const b of s.blocks||[]){if(b.type==="image"&&!Object.hasOwn(sources,b.source))fail();if(b.type==="gallery"&&b.items.some(x=>!Object.hasOwn(sources,x.source)))fail();}return overlay};
+ const parseOverlay=raw=>{const overlay=parsePilot(raw,concepts,questions,lessons);for(const s of overlay.steps)for(const b of s.blocks||[]){if(["image","reference"].includes(b.type)&&!Object.hasOwn(sources,b.source))fail();if(b.type==="gallery"&&b.items.some(x=>!Object.hasOwn(sources,x.source)))fail();}return overlay};
  const readerLessons=Object.create(null),seenOverlays=new Set();
  const register=raw=>{const overlay=parseOverlay(raw);if(seenOverlays.has(overlay.lessonId))fail();seenOverlays.add(overlay.lessonId);return overlay};
  const legacy=d.readerPilot!==undefined?register(d.readerPilot):null;

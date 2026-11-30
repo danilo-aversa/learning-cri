@@ -1,7 +1,12 @@
+import {renderHotspotImage} from "./image-hotspots.js";
+import {renderChartGraphic} from "./reader-chart.js";
+import {practiceOrder} from "./reader-practice.js";
+import {renderPractice} from "./reader-practice.js";
 import {renderDiagram} from "./diagram-view.js?v=0.5.59";
 import {createIcons} from "./icons.js?v=0.5.15";
-import {calculateFormula} from "./reader-visual-schema.js?v=0.5.59";
-export function renderVisual(b,{h,loc,icon,language,sourceDisclosure,printing=false}){
+import {calculateFormula} from "./reader-visual-schema.js?v=0.5.69";
+export function renderVisual(b,{h,loc,icon,language,sourceDisclosure,printing=false,projection=false,revealed=false}){
+ if(["reference","classification","flashcards","checklist","completion"].includes(b.type))return renderPractice(b,{h,loc,icon,language,sourceDisclosure,printing,projection,revealed});
  if(b.type==="diagram")return renderDiagram(b,{h,loc,icon,language,printing});
  const tr=(it,en)=>language==="en"?en:it, number=n=>new Intl.NumberFormat(language==="en"?"en":"it",{maximumFractionDigits:4}).format(n);
  const button=(label,fn,ico,attrs={})=>h("button",{type:"button",class:"btn visual-button",onClick:fn,...attrs},ico?icon(ico):null,label);
@@ -39,18 +44,16 @@ export function renderVisual(b,{h,loc,icon,language,sourceDisclosure,printing=fa
   return section([h("p",{class:"muted small"},loc(b.caption)),h("div",{class:"visual-plan-scroll",tabindex:printing?null:"0",role:"region","aria-label":loc(b.title)},grid),printing?null:info,printing?legend:h("details",{class:"visual-disclosure"},h("summary",{},tr("Elenco delle aree","Area index")),legend)]);
  }
  if(b.type==="formula"){
-  const values=b.variables.map(x=>x.value),result=h("output",{class:"visual-formula-result","aria-live":"polite"}),symbol={multiply:"×",sum:"+",divide:"÷"}[b.operation];
+  const values=b.variables.map(x=>x.value),result=h("output",{class:"visual-formula-result","aria-live":"polite"}),symbol={multiply:"×",sum:"+",divide:"÷",subtract:"−",percent:"×"}[b.operation];
   const refresh=()=>{const n=calculateFormula(b.operation,values);result.textContent=n===null?tr("Valore non valido","Invalid value"):number(n)+" "+loc(b.unit)};refresh();
   const inputs=b.variables.map((v,i)=>{if(printing)return h("div",{},loc(v.label)+": "+number(v.value)+" "+loc(v.unit));const input=h("input",{type:"number",min:v.min,max:v.max,step:v.step,value:v.value,onInput:e=>{const n=e.target.valueAsNumber;values[i]=e.target.validity.valid&&Number.isFinite(n)?n:NaN;refresh()}});return h("label",{class:"visual-variable"},h("span",{},loc(v.label)),input,h("span",{class:"small muted"},loc(v.unit)))});
-  return section([printing?null:h("p",{},loc(b.text)),h("div",{class:"visual-equation"},b.variables.map(v=>loc(v.label)).join(" "+symbol+" ")),printing?h("p",{class:"visual-equation"},values.map(number).join(" "+symbol+" ")+" = "+number(calculateFormula(b.operation,values))):null,h("div",{class:"visual-variables"},inputs),h("div",{class:"visual-result"},h("span",{class:"visual-result-label"},loc(b.resultLabel)),result)]);
+  return section([printing?null:h("p",{},loc(b.text)),h("div",{class:"visual-equation"},b.variables.map(v=>loc(v.label)).join(" "+symbol+" ")+(b.operation==="percent"?" ÷ 100":"")),printing?h("p",{class:"visual-equation"},values.map(number).join(" "+symbol+" ")+(b.operation==="percent"?" ÷ 100":"")+" = "+number(calculateFormula(b.operation,values))):null,h("div",{class:"visual-variables"},inputs),h("div",{class:"visual-result"},h("span",{class:"visual-result-label"},loc(b.resultLabel)),result)]);
  }
- if(b.type==="bar-chart"){
-  const max=Math.max(1,...b.items.map(x=>x.value));return section(h("ul",{class:"visual-bars"},b.items.map(x=>{const fill=h("span",{class:"visual-bar-fill","aria-hidden":"true"});fill.style.inlineSize=(100*x.value/max)+"%";return h("li",{},h("div",{class:"visual-bar-label"},h("span",{},loc(x.label)),h("strong",{},number(x.value)+" "+loc(b.unit))),h("div",{class:"visual-bar-track","aria-hidden":"true"},fill))})));
- }
+ if(b.type==="bar-chart")return section(renderChartGraphic(b,{h,loc,language}));
  if(b.type==="gallery")return section(h("div",{class:"visual-gallery"},b.items.map(x=>renderReaderImage(x,{h,loc,icon,language,sourceDisclosure,printing}))));
  if(b.type==="matching"){
   if(printing)return section([h("dl",{class:"visual-solutions"},b.pairs.map(x=>[h("dt",{},loc(x.prompt)),h("dd",{},loc(x.answer))])),h("p",{},loc(b.feedback))]);
-  const answers=[...b.pairs.slice(1),b.pairs[0]],fields=[],message=status();
+  const answers=practiceOrder(b.pairs),fields=[],message=status();
   const rows=b.pairs.map(p=>{const select=h("select",{"aria-label":loc(p.prompt),onChange:()=>{message.textContent="";message.removeAttribute("data-outcome");updateMatchActions()}},h("option",{value:""},tr("Scegli una risposta","Choose an answer")),answers.map(a=>h("option",{value:a.id},loc(a.answer))));fields.push(select);return h("label",{class:"visual-match-row"},h("span",{},loc(p.prompt)),select)});
   const check=button(tr("Verifica","Check"),()=>{const n=fields.filter((f,i)=>f.value===b.pairs[i].id).length;message.dataset.outcome=n===fields.length?"success":"retry";message.textContent=n+"/"+fields.length+" — "+(n===fields.length?loc(b.feedback):tr("Riprova.","Try again."))},"check",{class:"btn primary visual-check"});
   const reset=button(tr("Azzera","Reset"),()=>{fields.forEach(f=>f.value="");message.textContent="";message.removeAttribute("data-outcome");updateMatchActions();fields[0].focus()} ,null,{class:"btn visual-quiet-button"});
@@ -60,13 +63,14 @@ export function renderVisual(b,{h,loc,icon,language,sourceDisclosure,printing=fa
  }
  if(b.type==="ordering"){
   if(printing)return section([h("ol",{class:"content-list"},b.items.map(x=>h("li",{},loc(x.text)))),h("p",{},loc(b.feedback))]);
-  const initial=[...b.items].reverse(),items=[...initial],list=h("ol",{class:"visual-order-list"}),message=status();const clear=()=>{message.textContent="";message.removeAttribute("data-outcome")};
+  const initial=practiceOrder(b.items),items=[...initial],list=h("ol",{class:"visual-order-list"}),message=status();const clear=()=>{message.textContent="";message.removeAttribute("data-outcome")};
   const draw=(focusId=null)=>{list.replaceChildren(...items.map((x,i)=>h("li",{},h("span",{class:"visual-order-position","aria-hidden":"true"},i+1),h("span",{class:"visual-order-text"},loc(x.text)),h("div",{class:"visual-order-tools"},...[-1,1].map(delta=>button("",()=>{[items[i],items[i+delta]]=[items[i+delta],items[i]];clear();draw(x.id+":"+delta)},delta<0?"chevron-up":"chevron-down",{class:"btn studio-icon-button visual-order-tool",disabled:i+delta<0||i+delta>=items.length,"data-move":x.id+":"+delta,title:delta<0?tr("Sposta su","Move up"):tr("Sposta giù","Move down"),"aria-label":(delta<0?tr("Sposta su: ","Move up: "):tr("Sposta giù: ","Move down: "))+loc(x.text)}))))));createIcons(list);if(focusId){const el=[...list.querySelectorAll("button")].find(x=>x.dataset.move===focusId);if(el?.disabled)el.parentElement.querySelector("button:not(:disabled)")?.focus();else el?.focus()}};draw();
   return section([h("p",{class:"muted"},tr("Riordina i passaggi usando i comandi accanto a ciascuna voce.","Arrange the steps using the controls beside each item.")),list,h("div",{class:"visual-actions"},button(tr("Verifica","Check"),()=>{const n=items.filter((x,i)=>x.id===b.items[i].id).length;message.dataset.outcome=n===items.length?"success":"retry";message.textContent=n+"/"+items.length+" — "+(n===items.length?loc(b.feedback):tr("Riprova.","Try again."))},"check",{class:"btn primary visual-check"}),button(tr("Azzera","Reset"),()=>{items.splice(0,items.length,...initial);clear();draw();list.querySelector("button:not(:disabled)")?.focus()},null,{class:"btn visual-quiet-button"})),message]);
  }
  return null;
 }
 export function renderReaderImage(b,{h,loc,icon,language,sourceDisclosure,printing=false}){
+ if(b.hotspots?.length)return renderHotspotImage(b,{h,loc,icon,language,sourceDisclosure,printing});
  const tr=(it,en)=>language==="en"?en:it;
  const img=()=>h("img",{src:b.src,alt:loc(b.alt),loading:printing?"eager":"lazy"});
  const figure=h("figure",{class:"reader-image visual-image stack compact"});

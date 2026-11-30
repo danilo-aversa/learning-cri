@@ -1,11 +1,13 @@
+import {parseHotspots} from "./image-hotspots.js";
+import {componentTypes,newVisualBlock} from "./component-registry.js";
 import {parseDiagram,newDiagram} from "./diagram-model.js?v=0.5.59";
 import {hasIcon} from "./icons.js?v=0.5.16";
-import {visualTypes,parseVisual} from "./reader-visual-schema.js?v=0.5.59";
+import {visualTypes,parseVisual} from "./reader-visual-schema.js?v=0.5.69";
 // Proprietary, serializable draft model. No DOM, AI, HTML or persistence dependency.
-import {parseCoursePackage} from './course-package.js?v=0.5.26';
-import {stepTypes,termTypes} from './reader.js?v=0.5.59';
-const visualBlock=(b)=>parseVisual(b,{bi:x=>{if(!x||typeof x.it!=="string"||typeof x.en!=="string"||!x.it.trim()||!x.en.trim()||x.it.length>12000||x.en.length>12000)throw Error("Invalid visual translation");return {it:x.it,en:x.en}},list:(x,n)=>{if(!Array.isArray(x)||!x.length||x.length>n)throw Error("Invalid visual list");return x},id:safeId,fail:()=>{throw Error("Invalid visual block")}});
-export const blockTypes=['rich','key-points','comparison','example','warning','sequence','recap','image','heading','list','table','diagram'];
+import {parseCoursePackage} from './course-package.js?v=0.5.69';
+import {stepTypes,termTypes} from './reader.js?v=0.5.69';
+const visualBlock=(b,draft=false)=>parseVisual(b,{draft,bi:x=>{if(!x||typeof x.it!=="string"||typeof x.en!=="string"||(!draft&&(!x.it.trim()||!x.en.trim()))||x.it.length>12000||x.en.length>12000)throw Error("Invalid visual translation");return {it:x.it,en:x.en}},list:(x,n)=>{if(!Array.isArray(x)||!x.length||x.length>n)throw Error("Invalid visual list");return x},id:safeId,fail:()=>{throw Error("Invalid visual block")}});
+export const blockTypes=componentTypes;
 export const clone=x=>JSON.parse(JSON.stringify(x));
 export const uid=(prefix='b')=>prefix+'-'+(globalThis.crypto?.randomUUID?.()||Date.now().toString(36)+'-'+Math.random().toString(36).slice(2));
 export const bi=(it='',en='')=>({it,en});
@@ -15,6 +17,7 @@ export const pilotFor=(course,id)=>(course.readerLessons&&Object.hasOwn(course.r
 export function createBlock(type='rich'){
  const base={id:uid(),type};
  if(type==='diagram')return {...base,...newDiagram()};
+ if(visualTypes.has(type))return {...base,...newVisualBlock(type,{uid,bi})};
  if(type==='rich'||type==='heading')return {...base,content:{it:[{text:''}],en:[{text:''}]}};
  if(type==='table')return {...base,columns:[bi(),bi()],rows:[[bi(),bi()]]};
  if(type==='list')return {...base,ordered:false,items:[bi()]};
@@ -104,13 +107,13 @@ export function diagnose(course,d){
   if(s.blocks?.length>40)add('limit','blocks',s.id);
   for(const b of s.blocks||[]){
    if(!safeId(b.id)||ids.has(b.id)||(!blockTypes.includes(b.type)&&!visualTypes.has(b.type)))add('invalidBlock','type',s.id,b.id);ids.add(b.id);
-   if(visualTypes.has(b.type)){try{visualBlock(b);if(b.type==="gallery"&&b.items.some(x=>!Object.hasOwn(sources,x.source)))add('sourceMissing','source',s.id,b.id)}catch{add('invalidBlock','type',s.id,b.id)}}else if(b.type==='rich'||b.type==='heading'){
+   if(visualTypes.has(b.type)){try{visualBlock(b);if((b.type==="gallery"&&b.items.some(x=>!Object.hasOwn(sources,x.source)))||(b.type==="reference"&&!Object.hasOwn(sources,b.source)))add('sourceMissing','source',s.id,b.id)}catch{add('invalidBlock','type',s.id,b.id)}}else if(b.type==='rich'||b.type==='heading'){
     for(const lang of ['it','en']){
      const segs=b.content?.[lang];if(!Array.isArray(segs)||!segs.length||segs.length>100||!segs.some(x=>x.text?.trim()||x.label?.trim()))add('translation','content.'+lang,s.id,b.id);
      for(const x of segs||[]){if(typeof x.text!=='string'&&(!safeId(x.ref)||!cs.has(x.ref)||!Object.hasOwn(d.terms,x.ref)||!x.label?.trim()||x.label.length>120))add('termMissing','content.'+lang,s.id,b.id);if(typeof x.text==='string'&&x.text.length>12000)add('limit','content.'+lang,s.id,b.id);if(x.href&&(x.href.length>2048||!/^https:\/\/[^\s]+$/i.test(x.href)))add('link','content.'+lang,s.id,b.id)}
     }
    }else if(b.type==='table'){if(!Array.isArray(b.columns)||b.columns.length<2||b.columns.length>6||!Array.isArray(b.rows)||!b.rows.length||b.rows.length>20||b.rows.some(row=>row.length!==b.columns.length))add('tableShape','table',s.id,b.id);else {b.columns.forEach((v,i)=>biCheck(v,'columns.'+i,s.id,b.id));b.rows.forEach((row,i)=>row.forEach((v,j)=>biCheck(v,'rows.'+i+'.'+j,s.id,b.id)))}}
-   else if(b.type==='image'){if(!validImage(b.src))add('imageMissing','image',s.id,b.id);biCheck(b.alt,'alt',s.id,b.id);biCheck(b.caption,'caption',s.id,b.id);if(!Object.hasOwn(sources,b.source))add('sourceMissing','source',s.id,b.id)}
+   else if(b.type==='image'){if(!validImage(b.src))add('imageMissing','image',s.id,b.id);biCheck(b.alt,'alt',s.id,b.id);biCheck(b.caption,'caption',s.id,b.id);if(!Object.hasOwn(sources,b.source))add('sourceMissing','source',s.id,b.id);if(b.hotspots!==undefined){try{parseHotspots(b.hotspots,{bi:x=>{if(!x||!x.it?.trim()||!x.en?.trim()||x.it.length>12000||x.en.length>12000)throw Error('translation');return x},id:safeId,fail:()=>{throw Error('hotspot')}})}catch{add('invalidBlock','hotspots',s.id,b.id)}}}
    else if(b.items){if(!b.items.length||b.items.length>(b.type==='comparison'?6:12))add('limit','items',s.id,b.id);b.items.forEach((v,i)=>{if(b.type==='comparison'){for(const key of ['title','text'])for(const lang of ['it','en']){const value=v[key]?.[lang];if(typeof value!=='string'||!value.trim()||value.length>12000)add('translation','items.'+i+'.'+key+'.'+lang,s.id,b.id)}if(v.icon!==undefined&&!hasIcon(v.icon))add('invalidBlock','items.'+i+'.icon',s.id,b.id)}else biCheck(v,'items.'+i,s.id,b.id)})}
    else biCheck(b.text,'text',s.id,b.id);
   }
@@ -175,10 +178,10 @@ export function parseDraft(text,course){
   if(!x||(!blockTypes.includes(x.type)&&!visualTypes.has(x.type)))fail();
   const b={id:unique(x.id),type:x.type};
   if(x.type==='diagram')return{...b,...parseDiagram(x,{draft:true})};
-  if(visualTypes.has(x.type))return{...b,...visualBlock(x)};
+  if(visualTypes.has(x.type))return{...b,...visualBlock(x,true)};
   if(x.type==='rich'||x.type==='heading')return{...b,content:{it:list(x.content?.it,100,segment),en:list(x.content?.en,100,segment)}};
   if(x.type==='table')return{...b,columns:list(x.columns,6,local),rows:list(x.rows,20,row=>list(row,6,local))};
-  if(x.type==='image')return{...b,src:x.src===''?'':validImage(x.src)?x.src:fail(),alt:local(x.alt),caption:local(x.caption),source:ref(x.source)};
+  if(x.type==='image')return{...b,src:x.src===''?'':validImage(x.src)?x.src:fail(),alt:local(x.alt),caption:local(x.caption),source:ref(x.source),...(x.hotspots!==undefined?{hotspots:parseHotspots(x.hotspots,{bi:local,id,fail})}:{})};
   if(x.type==='comparison')return{...b,items:list(x.items,6,v=>{if(v.icon!==undefined&&!hasIcon(v.icon))fail();return{title:local(v.title),text:local(v.text),...(v.icon!==undefined?{icon:v.icon}:{})}})};
   if(['key-points','sequence','recap','list'].includes(x.type))return{...b,items:list(x.items,12,local),...(x.type==='list'?{ordered:x.ordered===true}:{})};
   return{...b,text:local(x.text)};
