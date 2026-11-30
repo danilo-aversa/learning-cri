@@ -107,27 +107,11 @@ try{
  await page.getByRole('heading',{name:'Nuova voce'}).waitFor();
  assert.ok(await page.getByRole('button',{name:'Esporta pacchetto validato'}).isVisible());
  await page.goto('http://127.0.0.1:8765/#home');
- // Calendar: real browser creation, recurrence, linked lesson and persistence.
+ // The offline build must never offer personal appointment creation.
  await page.locator('.calendar-home .resource-heading').click();
- await page.getByRole('heading',{name:'Calendario',exact:true}).waitFor();
- await button('Nuovo appuntamento personale').click();
- const calForm=page.locator('.calendar-editor form');
- await calForm.getByLabel('Titolo',{exact:true}).fill('Calendario QA');
- await calForm.getByLabel('Tipo',{exact:true}).selectOption('exam');
- const calDate=await page.evaluate(()=>{const d=new Date();d.setDate(d.getDate()+1);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')});
- await calForm.getByLabel('Data',{exact:true}).fill(calDate);
- await calForm.getByLabel('Numero di appuntamenti settimanali').fill('2');
- await button('Salva').click();
- await page.locator('.calendar-agenda .calendar-event-row').first().waitFor();
- await page.reload();await page.getByRole('heading',{name:'Calendario',exact:true}).waitFor();
- await button('Agenda').click();
- assert.equal(await page.locator('.calendar-grid').count(),0);
- await page.goto('http://127.0.0.1:8765/#home');
- await page.locator('.calendar-home .calendar-event-row').first().click();
- await page.locator('.calendar-detail').waitFor();
- assert.equal(await page.locator('.calendar-detail h2').textContent(),'Calendario QA');
- page.once('dialog',d=>d.accept());await button('Elimina').click();
- assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem('learning-cri-calendar/v1/pc-demo')).events.length),0);
+ await page.getByRole('heading',{name:'Calendario corsi',exact:true}).waitFor();
+ assert.equal(await page.locator('.calendar-editor,.calendar-filter').count(),0);
+ assert.equal(await page.locator('.calendar-event-row').count(),0);
  await page.goto('http://127.0.0.1:8765/#home');
  await button('Corsi').click();await button('Apri').click();await button('Apri').first().click();
  const firstDemoQ=demo.questions.find(q=>q.id===demo.lessons[0].blocks.find(b=>b.type==='question').ref);

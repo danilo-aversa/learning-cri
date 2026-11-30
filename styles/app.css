@@ -1913,3 +1913,5 @@ ol.content-list{list-style-type:decimal}
 .calendar-home .calendar-event-meta{gap:var(--space-1);display:grid}
 .calendar-home .calendar-event-row>svg{display:none}
 @media(max-width:48rem){.calendar-home-events{grid-template-columns:1fr}.calendar-page .calendar-month-nav{flex:1}.calendar-event-row{gap:var(--space-2);padding:var(--space-2)}.calendar-event-symbol{display:none}}
+
+.calendar-empty{flex-wrap:wrap}.calendar-empty .btn{margin-inline-start:auto}.calendar-day.has-sessions .calendar-day-number{font-weight:var(--weight-bold)}

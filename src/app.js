@@ -1,5 +1,5 @@
 import {createCalendarCloud} from './calendar-cloud.js?v=6';
-import {createCalendar} from './calendar-ui.js?v=9';
+import {createCalendar} from './calendar-ui.js?v=10';
 import {createWikiUI} from './wiki-ui.js?v=wiki2';
 import {wikiArticleRoute,boundedWikiQuery,WIKI_QUERY_LIMIT} from './wiki-core.js?v=wiki2';
 import {createClassroom,privateClassroomEnabled} from "./classroom-ui.js?v=0.5.66";
