@@ -1,0 +1,36 @@
+/* Standalone Classroom phone controller. Do not depend on Account or portal page styles.
+   Load after tokens and before live-cloud.css (which owns specialised controls). */
+html.live-phone-document{font-size:var(--scale);background:var(--page-background);color:var(--text);color-scheme:light}
+html.live-phone-document[data-theme=dark]{color-scheme:dark}
+.live-phone-body,.live-phone-body *,.live-phone-body *::before,.live-phone-body *::after{box-sizing:border-box}
+.live-phone-body{margin:0;min-block-size:100vh;min-block-size:100dvh;font:var(--font-body)/var(--leading) var(--font-family);color:var(--text);background:var(--page-background);overflow-wrap:anywhere;padding-inline:max(var(--mobile-gutter),env(safe-area-inset-left)) max(var(--mobile-gutter),env(safe-area-inset-right))}
+.live-phone-body [hidden]{display:none!important}
+.live-phone-body h1,.live-phone-body h2,.live-phone-body p{margin:0}
+.live-phone-body h1,.live-phone-body h2{line-height:var(--leading-heading);font-weight:var(--weight-display)}
+.live-phone-body h1{font-size:var(--font-title)}
+.live-phone-body h2{font-size:var(--font-heading)}
+.live-phone-body a{color:var(--accent)}
+.live-phone-body :is(button,input,select){font:inherit;color:var(--text);max-inline-size:100%;min-inline-size:0}
+.live-phone-body button{min-block-size:var(--target);padding:var(--space-2) var(--space-3);border:var(--stroke) solid var(--control-border);border-radius:var(--br-standard);background:var(--surface);cursor:pointer;white-space:normal}
+.live-phone-body button.primary{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+.live-phone-body button:disabled{opacity:var(--disabled-opacity);cursor:default}
+.live-phone-body :focus-visible{outline:var(--focus-width) solid var(--focus-ring);outline-offset:var(--focus-offset)}
+.live-phone-body .live-phone{inline-size:100%;max-inline-size:var(--live-phone-width);margin-inline:auto;min-inline-size:0;background:var(--surface);border-radius:var(--br-standard)}
+.live-phone-header{display:flex;align-items:center;justify-content:space-between;gap:var(--space-2);flex-wrap:wrap}
+.live-phone-header strong{font-size:var(--font-body);font-weight:var(--weight-display)}
+.live-phone-header #lang{border-radius:var(--br-pill);font-size:var(--font-small)}
+.live-phone-body #initial-status{color:var(--text-muted)}
+.live-phone-body .live-mobile-nav{max-inline-size:100%;box-sizing:border-box}
+.live-phone-body .live-mobile-nav button{min-inline-size:0;overflow-wrap:anywhere;border-radius:var(--br-pill)}
+.live-phone-body .live-round-control{border-radius:var(--br-pill)}
+.live-phone-body .live-preview-toolbar{flex-wrap:wrap;min-inline-size:0}
+.live-phone-body #laser-pad{inline-size:100%;min-inline-size:0}
+.live-phone-body .live-pair-dialog{box-sizing:border-box;max-inline-size:calc(100% - var(--space-4))}
+.live-phone-body .live-break-presets button{padding-inline:var(--space-1)}
+@media(max-width:24rem){
+ .live-phone-body .live-phone{padding-inline:var(--space-2)}
+ .live-phone-body .live-mobile-nav{padding-inline:var(--space-3)}
+}
+@media screen{
+ html.live-phone-document[data-scrollbar-frame] .live-phone-body{padding-left:calc(max(var(--mobile-gutter),env(safe-area-inset-left)) + var(--page-scrollbar-size));padding-right:calc(max(var(--mobile-gutter),env(safe-area-inset-right)) + max(0px,calc(var(--page-scrollbar-size) + 100% - 100vw)))}
+}

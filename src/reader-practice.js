@@ -4,6 +4,8 @@ export function practiceOrder(values,rng=Math.random){
  const items=[...values];for(let i=items.length-1;i>0;i--){const j=Math.floor(rng()*(i+1));[items[i],items[j]]=[items[j],items[i]]}
  if(items.length>1&&items.every((v,i)=>v===values[i]))items.push(items.shift());return items;
 }
+// Stable seeded permutation for the public projection, independent of render timing.
+function projectionRandom(block){let state=2166136261;for(const c of JSON.stringify(block)){state=Math.imul(state^c.charCodeAt(0),16777619)>>>0}return ()=>{state=(Math.imul(state,1664525)+1013904223)>>>0;return state/4294967296}}
 // Shared presentation for ungraded lesson attempts; use the assessment's visual vocabulary
 // without hiding the inputs or recording an assessment result.
 export function practiceFeedback({h,icon,tr}){
@@ -49,7 +51,7 @@ export function renderPractice(b,{h,loc,icon,language,sourceDisclosure,printing=
   draw();return section(face,h("div",{class:"practice-card-nav"},prev,counter,next));
  }
  if(b.type==="classification"){
-  const all=b.groups.flatMap(g=>g.items.map(x=>({...x,group:g.id}))),mixed=practiceOrder(all);
+  const all=b.groups.flatMap(g=>g.items.map(x=>({...x,group:g.id}))),mixed=practiceOrder(all,projection?projectionRandom(b):Math.random);
   if(staticMode)return section(showSolutions?h("dl",{class:"visual-solutions"},b.groups.flatMap(g=>[h("dt",{},loc(g.title)),h("dd",{},g.items.map(x=>loc(x.text)).join(" · "))])):h("div",{},h("p",{},b.groups.map(g=>loc(g.title)).join(" / ")),h("ul",{class:"content-list"},mixed.map(x=>h("li",{},loc(x.text))))));
   const fields=[],message=feedback();
   const rows=mixed.map(x=>{const sel=h("select",{"aria-label":loc(x.text),onChange:()=>{message.clear();check.disabled=fields.some(f=>!f.el.value)}},h("option",{value:""},tr("Scegli categoria","Choose category")),b.groups.map(g=>h("option",{value:g.id},loc(g.title))));fields.push({el:sel,group:x.group});return h("label",{class:"choice visual-match-row practice-answer-row"},h("span",{},loc(x.text)),sel)});

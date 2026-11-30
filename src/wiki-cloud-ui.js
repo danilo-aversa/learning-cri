@@ -8,7 +8,7 @@ export function createWikiCloudUI(ctx,{cloud=createWikiCloud()}={}){
  const {enabled,h,icon,heading,readerHeader,readerDocument,readerStage,loc,language,refresh,goto,createIcons}=ctx;
  const tr=(it,en)=>language()==='en'?en:it;
  const path=()=>location.hash.slice(1);
- const nav=(route,label,ico='arrow-right',primary=false)=>h('a',{class:'btn'+(primary?' primary':''),href:'#'+route},icon(ico),label);
+ const nav=(route,label,ico='arrow-right',primary=false)=>h('a',{class:'btn'+(primary?' primary':'')+(ico==='arrow-left'||label===tr('Indietro','Back')?' teacher-command back-link':''),href:'#'+route},icon(label===tr('Indietro','Back')?'arrow-left':ico),label);
  const button=(label,fn,ico,primary=false)=>h('button',{type:'button',class:'btn'+(primary?' primary':''),onClick:fn},icon(ico),label);
  const frame=(title,body,back='library')=>h('section',{class:'wiki-index reading reader2 lesson-view stack'},heading(tr('Enciclopedia condivisa','Shared encyclopedia'),back),readerStage(readerDocument(readerHeader(title),body,{class:'wiki-catalog-main'}),null,null,'wiki-frame'));
  const account=()=>h('a',{class:'btn primary',href:'./account.html'},icon('user-round'),tr('Accedi','Sign in'));

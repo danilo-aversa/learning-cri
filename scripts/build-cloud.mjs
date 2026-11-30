@@ -15,7 +15,7 @@ const result=spawnSync(process.execPath,['scripts/build.mjs'],{stdio:'inherit'})
 if(result.status!==0)throw Error('Base build failed');
 await mkdir('dist/vendor',{recursive:true});
 for(const f of ['supabase.js','SUPABASE-LICENSE','SUPABASE-RECEIPT.json'])await cp('vendor/'+f,'dist/vendor/'+f);
-await cp('account.html','dist/account.html');await cp('live-phone.html','dist/live-phone.html');await cp('styles/account.css','dist/styles/account.css');
+await cp('account.html','dist/account.html');await cp('live-phone.html','dist/live-phone.html');await cp('styles/account.css','dist/styles/account.css');await cp('styles/live-phone.css','dist/styles/live-phone.css');
 let html=await readFile('dist/index.html','utf8');
 if(!html.includes('</head>')||html.includes('name="cloud-auth"'))throw Error('Unexpected base document');
 html=html.replace('</head>','<meta name="cloud-auth" content="enabled"></head>').replace("connect-src 'none'",'connect-src https://prcsqoiewfxjglwwipbi.supabase.co');
