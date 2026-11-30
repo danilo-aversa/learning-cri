@@ -7,7 +7,7 @@
  --night-line:#96828d; --night-accent:#f8a5b4; --night-soft:#442832; --night-focus:#93c5fd;
  --night-success:#86efac; --night-success-bg:#143524; --night-error-bg:#391b23;
  --glass-light:rgba(255,255,255,.92); --glass-dark:rgba(41,35,42,.96);
- --surface:var(--white); --canvas:var(--paper); --text:var(--black); --text-muted:var(--muted);
+ --page-background:var(--white); --surface:var(--white); --canvas:var(--paper); --text:var(--black); --text-muted:var(--muted);
  --border:var(--line); --accent:var(--red); --accent-hover:var(--red-deep); --on-accent:var(--white);
  --tint:var(--rose); --glass:var(--glass-light); --control-border:var(--control-line); --canvas-glow:var(--rose); --focus-ring:var(--blue);
  --header-start:var(--red-deep); --header-end:var(--red); --header-text:var(--white);
@@ -38,7 +38,7 @@
  --print-font:12pt; --print-margin:18mm; --print-ink:#111; --print-line:#aaa; --disabled-opacity:.6;
 }
 :root[data-theme=dark] {
- --canvas:var(--night); --surface:var(--night-panel); --text:var(--night-text); --text-muted:var(--night-muted);
+ --page-background:var(--night); --canvas:var(--night); --surface:var(--night-panel); --text:var(--night-text); --text-muted:var(--night-muted);
  --border:var(--night-line); --accent:var(--night-accent); --accent-hover:var(--white); --on-accent:var(--night);
  --tint:var(--night-soft); --glass:var(--glass-dark); --control-border:var(--night-line); --canvas-glow:var(--night-soft); --focus-ring:var(--night-focus);
  --header-start:var(--red-deep); --header-end:var(--header-end-dark); --header-glow:var(--header-glow-dark);
@@ -388,3 +388,6 @@
  html[data-scrollbar-frame],html.live-preview-document,html:has(body.live-screen-body){scrollbar-gutter:auto}
  .page-scrollbar-probe{position:fixed;inset:0 auto auto 0;inline-size:100px;block-size:100px;overflow:scroll;scrollbar-gutter:auto;visibility:hidden;pointer-events:none;border:0;padding:0;contain:strict}
 }
+
+/* Neutral document background; component surfaces retain their semantic colours. */
+body{background:var(--page-background)}
