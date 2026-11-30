@@ -1,6 +1,9 @@
 import {teacherClient,teacherRequest,liveToken,timerText} from './live-cloud-api.js';
 import {qrElement} from './live-cloud-qr.js';
-export function createLiveCloud({h,btn,stack,actions,heading,goto,language,lesson,mountContent=()=>()=>{},refreshIcons=()=>{}}){
+export function createLiveCloud({h,btn,stack,actions,heading,goto,language,lesson,mountContent=()=>()=>{},refreshIcons=()=>{},transport={teacherClient,teacherRequest,liveToken,timerText,qrElement},platform=globalThis}){
+ const {teacherClient,teacherRequest,liveToken,timerText,qrElement}=transport;
+ const {window,location}=platform;
+ const confirm=platform.confirm.bind(platform),setTimeout=platform.setTimeout.bind(platform),clearTimeout=platform.clearTimeout.bind(platform),setInterval=platform.setInterval.bind(platform),clearInterval=platform.clearInterval.bind(platform);
  const tr=(it,en)=>language()==='en'?en:it;
  let ctx=null,screen=null;
  function openScreen(){
@@ -32,12 +35,12 @@ export function createLiveCloud({h,btn,stack,actions,heading,goto,language,lesso
     c.screenCleanup?.();inner.replaceChildren();if(s&&!s.blank&&!c.offline&&!s.closed){inner.append(d.importNode(c.lesson.frame(s.index,s.revealed),true));refreshIcons(inner);c.screenCleanup=mountContent(inner)}
     c.screenKey=key;
    }
-   const p=s?.pointer,show=!c.offline&&!s?.blank&&p&&Date.parse(p.until)>Date.now();
+   const p=s?.pointer,show=!c.offline&&!s?.closed&&!s?.blank&&p&&Date.parse(p.until)>Date.now();
    laser.hidden=!show;if(show){laser.style.left=(p.x*100)+'%';laser.style.top=(p.y*100)+'%'}
   }catch{screen=null}
  }
  function status(c,text){if(ctx===c&&c.status.textContent!==text)c.status.textContent=text}
- function controls(c){for(const b of c.commands)b.disabled=c.busy||c.offline||!c.state||c.state.closed}
+ function controls(c){const disabled=Boolean(c.busy||c.offline||!c.state||c.state.closed);for(const b of [...c.commands,c.pair,c.approve,c.revoke])if(b)b.disabled=disabled}
  function draw(c){
   if(ctx!==c)return;
   const s=c.state;
@@ -51,7 +54,7 @@ export function createLiveCloud({h,btn,stack,actions,heading,goto,language,lesso
    c.phone.textContent=p==='pending'?tr('Richiesta di collegamento','Pairing request'):p==='approved'?tr('Smartphone collegato','Phone connected'):tr('Nessuno smartphone collegato','No phone connected');
    c.approve.hidden=p!=='pending';c.revoke.hidden=p==='none'&&!c.pairUrl;
    if(p!=='none'||(c.pairUntil&&Date.now()>c.pairUntil)){c.pairUrl=null;c.qr.replaceChildren()}
-   c.approve.disabled=c.busy||c.offline;c.revoke.disabled=c.busy||c.offline;c.pair.disabled=c.busy||c.offline;
+
   }
   controls(c);drawScreen(c);
  }
@@ -72,7 +75,7 @@ export function createLiveCloud({h,btn,stack,actions,heading,goto,language,lesso
  async function act(c,a,data={}){
   if(ctx!==c||c.busy||!c.state||c.offline)return;
   c.busy=true;controls(c);clearTimeout(c.poll);
-  try{await request(c,a,{revision:c.state.revision,...data});status(c,tr('Sessione attiva','Session active'))}
+  try{await request(c,a,{revision:c.state.revision,...data});if(a==='revoke'){c.pairUrl=null;c.pairUntil=0;c.qr.replaceChildren()}status(c,tr('Sessione attiva','Session active'))}
   catch(e){status(c,tr('Comando non riuscito; aggiornamento stato.','Command failed; refreshing state.'));try{await request(c,'state')}catch{c.offline=true;draw(c)}}
   finally{c.busy=false;draw(c)}
   if(a==='end'&&c.state?.closed){closeScreen();goto('lesson/'+c.lesson.id);return}
@@ -107,10 +110,10 @@ export function createLiveCloud({h,btn,stack,actions,heading,goto,language,lesso
    c.client=await teacherClient();if(ctx!==c){c.client.auth.stopAutoRefresh();return}
    const orgs=await teacherRequest(c.client,'organizations');
    if(ctx!==c)return;
-   if(!orgs.length){status(c,tr('Serve un ruolo docente o amministratore attivo.','An active teacher or admin role is required.'));return}
+   if(!orgs.length){closeScreen();status(c,tr('Serve un ruolo docente o amministratore attivo.','An active teacher or admin role is required.'));return}
    if(orgs.length===1){await start(c,orgs[0].id);return}
    status(c,tr('Scegli il Comitato','Choose a committee'));for(const o of orgs)c.orgs.append(btn(o.name,()=>start(c,o.id),true));
-  }catch(e){if(ctx!==c)return;status(c,e.message==='login'?tr('Accedi prima di avviare Classroom.','Sign in before starting Classroom.'):tr('Servizio Classroom non disponibile.','Classroom service unavailable.'));c.orgs.replaceChildren(h('a',{href:'./account.html',class:'btn'},tr('Account','Account')))}
+  }catch(e){if(ctx!==c)return;closeScreen();status(c,e.message==='login'?tr('Accedi prima di avviare Classroom.','Sign in before starting Classroom.'):tr('Servizio Classroom non disponibile.','Classroom service unavailable.'));c.orgs.replaceChildren(h('a',{href:'./account.html',class:'btn'},tr('Account','Account')))}
  }
  function render(id){
   if(ctx?.lesson.id===id)return ctx.view;
