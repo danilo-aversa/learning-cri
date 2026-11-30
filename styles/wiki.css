@@ -76,12 +76,12 @@
 .wiki-editor input,.wiki-editor select{min-inline-size:0;max-inline-size:100%}
 .wiki-index [hidden],.wiki-article [hidden]{display:none!important}
 @media(max-width:48rem){.wiki-editor .wiki-editor-grid{grid-template-columns:minmax(0,1fr)}.wiki-result{gap:var(--space-2)}.wiki-article-tools .wiki-action-status{flex-basis:100%}}
-@media(max-width:30rem){.wiki-result-end{gap:0}.wiki-result .symbol{inline-size:var(--target);block-size:var(--target)}}
+@media(max-width:30rem){.wiki-result-end{gap:0}.wiki-result .symbol{inline-size:var(--space-8);block-size:var(--space-8)}}
 @media(pointer:coarse){.wiki-letter.btn{min-inline-size:var(--target);min-block-size:var(--target)}}
 @media print{.wiki-article .wiki-frame.reader-stage{display:block!important}.wiki-document{border:0;box-shadow:none;background:none}.wiki-document .reader-step-header{background:var(--white);color:var(--print-ink);border-radius:0}.wiki-document .reader-step-content{padding:0}.wiki-section-heading{break-after:avoid}.wiki-document a{color:inherit;text-decoration:underline}}
 
 /* Shared Reader frame is intentionally identical to the Gallery at each breakpoint. */
-.wiki-frame .wb-accordion{inline-size:100%;padding:0}
+.wiki-frame .wb-accordion,:root:not([data-large-text=true]) .reader2 .wiki-frame .wb-accordion{inline-size:100%;padding:0}
 .wiki-frame .wiki-filter-details,.wiki-frame .wiki-toc{border:0;border-block-end:var(--stroke) solid var(--border)}
 .wiki-tabs .step-tile{text-decoration:none}
 .wiki-result-end .icon{inline-size:var(--icon-size);block-size:var(--icon-size)}

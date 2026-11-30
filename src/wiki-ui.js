@@ -18,7 +18,7 @@ export function createWikiUI(ctx){
   for(const key of ['module','source']){const value=p.get(key);if(value&&!(key==='module'?(model.course.modules||[]).some(m=>m.id===value):Object.hasOwn(model.course.sources||{},value)))p.delete(key)}
   const list=h('div',{class:'wiki-results settings-group-rows'}),count=h('span',{class:'wiki-count',role:'status','aria-live':'polite'}),more=h('button',{type:'button',class:'btn wiki-more'},tr('Mostra altre voci','Show more entries'));
   let limit=60,results=[],last='';
-  const q=h('input',{type:'search',class:'search-input',maxlength:WIKI_QUERY_LIMIT,placeholder:tr('Cerca un termine, una sigla o un argomento…','Search a term, acronym or topic…'),'aria-label':t('search'),value:p.get('q')||''});
+  const q=h('input',{type:'search',class:'search-input',maxlength:WIKI_QUERY_LIMIT,placeholder:t('search'),'aria-label':t('search'),value:p.get('q')||''});
   const form=h('form',{class:'search-box wiki-search',role:'search',onSubmit:e=>{e.preventDefault();update('q',q.value.trim())}},h('span',{class:'search-icon','aria-hidden':'true'},icon('search')),q,h('button',{type:'submit',class:'search-submit','aria-label':t('searchAction')},icon('arrow-right')));
   const select=(key,label,options)=>{const s=h('select',{class:'settings-select','aria-label':label,onChange:e=>update(key,e.target.value)},options.map(([v,n])=>h('option',{value:v},n)));s.value=options.some(([v])=>v===p.get(key))?p.get(key):options[0][0];return s};
   const all=tr('Tutti','All'),presentTypes=[...new Set(model.articles.map(a=>a.type))],presentTopics=Object.keys(wikiTopics).filter(k=>model.articles.some(a=>a.topics.includes(k)));

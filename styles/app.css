@@ -598,7 +598,7 @@ h3{letter-spacing:var(--tracking-normal)}
 .reader-table th,.reader-table td{padding:var(--space-3);border:var(--stroke) solid var(--border);text-align:start;vertical-align:top;overflow-wrap:anywhere}
 .reader-table th{background:var(--tint);color:var(--text);font-weight:var(--weight-bold)}
 .reader-content-list{padding-inline-start:var(--space-6)}
-.reader-content-heading{font-size:var(--font-heading)}
+.reader-content-heading,.reader-step .reader-content-heading{font-size:var(--font-heading)}
 @media print{.reader-table-wrap{overflow:visible}.reader-table th,.reader-table td{border-color:var(--print-line);padding:var(--space-2)}.reader-table tr{break-inside:avoid}.reader-table th{background:var(--white)}}
 
 /* Reader visual blocks — data and interaction shared by Reader, print and gallery. */

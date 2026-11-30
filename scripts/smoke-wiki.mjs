@@ -36,6 +36,7 @@ try{
   const expected=await measure('.gallery-catalog.screen-only .reader-step'),expectedTile=await tileStyle('.gallery-category-nav .step-tile.current');
   await page.goto(origin+'#library');await page.locator('.wiki-catalog-main.reader-step').waitFor();
   sameFrame(await measure('.wiki-catalog-main.reader-step'),expected,width);
+  assert.ok(await page.locator('.wiki-filter-details').evaluate(el=>Math.abs(el.getBoundingClientRect().width-el.closest('.wiki-controls').getBoundingClientRect().width)<1),'Filters must span the Reader content width');
   assert.deepEqual(await tileStyle('.wiki-tabs .step-tile.current'),expectedTile,'Wiki uses the Gallery active circle');
   assert.equal(await page.locator('.wiki-tabs .step-link').count(),0);
   assert.equal(await page.locator('.wiki-categories,.wiki-article-nav').count(),0);
@@ -44,6 +45,7 @@ try{
   await page.screenshot({path:'qa/wiki-atelier-catalogue-'+width+'.png',fullPage:true});
   await page.goto(origin+'#library/article/prevent');await page.locator('.wiki-document h1').waitFor();
   sameFrame(await measure('.wiki-document'),expected,width);
+  assert.ok(await page.locator('.wiki-section-heading').first().evaluate(el=>parseFloat(getComputedStyle(el).fontSize)<parseFloat(getComputedStyle(el.closest('.reader-step').querySelector('.reader-step-header h1')).fontSize)+1),'Section headings must not exceed the entry heading');
   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=document.documentElement.clientWidth+1),'Wiki article must reflow at '+width);
   await page.screenshot({path:'qa/wiki-atelier-article-'+width+'.png',fullPage:true});
  }
