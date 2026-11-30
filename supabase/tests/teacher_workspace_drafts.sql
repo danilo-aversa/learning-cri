@@ -15,6 +15,7 @@ insert into public.cri_memberships(organization_id,user_id,role) values
 ('ea100000-0000-4000-8000-000000000001','ea000000-0000-4000-8000-000000000003','admin'),
 ('ea100000-0000-4000-8000-000000000001','ea000000-0000-4000-8000-000000000004','learner'),
 ('ea100000-0000-4000-8000-000000000002','ea000000-0000-4000-8000-000000000005','teacher');
+insert into public.cri_courses(organization_id,course_id,owner_id) values ('ea100000-0000-4000-8000-000000000001','tw-draft-base','ea000000-0000-4000-8000-000000000003');
 insert into public.cri_course_versions(id,organization_id,course_id,course_version,title,description,modules,unit_count,status) values
 ('ea200000-0000-4000-8000-000000000001','ea100000-0000-4000-8000-000000000001','tw-draft-base',1,'{"it":"QA","en":"QA"}','{"it":"QA","en":"QA"}','[{"id":"m1"}]',1,'published');
 set local role authenticated;
@@ -41,11 +42,8 @@ do $$ begin
 end $$;
 select set_config('request.jwt.claims','{"sub":"ea000000-0000-4000-8000-000000000003","role":"authenticated","is_anonymous":false}',true);
 do $$ declare d public.cri_course_drafts;begin
- select * into d from public.cri_course_drafts where course_id='tw-draft-owned';
- if d.id is null then raise exception 'admin read';end if;
- select * into d from public.cri_teacher_save_draft(auth.uid(),d.organization_id,d.id,d.course_id,2,d.payload);
- if d.revision<>3 or d.created_by='ea000000-0000-4000-8000-000000000003' then raise exception 'admin save or ownership';end if;
- select * into d from public.cri_teacher_create_draft(auth.uid(),d.organization_id,'tw-draft-base','ea200000-0000-4000-8000-000000000001','{"schemaVersion":1,"id":"tw-draft-base"}');
+ if exists(select 1 from public.cri_course_drafts where course_id='tw-draft-owned') then raise exception 'foreign admin draft leak';end if;
+ select * into d from public.cri_teacher_create_draft(auth.uid(),'ea100000-0000-4000-8000-000000000001','tw-draft-base','ea200000-0000-4000-8000-000000000001','{"schemaVersion":1,"id":"tw-draft-base"}');
  if d.base_version_id is null or d.revision<>1 then raise exception 'admin adoption';end if;
  begin perform * from public.cri_teacher_create_draft(auth.uid(),d.organization_id,'tw-draft-other','ea200000-0000-4000-8000-000000000001','{"schemaVersion":1,"id":"tw-draft-other"}');raise exception 'wrong base identity accepted';exception when insufficient_privilege then null;end;
  if (select status from public.cri_course_versions where id='ea200000-0000-4000-8000-000000000001')<>'published' then raise exception 'published release changed';end if;
