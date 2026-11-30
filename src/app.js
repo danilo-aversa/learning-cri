@@ -1,18 +1,18 @@
-import {createClassroom,privateClassroomEnabled} from "./classroom-ui.js?v=0.5.45";
-import {createAssessment} from "./assessment-ui.js?v=0.5.45";
-import {renderComparison} from "./reader-comparison.js?v=0.5.45";
-import {renderSequence,mountSequences} from "./reader-sequence.js?v=0.5.45";
-import {visualTypes} from "./reader-visual-schema.js?v=0.5.45";
-import {renderVisual,renderReaderImage} from "./reader-visual.js?v=0.5.45";
-import {readerGalleryGroups,gallerySampleId} from "./reader-visual-demo.js?v=0.5.45";
-import {demo} from './demo.js?v=0.5.45';import {validate,score,moveBlock,initialState,normalizeState,shuffled,stableOrder} from './core.js?v=0.5.45';import {translate,direction} from './i18n.js?v=0.5.45';
-import {parseCoursePackage,questionOrder} from './course-package.js?v=0.5.45';
-import {createIcons} from './icons.js?v=0.5.45';
-import {stepTypes,termTypes,newSession,sessionFor,canVisit,answer,advance,finalScore} from './reader.js?v=0.5.45';
-import {createStudio} from './studio.js?v=0.5.45';
-import {pilotFor,compilePreview} from './studio-core.js?v=0.5.45';
-import {writeSnapshot} from './storage.js?v=0.5.45';
-const RELEASE = '0.5.45';
+import {createClassroom,privateClassroomEnabled} from "./classroom-ui.js?v=0.5.46";
+import {createAssessment} from "./assessment-ui.js?v=0.5.46";
+import {renderComparison} from "./reader-comparison.js?v=0.5.46";
+import {renderSequence,mountSequences} from "./reader-sequence.js?v=0.5.46";
+import {visualTypes} from "./reader-visual-schema.js?v=0.5.46";
+import {renderVisual,renderReaderImage} from "./reader-visual.js?v=0.5.46";
+import {readerGalleryGroups,gallerySampleId} from "./reader-visual-demo.js?v=0.5.46";
+import {demo} from './demo.js?v=0.5.46';import {validate,score,moveBlock,initialState,normalizeState,shuffled,stableOrder} from './core.js?v=0.5.46';import {translate,direction} from './i18n.js?v=0.5.46';
+import {parseCoursePackage,questionOrder} from './course-package.js?v=0.5.46';
+import {createIcons} from './icons.js?v=0.5.46';
+import {stepTypes,termTypes,newSession,sessionFor,canVisit,answer,advance,finalScore} from './reader.js?v=0.5.46';
+import {createStudio} from './studio.js?v=0.5.46';
+import {pilotFor,compilePreview} from './studio-core.js?v=0.5.46';
+import {writeSnapshot} from './storage.js?v=0.5.46';
+const RELEASE = '0.5.46';
 function bootstrap({demo,validate,score,moveBlock,initialState,normalizeState,shuffled,translate,direction}){
  const root=document.getElementById("app"), publicDemo=demo, packageKey="learning-cri-local-course-v1";
  const demoKey="learning-cri-v01";
@@ -410,7 +410,7 @@ function bootstrap({demo,validate,score,moveBlock,initialState,normalizeState,sh
  function profile(){
    const history=state.history.map(a=>h("div",{class:"list-row"},t(a.mode==="exam"?"exam":"exercise")+" · "+a.score+"/"+a.total,btn(t("open"),()=>goto("result/"+a.id))));
    const notes=Object.entries(state.notes).filter(([id,n])=>n.trim()&&lBy(id)).map(([id,n])=>stack(h("h3",{},loc(lBy(id).title)),h("p",{},n),actions(btn(t("open"),()=>goto("lesson/"+id)))));
-   return stack(heading(t("profile"),"home"),actions(btn(state.language==="en"?"Mastery profile":"Profilo di preparazione",()=>goto("assessment-mastery"),true,"clipboard-check"),btn(state.language==="en"?"Test history":"Storico dei test",()=>goto("assessment-history"),false,"history")),h("div",{class:"two-grid"},panel(sectionHead(t("history"),"clipboard-check"),history.length?history:h("p",{class:"muted"},t("noHistory"))),panel(sectionHead(t("notes"),"notebook-pen"),notes.length?notes:h("p",{class:"muted"},t("empty")))));
+   return stack(heading(t("profile"),"home"),actions(btn(state.language==="en"?"Mastery profile":"Profilo di preparazione",()=>goto("assessment-mastery"),true,"clipboard-check"),btn(state.language==="en"?"Test history":"Storico dei test",()=>goto("assessment-history"),false,"history"),btn(state.language==="en"?"Detailed analysis":"Analisi dettagliata",()=>goto("assessment-report"),false,"clipboard-check")),h("div",{class:"two-grid"},panel(sectionHead(t("history"),"clipboard-check"),history.length?history:h("p",{class:"muted"},t("noHistory"))),panel(sectionHead(t("notes"),"notebook-pen"),notes.length?notes:h("p",{class:"muted"},t("empty")))));
  }
  function settings(){
    const field=(label,input)=>{input.setAttribute("aria-label",label);return h("label",{class:"field"},label,input)};
@@ -498,7 +498,7 @@ function bootstrap({demo,validate,score,moveBlock,initialState,normalizeState,sh
      h("div",{class:"lesson-document gallery-catalog stack print-only"},groups.map(g=>renderGroup(g,true))));
  }
  let previousRoute=null,unmountSequences=()=>{};
- const assessment=createAssessment({h,btn,panel,stack,actions,heading,goto,icon,questionChoice,questionPresentation,feedbackPresentation,course:()=>demo,language:()=>state.language,refresh:()=>render(false)});
+ const assessment=createAssessment({h,btn,panel,stack,actions,heading,goto,icon,ring,questionChoice,questionPresentation,feedbackPresentation,course:()=>demo,language:()=>state.language,refresh:()=>render(false)});
  const classroom=createClassroom({h,btn,panel,stack,actions,heading,goto,course:()=>demo,language:()=>state.language,refresh:()=>render(false)});
  function render(focus=false,fadeReader=false){
    const oldStep=root.querySelector(".reader-step")?.dataset.readerStep;
@@ -519,7 +519,7 @@ function bootstrap({demo,validate,score,moveBlock,initialState,normalizeState,sh
    preferences();
    const route=location.hash.slice(1)||"home";const [page,id]=route.split("/");const routeChanged=previousRoute!==null&&previousRoute!==route;const sameRoute=previousRoute===route;previousRoute=route;
    const routes={home,courses,course,lesson,"reader-gallery":readerGallery,"print-lesson":printLesson,library,practice,quiz,result,profile,settings,manual,studio:studio.hub,editor:studio.editor,draft:studio.editor,"studio-preview":previewStudio,present:presentation,import:importCourse};
-   const assessmentPage=["practice-level","assessment","assessment-bank","assessment-run","assessment-result","assessment-history","assessment-mastery","assessment-analytics","assessment-class"].includes(page);
+   const assessmentPage=["practice-level","assessment","assessment-bank","assessment-run","assessment-result","assessment-report","assessment-history","assessment-mastery","assessment-analytics","assessment-class"].includes(page);
    if(!assessmentPage)assessment.unmount();
    if(page!=="classroom")classroom.unmount();
    const view=page==="classroom"?classroom.render():assessmentPage?assessment.render(page,id):(Object.hasOwn(routes,page)?routes[page]:home)(id);freshOutcome=null;
