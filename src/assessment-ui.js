@@ -199,13 +199,20 @@ export function createAssessment({h,btn,panel,stack,actions,heading,goto,icon,ri
  function recovery(s){
   try{startGenerated(generateRecovery(bank(),s,learnerTests(data.sessions)),false)}catch(e){error(tr('Non ci sono domande disponibili per il recupero mirato.','No items available for targeted recovery.'))}
  }
+ function reviewTopic(g){
+  const lessons=[...new Set(g.lessons)].map(id=>course().lessons.find(l=>l.id===id)).filter(Boolean);
+  const title=objectiveName(g.topic),count=(g.incorrect+g.skipped)+' / '+g.total+' '+tr('da recuperare','to review');
+  const content=()=>[icon('book-open'),h('span',{class:'quiz-review-topic-copy'},h('span',{class:'quiz-topic-name'},title),h('span',{class:'small muted'},count))];
+  if(lessons.length===1)return h('li',{class:'quiz-review-topic'},h('button',{type:'button',class:'quiz-review-topic-row',onClick:()=>goto('lesson/'+lessons[0].id)},content(),icon('chevron-right')));
+  if(lessons.length>1)return h('li',{class:'quiz-review-topic'},h('details',{class:'quiz-review-topic-details'},h('summary',{class:'quiz-review-topic-row'},content(),icon('chevron-down')),h('ul',{class:'quiz-review-lessons'},lessons.map(l=>h('li',{},h('button',{type:'button',class:'quiz-review-lesson',onClick:()=>goto('lesson/'+l.id)},icon('book-open'),h('span',{},loc(l.title)),icon('chevron-right')))))));
+  return h('li',{class:'quiz-review-topic'},h('div',{class:'quiz-review-topic-row is-static'},content(),h('span',{class:'small muted'},tr('Nessuna lezione collegata','No linked lesson'))));
+ }
  function didactic(s,d){
   const weak=d.topics.filter(g=>g.incorrect||g.skipped);
   return h('details',{class:'quiz-didactic'},h('summary',{},h('span',{},tr('Riepilogo didattico','Learning summary')),icon('chevron-down')),
    h('div',{class:'quiz-didactic-body stack'},h('h3',{class:'quiz-didactic-heading'},tr('Risultati per argomento','Results by topic')),topicRows(d),
     h('h3',{class:'quiz-didactic-heading'},tr('Argomenti da ripassare','Topics to review')),
-    weak.length?weak.map(g=>h('div',{class:'quiz-review-topic stack'},h('div',{class:'quiz-topic-label'},h('span',{class:'quiz-topic-name'},objectiveName(g.topic)),h('span',{class:'small muted'},(g.incorrect+g.skipped)+' / '+g.total+' '+tr('da recuperare','to review'))),
-     g.lessons.filter(id=>course().lessons.some(l=>l.id===id)).map(id=>btn(loc(course().lessons.find(l=>l.id===id).title),()=>goto('lesson/'+id),false,'book-open')))):message('Nessun errore o domanda saltata.','No errors or skipped items.'),
+    weak.length?h('ul',{class:'quiz-review-topics'},weak.map(reviewTopic)):message('Nessun errore o domanda saltata.','No errors or skipped items.'),
     weak.length?button('Esercitati sui tuoi errori','Practice your mistakes',()=>recovery(s),true):null,
     s.config.guided?guidedNotice(s):s.shortfall?message('Il test contiene meno domande del richiesto.','The test contains fewer questions than requested.'):null,
     message('I risultati descrivono questo tentativo, non certificano la preparazione complessiva.','These results describe this attempt, not overall readiness.')));
@@ -222,8 +229,8 @@ export function createAssessment({h,btn,panel,stack,actions,heading,goto,icon,ri
       d.total!==d.questions||d.partial?h('p',{class:'small muted'},tr('Punteggio ponderato: ','Weighted score: ')+d.score+' / '+d.total):null),
     h('div',{class:'quiz-result-counts'},metric(tr('Corrette','Correct'),d.correct,'is-correct'),metric(tr('Errate','Incorrect'),d.incorrect,'is-incorrect'),metric(tr('Saltate','Skipped'),d.skipped,'is-skipped'),d.pending?metric(tr('Da valutare','Pending'),d.pending):null),
     h('div',{class:'quiz-result-time'},h('span',{class:'muted'},tr('Tempo impiegato','Elapsed time')),h('strong',{},duration(d.elapsedMs))),
-    h('div',{class:'quiz-result-actions'},button('Rivedi le risposte','Review answers',review,true),button('Nuovo test','New test',()=>newTest(s))),
-    h('div',{class:'quiz-result-links'},s.reason!=='reader'?btn(tr('Analisi dettagliata','Detailed analysis'),()=>goto('assessment-report/'+s.id),false,'clipboard-check'):null,btn(tr('Torna alle esercitazioni','Back to practice'),()=>goto('practice'))),
+    h('div',{class:'quiz-result-actions'},button('Rivedi le risposte','Review answers',review,true),button('Nuovo test','New test',()=>newTest(s)),
+     s.reason!=='reader'?button('Analisi dettagliata','Detailed analysis',()=>goto('assessment-report/'+s.id)):null,button('Torna alle esercitazioni','Back to practice',()=>goto('practice'))),
     didactic(s,d))),
    h('section',{id:'quiz-answer-review',class:'stack'},h('h2',{tabindex:'-1'},tr('Revisione delle risposte','Answer review')),s.items.map((q,i)=>{const a=s.answers[i];return panel(h('h3',{},(i+1)+'. '+loc(q.prompt)),h('p',{},tr('Risposta: ','Answer: ')+answerText(q,a?.value)),a?feedback(q,a,true):null,q.type==='open'&&a&&['pending','graded'].includes(a.status)?stack(field(tr('Valutazione locale (non autenticata)','Local grading (not authenticated)'),select(a.credit===null?'':String(a.credit),[['','—'],['0','0'],['0.5','0.5'],['1','1']],v=>{if(v!==''){manualGrade(s,i,Number(v));update()}}))):null,h('p',{class:'small muted'},(Number.isFinite(a?.ms)?(a.ms/1000).toFixed(1)+' s':'—')+' · '+tr('Suggerimenti: ','Hints: ')+(a?.hints||0)))})),
    actions(button('Esporta risultato','Export result',exportResult)));
