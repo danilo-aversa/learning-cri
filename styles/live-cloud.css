@@ -154,3 +154,7 @@ html.live-preview-document{font-size:100%!important;background:var(--white);colo
 @media(prefers-reduced-motion:reduce){.live-connection span::after,.live-tool-cascade:not([hidden]){animation:none!important}}
 :root[data-motion=reduce] .live-connection span::after,:root[data-motion=reduce] .live-tool-cascade:not([hidden]){animation:none!important}
 @media(max-height:500px) and (orientation:landscape){.live-tool-dock{top:var(--space-3)}.live-phone{max-width:var(--live-phone-width)}}
+
+.live-timer-tool.reset-complete .live-timer-fill{transform:scaleY(1)}
+.live-phone .live-connection{min-width:var(--live-dot-target)}
+.live-tool-dock{top:min(50%,calc(100dvh - var(--live-mobile-nav-height) - 3 * var(--live-mobile-icon) - 3 * var(--space-2) - env(safe-area-inset-bottom)))}
