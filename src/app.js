@@ -1,18 +1,18 @@
-import {createClassroom,privateClassroomEnabled} from "./classroom-ui.js?v=0.5.40";
-import {createAssessment} from "./assessment-ui.js?v=0.5.40";
-import {renderComparison} from "./reader-comparison.js?v=0.5.40";
-import {renderSequence,mountSequences} from "./reader-sequence.js?v=0.5.40";
-import {visualTypes} from "./reader-visual-schema.js?v=0.5.40";
-import {renderVisual,renderReaderImage} from "./reader-visual.js?v=0.5.40";
-import {readerGalleryGroups,gallerySampleId} from "./reader-visual-demo.js?v=0.5.40";
-import {demo} from './demo.js?v=0.5.40';import {validate,score,moveBlock,initialState,normalizeState,shuffled,stableOrder} from './core.js?v=0.5.40';import {translate,direction} from './i18n.js?v=0.5.40';
-import {parseCoursePackage,questionOrder} from './course-package.js?v=0.5.40';
-import {createIcons} from './icons.js?v=0.5.40';
-import {stepTypes,termTypes,newSession,sessionFor,canVisit,answer,advance,finalScore} from './reader.js?v=0.5.40';
-import {createStudio} from './studio.js?v=0.5.40';
-import {pilotFor,compilePreview} from './studio-core.js?v=0.5.40';
-import {writeSnapshot} from './storage.js?v=0.5.40';
-const RELEASE = '0.5.40';
+import {createClassroom,privateClassroomEnabled} from "./classroom-ui.js?v=0.5.41";
+import {createAssessment} from "./assessment-ui.js?v=0.5.41";
+import {renderComparison} from "./reader-comparison.js?v=0.5.41";
+import {renderSequence,mountSequences} from "./reader-sequence.js?v=0.5.41";
+import {visualTypes} from "./reader-visual-schema.js?v=0.5.41";
+import {renderVisual,renderReaderImage} from "./reader-visual.js?v=0.5.41";
+import {readerGalleryGroups,gallerySampleId} from "./reader-visual-demo.js?v=0.5.41";
+import {demo} from './demo.js?v=0.5.41';import {validate,score,moveBlock,initialState,normalizeState,shuffled,stableOrder} from './core.js?v=0.5.41';import {translate,direction} from './i18n.js?v=0.5.41';
+import {parseCoursePackage,questionOrder} from './course-package.js?v=0.5.41';
+import {createIcons} from './icons.js?v=0.5.41';
+import {stepTypes,termTypes,newSession,sessionFor,canVisit,answer,advance,finalScore} from './reader.js?v=0.5.41';
+import {createStudio} from './studio.js?v=0.5.41';
+import {pilotFor,compilePreview} from './studio-core.js?v=0.5.41';
+import {writeSnapshot} from './storage.js?v=0.5.41';
+const RELEASE = '0.5.41';
 function bootstrap({demo,validate,score,moveBlock,initialState,normalizeState,shuffled,translate,direction}){
  const root=document.getElementById("app"), publicDemo=demo, packageKey="learning-cri-local-course-v1";
  const demoKey="learning-cri-v01";
@@ -114,16 +114,26 @@ function bootstrap({demo,validate,score,moveBlock,initialState,normalizeState,sh
  function sourceDisclosure(id){
    const ref=demo.sources[id];return ref?h("details",{class:"popover-source"},h("summary",{title:loc(ref.title)},icon("file-text"),h("span",{},t("source")+(ref.pages?" · "+ref.pages:""))),h("div",{class:"popover-source-detail"},source(id),ref.file&&!loc(ref.title).includes(ref.file)?h("p",{},ref.file):null)):null;
  }
+ // Shared Reader/assessment presentation: one DOM structure and one CSS contract.
+ function questionChoice({name,value,checked,disabled,onChange,label,multiple=false}){
+   return h("label",{class:"choice"},h("input",{type:multiple?"checkbox":"radio",name,value,checked,disabled,onChange}),h("span",{},label));
+ }
+ function questionPresentation({id,prompt,rows,outcome=null,fresh=false}){
+   return h("fieldset",{class:"quiz-options"+(outcome?" is-answered":""),"data-question-id":id},h("legend",{},prompt),h("div",{class:"answer-stage"},h("div",{class:"answer-list stack compact"},rows),outcome?h("div",{class:"answer-outcome "+outcome+(fresh?" is-new":""),role:"status"},h("div",{class:"outcome-display"},h("div",{class:"outcome-symbol"},icon(outcome==="failure"?"x":"check")),h("span",{class:outcome==="recorded"?"visually-hidden":"outcome-label"},t(outcome==="success"?"outcomeCorrect":outcome==="failure"?"outcomeIncorrect":"answerRecorded")))):null));
+ }
+ function feedbackPresentation({ok,correction,explanation:body,sourceId,summary=false}){
+   return h("div",{class:"feedback"+(ok?"":" error")},summary?h("div",{class:"feedback-status"},icon(ok?"check":"x"),h("strong",{},t(ok?"outcomeCorrect":"outcomeIncorrect"))):null,
+     !ok?h("p",{class:"feedback-correction"},h("span",{class:"feedback-label"},t("correctOption")),h("strong",{},correction)):null,
+     h("p",{class:"feedback-explanation"},body),h("div",{class:"feedback-footer"},sourceDisclosure(sourceId)));
+ }
  function choices(q,name,answer,disabled,onChange,reveal=true,order=q.options.map((_,i)=>i)){
    const outcome=disabled&&reveal?(answer===q.correct?"success":"failure"):null;
-   const rows=order.map(i=>h("label",{class:"choice"},h("input",{type:"radio",name,value:i,checked:answer===i,disabled,onChange:()=>onChange(i)}),h("span",{},loc(q.options[i]))));
-   return h("fieldset",{class:"quiz-options"+(outcome?" is-answered":""),"data-question-id":q.id},h("legend",{},loc(q.prompt)),h("div",{class:"answer-stage"},h("div",{class:"answer-list stack compact"},rows),outcome?h("div",{class:"answer-outcome "+outcome+(freshOutcome===name?" is-new":""),role:"status"},h("div",{class:"outcome-display"},h("div",{class:"outcome-symbol"},icon(outcome==="failure"?"x":"check")),h("span",{class:outcome==="recorded"?"visually-hidden":"outcome-label"},t(outcome==="success"?"outcomeCorrect":outcome==="failure"?"outcomeIncorrect":"answerRecorded")))):null));
+   const rows=order.map(i=>questionChoice({name,value:i,checked:answer===i,disabled,onChange:()=>onChange(i),label:loc(q.options[i])}));
+   return questionPresentation({id:q.id,prompt:loc(q.prompt),rows,outcome,fresh:freshOutcome===name});
  }
  function explanation(q,answer,summary=false){
-   const ok=answer===q.correct,c=cBy(q.concept);
-   return h("div",{class:"feedback"+(ok?"":" error")},summary?h("div",{class:"feedback-status"},icon(ok?"check":"x"),h("strong",{},t(ok?"outcomeCorrect":"outcomeIncorrect"))):null,
-     !ok?h("p",{class:"feedback-correction"},h("span",{class:"feedback-label"},t("correctOption")),h("strong",{},loc(q.options[q.correct]))):null,
-     h("p",{class:"feedback-explanation"},loc(q.explanation||c.text)),h("div",{class:"feedback-footer"},sourceDisclosure(c.source)));
+   const c=cBy(q.concept);
+   return feedbackPresentation({ok:answer===q.correct,correction:loc(q.options[q.correct]),explanation:loc(q.explanation||c.text),sourceId:c.source,summary});
  }
  function reviewScore(count,total){
    return h("div",{class:"review-score"},ring(percent(count,total),t("score")),
@@ -488,7 +498,7 @@ function bootstrap({demo,validate,score,moveBlock,initialState,normalizeState,sh
      h("div",{class:"lesson-document gallery-catalog stack print-only"},groups.map(g=>renderGroup(g,true))));
  }
  let previousRoute=null,unmountSequences=()=>{};
- const assessment=createAssessment({h,btn,panel,stack,actions,heading,goto,course:()=>demo,language:()=>state.language,refresh:()=>render(false)});
+ const assessment=createAssessment({h,btn,panel,stack,actions,heading,goto,icon,questionChoice,questionPresentation,feedbackPresentation,course:()=>demo,language:()=>state.language,refresh:()=>render(false)});
  const classroom=createClassroom({h,btn,panel,stack,actions,heading,goto,course:()=>demo,language:()=>state.language,refresh:()=>render(false)});
  function render(focus=false,fadeReader=false){
    const oldStep=root.querySelector(".reader-step")?.dataset.readerStep;

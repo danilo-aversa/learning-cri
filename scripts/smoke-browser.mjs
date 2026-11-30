@@ -12,9 +12,9 @@ try{
  await mkdir('qa',{recursive:true});await page.goto('http://127.0.0.1:8765/');
  const button=name=>page.getByRole('button',{name,exact:true});
  await page.getByRole('heading',{name:'Continua a studiare'}).waitFor();
- assert.equal(await page.locator('#release-version').textContent(),'v0.5.40');
- assert.equal(await page.locator('meta[name=application-version]').getAttribute('content'),'0.5.40');
- assert.ok(await page.locator('script[type=module]').getAttribute('src').then(x=>x.endsWith('?v=0.5.40')));
+ assert.equal(await page.locator('#release-version').textContent(),'v0.5.41');
+ assert.equal(await page.locator('meta[name=application-version]').getAttribute('content'),'0.5.41');
+ assert.ok(await page.locator('script[type=module]').getAttribute('src').then(x=>x.endsWith('?v=0.5.41')));
  await page.screenshot({path:'qa/home-desktop.png',fullPage:true});
  assert.ok(await page.locator('svg.lucide').count()>0,'Lucide icons rendered');
  await page.locator('.home-layout').waitFor();
@@ -41,10 +41,29 @@ try{
  await page.screenshot({path:'qa/guided-levels.png',fullPage:true});
  await button('Personalizza').click();
  await page.getByRole('heading',{name:'Configurazione',exact:true}).waitFor();
+ await page.goto('http://127.0.0.1:8765/#practice-level/training');
+ await button('Facile').click();await page.waitForURL('**/#assessment-run');
+ assert.equal(await page.locator('.quiz-clock').count(),0);
+ assert.equal(await page.locator('.quiz-segment').count(),6);
+ assert.equal(await page.locator('.quiz-segment.is-current').count(),1);
+ assert.ok(await page.locator('.quiz-segment.is-current').evaluate(e=>e.getBoundingClientRect().height>e.parentElement.querySelector('.quiz-segment:not(.is-current)').getBoundingClientRect().height));
+ const quizClose=page.getByRole('button',{name:'Termina test',exact:true});
+ assert.ok(await quizClose.evaluate(e=>{const r=e.getBoundingClientRect(),p=e.closest('.assessment-question-panel').getBoundingClientRect();return r.top<p.top&&r.bottom>p.top&&r.right>p.right&&r.left<p.right}));
+ assert.ok(await page.locator('.quiz-action-row').evaluate(e=>{const [a,b]=e.querySelectorAll('button'),x=a.getBoundingClientRect(),y=b.getBoundingClientRect();return x.left<y.left&&Math.abs(x.width-y.width)<1&&Math.abs(x.height-y.height)<1}));
+ await button('Salta').click();assert.equal(await page.locator('.quiz-segment.is-skipped').count(),1);
+ await page.getByRole('radio').first().check();await button('Conferma').click();
+ assert.equal(await page.locator('.quiz-options.is-answered .answer-outcome .outcome-symbol').count(),1);
+ assert.equal(await page.locator('.quiz-segment.is-correct,.quiz-segment.is-incorrect').count(),1);
+ assert.equal(await button('Ripassa la lezione').count(),0);
+ assert.equal(await page.locator('.quiz-action-row button').innerText(),'Continua');
+ await page.screenshot({path:'qa/guided-quiz-feedback.png',fullPage:true});
+ page.once('dialog',d=>d.accept());await quizClose.click();
+ await page.getByRole('heading',{name:'Risultato test',exact:true}).waitFor();
+ assert.ok(await button('Ripassa la lezione').count()>0);
  await page.goto('http://127.0.0.1:8765/#practice-level/exam');
  await button('Facile').click();
  await page.waitForURL('**/#assessment-run');
- for(let i=0;i<6;i++){await page.getByRole('radio').first().check();await button('Conferma').click()}
+ for(let i=0;i<6;i++){await page.getByRole('radio').first().check();await button('Conferma').click();if(i<5){assert.equal(await page.locator('.quiz-segment.is-correct,.quiz-segment.is-incorrect').count(),0);assert.equal(await page.locator('.quiz-segment.is-recorded').count(),i+1)}}
  await page.getByRole('heading',{name:'Risultato test',exact:true}).waitFor();
  await page.goto('http://127.0.0.1:8765/#settings');
  await page.getByLabel('Lingua',{exact:true}).selectOption('en');

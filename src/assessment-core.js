@@ -109,7 +109,7 @@ export function present(q,config,rng=Math.random){
  return item;
 }
 export function createSession(g,id,now=Date.now()){
- return {id,createdAt:now,startedAt:null,openedAt:null,elapsed:{},index:0,answers:{},drafts:{},hints:{},changes:{},config:clone(g.config),items:clone(g.items),status:'ready',shortfall:g.shortfall};
+ return {id,createdAt:now,startedAt:null,openedAt:null,elapsed:{},index:0,skipped:{},answers:{},drafts:{},hints:{},changes:{},config:clone(g.config),items:clone(g.items),status:'ready',shortfall:g.shortfall};
 }
 export function enter(s,now=Date.now()){if(s.status==='ready'){s.status='active';s.startedAt=now}if(s.status==='active'&&s.openedAt===null)s.openedAt=now;return s}
 export function elapsed(s,now=Date.now()){return (s.elapsed[s.index]||0)+(s.openedAt===null?0:Math.max(0,now-s.openedAt))}
@@ -137,6 +137,7 @@ export function submit(s,value,{lang='it',confidence=null,now=Date.now(),timeout
  const i=s.index,q=s.items[i];timeout=timeout||remaining(s,now)<=0;
  const result=timeout?{status:'timeout',credit:0}:grade(q,value,lang);
  closeClock(s,now);
+ if(s.skipped)delete s.skipped[i];
  s.answers[i]={...result,value:timeout?null:clone(value),lang,confidence:int(confidence,1,5)?confidence:null,hints:s.hints[i]||0,changes:s.changes[i]||0,ms:s.elapsed[i],at:now,revealedBefore:!!s.answers[i]&&s.config.feedback==='immediate',timedOut:timeout};
  if(s.config.stopOnErrors&&summary(s).errors>allowedErrors(s))finish(s,now,'error-limit');
  else if(s.config.mode==='adaptive'&&result.status==='graded')adaptNext(s,result.credit);
@@ -148,6 +149,22 @@ export function move(s,index,now=Date.now()){
  if(index!==s.index+1&&!s.config.revisit)return false;
  if(!s.answers[s.index]&&!s.config.skip)return false;
  closeClock(s,now);s.index=index;s.openedAt=now;return true;
+}
+// Explicit skips remain revisitable until a response is submitted.
+export function markSkipped(s,now=Date.now()){
+ if(s.status!=='active'||!s.config.skip||s.answers[s.index])return false;
+ (s.skipped||={})[s.index]=now;return true;
+}
+export function questionProgress(s,i){
+ const a=s.answers[i],current=s.status==='active'&&i===s.index;
+ if(a?.status==='skipped'||!a&&s.skipped?.[i]!==undefined&&!current)return 'skipped';
+ if(a){
+  // A simulation must not reveal correctness before completion.
+  if(s.status!=='finished'&&s.config.feedback!=='immediate')return 'recorded';
+  if(a.status==='pending')return 'recorded';
+  return a.credit===1?'correct':'incorrect';
+ }
+ return current?'current':'unanswered';
 }
 export function finish(s,now=Date.now(),reason='completed'){
  if(s.status!=='active')return false;

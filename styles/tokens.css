@@ -281,3 +281,17 @@
  --guided-disc-shadow:var(--action-shadow); --guided-disc-lift:var(--hover-lift);
 }
 :root[data-contrast=high]{--guided-disc-red:var(--text);--guided-disc-hover:var(--text);--guided-disc-ink:var(--surface);--guided-disc-shadow:none}
+
+/* Quiz controls and segmented progress */
+:root{
+ --quiz-close-size:var(--target);--quiz-close-offset:calc(var(--quiz-close-size) * -.35);
+ --quiz-close-bg:var(--red);--quiz-close-hover:var(--red-deep);--quiz-close-ink:var(--white);
+ --quiz-segment-height:.65rem;--quiz-segment-active-height:1rem;--quiz-segment-gap:var(--space-1);
+ --quiz-segment-min:.35rem;--quiz-segment-mark-size:.65rem;--quiz-segment-active-grow:1.55;
+ --quiz-segment-idle:var(--border);--quiz-segment-current:var(--text-muted);
+ --quiz-segment-skipped:var(--control-border);--quiz-segment-recorded:var(--text-muted);
+ --quiz-segment-correct:var(--outcome-success-solid);--quiz-segment-incorrect:var(--outcome-failure-solid);
+ --quiz-segment-ink:var(--white);--quiz-segment-beat:var(--warning-beat-duration,1.5s);
+ --quiz-segment-current-ink:var(--surface);--quiz-control-gap:var(--space-3);
+}
+:root[data-contrast=high]{--quiz-segment-idle:var(--surface);--quiz-segment-current:var(--text);--quiz-segment-skipped:var(--text-muted);--quiz-segment-recorded:var(--text)}
