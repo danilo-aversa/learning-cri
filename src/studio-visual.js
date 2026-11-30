@@ -4,7 +4,7 @@ import {calculateFormula} from "./reader-visual-schema.js?v=0.5.87";
 import {renderVisual} from "./reader-visual.js?v=0.5.97";
 import {iconNames,createIcons} from "./icons.js";
 import {guardDelete} from "./studio-delete.js";
-import {bi,uid,validImage} from "./studio-core.js?v=0.5.95";
+import {bi,uid,validImage} from "./studio-core.js?v=wiki-intro1";
 
 // The draft is the only source of truth. Structural changes use the Studio history;
 // typing captures one history entry per focus session and never redraws the page.
