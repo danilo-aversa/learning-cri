@@ -321,4 +321,59 @@ do $$ declare r uuid:=current_setting('qbqa.collaborator_request')::uuid;rows js
  begin perform public.cri_qb_review_share(r,'approved','self revision');raise exception 'QB collaborator self-approval accepted';exception when insufficient_privilege then null;end;
 end $$;
 reset role;
+-- QB-10: adopt into Homework using authoritative edition/document scope.
+set local role authenticated;
+select set_config('request.jwt.claims','{"sub":"fa000000-0000-4000-8000-000000000002","role":"authenticated","is_anonymous":false}',true);
+select set_config('qbqa.hw_share',public.cri_qb_request_share(current_setting('qbqa.shared_question')::uuid,current_setting('qbqa.b_revision')::uuid,true)::text,true);
+select set_config('request.jwt.claims','{"sub":"fa000000-0000-4000-8000-000000000003","role":"authenticated","is_anonymous":false}',true);
+select public.cri_qb_review_share(current_setting('qbqa.hw_share')::uuid,'approved','QA homework');
+select set_config('request.jwt.claims','{"sub":"fa000000-0000-4000-8000-000000000001","role":"authenticated","is_anonymous":false}',true);
+do $$ declare ed uuid:='fa400000-0000-4000-8000-000000000001';a jsonb;b jsonb;c jsonb;doc jsonb;d uuid;rows jsonb;q uuid:=current_setting('qbqa.shared_question')::uuid;r uuid:=current_setting('qbqa.b_revision')::uuid;begin
+ rows:=public.cri_qb_homework_catalog(ed,null,'qa-hw-doc','Domanda',null);
+ if not exists(select 1 from jsonb_array_elements(rows) x where x->>'id'=q::text and x->>'own'='false') or rows::text like '%"correct"%' then raise exception 'QB Homework discovery scope';end if;
+ begin perform public.cri_qb_homework_catalog('fa400000-0000-4000-8000-000000000002',null,'qa-hw-doc','',null);raise exception 'QB foreign edition catalog';exception when insufficient_privilege then null;end;
+ a:=public.cri_qb_adopt_homework(ed,null,'qa-hw-doc',q,r,'it');
+ b:=public.cri_qb_adopt_homework(ed,null,'qa-hw-doc',q,r,'it');
+ if a is distinct from b or a->>'revisionId'<>r::text or a->'block'->>'type'<>'single' then raise exception 'QB homework adoption not exact/idempotent';end if;
+ c:=public.cri_qb_adopt_homework(ed,null,'qa-hw-doc',q,r,'en');
+ doc:=jsonb_build_object('schema',1,'id','qa-hw-doc','courseId','qb-qa-a','title','QB homework','instructions','','modules',jsonb_build_array('m1'),'minutes',10,'scored',true,'steps',jsonb_build_array(jsonb_build_object('id','s1','title','QA section','blocks',jsonb_build_array(a->'block'))));
+ begin perform public.cri_homework_document_create(ed,jsonb_set(doc,'{steps,0,blocks,0,prompt}','"Tampered"'));raise exception 'QB tampered prompt';exception when invalid_parameter_value then null;end;
+ begin perform public.cri_homework_document_create(ed,jsonb_set(doc,'{id}','"other-doc"'));raise exception 'QB adoption copied to another document';exception when invalid_parameter_value then null;end;
+ begin perform public.cri_homework_document_create(ed,jsonb_set(doc,'{steps,0,blocks}',jsonb_build_array(a->'block',c->'block')));raise exception 'QB duplicate bilingual adoption';exception when invalid_parameter_value then null;end;
+ begin perform public.cri_homework_document_create(ed,jsonb_set(doc,'{steps,0,blocks,0,correct}',jsonb_build_array(a->'block'->'options'->1->>'id')));raise exception 'QB tampered key';exception when invalid_parameter_value then null;end;
+ d:=(public.cri_homework_document_create(ed,doc)->>'id')::uuid;
+ if public.cri_qb_adopt_homework(null,d,'qa-hw-doc',q,r,'it') is distinct from a then raise exception 'QB existing document receipt mismatch';end if;
+ perform set_config('qbqa.hw_doc',d::text,true);
+ perform set_config('qbqa.hw_payload',doc::text,true);
+ perform set_config('qbqa.hw_adoption',a->>'adoptionId',true);
+end $$;
+select set_config('request.jwt.claims','{"sub":"fa000000-0000-4000-8000-000000000002","role":"authenticated","is_anonymous":false}',true);
+select public.cri_qb_revoke_share(current_setting('qbqa.shared_question')::uuid,current_setting('qbqa.b_revision')::uuid);
+select set_config('request.jwt.claims','{"sub":"fa000000-0000-4000-8000-000000000001","role":"authenticated","is_anonymous":false}',true);
+do $$ declare d uuid:=current_setting('qbqa.hw_doc')::uuid;doc jsonb:=current_setting('qbqa.hw_payload')::jsonb;begin
+ begin perform public.cri_qb_adopt_homework(null,d,'qa-hw-doc',current_setting('qbqa.shared_question')::uuid,current_setting('qbqa.b_revision')::uuid,'it');raise exception 'QB revoked new adoption';exception when insufficient_privilege then null;end;
+ perform public.cri_homework_document_save(d,1,jsonb_set(doc,'{steps,0,blocks,0,points}','2'));
+ perform public.cri_homework_document_request_review(d,2);
+end $$;
+reset role;
+-- Homework reviewers are distinct from the owner. Use a real reviewer membership.
+update public.cri_memberships set role='reviewer' where organization_id='fa100000-0000-4000-8000-000000000001' and user_id='fa000000-0000-4000-8000-000000000005';
+set local role authenticated;
+select set_config('request.jwt.claims','{"sub":"fa000000-0000-4000-8000-000000000005","role":"authenticated","is_anonymous":false}',true);
+select set_config('qbqa.hw_version',public.cri_homework_document_decide(current_setting('qbqa.hw_doc')::uuid,3,true,'QA approval')->>'versionId',true);
+select set_config('request.jwt.claims','{"sub":"fa000000-0000-4000-8000-000000000001","role":"authenticated","is_anonymous":false}',true);
+select public.cri_homework_assignment_create('fa400000-0000-4000-8000-000000000001',current_setting('qbqa.hw_version')::uuid,null,null,now()-interval '1 minute',now()+interval '1 day',false,null,gen_random_uuid());
+select set_config('request.jwt.claims','{"sub":"fa000000-0000-4000-8000-000000000004","role":"authenticated","is_anonymous":false}',true);
+do $$ declare x jsonb;rid uuid;begin
+ begin perform public.cri_qb_homework_catalog('fa400000-0000-4000-8000-000000000001',null,'qa-hw-doc','',null);raise exception 'QB learner catalog';exception when insufficient_privilege then null;end;
+ begin perform public.cri_qb_adopt_homework('fa400000-0000-4000-8000-000000000001',null,'qa-hw-doc',current_setting('qbqa.shared_question')::uuid,current_setting('qbqa.b_revision')::uuid,'it');raise exception 'QB learner adoption';exception when insufficient_privilege then null;end;
+ x:=public.cri_homework_learner_list(null,null,null,'fa400000-0000-4000-8000-000000000001');rid:=(x->0->>'id')::uuid;
+ x:=public.cri_homework_learner_get(rid);
+ if x->'document'->'steps'->0->'blocks'->0 ? 'correct' or x::text like '%"sourceRevisionId"%' then raise exception 'QB Homework answer or internal pin leaked';end if;
+ if x->'document'->'steps'->0->'blocks'->0->>'prompt' is distinct from current_setting('qbqa.hw_payload')::jsonb->'steps'->0->'blocks'->0->>'prompt' then raise exception 'QB Homework learner prompt mismatch';end if;
+end $$;
+reset role;
+do $$ begin
+ if not exists(select 1 from cri_question_private.homework_version_pins p join cri_question_private.homework_adoptions a on a.id=p.adoption_id where p.version_id=current_setting('qbqa.hw_version')::uuid and a.id=current_setting('qbqa.hw_adoption')::uuid and a.source_revision_id=current_setting('qbqa.b_revision')::uuid) then raise exception 'QB Homework historical pin missing';end if;
+end $$;
 rollback;
