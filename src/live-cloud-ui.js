@@ -64,7 +64,7 @@ export function createLiveCloud({h,btn,stack,actions,heading,goto,language,lesso
    c.position.textContent=(s.index+1)+' / '+s.count;c.time.textContent=timerText(s);
    const key=s.index+'/'+s.revealed;
    if(c.previewKey!==key){c.previewCleanup?.();const a=slides.makePreviewFrame(c.current,slide(c,s.index,s.revealed),location.href),b=slides.makePreviewFrame(c.next,slide(c,s.index+1,false),location.href);c.previewCleanup=()=>{a();b()};c.previewKey=key}
-   c.blank.checked=!!s.blank;c.blank.disabled=c.offline||s.closed;
+   c.blank.checked=c.blankDesired??!!s.blank;c.blank.disabled=c.offline||s.closed;
    c.phoneButton.dataset.connected=String(s.phone==='approved');c.phoneButton.title=s.phone==='approved'?tr('Revoca smartphone','Revoke phone'):tr('Collega smartphone','Connect phone');c.phoneButton.setAttribute('aria-label',c.phoneButton.title);
    c.phoneStatus.textContent=s.phone==='pending'?tr('Richiesta ricevuta. Approva il dispositivo.','Request received. Approve the device.'):s.phone==='approved'?tr('Smartphone collegato','Phone connected'):tr('Scansiona il QR con lo smartphone.','Scan the QR with your phone.');
    c.approve.hidden=s.phone!=='pending';c.qr.hidden=s.phone==='pending'||s.phone==='approved';
@@ -98,11 +98,12 @@ export function createLiveCloud({h,btn,stack,actions,heading,goto,language,lesso
  }
  async function act(c,a,data={}){
   if(ctx!==c||!c.state||c.offline)return;
-  if(c.busy){if(!c.pending||['end','revoke'].includes(a))c.pending={a,data};return}
+  if(c.busy){if(!c.pending||['end','revoke'].includes(a)){if(c.pending?.a==='blank'&&a!=='blank')c.blankDesired=null;c.pending={a,data}}else if(a==='blank'){c.blankDesired=null;draw(c)}return}
+  if(a==='blank'&&c.blankDesired===c.state.blank){c.blankDesired=null;draw(c);drain(c);return}
   c.busy=true;clearTimeout(c.poll);
   try{await request(c,a,{revision:c.state.revision,...data});if(a==='revoke'){c.pairUrl=null;c.pairUntil=0;c.qr.replaceChildren();c.published=null;closeModal(c)}status(c,tr('Sessione attiva','Session active'))}
   catch(e){status(c,tr('Comando non riuscito; aggiornamento stato.','Command failed; refreshing state.'));try{await request(c,'state')}catch{c.offline=true;draw(c)}}
-  finally{c.busy=false;draw(c)}
+  finally{if(a==='blank')c.blankDesired=null;c.busy=false;draw(c)}
   if(a==='end'&&c.state?.closed){closeScreen(c);goto('lesson/'+c.lesson.id);return}drain(c);
  }
  async function pair(c){
@@ -151,7 +152,7 @@ export function createLiveCloud({h,btn,stack,actions,heading,goto,language,lesso
   const close=iconButton('x',tr('Chiudi','Close'),()=>{c.cancelPair=true;c.dialog.close();if(c.state?.phone!=='approved')act(c,'revoke')});
   c.dialog=h('dialog',{class:'live-pair-dialog','aria-label':tr('Collega smartphone','Connect phone')},h('div',{class:'live-modal-head'},h('h2',{},tr('Collega smartphone','Connect phone')),close),c.phoneStatus,c.qr,c.approve);
   c.dialog.addEventListener('cancel',e=>{e.preventDefault();c.cancelPair=true;c.dialog.close();if(c.state?.phone!=='approved')act(c,'revoke')});
-  c.blank=h('input',{type:'checkbox',role:'switch','aria-label':tr('Schermo nero','Blank screen'),onChange:()=>{c.blank.checked=!!c.state?.blank;act(c,'blank')}});
+  c.blank=h('input',{type:'checkbox',role:'switch','aria-label':tr('Schermo nero','Blank screen'),onChange:()=>{if(c.blankDesired!=null){c.blank.checked=c.blankDesired;return}c.blankDesired=c.blank.checked;act(c,'blank')}});
   c.body=h('section',{class:'stack',hidden:true},
    h('div',{class:'live-session-bar'},h('div',{class:'live-session-status'},c.position,c.time),h('div',{class:'live-session-icons'},iconButton('presentation',tr('Apri proiezione','Open projection'),()=>{if(!openScreen())status(c,tr('Consenti le finestre popup.','Allow popups.'))}),end,c.phoneButton)),
    h('div',{class:'live-navigation'},command('Precedente','Previous','previous',false,'arrow-left'),command('Continua','Next','next',true,'arrow-right')),
