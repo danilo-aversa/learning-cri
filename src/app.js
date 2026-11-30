@@ -1,18 +1,18 @@
-import {createClassroom,privateClassroomEnabled} from "./classroom-ui.js";
-import {createAssessment} from "./assessment-ui.js";
-import {renderComparison} from "./reader-comparison.js?v=0.5.37";
-import {renderSequence,mountSequences} from "./reader-sequence.js?v=0.5.37";
-import {visualTypes} from "./reader-visual-schema.js?v=0.5.37";
-import {renderVisual,renderReaderImage} from "./reader-visual.js?v=0.5.37";
-import {readerGalleryGroups,gallerySampleId} from "./reader-visual-demo.js?v=0.5.37";
-import {demo} from './demo.js?v=0.5.37';import {validate,score,moveBlock,initialState,normalizeState,shuffled,stableOrder} from './core.js?v=0.5.37';import {translate,direction} from './i18n.js?v=0.5.37';
-import {parseCoursePackage,questionOrder} from './course-package.js?v=0.5.37';
-import {createIcons} from './icons.js?v=0.5.37';
-import {stepTypes,termTypes,newSession,sessionFor,canVisit,answer,advance,finalScore} from './reader.js?v=0.5.37';
-import {createStudio} from './studio.js?v=0.5.37';
-import {pilotFor,compilePreview} from './studio-core.js?v=0.5.37';
-import {writeSnapshot} from './storage.js?v=0.5.37';
-const RELEASE = '0.5.37';
+import {createClassroom,privateClassroomEnabled} from "./classroom-ui.js?v=0.5.38";
+import {createAssessment} from "./assessment-ui.js?v=0.5.38";
+import {renderComparison} from "./reader-comparison.js?v=0.5.38";
+import {renderSequence,mountSequences} from "./reader-sequence.js?v=0.5.38";
+import {visualTypes} from "./reader-visual-schema.js?v=0.5.38";
+import {renderVisual,renderReaderImage} from "./reader-visual.js?v=0.5.38";
+import {readerGalleryGroups,gallerySampleId} from "./reader-visual-demo.js?v=0.5.38";
+import {demo} from './demo.js?v=0.5.38';import {validate,score,moveBlock,initialState,normalizeState,shuffled,stableOrder} from './core.js?v=0.5.38';import {translate,direction} from './i18n.js?v=0.5.38';
+import {parseCoursePackage,questionOrder} from './course-package.js?v=0.5.38';
+import {createIcons} from './icons.js?v=0.5.38';
+import {stepTypes,termTypes,newSession,sessionFor,canVisit,answer,advance,finalScore} from './reader.js?v=0.5.38';
+import {createStudio} from './studio.js?v=0.5.38';
+import {pilotFor,compilePreview} from './studio-core.js?v=0.5.38';
+import {writeSnapshot} from './storage.js?v=0.5.38';
+const RELEASE = '0.5.38';
 function bootstrap({demo,validate,score,moveBlock,initialState,normalizeState,shuffled,translate,direction}){
  const root=document.getElementById("app"), publicDemo=demo, packageKey="learning-cri-local-course-v1";
  const demoKey="learning-cri-v01";
@@ -90,9 +90,9 @@ function bootstrap({demo,validate,score,moveBlock,initialState,normalizeState,sh
    const last=lBy(state.last),next=demo.lessons.find(x=>!state.completed.includes(x.id));
    const l=last&&!state.completed.includes(last.id)?last:next||last||demo.lessons[0];
    const resume=h("section",{class:"panel study-card stack"},h("div",{class:"study-top"},h("span",{class:"course-chip"},moduleTitle(l)),h("span",{class:"study-mark","aria-hidden":"true"},icon("book-open"))),h("div",{class:"study-copy"},h("h2",{},courseTitle()),h("p",{class:"muted"},loc(l.title))),h("div",{class:"study-progress"},ring(percent(done,total),t("progress")),h("div",{},h("strong",{},done+" / "+total+" "+t("lessonsMany")),h("p",{class:"muted small"},t("done")))),btn(t(allDone?"review":state.last?"continue":"start"),()=>goto("lesson/"+l.id),true,"arrow-right",{class:"btn primary study-cta"}));
-   const latest=state.history.find(x=>x.total>0);
+   const ao=assessment.overview(),oldLatest=state.history.find(x=>x.total>0),latest=ao.latest&&(!oldLatest||Date.parse(ao.latest.at)>=Date.parse(oldLatest.at))?ao.latest:oldLatest;
    const courses=h("section",{class:"panel resource-card"},resourceHead(t("courses"),"book-open","courses"),h("div",{},h("strong",{},t("availableCourse")),h("p",{class:"muted small"},t(allDone?"courseComplete":state.last?"courseInProgress":"courseReady"))),progress());
-   const practice=h("section",{class:"panel resource-card"},resourceHead(t("practice"),"clipboard-check","practice"),h("div",{class:"resource-score"},h("div",{},h("strong",{},t(state.attempt?"attemptInProgress":latest?"lastResult":"exerciseReady")),latest?h("p",{class:"muted small"},latest.score+" / "+latest.total+" "+t("score").toLocaleLowerCase(state.language)):h("p",{class:"muted small"},demo.questions.length+" "+t("questionsMany"))),latest?h("span",{class:"score-value"},percent(latest.score,latest.total),h("span",{},"%")):null));
+   const practice=h("section",{class:"panel resource-card"},resourceHead(t("practice"),"clipboard-check","practice"),h("div",{class:"resource-score"},h("div",{},h("strong",{},t(ao.active||state.attempt?"attemptInProgress":latest?"lastResult":"exerciseReady")),latest?h("p",{class:"muted small"},latest.score+" / "+latest.total+" "+t("score").toLocaleLowerCase(state.language)):h("p",{class:"muted small"},ao.count+" "+t("questionsMany"))),latest?h("span",{class:"score-value"},percent(latest.score,latest.total),h("span",{},"%")):null));
    const terms=demo.concepts.slice(0,3).map(c=>h("button",{class:"term-link",type:"button",onClick:()=>goto(queryRoute(loc(c.title)))},loc(c.title)));
    const library=h("section",{class:"panel resource-card"},resourceHead(t("library"),"library-big","library"),searchBox(),h("div",{class:"term-list"},terms));
    return h("div",{class:"home-view stack"},h("h1",{tabindex:"-1",class:"home-title"},t("resume")),h("div",{class:"home-layout grid gap-[var(--space-4)]"},resume,h("div",{class:"resource-stack"},courses,practice,library)),actions(link(state.language==="en"?"Reader gallery":"Galleria Reader","reader-gallery","book-open")));
@@ -101,7 +101,7 @@ function bootstrap({demo,validate,score,moveBlock,initialState,normalizeState,sh
  function course(){
    const row=(l,i)=>{const done=state.completed.includes(l.id);return h("li",{class:"list-row lesson-row"},h("div",{class:"lesson-label"},h("span",{class:"lesson-index"+(done?" is-complete":""),"aria-label":done?t("lessonComplete"):null},done?icon("check"):String(i+1).padStart(2,"0")),h("span",{class:"lesson-name"},loc(l.title),done?h("small",{class:"muted"},t("lessonComplete")):null)),h("div",{class:"lesson-row-actions"},btn(t("printLesson"),()=>goto("print-lesson/"+l.id),false,"printer"),btn(t("open"),()=>goto("lesson/"+l.id),false,"arrow-right")))};
    const groups=isLocal()?demo.modules.map(m=>{const ls=demo.lessons.filter(l=>l.moduleId===m.id);const done=ls.filter(l=>state.completed.includes(l.id)).length;return h("section",{class:"panel stack"},sectionHead(loc(m.title),"book-open"),h("p",{class:"small muted"},done+" / "+ls.length+" "+t("lessonsMany")+" "+t("done")),h("ol",{class:"list"},ls.map((l,i)=>row(l,i))))}):[panel(h("ol",{class:"list"},demo.lessons.map(row)))];
-   return stack(heading(courseTitle(),"courses"),h("section",{class:"panel course-summary"},ring(percent(completedCount(),demo.lessons.length),t("progress")),stack(h("strong",{},completedCount()+" / "+demo.lessons.length+" "+t("lessonsMany")+" "+t("done")),progress())),groups,actions(btn(t("studio"),()=>goto("studio"),false,"pencil"),btn(t("manual"),()=>goto("manual"),false,"printer"),btn(t("exam"),()=>startQuiz("exam"),true,"clipboard-check"),btn(state.language==="en"?"Quiz and tests":"Quiz e test",()=>goto("assessment"),false,"clipboard-check")));
+   return stack(heading(courseTitle(),"courses"),h("section",{class:"panel course-summary"},ring(percent(completedCount(),demo.lessons.length),t("progress")),stack(h("strong",{},completedCount()+" / "+demo.lessons.length+" "+t("lessonsMany")+" "+t("done")),progress())),groups,actions(btn(t("studio"),()=>goto("studio"),false,"pencil"),btn(t("manual"),()=>goto("manual"),false,"printer"),btn(t("exam"),()=>goto("practice-level/exam"),true,"clipboard-check"),btn(state.language==="en"?"Question bank":"Banca domande",()=>goto("assessment-bank"),false,"clipboard-check")));
  }
  function renderBlock(b,printing=false){
    if(b.type==="heading")return h("h2",{},loc(b.text));
@@ -367,14 +367,14 @@ function bootstrap({demo,validate,score,moveBlock,initialState,normalizeState,sh
    save();goto("quiz");
  }
  function practice(){
-   const resume=state.attempt?h("section",{class:"panel stack"},sectionHead(t("attemptInProgress"),"history"),actions(btn(t("continue"),()=>goto("quiz"),true,"arrow-right"))):null;
-   const modes=[["exercise","practiceDesc","practice","clipboard-check"],["exam","examDesc","exam","list-checks"]];
-   return stack(heading(t("practice"),"home"),panel(sectionHead(state.language==="en"?"Quiz and assessment engine":"Motore quiz e test","clipboard-check"),h("p",{class:"muted"},state.language==="en"?"Configure assessments, manage items and track mastery.":"Configura test, gestisci domande e monitora la preparazione."),actions(btn(state.language==="en"?"Open assessment":"Apri sistema quiz",()=>goto("assessment"),true,"arrow-right"))),resume,h("div",{class:"two-grid"},modes.map(([name,desc,mode,ico])=>{
-     const select=isLocal()&&mode==="practice"?h("select",{"aria-label":t("moduleChoice")},h("option",{value:""},t("allModules")),demo.modules.map(m=>h("option",{value:m.id},loc(m.title)))):null;
-     const count=h("p",{class:"small"});function update(){const pool=select?.value?demo.questions.filter(q=>q.moduleId===select.value).length:demo.questions.length;count.textContent=Math.min(pool,mode==="exam"?30:10)+" "+t("questionsMany")}
-     select?.addEventListener("change",update);update();
-     return h("section",{class:"panel mode-card stack"},sectionHead(t(name),ico),h("p",{class:"muted"},t(desc)),select?h("label",{class:"field"},t("moduleChoice"),select):null,count,actions(btn(t("start"),()=>startQuiz(mode,select?.value||null),true,"arrow-right")));
-   })));
+   const overview=assessment.overview();
+   const resume=overview.active||state.attempt?panel(sectionHead(t("attemptInProgress"),"history"),actions(overview.active?btn(t("continue"),()=>goto("assessment-run"),true,"arrow-right"):null,state.attempt?btn(overview.active?(state.language==="en"?"Resume previous quiz":"Riprendi quiz precedente"):t("continue"),()=>goto("quiz"),!overview.active,"arrow-right"):null)):null;
+   const english=state.language==="en";
+   const modes=[
+    [english?"Practice":"Esercitazione",english?"Study at your own pace with feedback after each answer.":"Allenati con una spiegazione dopo ogni risposta.","training","clipboard-check"],
+    [english?"Exam simulation":"Simulazione",english?"Test your preparation and discover your result at the end.":"Metti alla prova la tua preparazione e scopri il risultato alla fine.","exam","list-checks"]
+   ];
+   return stack(heading(t("practice"),"home"),resume,h("div",{class:"two-grid guided-practice-modes"},modes.map(([name,desc,mode,ico])=>h("section",{class:"panel mode-card stack"},sectionHead(name,ico),h("p",{class:"muted"},desc),actions(btn(t("start"),()=>goto("practice-level/"+mode),true,"arrow-right"))))));
  }
  function quiz(){
    const a=state.attempt;if(!a||!qBy(a.order[a.index]))return practice();
@@ -400,7 +400,7 @@ function bootstrap({demo,validate,score,moveBlock,initialState,normalizeState,sh
  function profile(){
    const history=state.history.map(a=>h("div",{class:"list-row"},t(a.mode==="exam"?"exam":"exercise")+" · "+a.score+"/"+a.total,btn(t("open"),()=>goto("result/"+a.id))));
    const notes=Object.entries(state.notes).filter(([id,n])=>n.trim()&&lBy(id)).map(([id,n])=>stack(h("h3",{},loc(lBy(id).title)),h("p",{},n),actions(btn(t("open"),()=>goto("lesson/"+id)))));
-   return stack(heading(t("profile"),"home"),actions(btn(state.language==="en"?"Mastery profile":"Profilo di preparazione",()=>goto("assessment-mastery"),true,"clipboard-check")),h("div",{class:"two-grid"},panel(sectionHead(t("history"),"clipboard-check"),history.length?history:h("p",{class:"muted"},t("noHistory"))),panel(sectionHead(t("notes"),"notebook-pen"),notes.length?notes:h("p",{class:"muted"},t("empty")))));
+   return stack(heading(t("profile"),"home"),actions(btn(state.language==="en"?"Mastery profile":"Profilo di preparazione",()=>goto("assessment-mastery"),true,"clipboard-check"),btn(state.language==="en"?"Test history":"Storico dei test",()=>goto("assessment-history"),false,"history")),h("div",{class:"two-grid"},panel(sectionHead(t("history"),"clipboard-check"),history.length?history:h("p",{class:"muted"},t("noHistory"))),panel(sectionHead(t("notes"),"notebook-pen"),notes.length?notes:h("p",{class:"muted"},t("empty")))));
  }
  function settings(){
    const field=(label,input)=>{input.setAttribute("aria-label",label);return h("label",{class:"field"},label,input)};
@@ -509,12 +509,12 @@ function bootstrap({demo,validate,score,moveBlock,initialState,normalizeState,sh
    preferences();
    const route=location.hash.slice(1)||"home";const [page,id]=route.split("/");const routeChanged=previousRoute!==null&&previousRoute!==route;const sameRoute=previousRoute===route;previousRoute=route;
    const routes={home,courses,course,lesson,"reader-gallery":readerGallery,"print-lesson":printLesson,library,practice,quiz,result,profile,settings,manual,studio:studio.hub,editor:studio.editor,draft:studio.editor,"studio-preview":previewStudio,present:presentation,import:importCourse};
-   const assessmentPage=["assessment","assessment-bank","assessment-run","assessment-result","assessment-history","assessment-mastery","assessment-analytics","assessment-class"].includes(page);
+   const assessmentPage=["practice-level","assessment","assessment-bank","assessment-run","assessment-result","assessment-history","assessment-mastery","assessment-analytics","assessment-class"].includes(page);
    if(!assessmentPage)assessment.unmount();
    if(page!=="classroom")classroom.unmount();
    const view=page==="classroom"?classroom.render():assessmentPage?assessment.render(page,id):(Object.hasOwn(routes,page)?routes[page]:home)(id);freshOutcome=null;
-   if((page==="practice"||page==="assessment"||page==="assessment-class")&&privateClassroomEnabled())view.append(actions(btn(state.language==="en"?"Private classroom":"Classe privata",()=>goto("classroom"),true,"users")));
-   if(page==="lesson"&&lBy(id)&&!studioSandbox)view.append(actions(btn(state.language==="en"?"Practice this lesson":"Esercitati su questa lezione",()=>goto("assessment/"+id),false,"clipboard-check")));
+   if((page==="assessment"||page==="assessment-class")&&privateClassroomEnabled())view.append(actions(btn(state.language==="en"?"Private classroom":"Classe privata",()=>goto("classroom"),true,"users")));
+   if(page==="lesson"&&lBy(id)&&!studioSandbox)view.append(actions(btn(state.language==="en"?"Practice this lesson":"Esercitati su questa lezione",()=>goto("practice-level/training~"+id),false,"clipboard-check")));
    const nav=h("nav",{class:"header-actions","aria-label":t("home")},h("button",{type:"button",class:"header-button",onClick:()=>goto("profile")},icon("user-round"),t("profile")),h("button",{type:"button",class:"header-button",onClick:()=>goto("settings")},icon("settings"),t("settings")));
    const head=h("header",{class:"topbar screen-only"},h("div",{class:"top-inner flex items-center justify-between"},h("a",{href:"#home",class:"brand"},h("span",{class:"brand-mark"},icon("book-open")),t("brand")),nav));
    const main=h("main",{id:"main",class:"shell",tabindex:"-1"},view,h("div",{id:"status",role:"status","aria-live":"polite",class:"small muted"},storageError?t(saveReason==="conflict"?"studioConflict":"localFail"):""));
