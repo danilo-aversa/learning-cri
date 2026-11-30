@@ -1,6 +1,6 @@
 // S19: static authored homework. Local synthetic pilot, not an authorization boundary.
 import {grade} from './assessment-core.js?v=0.5.99';
-import {homeworkComponents} from './component-registry.js?v=homework-dev3';
+import {homeworkComponents} from './component-registry.js?v=homework-dev4';
 export const clone=x=>JSON.parse(JSON.stringify(x));
 export const uid=()=>globalThis.crypto.randomUUID();
 export const types=Object.freeze(homeworkComponents.map(c=>c.type));
@@ -29,7 +29,7 @@ const acceptedCredit=(accepted,value,lang)=>accepted[lang].some(v=>normalize(v,l
 export function evaluateExercise(b,value,lang='it'){
  if(!validResponse(b,value))return {status:'graded',credit:0};
  if(b.type==='numeric')return {status:'graded',credit:numericCredit(b,value)};
- if(b.type==='table'){
+ if(b.type==='table-completion'){
   const hits=b.rows.filter(r=>acceptedCredit(r.accepted,value[r.id],lang)).length;
   return {status:'graded',credit:b.partialCredit?hits/b.rows.length:hits===b.rows.length?1:0};
  }
@@ -46,7 +46,7 @@ export function createBlock(type){
  if(type==='completion')b.accepted={it:[''],en:['']};
  if(type==='open')b.rubric='';
  if(type==='numeric')Object.assign(b,{expected:0,tolerance:0,unit:''});
- if(type==='table')Object.assign(b,{columns:['',''],partialCredit:false,rows:[{id:uid(),prompt:'',accepted:{it:[''],en:['']}},{id:uid(),prompt:'',accepted:{it:[''],en:['']}}]});
+ if(type==='table-completion')Object.assign(b,{columns:['',''],partialCredit:false,rows:[{id:uid(),prompt:'',accepted:{it:[''],en:['']}},{id:uid(),prompt:'',accepted:{it:[''],en:['']}}]});
  return b;
 }
 export function diagnose(d,courseId){
@@ -79,7 +79,7 @@ export function diagnose(d,courseId){
    if(b.type==='matching'&&Array.isArray(b.pairs))b.pairs.forEach(p=>checkId(p?.id,q+'.pairs'));
    if(b.type==='completion'&&!acceptedValid(b.accepted))bad(q,'Accepted answers required in both languages');
    if(b.type==='numeric'&&(!num(b.expected)||!num(b.tolerance)||b.tolerance<0||typeof b.unit!=='string'||b.unit.length>80))bad(q,'Invalid numeric rule');
-   if(b.type==='table'){if(!Array.isArray(b.columns)||b.columns.length!==2||!b.columns.every(x=>str(x,120))||typeof b.partialCredit!=='boolean'||!Array.isArray(b.rows)||b.rows.length<2||b.rows.length>20||!b.rows.every(r=>plain(r)&&id(r.id)&&str(r.prompt,1000)&&acceptedValid(r.accepted)))bad(q,'Invalid table exercise');if(Array.isArray(b.rows))b.rows.forEach(r=>checkId(r?.id,q+'.rows'));}
+   if(b.type==='table-completion'){if(!Array.isArray(b.columns)||b.columns.length!==2||!b.columns.every(x=>str(x,120))||typeof b.partialCredit!=='boolean'||!Array.isArray(b.rows)||b.rows.length<2||b.rows.length>20||!b.rows.every(r=>plain(r)&&id(r.id)&&str(r.prompt,1000)&&acceptedValid(r.accepted)))bad(q,'Invalid table exercise');if(Array.isArray(b.rows))b.rows.forEach(r=>checkId(r?.id,q+'.rows'));}
    if(b.type==='open'&&!str(b.rubric))bad(q,'Rubric required');
   });
  });
@@ -99,7 +99,7 @@ export function learnerDocument(d){
   ...(b.options?{options:b.options.map(({id,text})=>({id,text}))}:{}),
   ...(b.pairs?{pairs:b.pairs.map(({id,prompt})=>({id,prompt}))}:{}),
   ...(b.type==='numeric'?{unit:b.unit}:{}),
-  ...(b.type==='table'?{columns:clone(b.columns),rows:b.rows.map(({id,prompt})=>({id,prompt})),partialCredit:b.partialCredit}:{})
+  ...(b.type==='table-completion'?{columns:clone(b.columns),rows:b.rows.map(({id,prompt})=>({id,prompt})),partialCredit:b.partialCredit}:{})
  }))}))};
 }
 export function createAssignment(version,{label,availableAt,dueAt,allowLate=false,lateUntil=null},now=Date.now()){
@@ -118,7 +118,7 @@ export function validResponse(b,v,partial=false){
  if(b.type==='multiple'||b.type==='ordering')return Array.isArray(v)&&distinct(v)&&v.every(x=>opts.includes(x))&&(partial||(b.type==='multiple'?v.length>0:v.length===opts.length));
  if(b.type==='matching')return plain(v)&&Object.keys(v).every(k=>b.pairs.some(p=>p.id===k)&&opts.includes(v[k]))&&(partial||b.pairs.every(p=>own(v,p.id)));
  if(b.type==='numeric')return typeof v==='string'&&v.length<=64&&(partial||parseNumber(v)!==null);
- if(b.type==='table')return plain(v)&&Object.keys(v).every(k=>b.rows.some(r=>r.id===k)&&typeof v[k]==='string'&&v[k].length<=500)&&(partial||b.rows.every(r=>own(v,r.id)&&v[r.id].trim().length>0));
+ if(b.type==='table-completion')return plain(v)&&Object.keys(v).every(k=>b.rows.some(r=>r.id===k)&&typeof v[k]==='string'&&v[k].length<=500)&&(partial||b.rows.every(r=>own(v,r.id)&&v[r.id].trim().length>0));
  return false;
 }
 export function missing(d,a){return exercises(d).filter(b=>b.required&&!validResponse(b,a.responses[b.id])).map(b=>b.id)}
@@ -195,7 +195,7 @@ export function parseDraft(text,courseId){
    if(b.type==='matching'){if(!Array.isArray(b.pairs)||b.pairs.length>30)bad();out.pairs=b.pairs.map(p=>{if(!p||!isText(p.prompt,1000)||!(p.answer===''||id(p.answer)))bad();checkId(p.id);return {id:p.id,prompt:p.prompt,answer:p.answer}})}
    if(b.type==='completion'){if(!acceptedValid(b.accepted,true))bad();out.accepted={it:[...b.accepted.it],en:[...b.accepted.en]}}
    if(b.type==='numeric'){if(!num(b.expected)||!num(b.tolerance)||b.tolerance<0||!isText(b.unit,80))bad();out.expected=b.expected;out.tolerance=b.tolerance;out.unit=b.unit}
-   if(b.type==='table'){if(!Array.isArray(b.columns)||b.columns.length!==2||!b.columns.every(x=>isText(x,120))||typeof b.partialCredit!=='boolean'||!Array.isArray(b.rows)||b.rows.length>20)bad();out.columns=[...b.columns];out.partialCredit=b.partialCredit;out.rows=b.rows.map(r=>{if(!plain(r)||!isText(r.prompt,1000)||!acceptedValid(r.accepted,true))bad();checkId(r.id);return {id:r.id,prompt:r.prompt,accepted:{it:[...r.accepted.it],en:[...r.accepted.en]}}})}
+   if(b.type==='table-completion'){if(!Array.isArray(b.columns)||b.columns.length!==2||!b.columns.every(x=>isText(x,120))||typeof b.partialCredit!=='boolean'||!Array.isArray(b.rows)||b.rows.length>20)bad();out.columns=[...b.columns];out.partialCredit=b.partialCredit;out.rows=b.rows.map(r=>{if(!plain(r)||!isText(r.prompt,1000)||!acceptedValid(r.accepted,true))bad();checkId(r.id);return {id:r.id,prompt:r.prompt,accepted:{it:[...r.accepted.it],en:[...r.accepted.en]}}})}
    if(b.type==='open'){if(!isText(b.rubric))bad();out.rubric=b.rubric}
    return out;
   })};

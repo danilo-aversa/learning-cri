@@ -1858,3 +1858,14 @@ ol.content-list{list-style-type:decimal}
 .homework-exercise .visual-match-row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
 .homework-exercise .visual-match-row select{min-width:0;max-width:100%;width:100%}
 @media(max-width:48rem){.homework-exercise .visual-match-row{grid-template-columns:minmax(0,1fr)}}
+
+.homework-recovery{border-inline-start:3px solid var(--error);background:var(--error-bg);padding:var(--space-3);border-radius:var(--br-standard)}
+.homework-recovery p{margin-block:var(--space-2)}
+.homework-numeric{display:flex;align-items:center;gap:var(--space-3)}
+.homework-numeric input{min-width:0;width:min(100%,18rem)}
+.homework-table-wrap{overflow:auto;max-inline-size:100%}
+.homework-table{border-collapse:collapse;inline-size:100%;table-layout:fixed}
+.homework-table th,.homework-table td{padding:var(--space-3);text-align:start;border-block-end:1px solid var(--border);overflow-wrap:anywhere;vertical-align:middle}
+.homework-table thead th{background:var(--tint)}
+.homework-table input{width:100%;min-width:0;box-sizing:border-box}
+@media(max-width:28rem){.homework-table th,.homework-table td{padding:var(--space-2)}}

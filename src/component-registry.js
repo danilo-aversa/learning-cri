@@ -39,6 +39,6 @@ export const homeworkComponents=[
  {type:'ordering',it:'Riordinamento',en:'Ordering',icon:'list-checks'},
  {type:'completion',it:'Completamento',en:'Completion',icon:'pencil'},
  {type:'open',it:'Risposta aperta',en:'Open response',icon:'file-text'},
- {type:'numeric',it:'Calcolo numerico',en:'Numerical calculation',icon:'calculator'},
- {type:'table',it:'Tabella da completare',en:'Table completion',icon:'table'}
+ {type:'numeric',it:'Calcolo numerico',en:'Numerical calculation',icon:'hash'},
+ {type:'table-completion',it:'Tabella da completare',en:'Table completion',icon:'list-checks'}
 ];

@@ -3,7 +3,7 @@ import {createCalendar} from './calendar-ui.js?v=homework-dev2';
 import {createWikiUI} from './wiki-ui.js?v=wiki1';
 import {wikiArticleRoute} from './wiki-core.js?v=wiki1';
 import {createClassroom,privateClassroomEnabled} from "./classroom-ui.js?v=0.5.66";
-import {createHomework} from './homework-ui.js?v=homework-dev3';
+import {createHomework} from './homework-ui.js?v=homework-dev4';
 import {createAssessment} from "./assessment-ui.js?v=0.5.99";
 import {renderComparison} from "./reader-comparison.js?v=0.5.66";
 import {renderSequence,mountSequences} from "./reader-sequence.js?v=0.5.69";
@@ -745,7 +745,7 @@ function bootstrap({demo,validate,score,moveBlock,initialState,normalizeState,sh
    }
    preferences();
    const route=location.hash.slice(1)||"home";const [path,id]=route.split("/");const page=path.split("?")[0];const routeChanged=previousRoute!==null&&previousRoute!==route;const sameRoute=previousRoute===route;previousRoute=route;
-   const routes={home,courses,course,lesson,calendar:calendar.render,"reader-gallery":studio.hub,"studio-gallery":readerGallery,"print-lesson":printLesson,library,practice,quiz,result,profile,settings,manual,studio:()=>{const v=studio.hub();v.prepend(actions(btn(state.language==='en'?'Homework':'Compiti',()=>goto('homework-studio'),false,'clipboard')));return v},'homework-studio':homework.library,'homework-editor':homework.editor,'homework-assign':homework.assign,homework:homework.learnerList,'homework-run':homework.run,'homework-preview':homework.preview,'homework-reviews':homework.reviews,'homework-review':homework.review,editor:studio.editor,draft:studio.editor,"studio-preview":previewStudio,present:presentation,import:importCourse};
+   const routes={home,courses,course,lesson,calendar:calendar.render,"reader-gallery":studio.hub,"studio-gallery":readerGallery,"print-lesson":printLesson,library,practice,quiz,result,profile,settings,manual,studio:()=>{const v=studio.hub();v.prepend(actions(btn(state.language==='en'?'Homework':'Compiti',()=>goto('homework-studio'),false,'clipboard')));return v},'homework-studio':homework.library,'homework-editor':homework.editor,'homework-assign':homework.assign,homework:homework.learnerList,'homework-run':homework.run,'homework-preview':homework.preview,'homework-reviews':homework.reviews,'homework-review':homework.review,'homework-history':homework.history,'homework-manage':homework.manage,editor:studio.editor,draft:studio.editor,"studio-preview":previewStudio,present:presentation,import:importCourse};
    const assessmentPage=["practice-level","assessment","assessment-bank","assessment-run","assessment-result","assessment-report","assessment-history","assessment-mastery","assessment-analytics","assessment-class"].includes(page);
    if(page!=='library')wiki.unmount();
    if(!assessmentPage)assessment.unmount();

@@ -1,7 +1,7 @@
 // S19 local sandbox: explicit simulated assignments, never authoritative cloud results.
-import {homeworkComponents} from './component-registry.js?v=homework-dev3';
-import {emptyArchive,decodeArchive,encodeArchive,writeArchive,backupArchive,parseBackup,MAX_ARCHIVE} from './homework-storage.js?v=homework-dev3';
-import {clone,uid,createDocument,createBlock,diagnose,publish,learnerDocument,createAssignment,canWrite,validResponse,missing,saveResponse,submit,prepareReview,setGrade,releaseReview,returnForRevision,reviewTotal,parseDraft} from './homework-core.js?v=homework-dev3';
+import {homeworkComponents} from './component-registry.js?v=homework-dev4';
+import {emptyArchive,decodeArchive,encodeArchive,writeArchive,backupArchive,parseBackup,MAX_ARCHIVE} from './homework-storage.js?v=homework-dev4';
+import {clone,uid,createDocument,createBlock,diagnose,publish,learnerDocument,createAssignment,canWrite,validResponse,missing,saveResponse,submit,prepareReview,setGrade,releaseReview,returnForRevision,reviewTotal,parseDraft,extendAssignment} from './homework-core.js?v=homework-dev4';
 export function createHomework(ctx){
  const {h,btn,stack,panel,actions,heading,goto,icon,readerHeader,readerDocument,readerStage,readerNavButton,course,language,refresh,loc}=ctx;
  const tr=(it,en)=>language()==='en'?en:it;
@@ -170,7 +170,12 @@ export function createHomework(ctx){
     if(b.type==='matching')parts.push(h('div',{class:'stack compact'},h('strong',{},tr('Coppie corrette','Correct pairs')),b.pairs.map((p,i)=>row(input(p.prompt,v=>change(()=>p.prompt=v),{'aria-label':tr('Voce ','Entry ')+(i+1)}),select(p.answer,[['',tr('Scegli risposta','Choose answer')],...opts(b)],v=>change(()=>p.answer=v),{'aria-label':tr('Risposta corretta','Correct answer')}),controls(b.pairs,i,()=>b.pairs.splice(i,1)))),btn(tr('Aggiungi coppia','Add pair'),()=>structural(()=>b.pairs.push({id:uid(),prompt:'',answer:''})),false,'plus',{disabled:b.pairs.length>=30})));
    }
    if(b.type==='completion')for(const lang of ['it','en'])parts.push(label(tr('Risposte ammesse','Accepted answers')+' ('+lang.toUpperCase()+')',area(b.accepted[lang].join('\n'),v=>change(()=>b.accepted[lang]=v.split('\n').slice(0,30).map(s=>s.slice(0,500))))));
-   if(b.type==='open')parts.push(multiline(tr('Rubrica riservata al docente','Private grading rubric'),b,'rubric'));
+    if(b.type==='open')parts.push(multiline(tr('Rubrica riservata al docente','Private grading rubric'),b,'rubric'));
+   if(b.type==='numeric')parts.push(h('div',{class:'homework-inline'},numberField(tr('Risultato atteso','Expected result'),b,'expected',-1e12,1e12,'any'),numberField(tr('Tolleranza assoluta','Absolute tolerance'),b,'tolerance',0,1e12,'any'),field(tr('Unità richiesta (facoltativa)','Required unit (optional)'),b,'unit',{maxlength:80})),h('p',{class:'small muted'},tr('Il corsista inserisce soltanto il numero, senza unità. Tolleranza zero: uguaglianza esatta.','Learners enter the number only, without units. Zero tolerance: exact equality.')));
+   if(b.type==='table-completion'){
+    const accepted=(r,lang)=>label(tr('Risposte ammesse','Accepted answers')+' ('+lang.toUpperCase()+')',area(r.accepted[lang].join('\n'),v=>change(()=>r.accepted[lang]=v.split('\n').slice(0,30).map(s=>s.slice(0,500)))));
+    parts.push(h('div',{class:'homework-inline'},...b.columns.map((col,i)=>label(tr('Intestazione colonna ','Column heading ')+(i+1),input(col,v=>change(()=>b.columns[i]=v),{maxlength:120})))),check(tr('Credito parziale per riga corretta','Partial credit per correct row'),b.partialCredit,v=>change(()=>b.partialCredit=v)),b.rows.map((r,i)=>h('div',{class:'homework-editor-block stack compact'},row(h('strong',{},tr('Riga ','Row ')+(i+1)),controls(b.rows,i,()=>b.rows.splice(i,1))),field(tr('Testo della riga','Row text'),r,'prompt',{maxlength:1000}),...['it','en'].map(lang=>accepted(r,lang)))),btn(tr('Aggiungi riga','Add row'),()=>structural(()=>b.rows.push({id:uid(),prompt:'',accepted:{it:[''],en:['']}})),false,'plus',{disabled:b.rows.length>=20}));
+   }
    return h('div',{class:'homework-editor-block stack compact'},row(h('strong',{},(j+1)+'. '+name(b.type)),controls(s.blocks,j,()=>s.blocks.splice(j,1))),parts);
   }
   const modules=course().modules||[];
@@ -187,13 +192,14 @@ export function createHomework(ctx){
  function assign(id){
   load();const v=version(id);if(!v)return library();
   const recipient=input('',()=>{},{maxlength:200,placeholder:tr('Es. Corsista demo A','E.g. Demo learner A')});
-  const start=h('input',{type:'datetime-local'}),due=h('input',{type:'datetime-local'}),late=h('input',{type:'checkbox'});
-  return stack(heading(tr('Assegna compito (demo)','Assign homework (demo)'),'homework-studio'),notice(),statusNode(),panel(h('h2',{},v.document.title+' · v'+v.version),label(tr('Destinatario fittizio','Synthetic recipient'),recipient),label(tr('Disponibile dal (vuoto = ora)','Available from (empty = now)'),start),label(tr('Scadenza (facoltativa)','Due date (optional)'),due),h('label',{class:'homework-check'},late,tr('Consenti ritardo','Allow late submission')),h('p',{class:'small muted'},tr('Orari nel fuso locale del dispositivo.','Times use the device timezone.')),btn(tr('Assegna','Assign'),()=>{
-   if(mutate(()=>db.assignments.push(createAssignment(v,{label:recipient.value.trim(),availableAt:start.value?new Date(start.value).getTime():Date.now(),dueAt:due.value?new Date(due.value).getTime():null,allowLate:late.checked})),false))goto('homework');else refresh();
+  const start=h('input',{type:'datetime-local'}),due=h('input',{type:'datetime-local'}),late=h('input',{type:'checkbox'}),status=statusNode();
+  return stack(heading(tr('Assegna compito (demo)','Assign homework (demo)'),'homework-studio'),notice(),status,panel(h('h2',{},v.document.title+' · v'+v.version),label(tr('Destinatario fittizio','Synthetic recipient'),recipient),label(tr('Disponibile dal (vuoto = ora)','Available from (empty = now)'),start),label(tr('Scadenza (facoltativa)','Due date (optional)'),due),h('label',{class:'homework-check'},late,tr('Consenti ritardo','Allow late submission')),h('p',{class:'small muted'},tr('Orari nel fuso locale del dispositivo.','Times use the device timezone.')),btn(tr('Assegna','Assign'),()=>{
+   try{const availableAt=start.value?localDateTime(start.value):Date.now(),dueAt=due.value?localDateTime(due.value):null;if(mutate(()=>db.assignments.push(createAssignment(v,{label:recipient.value.trim(),availableAt,dueAt,allowLate:late.checked})),false))goto('homework');else status.textContent=error}catch(e){fail(e);status.textContent=error}
   },true,'user-round')));
  }
+ let learnerFilter='all';
  function learnerList(){
-  load();return stack(heading(tr('Compiti','Homework'),'profile'),notice(),statusNode(),panel(db.assignments.length?db.assignments.map(a=>row(h('div',{class:'stack compact'},h('strong',{},titleOf(a)),h('small',{class:'muted'},a.label+' · '+date(a.dueAt)+' · '+availability(a))),btn(tr('Apri','Open'),()=>goto('homework-run/'+a.id),false,'chevron-right'))):h('p',{class:'muted'},tr('Nessun compito assegnato.','No assigned homework.'))),actions(btn(tr('Teaching Studio','Teaching Studio'),()=>goto('homework-studio'),false,'pencil')));
+  load();const eligible=db.assignments.filter(a=>learnerFilter==='all'||learnerFilter==='todo'&&['ASSIGNED','IN_PROGRESS','RETURNED_FOR_REVISION'].includes(a.status)&&!a.cancelled||learnerFilter==='submitted'&&['SUBMITTED','IN_REVIEW'].includes(a.status)||learnerFilter==='graded'&&a.status==='GRADED').sort((a,b)=>(a.dueAt??Infinity)-(b.dueAt??Infinity));return stack(heading(tr('Compiti','Homework'),'profile'),notice(),statusNode(),actions(select(learnerFilter,[['all',tr('Tutti','All')],['todo',tr('Da svolgere','To do')],['submitted',tr('Consegnati','Submitted')],['graded',tr('Valutati','Graded')]],v=>{learnerFilter=v;refresh()},{'aria-label':tr('Filtra compiti','Filter homework')})),panel(eligible.length?eligible.map(a=>row(h('div',{class:'stack compact'},h('strong',{},titleOf(a)),h('small',{class:'muted'},a.label+' · '+date(a.dueAt)+' · '+availability(a))),btn(tr('Apri','Open'),()=>goto('homework-run/'+a.id),false,'chevron-right'))):h('p',{class:'muted'},tr('Nessun compito assegnato.','No assigned homework.'))),actions(btn(tr('Teaching Studio','Teaching Studio'),()=>goto('homework-studio'),false,'pencil')));
  }
  let preview=null;
  function responseControl(b,value,onChange,disabled){
@@ -203,6 +209,11 @@ export function createHomework(ctx){
    if(b.type==='multiple'){const old=Array.isArray(value)?value:[];value=e.target.checked?[...old.filter(x=>x!==o.id),o.id]:old.filter(x=>x!==o.id)}else value=o.id;onChange(value)
   }}),h('span',{},o.text))));
   if(['open','completion'].includes(b.type))return area(value||'',onChange,{disabled,rows:b.type==='open'?5:2,'aria-label':b.prompt,maxlength:12000});
+  if(b.type==='numeric')return h('label',{class:'homework-numeric'},input(value||'',onChange,{disabled,inputmode:'decimal',maxlength:64,'aria-label':b.prompt,placeholder:tr('Inserisci il numero','Enter the number')}),b.unit?h('span',{},b.unit):null);
+  if(b.type==='table-completion'){
+   let selected={...(value||{})};
+   return h('div',{class:'homework-table-wrap'},h('table',{class:'homework-table'},h('thead',{},h('tr',{},b.columns.map(c=>h('th',{scope:'col'},c)))),h('tbody',{},b.rows.map(r=>h('tr',{},h('th',{scope:'row'},r.prompt),h('td',{},input(selected[r.id]||'',v=>{selected[r.id]=v;onChange({...selected})},{disabled,maxlength:500,'aria-label':b.columns[1]+' — '+r.prompt})))))));
+  }
   if(b.type==='matching'){let selected={...(value||{})};return h('div',{class:'answer-list'},b.pairs.map(p=>h('label',{class:'choice visual-match-row practice-answer-row'},h('span',{},p.prompt),select(selected[p.id],[['',tr('Scegli','Choose')],...opts.map(o=>[o.id,o.text])],v=>{if(v)selected[p.id]=v;else delete selected[p.id];onChange({...selected})},{disabled,'aria-label':p.prompt}))))}
   if(b.type==='ordering'){
    let order=Array.isArray(value)&&value.length===opts.length?[...value]:opts.map(o=>o.id);
@@ -218,9 +229,21 @@ export function createHomework(ctx){
   if(value===undefined||value===null)return tr('Non risposto','Not answered');
   const label=id=>b.options?.find(o=>o.id===id)?.text||id;
   if(b.type==='matching')return b.pairs.map(p=>p.prompt+' → '+(value[p.id]?label(value[p.id]):'—')).join('\n');
+  if(b.type==='table-completion')return b.rows.map(r=>r.prompt+' → '+(value[r.id]||'—')).join('\n');
+  if(b.type==='numeric')return String(value)+(b.unit?' '+b.unit:'');
   if(Array.isArray(value))return value.map(label).join(' → ');
   return b.options?label(value):String(value);
  }
+ function solutionText(b,lang){
+  if(b.type==='open')return b.rubric;
+  if(b.type==='completion')return b.accepted[lang].join(' / ');
+  if(b.type==='matching')return b.pairs.map(p=>p.prompt+' → '+b.options.find(o=>o.id===p.answer)?.text).join('\n');
+  if(b.type==='table-completion')return b.rows.map(r=>r.prompt+' → '+r.accepted[lang].join(' / ')).join('\n');
+  if(b.type==='numeric')return responseText(b,String(b.expected))+' (± '+b.tolerance+')';
+  return responseText(b,b.correct);
+ }
+ const scoreText=n=>new Intl.NumberFormat(language()==='en'?'en':'it',{maximumFractionDigits:2}).format(n);
+ const historyLinks=a=>a.submissions.length?h('div',{class:'stack compact'},h('strong',{},tr('Storico consegne','Submission history')),a.submissions.map(s=>row(h('span',{},tr('Consegna ','Submission ')+s.cycle+' · '+date(s.submittedAt)),btn(tr('Apri ricevuta','Open receipt'),()=>goto('homework-history/'+a.id+'~'+s.id),false,'chevron-right')))):null;
  function run(id,isPreview=false){
   if(!isPreview&&!load())return learnerList();
   const a=isPreview?null:db.assignments.find(x=>x.id===id);
@@ -241,14 +264,28 @@ export function createHomework(ctx){
   const navs=h('nav',{class:'homework-stepper','aria-label':tr('Sezioni del compito','Homework sections')},[...d.steps.map(s=>s.title),tr('Riepilogo','Review')].map((s,i)=>h('button',{type:'button',class:'homework-step '+(i===pos?'current':''),'aria-current':i===pos?'step':null,'aria-label':s,title:s,onClick:()=>nav(i)},String(i+1))));
   const content=current?stack(current.blocks.map(b=>b.type==='text'?responseControl(b):h('section',{class:'homework-exercise stack compact'},h('div',{class:'small muted'},name(b.type)+(b.required?' · '+tr('Obbligatorio','Required'):'')+(d.scored?' · '+b.points+' pt':'')),h('h3',{},b.prompt),responseControl(b,data[b.id],v=>change(b,v),!editable)))):stack(h('p',{},tr('Controlla le risposte prima della consegna.','Check your answers before submitting.')),d.steps.map((s,i)=>row(h('span',{},s.title),h('span',{class:'small muted'},s.blocks.filter(b=>missingIds().includes(b.id)).length+' '+tr('obbligatori mancanti','required missing')),btn(tr('Rivedi','Review'),()=>nav(i),false,'chevron-right'))),isPreview?h('p',{class:'muted'},tr('Anteprima: nessuna consegna registrata.','Preview: no submission recorded.')):btn(tr('Consegna (demo)','Submit (demo)'),()=>{if(!ask(tr('Confermare la consegna simulata? Non potrai più modificarla.','Confirm simulated submission? It can no longer be edited.')))return;mutate(()=>submit(a,source,{expected:a.revision,opId:uid(),lang:language()==='en'?'en':'it'}))},true,'check',{disabled:!editable||missingIds().length>0}));
   const body=readerDocument(readerHeader(d.title,current?.title||tr('Riepilogo','Review')),content,{'data-reader-step':current?.id||'review'});
-  return stack(heading(tr('Compito','Homework'),isPreview?'homework-editor/'+id:'homework'),notice(),h('p',{class:'muted small'},isPreview?tr('Anteprima docente','Teacher preview'):date(a.dueAt)+' · '+availability(a)),d.instructions?h('p',{class:'homework-text'},d.instructions):null,navs,status,readerStage(body,readerNavButton(tr('Indietro','Back'),()=>nav(pos-1),'prev',pos===0),readerNavButton(tr('Continua','Continue'),()=>nav(pos+1),'next',pos===d.steps.length)));
+  return stack(heading(tr('Compito','Homework'),isPreview?'homework-editor/'+id:'homework'),notice(),h('p',{class:'muted small'},isPreview?tr('Anteprima docente','Teacher preview'):date(a.dueAt)+' · '+availability(a)),d.instructions?h('p',{class:'homework-text'},d.instructions):null,a?.status==='RETURNED_FOR_REVISION'?panel(h('strong',{},tr('Richiesta di revisione','Revision requested')),h('p',{class:'homework-text'},a.history?.at(-1)?.reason||''),historyLinks(a)):null,navs,status,readerStage(body,readerNavButton(tr('Indietro','Back'),()=>nav(pos-1),'prev',pos===0),readerNavButton(tr('Continua','Continue'),()=>nav(pos+1),'next',pos===d.steps.length)));
  }
- function result(a,d){
-  const sub=a.submissions.at(-1),r=a.review?.released?a.review:null,total=reviewTotal(r);
-  return stack(heading(d.title,'homework'),notice(),panel(h('h2',{},stateLabel(a)),h('p',{},tr('Ricevuta simulata: ','Simulated receipt: ')+sub.id),h('p',{class:'small muted'},date(sub.submittedAt)+(sub.late?' · '+tr('In ritardo','Late'):'')),r?stack(total&&d.scored?h('strong',{},total.points+' / '+total.max):null,r.feedback?h('p',{},r.feedback):null,d.steps.flatMap(s=>s.blocks.filter(b=>b.type!=='text').map(b=>{const item=r.items.find(i=>i.id===b.id);return h('div',{class:'homework-exercise stack compact'},h('h3',{},b.prompt),h('p',{class:'homework-text'},responseText(b,sub.responses[b.id])),d.scored?h('strong',{},item.points+' / '+item.max):null,b.type!=='open'?h('p',{class:'small homework-text'},tr('Soluzione: ','Solution: ')+(b.type==='completion'?b.accepted[sub.lang].join(' / '):b.type==='matching'?b.pairs.map(p=>p.prompt+' → '+b.options.find(o=>o.id===p.answer)?.text).join('\n'):responseText(b,b.correct))):null,item.feedback?h('p',{},item.feedback):null)}))):h('p',{class:'muted'},tr('In attesa della restituzione.','Awaiting feedback.'))));
+ function result(a,d,submissionId=null){
+  const sub=submissionId?a.submissions.find(s=>s.id===submissionId):a.submissions.at(-1);if(!sub)return learnerList();const historic=a.history?.find(h=>h.submissionId===sub.id),r=historic?.review?.released?historic.review:a.review?.submissionId===sub.id&&a.review.released?a.review:null,total=reviewTotal(r);
+  return stack(heading(d.title,'homework'),notice(),panel(h('h2',{},r?tr('Valutato','Graded'):historic?tr('Restituito','Returned'):stateLabel(a)),h('p',{},tr('Ricevuta simulata: ','Simulated receipt: ')+sub.id),h('p',{class:'small muted'},tr('Consegna ','Submission ')+sub.cycle),historic?h('p',{class:'homework-text'},historic.reason):null,h('p',{class:'small muted'},date(sub.submittedAt)+(sub.late?' · '+tr('In ritardo','Late'):'')),r?stack(total&&d.scored?h('strong',{},scoreText(total.points)+' / '+scoreText(total.max)):null,r.feedback?h('p',{},r.feedback):null,d.steps.flatMap(s=>s.blocks.filter(b=>b.type!=='text').map(b=>{const item=r.items.find(i=>i.id===b.id);return h('div',{class:'homework-exercise stack compact'},h('h3',{},b.prompt),h('p',{class:'homework-text'},responseText(b,sub.responses[b.id])),d.scored?h('strong',{},scoreText(item.points)+' / '+scoreText(item.max)):null,b.type!=='open'?h('p',{class:'small homework-text'},tr('Soluzione: ','Solution: ')+solutionText(b,sub.lang)):null,item.feedback?h('p',{},item.feedback):null)}))):h('p',{class:'muted'},tr('In attesa della restituzione.','Awaiting feedback.'))),historyLinks(a));
+ }
+ function history(id){
+  if(!load()||blocked)return learnerList();const [assignmentId,submissionId]=String(id||'').split('~'),a=db.assignments.find(x=>x.id===assignmentId),d=documentOf(a||{});
+  return a&&d?result(a,d,submissionId):learnerList();
+ }
+ function localDateTime(value){
+  if(!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(value))throw Error('invalid-date');
+  const d=new Date(value),pad=n=>String(n).padStart(2,'0'),actual=d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())+'T'+pad(d.getHours())+':'+pad(d.getMinutes());
+  if(!Number.isFinite(d.getTime())||actual!==value)throw Error('invalid-date');return d.getTime();
+ }
+ function manage(id){
+  load();const a=db.assignments.find(x=>x.id===id),d=documentOf(a||{});if(!a||!d)return reviews();
+  const status=statusNode(),due=h('input',{type:'datetime-local'}),canExtend=!a.cancelled&&['ASSIGNED','IN_PROGRESS','RETURNED_FOR_REVISION'].includes(a.status)&&a.dueAt!==null&&!blocked;
+  return stack(heading(d.title,'homework-reviews'),notice(),status,panel(h('h2',{},a.label),h('p',{},availability(a)+' · '+date(a.dueAt)),canExtend?label(tr('Nuova scadenza','New due date'),due):null,canExtend?btn(tr('Proroga scadenza','Extend deadline'),()=>{try{const next=localDateTime(due.value);if(!mutate(()=>extendAssignment(a,next),false)){status.textContent=error;return}refresh()}catch(e){fail(e);status.textContent=error}},true,'calendar-days'):null,!a.cancelled&&['ASSIGNED','IN_PROGRESS','RETURNED_FOR_REVISION'].includes(a.status)&&!blocked?btn(tr('Annulla assegnazione','Cancel assignment'),()=>{if(ask(tr('Annullare l’assegnazione? Le consegne storiche non saranno cancellate.','Cancel assignment? Historic submissions will remain.')))mutate(()=>{a.cancelled=true;a.revision++})},false,'x'):null),a.policyHistory?.length?panel(h('h2',{},tr('Proroghe','Extensions')),a.policyHistory.map(x=>row(h('span',{},date(x.previousDueAt)+' → '+date(x.dueAt))))):null,historyLinks(a));
  }
  function reviews(){
-  load();return stack(heading(tr('Correzioni demo','Demo reviews'),'homework-studio'),notice(),statusNode(),panel(db.assignments.length?db.assignments.map(a=>row(h('div',{class:'stack compact'},h('strong',{},titleOf(a)),h('small',{class:'muted'},a.label+' · '+availability(a))),actions(btn(tr('Apri','Open'),()=>goto('homework-review/'+a.id),false,'chevron-right',{disabled:!['SUBMITTED','IN_REVIEW','GRADED'].includes(a.status)}),!a.cancelled&&['ASSIGNED','IN_PROGRESS','RETURNED_FOR_REVISION'].includes(a.status)?btn(tr('Annulla','Cancel'),()=>{if(ask(tr('Annullare l’assegnazione?','Cancel assignment?')))mutate(()=>{a.cancelled=true;a.revision++})},false,'x'):null))):h('p',{class:'muted'},tr('Nessuna assegnazione','No assignments'))));
+  load();return stack(heading(tr('Correzioni demo','Demo reviews'),'homework-studio'),notice(),statusNode(),panel(db.assignments.length?db.assignments.map(a=>row(h('div',{class:'stack compact'},h('strong',{},titleOf(a)),h('small',{class:'muted'},a.label+' · '+availability(a))),actions(btn(tr('Gestisci','Manage'),()=>goto('homework-manage/'+a.id),false,'calendar-days'),btn(tr('Apri','Open'),()=>goto('homework-review/'+a.id),false,'chevron-right',{disabled:!['SUBMITTED','IN_REVIEW','GRADED'].includes(a.status)}),!a.cancelled&&['ASSIGNED','IN_PROGRESS','RETURNED_FOR_REVISION'].includes(a.status)?btn(tr('Annulla','Cancel'),()=>{if(ask(tr('Annullare l’assegnazione?','Cancel assignment?')))mutate(()=>{a.cancelled=true;a.revision++})},false,'x'):null))):h('p',{class:'muted'},tr('Nessuna assegnazione','No assignments'))));
  }
  function review(id){
   load();const a=db.assignments.find(x=>x.id===id),d=documentOf(a||{});if(!a||!d||!['SUBMITTED','IN_REVIEW','GRADED'].includes(a.status))return reviews();
@@ -256,12 +293,12 @@ export function createHomework(ctx){
   const r=a.review,sub=a.submissions.at(-1),locked=r.released||blocked,status=statusNode(),dirty=new Set();
   const items=d.steps.flatMap(s=>s.blocks.filter(b=>b.type!=='text').map(b=>{
    const item=r.items.find(i=>i.id===b.id),pts=h('input',{type:'number',min:0,max:item.max,step:'any',value:item.points===null?'':item.points,disabled:locked,onInput:()=>dirty.add(item.id),'aria-label':tr('Punti','Points')}),feedback=area(item.feedback,()=>dirty.add(item.id),{disabled:locked,'aria-label':tr('Feedback','Feedback')}),reason=input(item.overrideReason,()=>dirty.add(item.id),{disabled:locked,'aria-label':tr('Motivo modifica','Override reason')});
-   const key=b.type==='open'?b.rubric:b.type==='completion'?b.accepted[sub.lang].join(' / '):b.type==='matching'?b.pairs.map(p=>p.prompt+' → '+b.options.find(o=>o.id===p.answer)?.text).join('\n'):responseText(b,b.correct);
+   const key=solutionText(b,sub.lang);
    return h('section',{class:'homework-exercise stack compact'},h('h3',{},b.prompt),h('p',{class:'homework-text'},responseText(b,sub.responses[b.id])),h('p',{class:'small homework-text'},tr('Chiave / rubrica: ','Key / rubric: ')+key),label(tr('Punti','Points')+' / '+item.max,pts),label(tr('Feedback','Feedback'),feedback),item.manual?null:label(tr('Motivo modifica automatica','Reason for automatic grade override'),reason),locked?null:btn(tr('Salva valutazione','Save grade'),()=>{if(pts.value===''){status.textContent=tr('Inserire i punti.','Enter points.');return}if(edit(()=>setGrade(a,item.id,Number(pts.value),feedback.value,reason.value),status))dirty.delete(item.id)},false,'check'));
   }));
   const general=area(r.feedback,v=>edit(()=>{r.feedback=v;a.revision++},status),{disabled:locked});
   const reason=area('',()=>{}),due=h('input',{type:'datetime-local'});
-  return stack(heading(d.title,'homework-reviews'),notice(),status,panel(h('h2',{},a.label),items,label(tr('Feedback generale','General feedback'),general),!locked?btn(tr('Rilascia valutazione','Release review'),()=>{if(dirty.size){status.textContent=tr('Salva tutte le valutazioni modificate prima del rilascio.','Save all changed grades before release.');return}if(ask(tr('Rilasciare la valutazione salvata?','Release saved review?')))mutate(()=>releaseReview(a))},true,'check'):h('p',{},tr('Valutazione rilasciata','Review released'))),panel(h('h2',{},tr('Richiedi revisione','Request revision')),label(tr('Motivazione','Reason'),reason),label(tr('Nuova scadenza','New due date'),due),btn(tr('Restituisci','Return'),()=>{if(dirty.size){status.textContent=tr('Salva tutte le valutazioni modificate prima della restituzione.','Save all changed grades before returning.');return}mutate(()=>returnForRevision(a,{reason:reason.value,dueAt:new Date(due.value).getTime()}))},false,'arrow-left')));
+  return stack(heading(d.title,'homework-reviews'),notice(),status,panel(h('h2',{},a.label),items,label(tr('Feedback generale','General feedback'),general),!locked?btn(tr('Rilascia valutazione','Release review'),()=>{if(dirty.size){status.textContent=tr('Salva tutte le valutazioni modificate prima del rilascio.','Save all changed grades before release.');return}if(ask(tr('Rilasciare la valutazione salvata?','Release saved review?')))mutate(()=>releaseReview(a))},true,'check'):h('p',{},tr('Valutazione rilasciata','Review released'))),panel(h('h2',{},tr('Richiedi revisione','Request revision')),label(tr('Motivazione','Reason'),reason),label(tr('Nuova scadenza','New due date'),due),btn(tr('Restituisci','Return'),()=>{if(dirty.size){status.textContent=tr('Salva tutte le valutazioni modificate prima della restituzione.','Save all changed grades before returning.');return}mutate(()=>returnForRevision(a,{reason:reason.value,dueAt:localDateTime(due.value)}))},false,'arrow-left')));
  }
- return {overview,calendarEvents,library,editor,assign,learnerList,run,preview:id=>run(id,true),reviews,review};
+ return {overview,calendarEvents,library,editor,assign,learnerList,run,preview:id=>run(id,true),reviews,review,history,manage};
 }
