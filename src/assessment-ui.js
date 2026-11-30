@@ -8,7 +8,7 @@ const copy=x=>JSON.parse(JSON.stringify(x));
 const uid=()=>globalThis.crypto?.randomUUID?.()||Date.now().toString(36)+'-'+Math.random().toString(36).slice(2);
 const blank=()=>({version:1,overrides:[],sessions:[],profiles:{},definitions:[],drafts:[],classResults:[],active:null});
 const validData=x=>x&&x.version===1&&Array.isArray(x.overrides)&&Array.isArray(x.sessions)&&x.profiles&&Array.isArray(x.definitions);
-export function createAssessment({h,btn,panel,stack,actions,heading,goto,icon,ring,readerHeader,readerNavButton,questionChoice,questionPresentation,feedbackPresentation,sourceDisclosure,course,language,refresh}){
+export function createAssessment({h,btn,panel,stack,actions,heading,goto,icon,ring,readerHeader,readerNavButton,questionChoice,questionPresentation,feedbackPresentation,sourceDisclosure,course,language,refresh,storage=localStorage,scopeKey=()=> 'local'}){
  let key=null,raw=null,data=blank(),failure='',timer=null,settings=null,preset='easy',edit=null,search='',scope='',viewId=null,freshAnswer=null,freshResultId=null,resultFrame=null;
  const lang=()=>language()==='en'?'en':'it',tr=(it,en)=>lang()==='en'?en:it,L=x=>labels[lang()][x]||x,loc=v=>localize(v,lang());
  const opt=(v,label)=>h('option',{value:v},label);
@@ -20,8 +20,8 @@ export function createAssessment({h,btn,panel,stack,actions,heading,goto,icon,ri
  const area=(value,change)=>{const el=h('textarea',{rows:3,onInput:e=>change(e.target.value)});el.value=value||'';return el};
  const check=(name,value,change)=>h('label',{class:'field'},h('span',{},h('input',{type:'checkbox',checked:value,onChange:e=>change(e.target.checked)}),' '+name));
  const num=(name,v,change,min,max)=>field(name,input(v,change,'number',{min,max,step:1}));
- const persist=()=>{try{const next=JSON.stringify(data),r=writeSnapshot(localStorage,key,raw,next);if(!r.ok)throw Error(r.reason);raw=next;failure='';return true}catch{failure=tr('Salvataggio locale non riuscito: esporta il backup prima di ricaricare.','Local save failed: export a backup before reloading.');document.getElementById('assessment-error')?.replaceChildren(failure);return false}};
- const load=()=>{const c=course(),k='learning-cri-assessment/v1/'+c.id+'/'+c.version;if(k===key)return;key=k;data=blank();settings=null;edit=null;scope='';failure='';try{raw=localStorage.getItem(key);if(raw){const parsed=JSON.parse(raw);if(!validData(parsed))throw Error();data={...blank(),...parsed}}}catch{failure=tr('Archivio locale non leggibile. Nessuna sovrascrittura automatica.','Unreadable local archive. No automatic overwrite.');raw=undefined}};
+ const persist=()=>{try{const next=JSON.stringify(data),r=writeSnapshot(storage,key,raw,next);if(!r.ok)throw Error(r.reason);raw=next;failure='';return true}catch{failure=tr('Salvataggio locale non riuscito: esporta il backup prima di ricaricare.','Local save failed: export a backup before reloading.');document.getElementById('assessment-error')?.replaceChildren(failure);return false}};
+ const load=()=>{const c=course(),scopeId=scopeKey(),k=(scopeId==='local'?'learning-cri-assessment/v1/':'learning-cri-assessment/'+scopeId+'/')+c.id+'/'+c.version;if(k===key)return;key=k;data=blank();settings=null;edit=null;scope='';failure='';try{raw=storage.getItem(key);if(raw){const parsed=JSON.parse(raw);if(!validData(parsed))throw Error();data={...blank(),...parsed}}}catch{failure=tr('Archivio locale non leggibile. Nessuna sovrascrittura automatica.','Unreadable local archive. No automatic overwrite.');raw=undefined}};
  const bank=()=>bankFor(course(),data.overrides);
  const session=()=>data.sessions.find(s=>s.id===data.active);
  const objectiveName=id=>loc(course().concepts.find(c=>c.id===id)?.title)||id;
