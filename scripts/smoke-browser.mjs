@@ -15,11 +15,11 @@ try{
  await mkdir('qa',{recursive:true});await page.goto('http://127.0.0.1:8765/');
  const button=name=>page.getByRole('button',{name,exact:true});
  await page.getByRole('heading',{name:'Il tuo percorso'}).waitFor();
- assert.equal(await page.locator('#release-version').textContent(),'v0.5.98');
+ assert.equal(await page.locator('#release-version').textContent(),'v0.5.99');
  assert.ok(await page.evaluate(()=>!CSS.supports('scrollbar-color','red white')||getComputedStyle(document.documentElement).scrollbarColor.startsWith('rgb(181, 29, 53)')),'native CRI scrollbar color');
  assert.ok(await page.evaluate(()=>getComputedStyle(document.documentElement).scrollbarWidth==='auto'),'native scrollbar sizing retained');
- assert.equal(await page.locator('meta[name=application-version]').getAttribute('content'),'0.5.98');
- assert.ok(await page.locator('script[type=module]').getAttribute('src').then(x=>x.endsWith('?v=0.5.98')));
+ assert.equal(await page.locator('meta[name=application-version]').getAttribute('content'),'0.5.99');
+ assert.ok(await page.locator('script[type=module]').getAttribute('src').then(x=>x.endsWith('?v=0.5.99')));
  const settingsIcon=page.locator('.topbar').getByRole('button',{name:'Impostazioni',exact:true});assert.equal(await settingsIcon.innerText(),'');assert.equal(await settingsIcon.locator('svg').count(),1);assert.equal(await page.locator('#header-profile-label').textContent(),'Area personale');
  const brandEmblem=page.locator('.topbar .brand > img.brand-mark');
  await brandEmblem.waitFor({state:'visible'});
@@ -784,6 +784,10 @@ await page.getByLabel('Content language',{exact:true}).selectOption('it');await 
  const flashcard=gallery.locator('[data-visual="flashcards"] .practice-flashcard');
  const rotor=flashcard.locator('.practice-flashcard-rotor');
  assert.equal(await rotor.locator('.practice-flashcard-face').count(),2);
+ const studyGradient=await gallery.locator('[data-sample="recap"] .active-block').evaluate(el=>getComputedStyle(el).backgroundImage);
+ const cardGradients=await rotor.locator('.practice-flashcard-face').evaluateAll(faces=>faces.map(el=>getComputedStyle(el).backgroundImage));
+ assert.ok(studyGradient.includes('linear-gradient'));
+ assert.deepEqual(cardGradients,[studyGradient,studyGradient],'both flashcard faces reuse the study-aid gradient');
  const height=await flashcard.evaluate(el=>el.offsetHeight);
  await flashcard.click();
  assert.equal(await rotor.getAttribute('data-flipped'),'true');
