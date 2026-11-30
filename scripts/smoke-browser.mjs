@@ -13,11 +13,11 @@ try{
  await mkdir('qa',{recursive:true});await page.goto('http://127.0.0.1:8765/');
  const button=name=>page.getByRole('button',{name,exact:true});
  await page.getByRole('heading',{name:'Continua a studiare'}).waitFor();
- assert.equal(await page.locator('#release-version').textContent(),'v0.5.91');
+ assert.equal(await page.locator('#release-version').textContent(),'v0.5.92');
  assert.ok(await page.evaluate(()=>!CSS.supports('scrollbar-color','red white')||getComputedStyle(document.documentElement).scrollbarColor.startsWith('rgb(181, 29, 53)')),'native CRI scrollbar color');
  assert.ok(await page.evaluate(()=>getComputedStyle(document.documentElement).scrollbarWidth==='auto'),'native scrollbar sizing retained');
- assert.equal(await page.locator('meta[name=application-version]').getAttribute('content'),'0.5.91');
- assert.ok(await page.locator('script[type=module]').getAttribute('src').then(x=>x.endsWith('?v=0.5.91')));
+ assert.equal(await page.locator('meta[name=application-version]').getAttribute('content'),'0.5.92');
+ assert.ok(await page.locator('script[type=module]').getAttribute('src').then(x=>x.endsWith('?v=0.5.92')));
  const settingsIcon=page.locator('.topbar').getByRole('button',{name:'Impostazioni',exact:true});assert.equal(await settingsIcon.innerText(),'');assert.equal(await settingsIcon.locator('svg').count(),1);assert.equal(await page.locator('#header-profile-label').textContent(),'Area personale');
  const brandEmblem=page.locator('.topbar .brand > img.brand-mark');
  await brandEmblem.waitFor({state:'visible'});
@@ -841,15 +841,24 @@ await page.getByLabel('Content language',{exact:true}).selectOption('it');await 
  await chooseGallery('Interactive exercises');
  await gallery.locator('[data-gallery-group="practice"]').waitFor();
  const match=gallery.locator('[data-visual="matching"]');
- assert.ok(await match.getByRole('button',{name:'Check',exact:true}).isDisabled());
+ assert.equal(await match.locator('.choice.visual-match-row').count(),3);
+ assert.ok(await match.getByRole('button',{name:'Submit',exact:true}).isDisabled());
  assert.equal(await match.getByRole('button',{name:'Reset',exact:true}).count(),0);
  for(const [i,v] of ['a','b','c'].entries())await match.locator('select').nth(i).selectOption(v);
- await match.getByRole('button',{name:'Check',exact:true}).click();
+ await match.getByRole('button',{name:'Submit',exact:true}).click();
  assert.equal(await match.locator('.visual-status').getAttribute('data-outcome'),'success');
+ assert.equal(await match.locator('.answer-outcome.success .outcome-symbol').count(),1);
+ await match.getByRole('button',{name:'Reset',exact:true}).click();
+ assert.ok(await match.locator('.practice-feedback').isHidden());
+ assert.ok(await match.getByRole('button',{name:'Submit',exact:true}).isDisabled());
  const order=gallery.locator('[data-visual="ordering"]');
  for(const [i,id] of ['a','b','c'].entries()){for(let attempt=0;attempt<3;attempt++){const pos=await order.locator('.visual-order-list li').evaluateAll((els,id)=>els.findIndex(el=>el.querySelector('[data-move="'+id+':-1"]')),id);if(pos===i)break;await order.locator('[data-move="'+id+':-1"]').click()}}
- await order.getByRole('button',{name:'Check',exact:true}).click();
+ await order.getByRole('button',{name:'Submit',exact:true}).click();
  assert.equal(await order.locator('.visual-status').getAttribute('data-outcome'),'success');
+ assert.equal(await order.locator('.answer-outcome.success .outcome-symbol').count(),1);
+ for(const type of ['classification','completion','checklist','flashcards']){
+  assert.ok(await gallery.locator('[data-visual="'+type+'"] .choice').count()>0,'uses shared quiz choice: '+type);
+ }
  await page.screenshot({path:'qa/reader-components-desktop.png',fullPage:true});
  // The regular Gallery has no preview toolbar; QA may explicitly select a mode in the URL.
  assert.equal(await page.locator('.gallery-view-modes').count(),0);
