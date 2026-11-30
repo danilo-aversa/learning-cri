@@ -10,7 +10,7 @@ export function createPersonalCourseView({h,btn,stack,actions,heading,sectionHea
  const message=(it,en)=>{notice.textContent=tr(it,en);if(!notice.isConnected)body.prepend(notice)};
  const label=c=>loc(c.versions[0]?.title||c.draft?.title)||c.course_id;
  const field=(title,input)=>h('label',{class:'field'},title,input);
- const action=(title,fn,primary=false,ico=null)=>btn(title,fn,primary,ico,{disabled:busy});
+ const action=(title,fn,primary=false,ico=null)=>btn(title,fn,primary,ico,{disabled:busy,...(ico==='arrow-left'?{class:'btn teacher-command back-link'}:{})});
  const choice=(options,value)=>h('select',{},options.map(([id,text])=>h('option',{value:id,selected:id===value},text)));
  function formRow(fields,submit,handler){return h('form',{class:'stack compact',onSubmit:e=>{e.preventDefault();if(!busy&&alive())handler()}},fields,h('div',{class:'actions'},h('button',{type:'submit',class:'btn primary',disabled:busy},submit)))}
  async function reload(){const seq=++loadGeneration;try{const next=await service.list();if(!alive()||seq!==loadGeneration)return;if(snapshot&&snapshot.user!==next.user){onRefresh();return}snapshot=next;render()}catch{if(alive()&&seq===loadGeneration){message('Accesso non disponibile. Verifica account e connessione.','Access unavailable. Check your account and connection.');body.append(h('a',{href:'./account.html',class:'btn'},tr('Account','Account')))}}}

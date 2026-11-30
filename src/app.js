@@ -2,11 +2,11 @@ import {createHomeworkCloud} from './homework-cloud.js?v=personal2';
 import {createHomeworkCloudUI} from './homework-cloud-ui.js?v=personal2';
 import {createHomework} from './homework-ui.js?v=homework-dev8';
 import {createCourseCloud} from './course-cloud.js?v=classroom2';
-import {createPersonalCourseView} from './course-personal-ui.js?v=1';
+import {createPersonalCourseView} from './course-personal-ui.js?v=navpill1';
 import {createCalendarCloud} from './calendar-cloud.js?v=homework2';
-import {createCalendar} from './calendar-ui.js?v=homework2';
-import {createWikiUI} from './wiki-ui.js?v=wiki9';
-import {createWikiCloudUI} from './wiki-cloud-ui.js?v=4';
+import {createCalendar} from './calendar-ui.js?v=navpill1';
+import {createWikiUI} from './wiki-ui.js?v=navpill1';
+import {createWikiCloudUI} from './wiki-cloud-ui.js?v=navpill1';
 import {wikiArticleRoute,boundedWikiQuery,WIKI_QUERY_LIMIT} from './wiki-core.js?v=wiki3';
 import {createClassroom,privateClassroomEnabled} from "./classroom-ui.js?v=0.5.66";
 import {createAssessment} from "./assessment-ui.js?v=0.5.112";
@@ -19,12 +19,12 @@ import {demo} from './demo.js?v=0.5.66';import {validate,score,moveBlock,initial
 import {parseCoursePackage,questionOrder} from './course-package.js?v=classroom2';
 import {createIcons} from './icons.js?v=0.5.105';
 import {stepTypes,termTypes,newSession,sessionFor,canVisit,answer,advance,finalScore} from './reader.js?v=classroom2';
-import {createStudio} from './studio.js?v=classroom2';
+import {createStudio} from './studio.js?v=navpill1';
 import {beginStudioDocument,createStudioDraftSession,previewStudioDocument} from './teacher-studio-session.js?v=classroom2';
 import {pilotFor,compilePreview} from './studio-core.js?v=classroom2';
 import {writeSnapshot} from './storage.js?v=0.5.66';
 import {readPreferenceHandoff,clearPreferenceHandoff} from './supabase-preferences.js';
-import {createLiveCloud} from './live-cloud-ui.js?v=classroom2';
+import {createLiveCloud} from './live-cloud-ui.js?v=classroom-no-back1';
 import {planLiveFrames,measureSlide,makePreviewFrame} from './live-cloud-slides.js?v=classroom2';
 import {loadLiveSdk} from './live-cloud-api.js?v=0.5.74';
 import {createPortalClient} from './supabase-auth-client.js';
@@ -91,7 +91,7 @@ function bootstrap({demo,validate,score,moveBlock,initialState,normalizeState,sh
  const panel=(...c)=>h("section",{class:"panel stack"},c);
  const actions=(...c)=>h("div",{class:"actions screen-only flex flex-wrap items-center"},c);
  const accordion=(label,...children)=>h("details",{class:"wb-accordion"},h("summary",{},h("span",{},label),icon("chevron-down")),h("div",{class:"accordion-content stack compact"},children));
- const heading=(name,back)=>h("div",{class:"page-heading stack"},back?h("div",{class:"screen-only"},h("a",{href:"#"+back,class:"back-link"},icon("arrow-left"),t("back"))):null,h("h1",{tabindex:"-1"},name));
+ const heading=(name,back)=>h("div",{class:"page-heading stack"},back?h("div",{class:"page-heading-actions screen-only"},h("a",{href:"#"+back,class:"btn teacher-command back-link"},icon("arrow-left"),t("back"))):null,h("h1",{tabindex:"-1"},name));
  const sectionHead=(name,ico)=>h("div",{class:"section-head flex items-center"},h("span",{class:"symbol"},icon(ico)),h("h2",{},name));
  const percent=(n,total)=>total?Math.round(n/total*100):0;
  const ring=(n,label)=>{n=Math.max(0,Math.min(100,n||0));const el=h("div",{class:"metric-ring","aria-hidden":"true"},h("div",{class:"ring-center"},h("strong",{},n),h("span",{},"%")));el.style.setProperty("--completion",n+"%");return h("div",{class:"ring-wrap",role:"img","aria-label":label+": "+n+"%"},el)};
@@ -665,7 +665,7 @@ function bootstrap({demo,validate,score,moveBlock,initialState,normalizeState,sh
  function presentation(id){
    const l=lBy(id);if(!l)return course();const p=pilotFor(demo,id);const frames=p?p.steps:l.blocks;const b=frames[presentIndex]||frames[0];const q=b.type==="question"?qBy(b.ref):null;
    const body=p?stack(h("h2",{},loc(b.title)),b.blocks?b.blocks.map(x=>activeBlock(x,z=>h("p",{class:"reader-paragraph"},z.content[state.language].map(seg=>seg.text!==undefined?richSegment(seg):seg.label)))):(b.questions||[b.question]).map(ref=>{const q=qBy(ref);return stack(h("h3",{},loc(q.prompt)),h("ol",{class:"content-list"},q.options.map(o=>h("li",{},loc(o)))),h("details",{},h("summary",{},t("answer")),h("p",{},loc(q.options[q.correct]))))})):q?stack(h("h2",{},loc(q.prompt)),h("ol",{class:"content-list"},q.options.map(o=>h("li",{},loc(o)))),h("details",{},h("summary",{},t("answer")),h("p",{},loc(q.options[q.correct])))):renderBlock(b);
-   const back=btn(t("back"),()=>{presentIndex=Math.max(0,presentIndex-1);render(true)},false,"arrow-left",{disabled:presentIndex===0});
+   const back=btn(t("back"),()=>{presentIndex=Math.max(0,presentIndex-1);render(true)},false,"arrow-left",{disabled:presentIndex===0,class:"btn teacher-command back-link"});
    const next=btn(t("next"),()=>{presentIndex=Math.min(frames.length-1,presentIndex+1);render(true)},true,"arrow-right",{disabled:presentIndex===frames.length-1});
    const full=btn(t("present"),()=>{document.documentElement.requestFullscreen?.().catch(()=>{})},false,"maximize");
    const exit=btn(t("exit"),()=>{if(document.fullscreenElement)document.exitFullscreen?.();goto("lesson/"+id)});
@@ -1005,7 +1005,7 @@ function bootstrap({demo,validate,score,moveBlock,initialState,normalizeState,sh
    if(!cloudActive&&(page==="assessment"||page==="assessment-class")&&privateClassroomEnabled())view.append(actions(btn(state.language==="en"?"Private classroom":"Classe privata",()=>goto("classroom"),true,"users")));
    if(page==='live'&&homeworkCloudEnabled&&cloudActive?.staff)view.append(actions(btn(tr('Compiti','Homework'),()=>goto('homework-cloud-studio'),false,'clipboard')));
    if(page==="lesson"&&lBy(id)&&!studioSandbox){
-     if(cloudAccountEnabled&&cloudLesson(id))view.prepend(actions(btn("Classroom",()=>live.launch(id),true,"presentation")));
+     if(cloudAccountEnabled&&cloudLesson(id)){const classroomButton=btn("Classroom",()=>live.launch(id),true,"presentation",{class:"btn primary teacher-command"});view.querySelector(".page-heading-actions")?.append(classroomButton)}
      view.append(actions(btn(state.language==="en"?"Practice this lesson":"Esercitati su questa lezione",()=>goto("practice-level/training~"+id),false,"clipboard-check")));
    }
    const nav=h("nav",{class:"header-actions","aria-label":t("home")},h("button",{type:"button",class:"header-button",onClick:()=>{goto("profile");refreshProfileGreeting()}},icon("user-round"),h("span",{id:"header-profile-label"},profileTitle())),h("button",{type:"button",class:"header-button header-button-icon","aria-label":t("settings"),title:t("settings"),onClick:()=>goto("settings")},icon("settings")));
