@@ -1,6 +1,7 @@
 import {blankCourseDraft,appendCourseModule,renameCourseModule,moveCourseModule,moduleReferenced,removeCourseModule,validateCourseDraftMetadata} from './teacher-course-draft.js?v=tw1';
+import {prepareCourseRelease} from './course-release.js?v=tw1';
 // The workspace consumes the same portal DOM helpers; no separate UI framework.
-export function createTeacherWorkspaceView({h,btn,heading,stack,actions,icon,service,language,refreshIcons,enabled}){
+export function createTeacherWorkspaceView({h,btn,heading,stack,actions,icon,service,language,refreshIcons,enabled,onPreview}){
   let generation=0,active=null,dirty=false;
   const tr=(it,en)=>language()==='en'?en:it;
   const loc=x=>typeof x==='string'?x:x?.[language()]||x?.it||'';
@@ -12,6 +13,13 @@ export function createTeacherWorkspaceView({h,btn,heading,stack,actions,icon,ser
     'revision-conflict':tr('La revisione è cambiata. Le modifiche restano nel modulo; riapri la bozza per confrontarle.','The revision changed. Your edits remain in the form; reopen the draft to compare.'),
     'schema-unavailable':tr('Archivio bozze cloud non ancora attivo.','Cloud draft storage is not active yet.'),
     'draft-unavailable':tr('Bozza non disponibile.','Draft unavailable.'),
+    'draft-under-review':tr('La bozza è bloccata dalla revisione attiva. Ritira o concludi la revisione prima di modificarla.','The draft is locked by an active review. Withdraw or complete the review before editing.'),
+    'invalid-course':tr('Il corso non supera il validatore didattico. Completa lezioni, fonti e verifiche.','The course does not pass validation. Complete lessons, sources and checks.'),
+    'noncanonical-course':tr('La bozza deve essere normalizzata dal formato canonico prima della revisione.','The draft must be normalized to the canonical format before review.'),
+    'missing-reader':tr('Ogni lezione deve avere una versione Reader completa.','Each lesson needs a complete Reader version.'),
+    'unit-capacity':tr('La distribuzione di concetti o domande non è compatibile con le unità cloud.','Concept or question distribution is incompatible with cloud units.'),
+    'review-unavailable':tr('Revisione non disponibile.','Review unavailable.'),
+    'invalid-review':tr('Richiesta di revisione non valida.','Invalid review request.'),
     'invalid-draft':tr('Completa i titoli e le descrizioni richiesti.','Complete the required titles and descriptions.'),
     'invalid-modules':tr('Struttura dei moduli non valida.','Invalid module structure.'),
     'module-referenced':tr('Il modulo contiene lezioni o domande e non può essere eliminato.','The module contains lessons or questions and cannot be removed.')
@@ -31,13 +39,14 @@ export function createTeacherWorkspaceView({h,btn,heading,stack,actions,icon,ser
     const current=()=>ticket===generation&&active===body;
     const redraw=(target,...children)=>{if(current()){target.replaceChildren(...children.flat());refreshIcons(view)}};
     if(!enabled){redraw(body,notice(errors('forbidden'),true));return view}
-    let org=null,request=0,editing=null, busy=false;
+    let org=null,request=0,editing=null,busy=false,user=null,roles=new Map();
+    const role=()=>roles.get(org),canEdit=()=>['teacher','admin'].includes(role());
     const same=(id,token)=>current()&&org===id&&request===token;
     const editor=h('div',{class:'stack compact'});
-    const draftList=h('div',{class:'stack compact'}), releaseList=h('div',{class:'stack compact'});
+    const draftList=h('div',{class:'stack compact'}), releaseList=h('div',{class:'stack compact'}),reviewList=h('div',{class:'stack compact'}),reviewDetail=h('div',{class:'stack compact'}),draftSection=h('section',{class:'stack'});
     const newDraft=btn(tr('Nuovo corso','New course'),()=>openForm(null),true,'plus',{disabled:true});
     function openForm(row,discardApproved=false){
-      if(!current()||busy||(!discardApproved&&!canLeave()))return;
+      if(!current()||busy||!canEdit()||(!discardApproved&&!canLeave()))return;
       editing=row;dirty=false;
       const courseId=row?.course_id||('course-'+globalThis.crypto.randomUUID());
       const initial=row?.payload||blankCourseDraft(courseId);
@@ -64,6 +73,18 @@ export function createTeacherWorkspaceView({h,btn,heading,stack,actions,icon,ser
       }
       const save=btn(tr('Salva bozza','Save draft'),()=>{},true,'save',{type:'submit'});
       const cancel=btn(tr('Chiudi','Close'),()=>{if(!busy&&canLeave()){dirty=false;editing=null;redraw(editor)}},false,'x');
+      const submitReview=row?btn(tr('Invia in revisione','Submit for review'),async()=>{
+        if(busy||dirty||!current())return;
+        if(!globalThis.confirm(tr('Confermi che il materiale è autorizzato alla diffusione e che tutte le domande sono esercitazioni, senza risposte di esami riservati?','Confirm that distribution is authorized and all questions are practice questions, with no confidential examination answers.')))return;
+        const id=org,token=request;busy=true;submitReview.disabled=true;
+        try{
+          await service.submitReview(id,row.id,row.revision,true);
+          if(!same(id,token))return;
+          dirty=false;editing=null;redraw(editor,notice(tr('Revisione inviata.','Review submitted.')));
+          await Promise.all([loadDrafts(id,token),loadReviews(id,token)]);
+        }catch(e){if(same(id,token))state.textContent=errors(e.code)}
+        finally{if(same(id,token)){busy=false;submitReview.disabled=false}}
+      },false,'clipboard-check'):null;
       const form=h('form',{class:'stack compact',onSubmit:async e=>{
         e.preventDefault();if(busy||!current())return;
         const id=org,token=request;
@@ -85,8 +106,9 @@ export function createTeacherWorkspaceView({h,btn,heading,stack,actions,icon,ser
       field('titleEn',tr('Titolo (inglese)','Title (English)'),initial.title?.en),
       field('descIt',tr('Descrizione (italiano)','Description (Italian)'),initial.description?.it,true),
       field('descEn',tr('Descrizione (inglese)','Description (English)'),initial.description?.en,true),
-      modules,state,actions(save,cancel));
+      modules,state,actions(save,cancel,submitReview));
       try{paintModules()}catch(e){save.disabled=true;state.textContent=errors(e.code)}
+      if(submitReview)form.addEventListener('input',()=>{submitReview.disabled=dirty});
       redraw(editor,form);inputs.titleIt.focus();
     }
     function listRow(label,meta,control){return h('div',{class:'list-row'},h('div',{class:'stack compact'},h('strong',{},label),h('span',{class:'small muted'},meta)),control)}
@@ -94,6 +116,7 @@ export function createTeacherWorkspaceView({h,btn,heading,stack,actions,icon,ser
       if(!same(id,token))return;
       newDraft.disabled=true;redraw(draftList,notice(tr('Caricamento bozze…','Loading drafts…')));
       try{
+        if(!canEdit())return;
         const rows=await service.listDrafts(id,offset);
         if(!same(id,token))return;
         const open=async row=>{
@@ -115,21 +138,82 @@ export function createTeacherWorkspaceView({h,btn,heading,stack,actions,icon,ser
       try{
         const rows=await service.listVersions(id,offset);
         if(!same(id,token))return;
-        redraw(releaseList,rows.length?rows.map(row=>listRow(loc(row.title)||row.course_id,'v'+row.course_version+' · '+({published:tr('Pubblicato','Published'),draft:tr('Importato in bozza','Imported draft'),archived:tr('Archiviato','Archived')}[row.status]||row.status),null)):notice(tr('Nessuna versione disponibile.','No versions available.')),
+        const adopt=async row=>{
+          if(busy||!same(id,token)||!canLeave()||role()!=='admin')return;
+          if(!globalThis.confirm(tr('Crea una bozza modificabile da questa versione, senza alterare il catalogo?','Create an editable draft from this version without altering the catalogue?')))return;
+          busy=true;
+          try{const saved=await service.adoptVersion(id,row.id);if(same(id,token)){busy=false;dirty=false;openForm(saved,true);await loadDrafts(id,token)}}
+          catch(e){if(same(id,token))releaseList.append(notice(errors(e.code),true))}
+          finally{if(same(id,token))busy=false}
+        };
+        redraw(releaseList,rows.length?rows.map(row=>listRow(loc(row.title)||row.course_id,'v'+row.course_version+' · '+({published:tr('Pubblicato','Published'),draft:tr('Importato in bozza','Imported draft'),archived:tr('Archiviato','Archived')}[row.status]||row.status),role()==='admin'&&['draft','published'].includes(row.status)?btn(tr('Crea bozza','Create draft'),()=>adopt(row),false,'copy'):null)):notice(tr('Nessuna versione disponibile.','No versions available.')),
           actions(offset>0?btn(tr('Indietro','Previous'),()=>loadVersions(id,token,offset-50)):null,rows.length===50?btn(tr('Avanti','Next'),()=>loadVersions(id,token,offset+50)):null));
       }catch(e){if(same(id,token))redraw(releaseList,notice(errors(e.code),true),btn(tr('Riprova','Retry'),()=>loadVersions(id,token,offset)))}
     }
+    const reviewStatus=s=>({submitted:tr('In revisione','Under review'),approved:tr('Approvato','Approved'),rejected:tr('Rifiutato','Rejected'),withdrawn:tr('Ritirato','Withdrawn'),published:tr('Pubblicato','Published')})[s]||s;
+    async function loadReviews(id,token,offset=0){
+      if(!same(id,token))return;
+      redraw(reviewList,notice(tr('Caricamento revisioni…','Loading reviews…')));
+      try{
+        const rows=await service.listReviews(id,offset);
+        if(!same(id,token))return;
+        redraw(reviewList,rows.length?rows.map(row=>listRow(loc(row.title)||row.course_id,reviewStatus(row.status)+' · '+tr('Revisione ','Revision ')+row.draft_revision,btn(tr('Apri','Open'),()=>openReview(row,id,token),false,'eye'))):notice(tr('Nessuna revisione.','No reviews.')),
+          actions(offset>0?btn(tr('Indietro','Previous'),()=>loadReviews(id,token,offset-50)):null,rows.length===50?btn(tr('Avanti','Next'),()=>loadReviews(id,token,offset+50)):null));
+      }catch(e){if(same(id,token))redraw(reviewList,notice(errors(e.code),true),btn(tr('Riprova','Retry'),()=>loadReviews(id,token,offset)))}
+    }
+    async function openReview(summary,id,token){
+      if(busy||!same(id,token)||!canLeave())return;
+      busy=true;redraw(reviewDetail,notice(tr('Caricamento…','Loading…')));
+      try{
+        const r=await service.loadReview(id,summary.id);
+        if(!same(id,token))return;
+        dirty=false;editing=null;redraw(editor);
+        let valid=true,problem='';
+        try{prepareCourseRelease(r.payload,r.publication_scope)}catch(e){valid=false;problem=errors(e.code)}
+        const note=h('textarea',{maxlength:2000,'aria-label':tr('Nota di revisione','Review note')});
+        const feedback=h('p',{role:'status',class:'small'});
+        const independent=r.status==='submitted'&&['admin','reviewer'].includes(role())&&r.author_id!==user&&r.submitted_by!==user;
+        const canWithdraw=['submitted','approved'].includes(r.status)&&(r.submitted_by===user||role()==='admin');
+        const decide=async status=>{
+          if(busy||!same(id,token))return;
+          if(status==='approved'&&(!valid||!globalThis.confirm(tr('Confermi la revisione didattica indipendente, le fonti e le autorizzazioni di diffusione?','Confirm independent instructional review, sources and distribution rights?'))))return;
+          if(status==='rejected'&&!note.value.trim()){feedback.textContent=tr('Indica il motivo del rifiuto.','Enter a reason for rejection.');return}
+          busy=true;const controls=[...reviewDetail.querySelectorAll('button,textarea')].map(e=>[e,e.disabled]);controls.forEach(([e])=>e.disabled=true);
+          try{await service.decideReview(id,r.id,status,note.value.trim());if(same(id,token)){redraw(reviewDetail,notice(tr('Decisione registrata.','Decision recorded.')));await Promise.all([loadReviews(id,token),canEdit()?loadDrafts(id,token):Promise.resolve()])}}
+          catch(e){if(same(id,token))feedback.textContent=errors(e.code)}
+          finally{if(same(id,token)){busy=false;controls.forEach(([e,d])=>e.disabled=d)}}
+        };
+        const lessons=Array.isArray(r.payload?.lessons)?r.payload.lessons:[];
+        const restore=async()=>{
+          if(busy||!same(id,token)||!canEdit())return;
+          if(!globalThis.confirm(tr('Recuperare questa versione storica come nuova revisione della bozza?','Restore this historical version as a new draft revision?')))return;
+          busy=true;
+          try{const d=await service.loadDraft(id,r.draft_id);const next=await service.restoreReview(id,d.id,d.revision,r.id);if(same(id,token)){dirty=false;busy=false;redraw(reviewDetail);openForm(next,true);await loadDrafts(id,token)}}
+          catch(e){if(same(id,token))feedback.textContent=errors(e.code)}
+          finally{if(same(id,token))busy=false}
+        };
+        redraw(reviewDetail,h('h3',{},loc(r.payload?.title)||r.course_id),notice(reviewStatus(r.status)+' · '+tr('Revisione ','Revision ')+r.draft_revision),
+          valid?notice(tr('Validazione strutturale superata.','Structural validation passed.')):notice(problem,true),
+          r.review_note?h('p',{},r.review_note):null,
+          h('h4',{},tr('Lezioni della revisione','Reviewed lessons')),
+          lessons.map(l=>listRow(loc(l.title)||l.id,l.id,valid&&onPreview?btn(tr('Anteprima','Preview'),()=>{if(!busy&&same(id,token))onPreview(r.payload,l.id)},false,'eye'):null)),
+          independent?h('label',{class:'stack compact'},tr('Nota di revisione','Review note'),note):null,
+          feedback,actions(independent&&valid?btn(tr('Approva','Approve'),()=>decide('approved'),true,'check'):null,independent?btn(tr('Rifiuta','Reject'),()=>decide('rejected'),false,'x'):null,canWithdraw?btn(tr('Ritira','Withdraw'),()=>decide('withdrawn'),false,'x'):null,r.status==='published'&&canEdit()?btn(tr('Recupera nella bozza','Restore to draft'),restore,false,'history'):null,btn(tr('Chiudi','Close'),()=>{if(!busy)redraw(reviewDetail)},false,'x')),
+          r.status==='approved'?notice(tr('Approvato. La pubblicazione richiede il validatore server autorizzato; non è ancora abilitata dal portale.','Approved. Publication requires the authorized server validator; it is not enabled in the portal yet.')):null);
+      }catch(e){if(same(id,token))redraw(reviewDetail,notice(errors(e.code),true))}
+      finally{if(same(id,token))busy=false}
+    }
     function choose(id){
       org=id;const token=++request;draftOpen++;editing=null;dirty=false;busy=false;
-      redraw(editor);loadDrafts(id,token);loadVersions(id,token);
+      redraw(editor);redraw(reviewDetail);draftSection.hidden=!canEdit();if(canEdit())loadDrafts(id,token);else redraw(draftList);loadVersions(id,token);loadReviews(id,token);
     }
     async function start(){
       try{
-        const access=await service.access();if(!current())return;
+        const access=await service.access();if(!current())return;user=access.user;roles=new Map(access.organizations.map(o=>[o.id,o.role]));
         const select=h('select',{id:'teacher-organization',onChange:e=>{if(busy||!canLeave()){e.target.value=org;return}choose(e.target.value)}},access.organizations.map(o=>h('option',{value:o.id},o.name)));
         redraw(body,h('label',{class:'stack compact',for:'teacher-organization'},tr('Organizzazione','Organization'),select),
-          h('div',{class:'section-head'},h('h2',{},tr('Corsi','Courses')),newDraft),
-          h('h3',{},tr('Bozze','Drafts')),draftList,editor,h('h3',{},tr('Versioni del catalogo','Catalogue versions')),releaseList);
+          draftSection,h('h2',{},tr('Revisioni','Reviews')),reviewList,reviewDetail,h('h2',{},tr('Versioni del catalogo','Catalogue versions')),releaseList);
+        redraw(draftSection,h('div',{class:'section-head'},h('h2',{},tr('Bozze dei corsi','Course drafts')),newDraft),draftList,editor);
         choose(access.organizations[0].id);
       }catch(e){if(current())redraw(body,notice(errors(e.code),true),btn(tr('Riprova','Retry'),start))}
     }
