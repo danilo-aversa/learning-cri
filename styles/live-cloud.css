@@ -185,7 +185,9 @@ html.live-preview-document{font-size:100%!important;background:var(--white);colo
 .live-break-tool[aria-pressed=true],.live-break-presets button[aria-pressed=true]{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
 .live-break-tool,.live-break-mobile{touch-action:manipulation;user-select:none;-webkit-touch-callout:none}
 .live-break-presets{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--space-2);margin-block:var(--space-4)}
-.live-break-dialog button{font:inherit;min-height:var(--target);padding:var(--space-2);border:var(--stroke) solid var(--control-border);border-radius:var(--br-standard);cursor:pointer}
+.live-break-dialog button{font:inherit;min-height:var(--target);padding:var(--space-2);border:var(--stroke) solid var(--control-border);border-radius:var(--br-pill);cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:var(--space-1)}
+.live-break-dialog button>.icon{inline-size:var(--icon-size);block-size:var(--icon-size);flex:none}
+#app[data-page=live] .live-desktop-option>.icon{order:-1}
 .live-break-dialog>button{width:100%}
 .live-break-dialog h2{margin:0}
 .live-phone .live-break-mobile{display:flex;flex-direction:column;justify-content:center;align-items:center;gap:0}

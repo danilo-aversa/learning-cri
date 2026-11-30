@@ -1,0 +1,49 @@
+import assert from 'node:assert/strict';
+import {chromium} from 'playwright';
+import {createServer} from 'node:http';
+import {readFile} from 'node:fs/promises';
+import {resolve,sep,extname} from 'node:path';
+const root=resolve('dist'),mime={'.html':'text/html','.js':'text/javascript','.css':'text/css','.svg':'image/svg+xml'};
+const server=createServer(async(req,res)=>{try{const p=decodeURIComponent(new URL(req.url,'http://127.0.0.1').pathname);const target=resolve(root,'.'+(p.endsWith('/')?p+'index.html':p));if(!target.startsWith(root+sep))throw Error('path');res.setHeader('content-type',mime[extname(target)]||'application/octet-stream');res.end(await readFile(target))}catch{res.statusCode=404;res.end('Not found')}});
+await new Promise(r=>server.listen(0,'127.0.0.1',r));const base='http://127.0.0.1:'+server.address().port;
+let browser;
+try{
+ browser=await chromium.launch({headless:true});
+ const page=await browser.newPage({viewport:{width:1280,height:800},locale:'it-IT'}),errors=[];
+ page.on('pageerror',e=>errors.push(String(e)));
+ await page.route('https://prcsqoiewfxjglwwipbi.supabase.co/**',r=>r.abort());
+ await page.addInitScript(()=>{
+  const uuid=n=>'a0000000-0000-4000-8000-'+String(n).padStart(12,'0'),org=uuid(1),student=uuid(2),teacher=uuid(3),course=uuid(4),edition=uuid(5),version=uuid(6),inv=uuid(7),recipient=uuid(8);
+  let enrolled=false;const bi=x=>({it:x,en:x}),calls=[];
+  const user={id:student,email:'student@example.invalid',email_confirmed_at:'2026-01-01',is_anonymous:false};
+  const release={id:version,organization_id:org,course_id:'qa-private',course_version:1,title:bi('OPEM personale QA'),description:bi('QA'),modules:[{id:'m1',title:bi('Modulo QA')}],unit_count:1,status:'published'};
+  const unit={version_id:version,position:1,lesson_id:'l1',lesson:{id:'l1',version:1,moduleId:'m1',title:bi('Lezione QA'),blocks:[{id:'b1',type:'concept',ref:'c1'}]},reader:{schemaVersion:2,lessonId:'l1',terms:{},steps:[{id:'s1',type:'theory',title:bi('Theory'),blocks:[{type:'rich',content:{it:[{text:'QA'}],en:[{text:'QA'}]}}]},{id:'s2',type:'final',title:bi('Final'),questions:['q1']}]},concepts:[{id:'c1',title:bi('Concept'),text:bi('QA'),source:'src'}],questions:[{id:'q1',prompt:bi('Question'),options:[bi('A'),bi('B')],correct:0,concept:'c1',moduleId:'m1'}],sources:{src:{title:bi('Source'),file:'fixture',pages:'1'}}};
+  const catalogue={id:course,organization_id:org,course_id:release.course_id,type_code:'opem',archived:false,staff:false,owner:false,teacher_name:'Docente QA',organization_name:'Comitato QA'};
+  const ed={id:edition,organization_id:org,course_id:release.course_id,course_version:1,title:'Edizione QA Ravenna'};
+  const invitation={id:inv,course_uid:course,edition_id:edition,kind:'learner',recipient_email:user.email,invited_by:teacher,course_label:'OPEM personale QA',edition_label:ed.title,organization_label:'Comitato QA',teacher_label:'Docente QA',status:'pending',expires_at:new Date(Date.now()+86400000).toISOString()};
+  const assignment={id:recipient,editionId:edition,editionTitle:ed.title,title:'Compito privato QA',state:'ASSIGNED',dueAt:new Date(Date.now()+86400000).toISOString()};
+  const rows=t=>({cri_memberships:[{organization_id:org,user_id:student,role:'learner',active:true}],cri_organizations:[{id:org,name:'Comitato QA'}],cri_profiles:[{display_name:'QA'}],cri_course_types:[{code:'opem',label:'OPEM'}],cri_course_invitations:[{...invitation,status:enrolled?'accepted':'pending'}],cri_course_versions:enrolled?[release]:[],cri_course_editions:enrolled?[ed]:[],cri_course_units:enrolled?[unit]:[],cri_course_progress:[]}[t]||[]);
+  const ok=data=>({data,error:null});
+  const from=t=>{let filters=[],a=0,b=Infinity,single=false;const q={select(){return q},eq(k,v){filters.push(r=>r[k]===v);return q},is(k,v){filters.push(r=>(r[k]??null)===v);return q},in(k,vs){filters.push(r=>vs.includes(r[k]));return q},order(){return q},limit(n){b=n;return q},range(x,y){a=x;b=y+1;return q},maybeSingle(){single=true;return q},then(resolve,reject){const r=rows(t).filter(x=>filters.every(f=>f(x))).slice(a,b);return Promise.resolve(ok(single?r[0]||null:r)).then(resolve,reject)}};return q};
+  const rpc=async(name,args)=>{calls.push({name,args});if(name==='cri_account_access')return ok(true);if(name==='cri_course_personal_catalog')return ok(enrolled?[catalogue]:[]);if(name==='cri_course_invite_accept'){if(args.p_invite!==inv)return {error:{code:'42501'}};enrolled=true;return ok(course)}if(name==='cri_course_access_scope')return ok(enrolled&&args.p_version===version&&args.p_edition===edition?{course_uid:course,organization:org,status:'published',staff:false,owner:false,archived:false,edition,edition_title:ed.title}:null);if(name==='cri_homework_learner_list')return ok(enrolled?[assignment]:[]);return ok(null)};
+  globalThis.__qa={calls};
+  globalThis.supabase={createClient:()=>({auth:{getUser:async()=>ok({user}),stopAutoRefresh:async()=>{},onAuthStateChange(cb){queueMicrotask(()=>cb('INITIAL_SESSION',{user}));return {data:{subscription:{unsubscribe(){}}}}}},from,rpc})};
+ });
+ await page.goto(base+'/#courses');
+ await page.getByRole('heading',{name:'I miei corsi',exact:true}).waitFor();
+ await page.getByRole('button',{name:'Accetta',exact:true}).waitFor();
+ assert.equal(await page.getByRole('button',{name:'Apri',exact:true}).count(),0,'no course before invitation acceptance');
+ await page.getByRole('button',{name:'Accetta',exact:true}).click();
+ await page.getByRole('button',{name:'Apri',exact:true}).waitFor();
+ assert.equal(await page.getByRole('button',{name:'Accetta',exact:true}).count(),0);
+ assert.equal(await page.getByRole('button',{name:'Gestisci',exact:true}).count(),0,'learner cannot manage');
+ await page.getByRole('button',{name:'Apri',exact:true}).click();
+ await page.getByText('Lezione QA',{exact:true}).first().waitFor();
+ assert.equal(await page.getByRole('button',{name:'Classroom',exact:true}).count(),0);
+ await page.evaluate(()=>location.hash='homework-cloud');
+ await page.getByText('Compito privato QA',{exact:true}).waitFor();
+ assert.equal(await page.getByRole('button',{name:'Gestisci',exact:true}).count(),0);
+ for(const width of [1280,768,390,320]){await page.setViewportSize({width,height:800});assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=document.documentElement.clientWidth+2),'responsive overflow '+width)}
+ assert.deepEqual(errors,[]);
+ console.log('PASS: Chromium invitation acceptance, course access and Homework listing (mock SDK; no live account)');
+}finally{await browser?.close();await new Promise(r=>server.close(r))}

@@ -1,4 +1,4 @@
-import {withBreakClock,breakText,attachBreakControl} from './live-cloud-break.js?v=0.5.80';
+import {withBreakClock,breakText,attachBreakControl} from './live-cloud-break.js?v=commandpill2';
 import {createInkModel,paintInk,inkKey,pinchViewport,clampViewport,slidePoint,connectionHealth} from './live-cloud-ink.js?v=0.5.80';
 import {createLaserLink,LASER_INTERVAL} from './live-cloud-laser.js?v=0.5.80';
 import {phoneRequest,liveToken,liveTokenPattern,timerText,fetchPreview,phoneLaserSignal} from './live-cloud-api.js?v=0.5.74';
@@ -14,7 +14,7 @@ function tr(k){return labels[lang][k]||k}
 const extra={it:{connection:'Connessione',close:'Chiudi',pen:'Penna',penUnavailable:'Penna — richiede WebRTC',undo:'Annulla tratto',clear:'Cancella disegno',preview:'Anteprima proiezione',timerStart:'Avvia timer',timerPause:'Pausa timer',timerReset:'Azzera timer'},en:{connection:'Connection',close:'Close',pen:'Pen',penUnavailable:'Pen — requires WebRTC',undo:'Undo stroke',clear:'Clear drawing',preview:'Projection preview',timerStart:'Start timer',timerPause:'Pause timer',timerReset:'Reset timer'}};
 Object.assign(labels.it,extra.it);Object.assign(labels.en,extra.en);
 const labelButton=(id,key)=>{const b=$(id),l=tr(key);b.title=l;b.setAttribute('aria-label',l)};
-function translate(){document.documentElement.lang=lang;for(const e of document.querySelectorAll('[data-label]'))e.textContent=tr(e.dataset.label);$('lang').textContent=lang==='it'?'English':'Italiano';pad.setAttribute('aria-label',tr('preview'));for(const [id,k] of Object.entries({'connection':'connection','connection-close':'close','pointer-tool':'laser','pen-tool':'pen','reveal-tool':'reveal','undo-ink':'undo','clear-ink':'clear'}))labelButton(id,k);message(status);renderPreview(true);updateTools()}
+function translate(){document.documentElement.lang=lang;for(const e of document.querySelectorAll('[data-label]'))e.textContent=tr(e.dataset.label);$('lang-label').textContent=lang==='it'?'English':'Italiano';pad.setAttribute('aria-label',tr('preview'));for(const [id,k] of Object.entries({'connection':'connection','connection-close':'close','pointer-tool':'laser','pen-tool':'pen','reveal-tool':'reveal','undo-ink':'undo','clear-ink':'clear'}))labelButton(id,k);message(status);renderPreview(true);updateTools()}
 function message(k){
  const label=tr(k)+(k==='approved'?(laserLink.ready()?' · WebRTC':lang==='it'?' · Compatibilità HTTP':' · HTTP fallback'):'');
  status=k;if($('status').textContent!==label)$('status').textContent=label;
