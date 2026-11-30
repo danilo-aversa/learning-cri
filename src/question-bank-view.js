@@ -22,10 +22,10 @@ export function createQuestionBankPanel({h,btn,icon,actions,language,service,org
    row.authorId===null?h('p',{class:'small muted'},tr('Autore storico non documentato.','Historical author not documented.')):null);
  }
  async function mutate(fn,reload,feedback){
-  if(locked||!current())return;locked=true;setBusy(true);
+  if(locked||!current())return;locked=true;setBusy(true);editor.inert=true;
   try{await fn();if(current())await reload()}
   catch(e){if(current())replace(feedback,notice(error(e),true))}
-  finally{locked=false;if(current())setBusy(false)}
+  finally{locked=false;editor.inert=false;if(current())setBusy(false)}
  }
  function pageButtons(rows,history,load){
   return actions(history.length>1?btn(tr('Indietro','Previous'),()=>{if(!locked&&discard()){markDirty(false);replace(editor);history.pop();load()}},false,'chevron-left'):null,
