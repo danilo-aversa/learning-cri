@@ -1,0 +1,30 @@
+name: Supabase SDK candidate QA
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'auth-sdk/**'
+      - '.github/workflows/supabase-sdk-qa.yml'
+      - 'src/supabase-auth*.js'
+      - 'tests/supabase-auth*.test.js'
+permissions:
+  contents: read
+jobs:
+  sdk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Resolve isolated SDK lock (only if absent)
+        working-directory: auth-sdk
+        run: |
+          if [ ! -f package-lock.json ]; then
+            npm install --package-lock-only --ignore-scripts --no-audit --no-fund
+          fi
+          npm ci --ignore-scripts --no-audit --no-fund
+          node -e "const fs=require('node:fs');const crypto=require('node:crypto');const p='node_modules/@supabase/supabase-js/dist/umd/supabase.js'; console.log('SDK_LOCK_B64='+fs.readFileSync('package-lock.json').toString('base64')); console.log('SDK_SRI=sha384-'+crypto.createHash('sha384').update(fs.readFileSync(p)).digest('base64'));"
+      - name: Targeted module tests
+        run: node --test tests/supabase*.test.js

@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="it" dir="ltr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; connect-src https://prcsqoiewfxjglwwipbi.supabase.co; object-src 'none'; base-uri 'none'; form-action 'none'; img-src 'self' data:; font-src 'self'">
+<meta name="referrer" content="no-referrer"><meta name="color-scheme" content="light dark"><title>Learning CRI — Account</title><link rel="stylesheet" href="./styles/tokens.css"><link rel="stylesheet" href="./styles/account.css"></head>
+<body><main id="account-main" class="account">
+<header class="account-header"><a href="./" id="portal-link">Learning CRI</a><button type="button" id="lang">English</button></header>
+<h1 data-label="title">Account</h1><p class="account-muted" data-label="development">Ambiente di sviluppo — accesso su invito.</p>
+<p id="status" role="status" aria-live="polite" tabindex="-1">Caricamento…</p>
+<button type="button" id="retry" hidden data-label="retry">Riprova</button>
+<section id="login-view" hidden>
+<form id="login" autocomplete="on">
+<label for="email" data-label="email">Email</label><input id="email" type="email" autocomplete="username" required maxlength="254">
+<label for="password" data-label="password">Password</label><input id="password" type="password" autocomplete="current-password" required>
+<button type="submit" class="primary" data-label="login">Accedi</button>
+<button type="button" id="reset" data-label="reset">Recupera password</button>
+</form>
+</section>
+<section id="recovery-view" hidden>
+<h2 data-label="newPassword">Imposta password</h2>
+<form id="recovery"><label for="new-password" data-label="newPassword">Imposta password</label><input id="new-password" type="password" autocomplete="new-password" required minlength="12"><label for="confirm-password" data-label="confirmPassword">Conferma password</label><input id="confirm-password" type="password" autocomplete="new-password" required minlength="12"><button class="primary" type="submit" data-label="save">Salva</button></form>
+</section>
+<section id="account-view" hidden>
+<p id="account-email"></p><h2 data-label="organizations">Comitati e ruoli</h2><ul id="roles"></ul>
+<form id="profile-form"><label for="display-name" data-label="displayName">Nome visualizzato</label><input id="display-name" type="text" autocomplete="nickname" maxlength="120"><button type="submit" class="primary" data-label="saveProfile">Salva profilo</button></form>
+<form id="preferences-form"><h2 data-label="preferences">Preferenze</h2>
+<label for="pref-language" data-label="language">Lingua</label><select id="pref-language"><option value="it">Italiano</option><option value="en">English</option></select>
+<label for="pref-theme" data-label="theme">Tema</label><select id="pref-theme"><option value="light" data-label="light">Chiaro</option><option value="dark" data-label="dark">Scuro</option><option value="system" data-label="system">Sistema</option></select>
+<label for="pref-scale" data-label="scale">Dimensione testo</label><select id="pref-scale"><option>100</option><option>115</option><option>130</option><option>150</option><option>175</option><option>200</option></select>
+<label class="choice"><input id="pref-contrast" type="checkbox"><span data-label="contrast">Contrasto elevato</span></label>
+<label class="choice"><input id="pref-motion" type="checkbox"><span data-label="motion">Riduci animazioni</span></label>
+<label class="choice"><input id="pref-strongFocus" type="checkbox"><span data-label="strongFocus">Focus marcato</span></label>
+<label class="choice"><input id="pref-termBackground" type="checkbox"><span data-label="termBackground">Sfondo termini</span></label>
+<label class="choice"><input id="pref-termBorder" type="checkbox"><span data-label="termBorder">Bordo termini</span></label>
+<button type="submit" class="primary" data-label="savePrefs">Salva preferenze cloud</button>
+<button type="button" id="apply-local" data-label="applyLocal">Applica preferenze salvate alla demo locale</button>
+</form>
+</section>
+<button type="button" id="logout" hidden data-label="logout">Esci</button>
+<noscript>Abilita JavaScript / Enable JavaScript.</noscript>
+</main><script src="./vendor/supabase.js"></script><script type="module" src="./src/supabase-auth-ui.js"></script></body></html>

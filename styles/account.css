@@ -1,0 +1,11 @@
+*{box-sizing:border-box}html{font-size:var(--scale);background:var(--canvas);color:var(--text);color-scheme:light dark}body{font:var(--font-body)/var(--leading) var(--font-family);margin:0;padding:var(--mobile-gutter)}
+.account{max-width:var(--reading-width);margin:var(--space-6) auto;background:var(--surface);padding:var(--mobile-panel-padding);border-radius:var(--br-standard);box-shadow:var(--surface-shadow)}
+.account-header{display:flex;align-items:center;justify-content:space-between;gap:var(--space-2);flex-wrap:wrap}.account a{color:var(--accent);font-weight:var(--weight-medium)}
+.account h1,.account h2{line-height:var(--leading-heading)}.account h1{font-size:var(--font-title)}.account h2{font-size:var(--font-heading)}
+.account-muted{color:var(--text-muted)}.account form{display:grid;gap:var(--space-2);margin:var(--space-5) 0}
+.account input,.account select,.account button{font:inherit;min-height:var(--target);padding:var(--space-2) var(--space-3);border:var(--stroke) solid var(--control-border);border-radius:var(--br-standard);background:var(--surface);color:var(--text);max-width:100%;min-width:0}
+.account button{cursor:pointer;white-space:normal}.account button.primary{background:var(--accent);color:var(--on-accent);border-color:var(--accent)}.account button:disabled{opacity:var(--disabled-opacity);cursor:default}
+.account .choice{display:flex;align-items:center;gap:var(--space-2);min-height:var(--target)}.account .choice input{min-height:0;accent-color:var(--accent);width:var(--icon-size);height:var(--icon-size)}
+.account :focus-visible{outline:var(--focus-width) solid var(--focus-ring);outline-offset:var(--focus-offset)}
+.account [hidden]{display:none!important}.account #status{overflow-wrap:anywhere;min-height:var(--target)}.account #status[data-error=true]{color:var(--error)}
+.account #account-email,.account li{overflow-wrap:anywhere}.account #logout{margin-top:var(--space-3)}
