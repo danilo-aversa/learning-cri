@@ -281,7 +281,7 @@ export function resultDetails(s){
 export function learnerTests(sessions){return sessions.filter(s=>s.status==='finished'&&s.reason!=='reader'&&s.items.length).sort((a,b)=>a.finishedAt-b.finishedAt)}
 export function comparableTests(sessions,reference){
  const signature=s=>JSON.stringify([s.config.mode,s.config.guidedProfile||'',s.config.min,s.config.max,s.config.options,s.config.seconds,s.config.totalSeconds,s.config.errorPercent,s.config.feedback,s.config.hints,s.config.skip,s.config.revisit,s.config.criticalGate,s.config.stopOnErrors,s.config.moduleId||'',s.config.lessonId||'',s.config.guidedFallback===true,!!s.config.strictOptions,[...(s.config.topics||[])].sort(),[...(s.config.types||[])].sort(),Object.entries(s.config.quotas||{}).sort(),s.items.length]);
- return learnerTests(sessions).filter(s=>s.reason==='completed'&&!summary(s).pending&&signature(s)===signature(reference)&&s.finishedAt<=reference.finishedAt);
+ return learnerTests(sessions).filter(s=>s.reason==='completed'&&!summary(s).pending&&!resultDetails(s).skipped&&signature(s)===signature(reference)&&s.finishedAt<=reference.finishedAt);
 }
 export function generateRecovery(bank,reference,sessions=[],rng=Math.random,now=Date.now()){
  const details=resultDetails(reference),topics=details.topics.filter(g=>g.incorrect||g.skipped).map(g=>g.topic);
