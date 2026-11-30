@@ -28,6 +28,15 @@ try{
   const bi=x=>({it:x,en:x}),rich=(type,s)=>({type,content:{it:[{text:s,bold:true}],en:[{text:s,bold:true}]}});
   const byType=new Map(visualSamples().map(b=>[b.type,b]));
   const samples=[...visualSamples(),rich('rich','Definizione di prova'),rich('heading','Titolo di prova'),diagramSample(),{type:'flowchart',title:bi('Decisione'),start:'a',nodes:[{id:'a',title:bi('Inizio'),text:bi('Valuta'),next:[{to:'b',label:bi('Continua')}]},{id:'b',title:bi('Fine'),text:bi('Completa'),next:[]}]},{type:'classification',title:bi('Classifica'),groups:[{id:'a',title:bi('A'),items:[{id:'one',text:bi('Uno')}]},{id:'b',title:bi('B'),items:[{id:'two',text:bi('Due')}]}],feedback:bi('FEEDBACK ONLY')},{type:'concept',ref:'x'},{type:'text',text:bi('Testo storico')}];
+  // Regression: the actual failing timeline structure (unequal date/title lengths).
+  const history={type:'timeline',title:bi('Le prime tappe'),items:[
+   {date:bi('Antichità / Antiquity'),title:bi('Etruschi'),text:bi('Sacerdoti interpretano segnali naturali, volo degli uccelli e comportamento animale.')},
+   {date:bi('Medioevo / Middle Ages'),title:bi('Spiegazione religiosa'),text:bi('Terremoti considerati manifestazioni divine, scongiurate con preghiere.')},
+   {date:bi('Illuminismo / Enlightenment'),title:bi('Studio scientifico'),text:bi('Studiare i fenomeni per prevenire e limitare gli effetti.')},
+   {date:bi('1908 / 1915'),title:bi('Sicilia e Marsica'),text:bi("Dal XIX secolo emerge l’idea di strutture di tutela. Regi decreti emanati a posteriori.")}]};
+  const realLesson=bi('La storia della Protezione Civile'),realTitle=bi('Dalla reazione alla prevenzione');
+  const realQuestion={q:{prompt:bi("Quale cambiamento introduce l’Illuminismo?"),options:['Creazione del SNPC','Abolizione dei soccorsi','Studio scientifico dei fenomeni'].map(bi),correct:2},title:bi('Verifica: Dalla reazione alla prevenzione'),layout:'question'};
+  const realProse={layout:'text',title:bi('1966–1982: nasce il coordinamento'),block:rich('rich',"Il caso Vermicino (Alfredino Rampi caduto in un pozzo) mostra anch’esso la necessità di coordinamento. La slide 9 riporta 1980: data da verificare, non usata nelle domande.")};
   const required=[...componentTypes,'flowchart','classification','text','concept'];
   const missing=required.filter(type=>!samples.some(b=>b.type===type)||!PROJECTION_ELEMENT_TYPES.includes(type));
   const stats=[],failures=[],htmls={},root=document.getElementById('root'),planSignatures=new Map();
@@ -61,6 +70,16 @@ try{
      }
     }catch(e){failures.push({language,theme,sample,error:String(e)})}
    }
+   if(language==='it'){
+    const realMake=(f,show=false)=>{const el=renderPresentationSlide([f],0,show,realLesson,ctx);createIcons(el);measureSlide(el);return el};
+    const historyFrames=planLiveFrames({title:realLesson},{steps:[{id:'history',title:realTitle,blocks:[history]}]},()=>null,{language,fits:f=>Number(realMake(f,true).dataset.fit)>=MIN_CONTENT_SCALE});
+    if(historyFrames.length!==1)throw Error('regression timeline should fit as four milestones');
+    for(const [id,f] of [['history-regression',historyFrames[0]],['quiz-regression',realQuestion],['prose-regression',realProse]]){
+     const el=realMake(f);if(Number(el.dataset.fit)<MIN_CONTENT_SCALE)throw Error(id+' fit '+el.dataset.fit);
+     htmls[theme+'-'+id]=sanitizeSlide(el.outerHTML);
+    }
+    htmls[theme+'-history-vertical-regression']=sanitizeSlide(realMake({...historyFrames[0],variant:'vertical',block:{...history,items:history.items.slice(0,2)}}).outerHTML);
+   }
    const q={q:{prompt:bi('Domanda?'),options:[bi('A'),bi('B')],correct:1},title:bi('Verifica'),layout:'question'};
    if(make(q,false).querySelector('[data-correct=true]')||!make(q,true).querySelector('[data-correct=true]'))failures.push({language,sample:'question',error:'reveal'});
    if(language==='it'){htmls[theme+'-question']=sanitizeSlide(make(q,false).outerHTML);htmls[theme+'-cover']=sanitizeSlide(make({layout:'cover',title:bi('Lezione demo')},false).outerHTML)}
@@ -77,6 +96,27 @@ try{
   const paint=await iframe.locator('.live-editorial').evaluate(el=>({bg:getComputedStyle(el).backgroundColor,color:getComputedStyle(el).color,accent:getComputedStyle(el).getPropertyValue('--e-red').trim()}));
   if(id.endsWith('-rich')){if(id.startsWith('night-'))assert.equal(paint.color,'rgb(245, 247, 250)');else assert.equal(paint.bg,'rgb(255, 255, 255)');}
   await iframe.locator('.live-editorial').evaluate(async e=>{await e.ownerDocument.fonts.ready;await Promise.all([...e.querySelectorAll('img')].map(img=>img.decode().catch(()=>{})))});
+  if(id.endsWith('-regression')){
+   const actual=await iframe.locator('.live-editorial').evaluate(el=>{
+    const rect=n=>{const r=n.getBoundingClientRect();return {x:r.x,y:r.y,right:r.right,bottom:r.bottom,width:r.width,height:r.height}};
+    const heading=el.querySelector('.live-slide-heading'),kicker=el.querySelector('.live-slide-kicker'),title=heading.querySelector('h2'),body=el.querySelector('.live-slide-body'),inner=el.querySelector('.live-slide-inner');
+    const data={bg:getComputedStyle(el).backgroundColor,headerGap:rect(title).y-rect(kicker).bottom,bodyGap:rect(body).y-rect(heading).bottom,body:rect(body),inner:rect(inner),fit:Number(el.dataset.fit)};
+    const track=el.querySelector('.live-e-timeline-track');
+    if(track){data.axis=track.dataset.axis;data.events=[...track.children].map(li=>{const dot=rect(li.querySelector('.live-e-timeline-dot')),date=li.querySelector('.live-e-date'),entry=rect(li.querySelector('.live-e-timeline-entry')),p=getComputedStyle(li,'::before'),r=rect(li);return {dot,date:rect(date),entry,overflow:date.scrollWidth-date.clientWidth,wrap:getComputedStyle(date).overflowWrap,lineY:r.y+parseFloat(p.top)+parseFloat(p.height)/2,lineH:parseFloat(p.height),lineContent:p.content}})}
+    const prose=el.querySelector('.live-v2-rich');if(prose)data.prose=rect(prose);
+    return data;
+   });
+   assert.ok(actual.headerGap>=14,id+' eyebrow gap');assert.ok(actual.bodyGap>=25,id+' body gap');assert.ok(actual.fit>=.94,id+' fit');assert.ok(actual.inner.bottom<=actual.body.bottom+2,id+' body overflow');
+   assert.equal(actual.bg,id.startsWith('night-')?'rgb(23, 28, 37)':'rgb(255, 255, 255)',id+' consistent theme');
+   if(id.endsWith('-history-regression')){
+    assert.equal(actual.axis,'horizontal');assert.equal(actual.events.length,4);
+    const y=actual.events[0].dot.y,entry=actual.events[0].entry.y,date=actual.events[0].date.y;
+    for(const event of actual.events){assert.ok(Math.abs(event.dot.y-y)<1,id+' shared node baseline');assert.ok(Math.abs(event.entry.y-entry)<1,id+' shared text baseline');assert.ok(Math.abs(event.date.y-date)<1,id+' shared date baseline');assert.ok(event.overflow<=1,id+' date overflow');assert.equal(event.wrap,'normal');assert.ok(event.dot.bottom<event.date.y,id+' axis above text');if(event.lineContent!=='none'){assert.ok(Math.abs(event.lineY-(event.dot.y+event.dot.height/2))<1,id+' line crosses node center');assert.ok(event.lineY<event.date.y,id+' line intersects text')}}
+   }
+   if(id.endsWith('-history-vertical-regression')){assert.equal(actual.axis,'vertical');assert.ok(Math.abs(actual.events[0].dot.x-actual.events[1].dot.x)<1)}
+   if(id.endsWith('-prose-regression')){assert.ok(actual.prose.width<actual.body.width*.9,id+' controlled measure');assert.ok(actual.prose.y>actual.body.y+35,id+' short content breathing room')}
+   console.log('CLASSROOM HYGIENE PASS',id,JSON.stringify({headerGap:actual.headerGap,bodyGap:actual.bodyGap,fit:actual.fit,axis:actual.axis}));
+  }
   await page.screenshot({path:'qa/classroom-editorial/'+id+'.png'});
  }
  const dense=result.stats.filter(x=>x.diagnostic);
