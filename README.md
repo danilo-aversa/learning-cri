@@ -242,3 +242,7 @@ Browser-native scrollbars inherit institutional red and theme-aware track colors
 ## v0.5.52 — Continuous Sequence route
 
 Replaces interlocking sequence pieces with a continuous red serpentine path, numbered circular markers and unboxed labels. The route uses actual marker positions, smooth row turns and direction indicators. Narrow layouts become vertical with labels beside the markers. Existing bilingual sequence data, reading order, RTL layout, print and contrast modes remain supported.
+
+## v0.5.54 — Sequence turns outside labels
+
+Reserved side gutters contain rounded U-turns outside the full label-cell bounds. Row capacity is balanced to avoid sparse final rows (for example 4+3 rather than 5+2). The single-column layout remains unchanged. Added geometric and browser overlap regressions.

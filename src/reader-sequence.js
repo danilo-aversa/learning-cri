@@ -5,21 +5,29 @@ export function sequenceLayout(count,columns,rtl=false){
  const side=(a,b)=>{if(!b)return "none";if(b.row!==a.row)return b.row>a.row?"bottom":"top";return (b.col>a.col)!==rtl?"right":"left"};
  return points.map((p,i)=>({...p,inlet:side(p,points[i-1]),outlet:side(p,points[i+1])}));
 }
-// The continuous line follows measured marker centres, not estimated text heights.
-// A cubic U-turn leaves and enters a row horizontally; single-column routes are straight.
-export function sequenceRoute(points,columns,width,bend=28){
+// Balance incomplete rows without exceeding the number of columns that fit.
+export function sequenceColumns(count,available,minimum){
+ const capacity=Math.max(1,Math.min(count||1,Math.floor(available/minimum)));
+ return Math.max(1,Math.ceil(count/Math.ceil((count||1)/capacity)));
+}
+// U-turns extend beyond the entire label cell before descending.
+// The reserved side gutter contains both rounded corners and the direction arrow.
+export function sequenceRoute(points,columns,width,bend=12){
  if(!points.length)return {path:"",turns:[]};
  const fmt=n=>String(Math.round(n*1000)/1000);
- const point=p=>fmt(p.x)+" "+fmt(p.y);
- let path="M "+point(points[0]);const turns=[];
+ const point=(x,y)=>fmt(x)+" "+fmt(y);
+ let path="M "+point(points[0].x,points[0].y);const turns=[];
  for(let i=1;i<points.length;i++){
   const a=points[i-1],b=points[i];
-  if(a.row===b.row||columns===1){path+=" L "+point(b);continue}
-  const prev=points[i-2],direction=prev&&prev.row===a.row&&a.x!==prev.x?Math.sign(a.x-prev.x):(a.x>=width/2?1:-1);
-  const reach=Math.max(0,Math.min(bend,direction>0?width-Math.max(a.x,b.x):Math.min(a.x,b.x)));
-  const c1={x:a.x+direction*reach,y:a.y},c2={x:b.x+direction*reach,y:b.y};
-  path+=" C "+point(c1)+" "+point(c2)+" "+point(b);
-  turns.push({x:(a.x+b.x)/2+direction*reach*.75,y:(a.y+b.y)/2});
+  if(a.row===b.row||columns===1){path+=" L "+point(b.x,b.y);continue}
+  const prev=points[i-2],dir=prev&&prev.row===a.row&&a.x!==prev.x?Math.sign(a.x-prev.x):(a.x>=width/2?1:-1);
+  const boundary=dir>0?Math.max(a.right??a.x,b.right??b.x):Math.min(a.left??a.x,b.left??b.x);
+  const outer=dir>0?Math.min(width-6,boundary+bend):Math.max(6,boundary-bend);
+  const radius=Math.max(0,Math.min(Math.abs(outer-boundary),bend,(b.y-a.y)/2));
+  const shoulder=outer-dir*radius,k=.55228475;
+  path+=" L "+point(shoulder,a.y)+" C "+point(shoulder+dir*radius*k,a.y)+" "+point(outer,a.y+radius*(1-k))+" "+point(outer,a.y+radius);
+  path+=" L "+point(outer,b.y-radius)+" C "+point(outer,b.y-radius*(1-k))+" "+point(shoulder+dir*radius*k,b.y)+" "+point(shoulder,b.y)+" L "+point(b.x,b.y);
+  turns.push({x:outer,y:(a.y+b.y)/2});
  }
  return {path,turns};
 }
@@ -45,10 +53,10 @@ function drawTrack(list){
  if(!track||!width||!height||!rect.width||!rect.height)return;
  const sx=width/rect.width,sy=height/rect.height;
  const points=[...list.children].map((el,i)=>{
-  const marker=el.querySelector(".sequence-number").getBoundingClientRect();
-  return {x:(marker.left+marker.width/2-rect.left)*sx,y:(marker.top+marker.height/2-rect.top)*sy,row:Math.floor(i/Number(list.dataset.columns))};
+  const marker=el.querySelector(".sequence-number").getBoundingClientRect(),cell=el.getBoundingClientRect();
+  return {x:(marker.left+marker.width/2-rect.left)*sx,y:(marker.top+marker.height/2-rect.top)*sy,left:(cell.left-rect.left)*sx,right:(cell.right-rect.left)*sx,row:Math.floor(i/Number(list.dataset.columns))};
  });
- const css=getComputedStyle(list),rem=parseFloat(getComputedStyle(document.documentElement).fontSize)||16,bend=(parseFloat(css.getPropertyValue("--sequence-turn-reach"))||1.75)*rem;
+ const css=getComputedStyle(list),rem=parseFloat(getComputedStyle(document.documentElement).fontSize)||16,bend=(parseFloat(css.getPropertyValue("--sequence-turn-reach"))||.75)*rem;
  const route=sequenceRoute(points,Number(list.dataset.columns),width,bend);
  track.setAttribute("viewBox","0 0 "+width+" "+height);
  track.replaceChildren(svg("path",{class:"sequence-track-line",d:route.path}),...route.turns.map(t=>svg("path",{class:"sequence-turn-arrow",d:"M "+(t.x-4)+" "+(t.y-3)+" L "+t.x+" "+(t.y+2)+" L "+(t.x+4)+" "+(t.y-3)})));
@@ -60,8 +68,10 @@ export function mountSequences(root){
   const width=list.clientWidth;if(!width)return;
   const css=getComputedStyle(list),rem=parseFloat(getComputedStyle(document.documentElement).fontSize)||16;
   const minimum=(parseFloat(css.getPropertyValue("--sequence-min-cell"))||7.5)*rem;
-  const available=Math.max(0,width-parseFloat(css.paddingLeft||0)-parseFloat(css.paddingRight||0));
-  const columns=Math.max(1,Math.min(list.children.length||1,Math.floor(available/minimum))),rtl=css.direction==="rtl";
+  // Use the same reserved gutter at every breakpoint so switching to one column cannot oscillate.
+  const gutter=(parseFloat(css.getPropertyValue("--sequence-turn-gutter"))||1.5)*rem;
+  const available=Math.max(0,width-2*gutter);
+  const columns=sequenceColumns(list.children.length,available,minimum),rtl=css.direction==="rtl";
   if(list.dataset.columns!==String(columns)||list.dataset.rtl!==String(rtl)){apply(list,columns,rtl);list.dataset.rtl=String(rtl)}
   drawTrack(list);
  };

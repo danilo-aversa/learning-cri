@@ -12,11 +12,11 @@ try{
  await mkdir('qa',{recursive:true});await page.goto('http://127.0.0.1:8765/');
  const button=name=>page.getByRole('button',{name,exact:true});
  await page.getByRole('heading',{name:'Continua a studiare'}).waitFor();
- assert.equal(await page.locator('#release-version').textContent(),'v0.5.53');
+ assert.equal(await page.locator('#release-version').textContent(),'v0.5.54');
  assert.ok(await page.evaluate(()=>!CSS.supports('scrollbar-color','red white')||getComputedStyle(document.documentElement).scrollbarColor.startsWith('rgb(181, 29, 53)')),'native CRI scrollbar color');
  assert.ok(await page.evaluate(()=>getComputedStyle(document.documentElement).scrollbarWidth==='auto'),'native scrollbar sizing retained');
- assert.equal(await page.locator('meta[name=application-version]').getAttribute('content'),'0.5.53');
- assert.ok(await page.locator('script[type=module]').getAttribute('src').then(x=>x.endsWith('?v=0.5.53')));
+ assert.equal(await page.locator('meta[name=application-version]').getAttribute('content'),'0.5.54');
+ assert.ok(await page.locator('script[type=module]').getAttribute('src').then(x=>x.endsWith('?v=0.5.54')));
  await page.screenshot({path:'qa/home-desktop.png',fullPage:true});
  assert.ok(await page.locator('svg.lucide').count()>0,'Lucide icons rendered');
  await page.locator('.home-layout').waitFor();
@@ -536,6 +536,11 @@ await page.getByLabel('Content language',{exact:true}).selectOption('it');await 
  assert.ok(await seq.locator('[data-outlet="bottom"]').count()>0);
  const track=gallery.locator('[data-sample="sequence"] .sequence-track');
  assert.ok((await track.locator('.sequence-track-line').getAttribute('d')).includes(' C '),'continuous rounded row turns');
+ assert.ok(await track.evaluate(svg=>{
+  const path=svg.querySelector('.sequence-track-line'),matrix=svg.getScreenCTM(),length=path.getTotalLength(),labels=[...svg.parentElement.querySelectorAll('.sequence-label')].map(el=>el.getBoundingClientRect());
+  for(let i=0;i<=Math.ceil(length);i++){const p=path.getPointAtLength(Math.min(i,length)).matrixTransform(matrix);if(labels.some(r=>p.x>r.left&&p.x<r.right&&p.y>r.top&&p.y<r.bottom))return false}
+  return true;
+ }),'sequence path never crosses label bounds');
  assert.equal(await track.locator('.sequence-turn-arrow').count(),await seq.locator('[data-outlet="bottom"]').count());
  assert.ok(await seq.locator('.sequence-piece').evaluateAll(nodes=>nodes.every(el=>getComputedStyle(el).backgroundColor==='rgba(0, 0, 0, 0)')),'no card backgrounds');
  await seq.evaluate(el=>el.style.removeProperty('inline-size'));

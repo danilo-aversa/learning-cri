@@ -238,7 +238,8 @@
 /* Continuous sequence path; the min cell width and turn reach are expressed in rem. */
 :root{
  --sequence-min-cell:7.5;
- --sequence-turn-reach:1.75rem;
+ --sequence-turn-reach:.75rem;
+ --sequence-turn-gutter:1.5rem;
  --sequence-edge-padding:var(--space-3);
  --sequence-row-gap:var(--space-6);
  --sequence-column-gap:var(--space-2);
