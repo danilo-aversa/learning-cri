@@ -241,7 +241,7 @@ export function createLiveCloud({h,btn,stack,actions,heading,goto,language,lesso
    h('nav',{class:'live-desktop-nav','aria-label':tr('Navigazione','Navigation')},h('div',{class:'live-desktop-nav-inner'},c.previousButton,c.position,c.nextButton)),
    h('div',{class:'live-present-grid'},h('section',{class:'panel stack'},h('h2',{},tr('Corrente','Current')),c.current),h('section',{class:'panel stack'},h('h2',{},tr('Successiva','Next')),c.next)),
    h('label',{class:'field'},tr('Note docente (solo in questa finestra)','Presenter notes (this window only)'),h('textarea',{rows:3})),c.dialog);
-  c.view=stack(h('div',{class:'live-desktop-heading'},heading('Classroom — '+l.title,'lesson/'+id),c.headerActions),c.status,c.orgs,c.body);c.view.classList.add('live-classroom');
+  c.view=stack(h('div',{class:'live-desktop-heading'},heading('Classroom — '+l.title),c.headerActions),c.status,c.orgs,c.body);c.view.classList.add('live-classroom');
   c.ticker=setInterval(()=>{if(ctx===c&&c.state){updateClocks(c);drawScreen(c);if(c.pairUntil&&Date.now()>c.pairUntil&&c.state.phone==='none')draw(c)}},250);
   controls(c);init(c);return c.view;
  }
