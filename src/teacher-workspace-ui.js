@@ -37,21 +37,46 @@ export function createTeacherWorkspaceView({h,btn,heading,stack,actions,icon,ser
   function render(){
     leave();
     const ticket=generation;
-    const body=h('div',{class:'stack compact'},notice(tr('Verifica accesso…','Checking access…')));
+    const body=h('div',{class:'teacher-dashboard stack'},notice(tr('Verifica accesso…','Checking access…')));
     active=body;
-    const view=h('section',{class:'reading stack teacher-workspace'},heading(tr('Area docente','Teacher workspace'),'home'),body);
+    const view=h('section',{class:'stack teacher-workspace'},heading(tr('Area docente','Teacher workspace'),'home'),body);
     const current=()=>ticket===generation&&active===body;
     const redraw=(target,...children)=>{if(current()){target.replaceChildren(...children.flat(Infinity).filter(x=>x!==null&&x!==undefined&&x!==false));refreshIcons(view)}};
     if(!enabled){redraw(body,notice(errors('forbidden'),true));return view}
     let org=null,request=0,editing=null,busy=false,user=null,roles=new Map();
     const role=()=>roles.get(org),canEdit=()=>['teacher','admin'].includes(role());
     const same=(id,token)=>current()&&org===id&&request===token;
-    const editor=h('div',{class:'stack compact'});
-    const draftList=h('div',{class:'stack compact'}), releaseList=h('div',{class:'stack compact'}),reviewList=h('div',{class:'stack compact'}),reviewDetail=h('div',{class:'stack compact'}),draftSection=h('section',{class:'stack'});
-    const newDraft=btn(tr('Nuovo corso','New course'),()=>openForm(null),true,'plus',{disabled:true});
+    const editor=h('div',{class:'teacher-detail stack compact'});
+    const draftList=h('div',{class:'teacher-list'}),releaseList=h('div',{class:'teacher-list'}),reviewList=h('div',{class:'teacher-list'}),reviewDetail=h('div',{class:'teacher-detail stack compact'});
+    const draftSection=h('section',{id:'teacher-drafts',class:'teacher-section stack compact','aria-labelledby':'teacher-drafts-title'});
+    const releaseSection=h('section',{id:'teacher-courses',class:'teacher-section stack compact','aria-labelledby':'teacher-courses-title'});
+    const reviewSection=h('section',{id:'teacher-reviews',class:'teacher-section stack compact','aria-labelledby':'teacher-reviews-title'});
+    const sections={courses:releaseSection,drafts:draftSection,reviews:reviewSection};
+    const tabButtons={};
+    let selected='courses';
+    const newDraft=btn(tr('Nuovo corso','New course'),()=>openForm(null),true,'plus',{disabled:true,class:'btn primary teacher-command'});
+    const sectionTitle=(id,label,description)=>h('div',{class:'teacher-section-heading'},h('h2',{id},label),h('p',{class:'small muted'},description));
+    const empty=(glyph,title,description)=>h('div',{class:'teacher-empty'},h('span',{class:'teacher-symbol'},icon(glyph)),h('div',{class:'teacher-empty-copy'},h('strong',{},title),h('p',{class:'small muted'},description)));
+    const pagination=(offset,length,load)=>offset>0||length===50?h('div',{class:'teacher-pagination'},offset>0?btn(tr('Indietro','Previous'),()=>load(offset-50),false,'chevron-left',{class:'btn teacher-command'}):null,length===50?btn(tr('Avanti','Next'),()=>load(offset+50),false,'chevron-right',{class:'btn teacher-command'}):null):null;
+    function selectSection(key,internal=false){
+      if(!current()||!sections[key]||key==='drafts'&&!canEdit())return false;
+      if(!internal&&key===selected)return true;
+      if(!internal&&(busy||!canLeave()))return false;
+      if(!internal){editing=null;dirty=false;redraw(editor);redraw(reviewDetail)}
+      selected=key;
+      for(const [name,section] of Object.entries(sections)){
+        section.hidden=name!==key;
+        tabButtons[name]?.setAttribute('aria-pressed',String(name===key));
+      }
+      return true;
+    }
+    const navButton=(key,label,glyph)=>{const control=btn(label,()=>selectSection(key),false,glyph,{class:'btn teacher-tab','aria-controls':'teacher-'+key,'aria-pressed':'false'});tabButtons[key]=control;return control;};
+    const cardAction=(label,fn,glyph)=>btn(label,fn,false,glyph,{class:'btn teacher-command teacher-row-command'});
+    const statusChip=(label,tone)=>h('span',{class:'teacher-status-chip','data-tone':tone},h('span',{class:'teacher-status-dot','aria-hidden':'true'}),label);
+    const courseCard=(label,detail,glyph,status,tone,control)=>h('article',{class:'teacher-course-row'},h('span',{class:'teacher-symbol','aria-hidden':'true'},icon(glyph)),h('div',{class:'teacher-course-copy'},h('h3',{},label),h('div',{class:'teacher-course-meta'},statusChip(status,tone),h('span',{class:'small muted'},detail))),control);
     function openForm(row,discardApproved=false){
       if(!current()||busy||!canEdit()||(!discardApproved&&!canLeave()))return;
-      editing=row;dirty=false;
+      selectSection('drafts',true);redraw(reviewDetail);editing=row;dirty=false;
       const courseId=row?.course_id||('course-'+globalThis.crypto.randomUUID());
       const initial=row?.payload||blankCourseDraft(courseId);
       let working=initial;
@@ -59,7 +84,7 @@ export function createTeacherWorkspaceView({h,btn,heading,stack,actions,icon,ser
       const field=(key,label,value,multiline=false)=>{
         const input=h(multiline?'textarea':'input',{id:'teacher-'+key,required:true,maxlength:12000,type:multiline?null:'text',onInput:()=>{dirty=true}});
         input.value=value||'';inputs[key]=input;
-        return h('label',{class:'stack compact',for:'teacher-'+key},h('span',{},label),input);
+        return h('label',{class:'field',for:'teacher-'+key},h('span',{},label),input);
       };
       const state=h('div',{role:'status','aria-live':'polite',class:'small'});
       const modules=h('div',{class:'stack compact'}),lessons=h('div',{class:'stack compact'});
@@ -127,7 +152,7 @@ export function createTeacherWorkspaceView({h,btn,heading,stack,actions,icon,ser
         }catch(e){if(same(id,token))state.textContent=errors(e.code)}
         finally{if(same(id,token)){busy=false;submitReview.disabled=false}}
       },false,'clipboard-check'):null;
-      const form=h('form',{class:'stack compact',onSubmit:async e=>{
+      const form=h('form',{class:'teacher-editor-form stack',onSubmit:async e=>{
         e.preventDefault();if(busy||!current())return;
         const id=org,token=request;
         const values=Object.fromEntries(Object.entries(inputs).map(([k,v])=>[k,v.value.trim()]));
@@ -167,8 +192,8 @@ export function createTeacherWorkspaceView({h,btn,heading,stack,actions,icon,ser
           catch(e){if(same(id,token)&&item===draftOpen)editor.append(notice(errors(e.code),true))}
           finally{if(same(id,token))busy=false}
         };
-        redraw(draftList,rows.length?rows.map(row=>listRow(loc(row.title)||row.course_id,tr('Revisione ','Revision ')+row.revision,btn(tr('Apri','Open'),()=>open(row),false,'pencil'))):notice(tr('Nessuna bozza.','No drafts.')),
-          actions(offset>0?btn(tr('Indietro','Previous'),()=>loadDrafts(id,token,offset-50)):null,rows.length===50?btn(tr('Avanti','Next'),()=>loadDrafts(id,token,offset+50)):null));
+        redraw(draftList,rows.length?rows.map(row=>courseCard(loc(row.title)||row.course_id,tr('Revisione ','Revision ')+row.revision,'pencil',tr('Bozza','Draft'),'draft',cardAction(tr('Modifica','Edit'),()=>open(row),'pencil'))):empty('file-text',tr('Nessuna bozza','No drafts'),tr('Crea un corso o parti da una versione esistente.','Create a course or start from an existing version.')),
+          pagination(offset,rows.length,n=>loadDrafts(id,token,n)));
         newDraft.disabled=false;
       }catch(e){if(same(id,token))redraw(draftList,notice(errors(e.code),true),btn(tr('Riprova','Retry'),()=>loadDrafts(id,token,offset)))}
     }
@@ -187,8 +212,8 @@ export function createTeacherWorkspaceView({h,btn,heading,stack,actions,icon,ser
           catch(e){if(same(id,token))releaseList.append(notice(errors(e.code),true))}
           finally{if(same(id,token))busy=false}
         };
-        redraw(releaseList,rows.length?rows.map(row=>listRow(loc(row.title)||row.course_id,'v'+row.course_version+' · '+({published:tr('Pubblicato','Published'),draft:tr('Importato in bozza','Imported draft'),archived:tr('Archiviato','Archived')}[row.status]||row.status),canEdit()&&['draft','published'].includes(row.status)?btn(tr('Crea bozza','Create draft'),()=>adopt(row),false,'copy'):null)):notice(tr('Nessuna versione disponibile.','No versions available.')),
-          actions(offset>0?btn(tr('Indietro','Previous'),()=>loadVersions(id,token,offset-50)):null,rows.length===50?btn(tr('Avanti','Next'),()=>loadVersions(id,token,offset+50)):null));
+        redraw(releaseList,rows.length?rows.map(row=>courseCard(loc(row.title)||row.course_id,tr('Versione ','Version ')+row.course_version,'book-open',({published:tr('Pubblicato','Published'),draft:tr('Importato in bozza','Imported draft'),archived:tr('Archiviato','Archived')}[row.status]||row.status),row.status==='published'?'success':row.status==='draft'?'draft':'neutral',role()==='admin'&&['draft','published'].includes(row.status)?cardAction(tr('Crea bozza','Create draft'),()=>adopt(row),'copy'):null)):empty('book-open',tr('Nessun corso disponibile','No courses available'),tr('Qui compariranno le versioni dei corsi a cui hai accesso.','Course versions you can access will appear here.')),
+          pagination(offset,rows.length,n=>loadVersions(id,token,n)));
       }catch(e){if(same(id,token))redraw(releaseList,notice(errors(e.code),true),btn(tr('Riprova','Retry'),()=>loadVersions(id,token,offset)))}
     }
     const reviewStatus=s=>({submitted:tr('In revisione','Under review'),approved:tr('Approvato','Approved'),rejected:tr('Rifiutato','Rejected'),withdrawn:tr('Ritirato','Withdrawn'),published:tr('Pubblicato','Published')})[s]||s;
@@ -198,8 +223,8 @@ export function createTeacherWorkspaceView({h,btn,heading,stack,actions,icon,ser
       try{
         const rows=await service.listReviews(id,offset);
         if(!same(id,token))return;
-        redraw(reviewList,rows.length?rows.map(row=>listRow(loc(row.title)||row.course_id,reviewStatus(row.status)+' · '+tr('Revisione ','Revision ')+row.draft_revision,btn(tr('Apri','Open'),()=>openReview(row,id,token),false,'eye'))):notice(tr('Nessuna revisione.','No reviews.')),
-          actions(offset>0?btn(tr('Indietro','Previous'),()=>loadReviews(id,token,offset-50)):null,rows.length===50?btn(tr('Avanti','Next'),()=>loadReviews(id,token,offset+50)):null));
+        redraw(reviewList,rows.length?rows.map(row=>courseCard(loc(row.title)||row.course_id,tr('Revisione ','Revision ')+row.draft_revision,'clipboard-check',reviewStatus(row.status),['approved','published'].includes(row.status)?'success':row.status==='rejected'?'error':row.status==='submitted'?'draft':'neutral',cardAction(tr('Apri','Open'),()=>openReview(row,id,token),'eye'))):empty('clipboard-check',tr('Nessuna revisione','No reviews'),tr('Le richieste di revisione e le decisioni compariranno qui.','Review requests and decisions will appear here.')),
+          pagination(offset,rows.length,n=>loadReviews(id,token,n)));
       }catch(e){if(same(id,token))redraw(reviewList,notice(errors(e.code),true),btn(tr('Riprova','Retry'),()=>loadReviews(id,token,offset)))}
     }
     async function openReview(summary,id,token){
@@ -246,15 +271,20 @@ export function createTeacherWorkspaceView({h,btn,heading,stack,actions,icon,ser
     }
     function choose(id){
       org=id;const token=++request;draftOpen++;editing=null;dirty=false;busy=false;
-      redraw(editor);redraw(reviewDetail);draftSection.hidden=!canEdit();if(canEdit())loadDrafts(id,token);else redraw(draftList);loadVersions(id,token);loadReviews(id,token);
+      redraw(editor);redraw(reviewDetail);newDraft.hidden=!canEdit();tabButtons.drafts.hidden=!canEdit();
+      selectSection(canEdit()?'courses':'reviews',true);
+      if(canEdit())loadDrafts(id,token);else redraw(draftList);loadVersions(id,token);loadReviews(id,token);
     }
     async function start(){
       try{
         const access=await service.access();if(!current())return;user=access.user;roles=new Map(access.organizations.map(o=>[o.id,o.role]));
-        const select=h('select',{id:'teacher-organization',onChange:e=>{if(busy||!canLeave()){e.target.value=org;return}choose(e.target.value)}},access.organizations.map(o=>h('option',{value:o.id},o.name)));
-        redraw(body,h('label',{class:'stack compact',for:'teacher-organization'},tr('Organizzazione','Organization'),select),
-          draftSection,h('h2',{},tr('Revisioni','Reviews')),reviewList,reviewDetail,h('h2',{},tr('Versioni dei miei corsi','My course versions')),releaseList);
-        redraw(draftSection,h('div',{class:'section-head'},h('h2',{},tr('Bozze dei corsi','Course drafts')),newDraft),draftList,editor);
+        const select=h('select',{id:'teacher-organization',class:'teacher-organization-select',onChange:e=>{if(busy||!canLeave()){e.target.value=org;return}choose(e.target.value)}},access.organizations.map(o=>h('option',{value:o.id},o.name)));
+        const orgControl=h('label',{class:'teacher-organization',for:'teacher-organization'},h('span',{class:'teacher-symbol','aria-hidden':'true'},icon('users')),h('span',{class:'teacher-org-copy'},h('span',{class:'small muted'},tr('Organizzazione','Organization')),select));
+        const navigation=h('nav',{class:'teacher-tabs','aria-label':tr('Sezioni dell’Area docente','Teacher workspace sections')},navButton('courses',tr('Corsi','Courses'),'book-open'),navButton('drafts',tr('Bozze','Drafts'),'pencil'),navButton('reviews',tr('Revisioni','Reviews'),'clipboard-check'));
+        redraw(body,h('div',{class:'teacher-toolbar'},orgControl,newDraft),navigation,releaseSection,draftSection,reviewSection);
+        redraw(releaseSection,sectionTitle('teacher-courses-title',tr('I miei corsi','My courses'),tr('Consulta le versioni dei corsi disponibili.','Browse available course versions.')),releaseList);
+        redraw(draftSection,sectionTitle('teacher-drafts-title',tr('Bozze dei corsi','Course drafts'),tr('Crea, modifica e prepara i tuoi materiali didattici.','Create, edit and prepare your teaching materials.')),editor,draftList);
+        redraw(reviewSection,sectionTitle('teacher-reviews-title',tr('Revisioni','Reviews'),tr('Consulta lo stato e lo storico delle revisioni.','View review status and history.')),reviewDetail,reviewList);
         const resume=takeResume?.(user);
         const target=resume&&roles.has(resume.org)&&['teacher','admin'].includes(roles.get(resume.org))?resume:null;
         const chosen=target?.org||access.organizations[0].id;select.value=chosen;choose(chosen);

@@ -28,7 +28,7 @@ import {createPortalClient} from './supabase-auth-client.js';
 import {createAccountService} from './supabase-auth-service.js?v=0.5.79';
 import {personalGreeting} from './personal-greeting.js?v=0.5.79';
 import {createTeacherWorkspace} from './teacher-workspace-service.js?v=personal1';
-import {createTeacherWorkspaceView} from './teacher-workspace-ui.js?v=personal1';
+import {createTeacherWorkspaceView} from './teacher-workspace-ui.js?v=dashboard1';
 const RELEASE = '0.5.116';
 const cloudAccountEnabled=document.querySelector('meta[name=cloud-auth]')?.content==='enabled';
 function bootstrap({demo,validate,score,moveBlock,initialState,normalizeState,shuffled,translate,direction}){

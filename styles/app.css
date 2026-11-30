@@ -1916,3 +1916,59 @@ ol.content-list{list-style-type:decimal}
 @media(max-width:48rem){.calendar-home-events{grid-template-columns:1fr}.calendar-page .calendar-month-nav{flex:1}.calendar-event-row{gap:var(--space-2);padding:var(--space-2)}.calendar-event-symbol{display:none}}
 
 .calendar-empty{flex-wrap:wrap}.calendar-empty .btn{margin-inline-start:auto}.calendar-day.has-sessions .calendar-day-number{font-weight:var(--weight-bold)}
+
+/* Teacher workspace — shared Atelier palette, compact navigation and course rows. */
+.teacher-workspace{max-inline-size:var(--max-width);margin-inline:auto;gap:var(--space-5)}
+.teacher-workspace .page-heading{padding-block-end:0}
+.teacher-dashboard{gap:var(--space-5);min-inline-size:0}
+.teacher-toolbar{display:flex;align-items:center;justify-content:space-between;gap:var(--space-4);flex-wrap:wrap}
+.teacher-organization{display:flex;align-items:center;gap:var(--space-3);min-inline-size:0;flex:0 1 32rem}
+.teacher-symbol{display:grid;place-items:center;flex:none;inline-size:var(--target);block-size:var(--target);border-radius:var(--br-pill);background:var(--tint);color:var(--accent)}
+.teacher-org-copy{display:grid;gap:var(--space-1);min-inline-size:0;flex:1}
+.teacher-organization-select{inline-size:100%;min-inline-size:0;min-block-size:var(--target);padding:var(--space-2) var(--space-3);border:var(--stroke) solid var(--border);border-radius:var(--br-standard);background:var(--surface);color:var(--text);font-weight:var(--weight-medium)}
+.teacher-workspace .teacher-command{border-radius:var(--br-pill);white-space:normal;line-height:var(--leading-heading)}
+.teacher-workspace .teacher-command:not(.primary){border-color:transparent;background:var(--canvas);color:var(--accent);box-shadow:none}
+.teacher-workspace .teacher-command:not(.primary):hover:not(:disabled){background:var(--tint)}
+.teacher-tabs{display:flex;align-items:center;gap:var(--space-2);flex-wrap:wrap;padding-block-end:var(--space-3);border-block-end:var(--stroke) solid var(--border)}
+.teacher-workspace .teacher-tab{border-radius:var(--br-pill);border-color:transparent;background:transparent;color:var(--text-muted);box-shadow:none}
+.teacher-workspace .teacher-tab[aria-pressed=true]{background:var(--step-selected-bg);color:var(--step-selected-ink);border-color:transparent}
+.teacher-workspace .teacher-tab:hover:not([aria-pressed=true]){background:var(--tint);color:var(--accent)}
+.teacher-section{gap:var(--space-4);min-inline-size:0}
+.teacher-section-heading{display:grid;gap:var(--space-1)}
+.teacher-section-heading h2{font-size:var(--font-heading)}
+.teacher-list{display:grid;gap:var(--space-3);min-inline-size:0}
+.teacher-course-row{display:flex;align-items:center;gap:var(--space-4);min-inline-size:0;padding:var(--space-4);border:var(--stroke) solid var(--border);border-radius:var(--br-large);background:var(--surface)}
+.teacher-course-row>.teacher-symbol{inline-size:var(--step-selected-size);block-size:var(--step-selected-size)}
+.teacher-course-row>.teacher-symbol>.icon{inline-size:var(--icon-large);block-size:var(--icon-large)}
+.teacher-course-copy{display:grid;gap:var(--space-2);flex:1;min-inline-size:0}
+.teacher-course-copy h3{font-size:var(--font-body);font-weight:var(--weight-bold);line-height:var(--leading-heading);overflow-wrap:anywhere}
+.teacher-course-meta{display:flex;align-items:center;flex-wrap:wrap;gap:var(--space-2)}
+.teacher-status-chip{display:inline-flex;align-items:center;gap:var(--space-1);border-radius:var(--br-pill);padding:var(--space-1) var(--space-2);font-size:var(--font-small);font-weight:var(--weight-medium);line-height:var(--leading-heading);background:var(--canvas);color:var(--text-muted)}
+.teacher-status-dot{inline-size:var(--space-2);block-size:var(--space-2);border-radius:var(--br-pill);background:currentColor;flex:none}
+.teacher-status-chip[data-tone=success]{background:var(--success-bg);color:var(--success)}
+.teacher-status-chip[data-tone=draft]{background:var(--tint);color:var(--accent)}
+.teacher-status-chip[data-tone=error]{background:var(--error-bg);color:var(--error)}
+.teacher-empty{display:flex;align-items:center;gap:var(--space-3);min-inline-size:0;padding:var(--space-4);border:var(--stroke) dashed var(--border);border-radius:var(--br-large)}
+.teacher-empty-copy{display:grid;gap:var(--space-1);min-inline-size:0}
+.teacher-pagination{display:flex;justify-content:flex-end;gap:var(--space-2);flex-wrap:wrap}
+.teacher-detail:empty{display:none}
+.teacher-detail{padding:var(--space-5);background:var(--surface);border:var(--stroke) solid var(--border);border-radius:var(--br-large)}
+.teacher-editor-form>div.stack.compact{gap:var(--space-3)}
+.teacher-detail :is(input:not([type=checkbox]),textarea){inline-size:100%;min-inline-size:0;border:var(--stroke) solid var(--control-border);border-radius:var(--br-standard);padding:var(--space-2) var(--space-3);min-block-size:var(--target);background:var(--surface);color:var(--text)}
+.teacher-detail textarea{min-block-size:var(--input-height);resize:vertical}
+.teacher-detail .actions{gap:var(--space-2)}
+.teacher-detail .actions .btn{border-radius:var(--br-pill)}
+.teacher-detail .actions .btn[aria-label]:not(:has(span)){min-inline-size:var(--target);padding:var(--space-2)}
+:root[data-contrast=high] .teacher-workspace :is(.teacher-tab,.teacher-command,.teacher-status-chip,.teacher-organization-select){border:var(--stroke) solid currentColor}
+@media(max-width:40rem){
+ .teacher-toolbar{align-items:stretch;gap:var(--space-3)}
+ .teacher-organization{flex:1 1 100%}
+ .teacher-toolbar>.teacher-command{align-self:flex-start}
+ .teacher-course-row{display:grid;grid-template-columns:auto minmax(0,1fr);gap:var(--space-3);padding:var(--space-3)}
+ .teacher-row-command{grid-column:2;justify-self:start}
+ .teacher-course-row>.teacher-symbol{inline-size:var(--target);block-size:var(--target)}
+ .teacher-tabs{gap:var(--space-1)}
+ .teacher-detail{padding:var(--mobile-panel-padding)}
+}
+:root[data-large-text=true] .teacher-course-row{display:grid;grid-template-columns:auto minmax(0,1fr)}
+:root[data-large-text=true] .teacher-row-command{grid-column:2;justify-self:start}
