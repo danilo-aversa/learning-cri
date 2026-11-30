@@ -12,11 +12,11 @@ try{
  await mkdir('qa',{recursive:true});await page.goto('http://127.0.0.1:8765/');
  const button=name=>page.getByRole('button',{name,exact:true});
  await page.getByRole('heading',{name:'Continua a studiare'}).waitFor();
- assert.equal(await page.locator('#release-version').textContent(),'v0.5.68');
+ assert.equal(await page.locator('#release-version').textContent(),'v0.5.69');
  assert.ok(await page.evaluate(()=>!CSS.supports('scrollbar-color','red white')||getComputedStyle(document.documentElement).scrollbarColor.startsWith('rgb(181, 29, 53)')),'native CRI scrollbar color');
  assert.ok(await page.evaluate(()=>getComputedStyle(document.documentElement).scrollbarWidth==='auto'),'native scrollbar sizing retained');
- assert.equal(await page.locator('meta[name=application-version]').getAttribute('content'),'0.5.68');
- assert.ok(await page.locator('script[type=module]').getAttribute('src').then(x=>x.endsWith('?v=0.5.68')));
+ assert.equal(await page.locator('meta[name=application-version]').getAttribute('content'),'0.5.69');
+ assert.ok(await page.locator('script[type=module]').getAttribute('src').then(x=>x.endsWith('?v=0.5.69')));
  await page.screenshot({path:'qa/home-desktop.png',fullPage:true});
  assert.ok(await page.locator('svg.lucide').count()>0,'Lucide icons rendered');
  await page.locator('.home-layout').waitFor();
@@ -142,7 +142,7 @@ try{
  const answerCards=answerReview.locator('.quiz-answer-card');
  assert.equal(await answerCards.count(),6);
  assert.ok(await answerCards.evaluateAll(cards=>cards.every(c=>c.open===(c.dataset.outcome!=='correct'))));
- assert.ok(await answerCards.evaluateAll(cards=>cards.every(c=>{const head=c.querySelector('.quiz-answer-heading'),idx=c.querySelector('.quiz-answer-index'),status=c.querySelector('.quiz-answer-status'),meta=c.querySelector('.quiz-answer-header-meta'),r=head.getBoundingClientRect(),i=idx.getBoundingClientRect();return status.getBoundingClientRect().height>2&&meta.querySelector('.quiz-answer-time')&&Math.abs(r.top+r.height/2-i.top-i.height/2)<2&&getComputedStyle(c).borderInlineStartWidth===getComputedStyle(c).borderInlineEndWidth&&getComputedStyle(c).borderInlineStartColor===getComputedStyle(c).borderInlineEndColor})));
+ assert.ok(await answerCards.evaluateAll(cards=>cards.every(c=>{const head=c.querySelector('.quiz-answer-heading'),idx=c.querySelector('.quiz-answer-index'),status=c.querySelector('.quiz-answer-status'),meta=c.querySelector('.quiz-answer-header-meta'),r=head.getBoundingClientRect(),i=idx.getBoundingClientRect();return status.getBoundingClientRect().height>2&&meta.querySelector('.quiz-answer-time')&&Math.abs(i.top-r.top-parseFloat(getComputedStyle(idx).marginBlockStart))<2&&getComputedStyle(c).borderInlineStartWidth===getComputedStyle(c).borderInlineEndWidth&&getComputedStyle(c).borderInlineStartColor===getComputedStyle(c).borderInlineEndColor})));
  assert.ok(await answerCards.evaluateAll(cards=>cards.every(c=>{const labels=[...c.querySelectorAll('.quiz-answer-line-label')].map(e=>e.textContent);return c.dataset.outcome==='skipped'?labels.length===1&&labels[0]==='Risposta corretta':labels[0]==='La tua risposta'&&(c.dataset.outcome==='correct'?labels.length===1:labels[1]==='Risposta corretta')})));
  assert.equal(await answerReview.locator('.quiz-answer-preview,.quiz-answer-footer .quiz-answer-meta').count(),0);
  assert.ok(await answerCards.evaluateAll(cards=>{
@@ -150,6 +150,17 @@ try{
   try{const expected=getComputedStyle(probe);return cards.every(c=>{const rows=[...c.querySelectorAll('.quiz-answer-line')],solution=rows.find(r=>r.classList.contains('is-solution'));return (c.dataset.outcome!=='skipped'||rows.length===1)&&(!solution||(getComputedStyle(solution).backgroundColor===expected.backgroundColor&&getComputedStyle(solution).color===expected.color))&&rows.every(r=>!r.classList.contains('is-correct')||r.querySelector('.quiz-answer-line-label').textContent==='La tua risposta')})}finally{probe.remove()}
  }));
  // A stale token sheet must not make the status rail/index or answer padding disappear.
+ // Index stays anchored to the first line regardless of title length.
+ assert.ok(await answerCards.first().evaluate(c=>{
+  const prompt=c.querySelector('.quiz-answer-prompt'),idx=c.querySelector('.quiz-answer-index'),head=c.querySelector('.quiz-answer-heading'),original=prompt.textContent;
+  try{
+   prompt.textContent='Domanda breve';
+   const short=idx.getBoundingClientRect().top-head.getBoundingClientRect().top,shortHeight=prompt.getBoundingClientRect().height;
+   prompt.textContent='Domanda lunga '.repeat(30);
+   const long=idx.getBoundingClientRect().top-head.getBoundingClientRect().top,longHeight=prompt.getBoundingClientRect().height;
+   return longHeight>shortHeight*2&&Math.abs(short-long)<1;
+  }finally{prompt.textContent=original}
+ }));
  const fallbackResult=await answerCards.evaluateAll(cards=>{
   const root=document.documentElement,keys=['--quiz-answer-index-correct','--quiz-answer-index-incorrect','--quiz-answer-index-ink','--quiz-answer-line-pad','--quiz-answer-line-icon-size'];
   const prior=keys.map(k=>[k,root.style.getPropertyValue(k),root.style.getPropertyPriority(k)]);
