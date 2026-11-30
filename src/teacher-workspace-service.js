@@ -89,7 +89,7 @@ export function createTeacherWorkspace({clientFactory}){
   }
   function listDrafts(org,offset=0){
     if(!Number.isSafeInteger(offset)||offset<0||offset>10000)fail('invalid-page');
-    return scoped(org,async c=>pageRows(result(await c.from('cri_course_drafts').select('id,organization_id,course_id,base_version_id,revision,updated_at,created_by').eq('organization_id',org).order('course_id').range(offset,offset+49)),50));
+    return scoped(org,async c=>pageRows(result(await c.from('cri_course_drafts').select('id,organization_id,course_id,base_version_id,revision,updated_at,created_by,title:payload->title').eq('organization_id',org).order('course_id').range(offset,offset+49)),50));
   }
   function loadDraft(org,id){
     if(!uuid(id))fail('invalid-draft');
