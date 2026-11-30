@@ -265,4 +265,6 @@
 /* Keyboard focus: a compact, crisp red edge with a restrained halo. */
 :root{--focus-subtle-width:2px;--focus-subtle-blur:5px;--focus-subtle-spread:1px;--focus-subtle-edge:var(--accent);--focus-subtle-halo:color-mix(in srgb,var(--accent) 23%,transparent);--focus-on-accent:var(--on-accent)}
 
-:root{--studio-block-rail-width:calc(2 * var(--studio-section-tool-size) + var(--space-1));--studio-block-rail-gap:var(--space-2);--studio-block-tool-bg:var(--studio-atelier-control-bg)}
+:root{--studio-block-rail-gap:var(--space-1);--studio-block-tool-bg:var(--studio-atelier-control-bg)}
+
+:root{--dialog-backdrop:color-mix(in srgb,var(--black) 40%,transparent)}

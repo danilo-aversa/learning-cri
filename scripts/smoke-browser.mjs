@@ -12,9 +12,9 @@ try{
  await mkdir('qa',{recursive:true});await page.goto('http://127.0.0.1:8765/');
  const button=name=>page.getByRole('button',{name,exact:true});
  await page.getByRole('heading',{name:'Continua a studiare'}).waitFor();
- assert.equal(await page.locator('#release-version').textContent(),'v0.5.28');
- assert.equal(await page.locator('meta[name=application-version]').getAttribute('content'),'0.5.28');
- assert.ok(await page.locator('script[type=module]').getAttribute('src').then(x=>x.endsWith('?v=0.5.28')));
+ assert.equal(await page.locator('#release-version').textContent(),'v0.5.29');
+ assert.equal(await page.locator('meta[name=application-version]').getAttribute('content'),'0.5.29');
+ assert.ok(await page.locator('script[type=module]').getAttribute('src').then(x=>x.endsWith('?v=0.5.29')));
  await page.screenshot({path:'qa/home-desktop.png',fullPage:true});
  assert.ok(await page.locator('svg.lucide').count()>0,'Lucide icons rendered');
  await page.locator('.home-layout').waitFor();
@@ -73,12 +73,13 @@ try{
  await page.goto('http://127.0.0.1:8765/#editor/l1');await page.locator('.studio-workspace').waitFor();
  assert.equal(await page.locator('.editor-view h1,.editor-view .back-link,.studio-sidebar').count(),0);
  await page.setViewportSize({width:1920,height:1000});
- // The 200% accessibility setting intentionally stacks the inspector.
- assert.ok(await page.locator('.studio-properties-atelier').evaluate(e=>e.getBoundingClientRect().top>=document.querySelector('.studio-main').getBoundingClientRect().bottom-1),'Inspector stacks at large text');
- await page.goto('http://127.0.0.1:8765/#settings');await page.getByLabel('Text size',{exact:true}).selectOption('100');await page.goto('http://127.0.0.1:8765/#editor/l1');await page.locator('.studio-properties-atelier').waitFor();
- const atelier=await page.locator('.studio-properties-atelier').evaluate(e=>{const r=e.getBoundingClientRect(),shell=e.closest('.shell').getBoundingClientRect(),main=document.querySelector('.studio-main').getBoundingClientRect();return{width:r.width,shell:shell.width,side:r.x>=main.right,gradient:getComputedStyle(e.querySelector('.studio-properties-header')).backgroundImage}});
- assert.ok(atelier.shell<=1281&&atelier.width>=330&&atelier.width<=350&&atelier.side,JSON.stringify(atelier));assert.ok(await page.locator('.studio-workspace').evaluate(e=>Math.abs(e.querySelector('.studio-main').getBoundingClientRect().top-e.querySelector('.studio-properties').getBoundingClientRect().top)<1));assert.equal(await page.locator('.studio-stepper-row .studio-stepper').count(),1);assert.equal(await page.locator('.studio-block-body[hidden]').count(),0);assert.ok(await page.locator('.studio-block-body').count()>0);assert.ok(atelier.gradient.includes('linear-gradient'));assert.equal(await page.locator('.studio-property-group').count(),2);assert.equal(await page.locator('.studio-property-commands button').count(),5);
- assert.equal(await page.locator('.studio-properties-header').innerText(),'Properties');assert.equal(await page.locator('.studio-properties-header .icon').count(),1);assert.equal(await page.locator('.studio-property-identity').count(),0);await page.setViewportSize({width:1280,height:800});
+ assert.equal(await page.locator('.studio-properties,.studio-sidebar').count(),0);
+ await page.goto('http://127.0.0.1:8765/#settings');await page.getByLabel('Text size',{exact:true}).selectOption('100');await page.goto('http://127.0.0.1:8765/#editor/l1');await page.locator('.studio-document').waitFor();
+ assert.equal(await page.locator('.studio-stepper-row .studio-stepper').count(),1);assert.equal(await page.locator('.studio-block-body[hidden]').count(),0);assert.ok(await page.locator('.studio-block-body').count()>0);
+ await button('Actions').click();await page.locator('.studio-dropdown:popover-open').getByRole('button',{name:'Change step type',exact:true}).click();
+ await page.locator('.studio-step-type-dialog[open]').waitFor();await page.locator('.studio-step-type-dialog').getByRole('button',{name:'Cancel',exact:true}).click();
+ await button('Actions').click();for(const name of ['Move step left','Move step right','Duplicate step','Copy step','Delete step'])assert.equal(await page.locator('.studio-dropdown:popover-open').getByRole('button',{name,exact:true}).count(),1);await page.keyboard.press('Escape');
+ await page.setViewportSize({width:1280,height:800});
 
  assert.equal(await page.locator('.studio-step-strip .step-tile').count(),4);assert.equal(await page.locator('.studio-step-add').count(),1);assert.equal(await page.locator('.studio-step-strip .step-link').count(),2);assert.equal(await page.locator('.studio-add-slot').locator('xpath=preceding-sibling::*[1]').getAttribute('class'),'step-slot');assert.ok(await page.locator('.studio-step-row').first().evaluate(e=>{const s=getComputedStyle(e),i=e.querySelector('.icon').getBoundingClientRect(),r=e.getBoundingClientRect();return s.display==='grid'&&parseFloat(s.borderTopLeftRadius)>=r.width/2&&Math.abs(i.x+i.width/2-r.x-r.width/2)<1}));
  assert.equal(await page.locator('#studio-save').innerText(),'');await button('Save').click();assert.equal(await page.locator('#studio-save').getAttribute('data-saved'),'true');
@@ -94,9 +95,18 @@ try{
  await originalBlock.locator('.studio-block-command').click();await page.locator('.studio-dropdown:popover-open').waitFor();
  assert.equal(await page.locator('.studio-dropdown:popover-open').getByRole('button',{name:'Move up',exact:true}).isDisabled(),true);
  await page.keyboard.press('Escape');
- const gradients=await page.locator('.studio-workspace').evaluate(e=>[getComputedStyle(e.querySelector('.studio-document-header')).backgroundImage,getComputedStyle(e.querySelector('.studio-properties-header')).backgroundImage]);assert.notEqual(gradients[0],gradients[1]);
+ assert.equal(await originalBlock.locator('.studio-block-tools > button').count(),1);assert.equal(await originalBlock.locator('.studio-block-grip').count(),0);assert.equal(await originalBlock.locator('.studio-block-command').getAttribute('draggable'),'true');
  await page.locator('.studio-add').filter({hasText:'Add block'}).locator('summary').click();
  assert.ok(await page.locator('.studio-picker-circle').count()>0);
+ await page.locator('.studio-picker').getByRole('button',{name:'Worked example',exact:true}).click();
+ const exampleBlock=page.locator('.studio-block').last(),exampleText=exampleBlock.locator('.studio-card-text');
+ assert.equal(await exampleBlock.locator('.studio-block-command .lucide-lightbulb').count(),1);
+ await exampleText.fill('Short');const initialCardHeight=await exampleText.evaluate(e=>e.getBoundingClientRect().height);
+ assert.equal(await exampleText.evaluate(e=>getComputedStyle(e).backgroundColor),'rgba(0, 0, 0, 0)');
+ await exampleText.fill('First\nSecond\nThird');assert.ok(await exampleText.evaluate(e=>e.getBoundingClientRect().height)>initialCardHeight*2);
+ await exampleText.fill('Short');assert.ok(Math.abs(await exampleText.evaluate(e=>e.getBoundingClientRect().height)-initialCardHeight)<1);
+ await exampleBlock.locator('.studio-block-command').click();const exampleDelete=page.locator('.studio-dropdown:popover-open').getByRole('button',{name:'Delete block',exact:true});await exampleDelete.click();await page.waitForTimeout(310);await page.locator('.studio-dropdown:popover-open .studio-menu-item').last().click();
+ await page.locator('.studio-add').filter({hasText:'Add block'}).locator('summary').click();
  await page.locator('.studio-picker').getByRole('button',{name:'Text',exact:true}).click();
  const added=page.locator('.studio-block').last(),count=await page.locator('.studio-block').count();
  await added.locator('.studio-block-command').click();

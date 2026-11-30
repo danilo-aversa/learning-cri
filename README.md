@@ -171,3 +171,6 @@ Drag the diagram background with the primary mouse button to pan in both axes; g
 
 ## v0.5.28 — Direct document authoring
 Removes block administration headers and accordion state. All blocks are visible; a separate command gutter contains drag handle and menu (move, duplicate, copy, protected delete). The step title is edited in its own document header. Text and teaching cards use Reader styling; specialized editing controls remain for complex blocks. Narrow screens and large text move commands below the block. The v0.5.27 diagram panning update is preserved. Actions were not dispatched or re-enabled.
+
+## v0.5.29 — Reader-sized authoring canvas
+Removes the Properties inspector and moves step operations to Actions. Validation remains available above the document. Each block has a single type-icon command trigger, also draggable, outside the content flow on desktop. The document shares the Reader width, header and body spacing; narrow and touch layouts move controls below each block. Example and warning text fields grow with content and use transparent Reader typography. Actions were not dispatched or re-enabled.

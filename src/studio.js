@@ -1,12 +1,12 @@
-import {diagramEditor} from "./diagram-editor.js?v=0.5.28";
-import {renderComparison} from "./reader-comparison.js?v=0.5.28";
+import {diagramEditor} from "./diagram-editor.js?v=0.5.29";
+import {renderComparison} from "./reader-comparison.js?v=0.5.29";
 import {iconNames} from "./icons.js?v=0.5.22";
 import {guardDelete} from "./studio-delete.js?v=0.5.11";
 import {richEditor,editSelection} from './studio-rich.js?v=0.5.11';
-import {visualTypes} from "./reader-visual-schema.js?v=0.5.28";
+import {visualTypes} from "./reader-visual-schema.js?v=0.5.29";
 // Teaching Studio UI. The serializable draft is the only authoring source of truth.
-import {createDraft,createStep,createBlock,blockTypes,clone,uid,bi,resourceIndex,move,duplicateStep,duplicateBlock,diagnose,compileDraft,compilePreview,historyFor,validImage,pilotFor,parseDraft,safeId} from './studio-core.js?v=0.5.28';
-import {stepTypes,termTypes} from './reader.js?v=0.5.28';
+import {createDraft,createStep,createBlock,blockTypes,clone,uid,bi,resourceIndex,move,duplicateStep,duplicateBlock,diagnose,compileDraft,compilePreview,historyFor,validImage,pilotFor,parseDraft,safeId} from './studio-core.js?v=0.5.29';
+import {stepTypes,termTypes} from './reader.js?v=0.5.29';
 export function createStudio(ctx){
  const {h,icon,btn,heading,stack,actions,loc,t,goto,save,render,getState,getCourse}=ctx;
  const views=new Map();let menuSerial=0;
@@ -113,6 +113,7 @@ export function createStudio(ctx){
   const stepName=s=>str(s.title)||t('step_'+s.type);
   const blockName=type=>type==='diagram'?tr('Schema libero','Freeform diagram'):visualTypes.has(type)?type:type==='rich'?tr('Testo','Text'):type==='heading'?tr('Titolo','Heading'):type==='list'?tr('Elenco','List'):type==='table'?tr('Tabella','Table'):type==='image'?tr('Immagine','Image'):t('block_'+type);
   function addStep(type){if(d.steps.length>=50)return ctx.notify(tr('Limite di 50 step raggiunto.','50-step limit reached.'));mutate(x=>{const s=createStep(type);if(type==='final'&&x.steps.some(y=>y.type==='final'))return;const last=x.steps.findIndex(y=>y.type==='final');x.steps.splice(last<0?x.steps.length:last,0,s);ui.step=s.id;ui.tab='lesson'})}
+  const blockIcon=type=>({rich:'file-text',heading:'file-text',list:'list-checks',table:'columns-2',image:'file-text','key-points':'bookmark',comparison:'columns-2',example:'lightbulb',warning:'triangle-alert',sequence:'workflow',recap:'list-checks',diagram:'workflow',timeline:'history',hierarchy:'workflow',flowchart:'workflow','site-plan':'pin',formula:'scale','bar-chart':'columns-2',gallery:'file-text',matching:'list-checks',ordering:'list-checks'})[type]||'book-open';
   function addBlock(type){if(!step?.blocks)return;if(step.blocks.length>=40)return ctx.notify(tr('Limite di 40 blocchi raggiunto.','40-block limit reached.'));mutate(()=>{const b=createBlock(type);step.blocks.push(b);ui.block=b.id;ui.tab='lesson'})}
   function removeStep(){if(step)mutate(()=>{d.steps.splice(index,1);ui.step=d.steps[Math.max(0,index-1)]?.id})}
   function pasteBlock(){if(!step?.blocks||step.blocks.length>=40||ui.clipboard?.kind!=='block')return;mutate(()=>step.blocks.push(duplicateBlock(ui.clipboard.value)))}
@@ -182,15 +183,17 @@ export function createStudio(ctx){
   }
   function blockEditor(b,i){
    const name=blockName(b.type),commandsLabel=tr('Comandi blocco','Block commands')+' '+(i+1)+' · '+name;
-   const trigger=iconButton('Comandi blocco','Block commands','ellipsis',()=>{}, {class:'btn studio-icon-button studio-block-command','aria-label':commandsLabel,title:commandsLabel});
+   const trigger=iconButton('Comandi blocco','Block commands',blockIcon(b.type),()=>{}, {class:'btn studio-icon-button studio-block-command','aria-label':commandsLabel,title:commandsLabel});
    const menu=dropdown(trigger,[
     [[tr('Sposta su','Move up'),'arrow-up',()=>mutate(()=>move(step.blocks,i,-1)),i===0],[tr('Sposta giù','Move down'),'arrow-down',()=>mutate(()=>move(step.blocks,i,1)),i===step.blocks.length-1]],
     [[tr('Duplica','Duplicate'),'copy-plus',()=>mutate(()=>step.blocks.splice(i+1,0,duplicateBlock(b))),step.blocks.length>=40],[tr('Copia','Copy'),'copy',()=>{ui.clipboard={kind:'block',value:clone(b)};redraw()}]],
     [[tr('Elimina blocco','Delete block'),'trash-2',()=>mutate(()=>step.blocks.splice(i,1))]]
    ],commandsLabel);
    const clearDrag=()=>{ui.drag=null;document.querySelectorAll('.studio-block.studio-dragging,.studio-block.studio-drop-target').forEach(el=>el.classList.remove('studio-dragging','studio-drop-target'))};
-   const grip=h('span',{class:'studio-grip studio-block-grip',draggable:true,'aria-hidden':'true',title:tr('Trascina per riordinare','Drag to reorder'),onDragStart:e=>{e.stopPropagation();ui.drag={kind:'block',id:b.id};e.dataTransfer.effectAllowed='move';e.dataTransfer.setData('text/plain',b.id);e.currentTarget.closest('.studio-block')?.classList.add('studio-dragging')},onDragEnd:e=>{e.stopPropagation();clearDrag()}},icon('grip-vertical'));
-   const tool=h('div',{class:'studio-block-tools',role:'group','aria-label':commandsLabel},grip,trigger,menu);
+   trigger.draggable=true;
+   trigger.addEventListener('dragstart',e=>{e.stopPropagation();if(menu.matches(':popover-open'))menu.hidePopover();ui.drag={kind:'block',id:b.id};e.dataTransfer.effectAllowed='move';e.dataTransfer.setData('text/plain',b.id);trigger.closest('.studio-block')?.classList.add('studio-dragging')});
+   trigger.addEventListener('dragend',e=>{e.stopPropagation();clearDrag()});
+   const tool=h('div',{class:'studio-block-tools',role:'group','aria-label':commandsLabel},trigger,menu);
    let content;
    if(b.type==='diagram'){content=diagramEditor(b,{h,icon,tr,language:lang,onChange:next=>mutate(()=>Object.assign(b,next),false)})}else if(visualTypes.has(b.type)){content=stack(h('strong',{},str(b.title)||b.type),h('p',{class:'small muted'},tr('Componente Reader conservato. Per modificarne i dati sono necessari i controlli di authoring dedicati.','Reader component preserved. Dedicated authoring controls are required to edit its data.')))}else if(b.type==='rich'||b.type==='heading'){
     b.content[lang]??=[{text:''}];
@@ -212,6 +215,13 @@ export function createStudio(ctx){
     content=stack(b.type==='list'?h('label',{class:'studio-check'},h('input',{type:'checkbox',checked:b.ordered,onChange:e=>mutate(()=>b.ordered=e.target.checked)}),tr('Elenco numerato','Numbered list')):null,b.items.map((item,k)=>h('div',{class:'studio-item stack compact'},field(withLang(tr('Voce','Item'))+' '+(k+1),str(item),v=>{item[lang]=v;persist(d)},{multi:true,rows:2}),
        actions(small('Su','Up',()=>mutate(()=>move(b.items,k,-1)),'arrow-up',{disabled:k===0}),small('Giù','Down',()=>mutate(()=>move(b.items,k,1)),'arrow-down',{disabled:k===b.items.length-1}),small('Elimina','Delete',()=>mutate(()=>b.items.splice(k,1)),'trash-2')))),
      button('Aggiungi voce','Add item',()=>mutate(()=>b.items.push(bi()))));
+   }else if(['example','warning'].includes(b.type)){
+    const label=tr('Contenuto','Content'),placeholder=tr('Scrivi qui…','Write here…');
+    let captured=false;
+    const mirror=h('span',{class:'studio-card-text-mirror','aria-hidden':'true'});
+    const fit=value=>{mirror.textContent=(value||placeholder)+'\u200b'};
+    const input=h('textarea',{class:'studio-card-text',rows:1,maxlength:12000,'aria-label':label,placeholder,onFocus:()=>{captured=false},onInput:e=>{fit(e.target.value);if(getCourse()!==c||drafts()[id]!==d)return;if(!captured){hist.push(d);captured=true;setStatus()}b.text[lang]=e.target.value;persist(d)}});
+    input.value=str(b.text);fit(input.value);content=h('div',{class:'studio-card-text-wrap'},mirror,input);
    }else content=textBox(tr('Contenuto','Content'),b,'text');
    // Plain text remains plain; pedagogical cards keep the Reader's own visual heading.
    const pedagogical=['key-points','recap','example','warning'].includes(b.type);
@@ -244,7 +254,7 @@ export function createStudio(ctx){
    const titleInput=titleEditor.querySelector('textarea');titleEditor.classList.add('studio-step-title-field');titleEditor.replaceChildren(titleInput);
    const titleMirror=h('span',{class:'studio-step-title-mirror','aria-hidden':'true'},(titleInput.value||titleInput.placeholder)+'\u200b');titleEditor.prepend(titleMirror);
    titleInput.addEventListener('input',()=>{titleMirror.textContent=(titleInput.value||titleInput.placeholder)+'\u200b'});
-   return h('section',{class:'studio-document'},h('header',{class:'studio-document-header'},titleEditor),h('div',{class:'studio-document-body stack'},step.type==='checkpoint'?checkpointContent():step.type==='final'?finalContent():stack(step.blocks.map(blockEditor),choicePanel(blockTypes.map(type=>[type,blockName(type),({rich:'file-text','key-points':'bookmark',comparison:'columns-2',example:'lightbulb',warning:'triangle-alert',sequence:'workflow',recap:'list-checks',image:'file-text',heading:'file-text',list:'list-checks',table:'columns-2',diagram:'workflow'})[type]]),addBlock,tr('Aggiungi blocco','Add block')),ui.clipboard?.kind==='block'?button('Incolla blocco','Paste block',pasteBlock):null)));
+   return h('section',{class:'studio-document lesson-document'},h('header',{class:'studio-document-header reader-step-header'},h('div',{class:'reader-step-header-content'},titleEditor)),h('div',{class:'studio-document-body reader-step-content stack'},step.type==='checkpoint'?checkpointContent():step.type==='final'?finalContent():h('div',{class:'studio-block-list stack'},step.blocks.map(blockEditor),choicePanel(blockTypes.map(type=>[type,blockName(type),blockIcon(type)]),addBlock,tr('Aggiungi blocco','Add block')),ui.clipboard?.kind==='block'?button('Incolla blocco','Paste block',pasteBlock):null)));
   }
   function meta(){return h('section',{class:'panel stack'},h('h2',{},tr('Informazioni sulla lezione','Lesson details')),select(tr('Modulo','Module'),(c.modules||[{id:'demo-module',title:bi('Modulo dimostrativo','Demo module')}]).map(m=>[m.id,termLabel(m)]),d.moduleId,v=>mutate(()=>d.moduleId=v)),textBox(tr('Destinatari','Audience'),d,'audience'),textBox(tr('Prerequisiti','Prerequisites'),d,'prerequisites'),textBox(tr('Obiettivi didattici','Learning objectives'),d,'objectives'))}
   function newConcept(){mutate(()=>{const c={id:uid('concept'),title:bi(),text:bi(),source:''};d.concepts.push(c);d.terms[c.id]={category:'concept',fields:[]};ui.concept=c.id;ui.tab='kb'})}
@@ -279,14 +289,17 @@ export function createStudio(ctx){
   function compile(action){try{if(action==='export'){const pkg=compileDraft(c,d);download('learning-cri-'+d.id+'-v'+pkg.version+'.json',pkg)}else{compilePreview(c,d);goto('studio-preview/'+d.id)}}catch{ui.diagnostic=true;ui.notice=tr('Correggi i problemi prima di aprire l’anteprima o esportare il corso.','Resolve the problems before previewing or exporting the course.');redraw()}}
   const diagnostics=ui.diagnostic?h('section',{class:'studio-diagnostics panel stack compact',role:'region','aria-label':tr('Verifica lezione','Lesson validation')},h('div',{class:'studio-panel-title'},h('h2',{},tr('Verifica lezione','Lesson validation')),small('Chiudi','Close',()=>{ui.diagnostic=false;redraw()},'x')),h('p',{class:errors?'studio-error':'studio-success'},errors+' '+tr('errori','errors')+' · '+(problems.length-errors)+' '+tr('avvisi','warnings')),problems.length?problems.map(p=>h('button',{type:'button',class:'studio-diagnostic '+p.severity,onClick:()=>navigateIssue(p)},icon(p.severity==='error'?'x':'triangle-alert'),h('span',{},messages[p.code]||p.code,h('small',{class:'muted'},(d.steps.find(s=>s.id===p.step)?stepName(d.steps.find(s=>s.id===p.step))+' · ':'')+p.path)))):h('p',{},tr('Nessun problema strutturale rilevato.','No structural issues detected.')),h('p',{class:'small muted'},tr('La verifica strutturale non sostituisce la revisione didattica.','Structural validation does not replace editorial review.'))):null;
   const selected=ui.tab==='lesson'&&step;
-  const typeControl=selected?select(tr('Tipo di step','Step type'),Object.keys(stepTypes).filter(k=>k===step.type||k!=='final'||!d.steps.some(s=>s.type==='final')).map(k=>[k,t('step_'+k)]),step.type,v=>{if(v===step.type)return;if(confirm(tr('Cambiare tipo sostituisce i contenuti incompatibili. Continuare?','Changing type replaces incompatible content. Continue?')))mutate(()=>{const n=createStep(v);n.id=step.id;n.title=step.title;d.steps[index]=n});else redraw()}):null;
-  if(typeControl){const input=typeControl.querySelector('select');typeControl.append(h('div',{class:'studio-property-select'},icon(stepTypes[step.type]),input))}
-  const propertyCommands=selected?h('div',{class:'studio-property-commands'},
-    h('div',{class:'studio-property-group',role:'group','aria-label':tr('Posizione','Position')},iconButton('Sinistra','Left','arrow-left',()=>reorder(index,index-1),{disabled:index===0}),iconButton('Destra','Right','arrow-right',()=>reorder(index,index+1),{disabled:index===d.steps.length-1})),
-    h('div',{class:'studio-property-group',role:'group','aria-label':tr('Gestione','Management')},iconButton('Duplica','Duplicate','copy-plus',()=>mutate(()=>{const n=duplicateStep(step);d.steps.splice(index+1,0,n);ui.step=n.id}),{disabled:step.type==='final'||d.steps.length>=50}),iconButton('Copia','Copy','copy',()=>{ui.clipboard={kind:'step',value:clone(step)};redraw()}),iconButton('Elimina','Delete','trash-2',removeStep,{class:'btn studio-icon-button studio-property-delete'}))):null;
-  const properties=h('aside',{class:'studio-properties studio-properties-atelier','aria-labelledby':'studio-properties-title'},
-   h('header',{class:'studio-properties-header'},h('div',{class:'studio-properties-title'},h('h2',{id:'studio-properties-title'},tr('Proprietà','Properties')),icon('sliders-horizontal'))),
-   h('div',{class:'studio-properties-body stack compact'},selected?stack(typeControl,propertyCommands):h('p',{class:'small muted'},tr('Seleziona uno step per modificarne le proprietà.','Select a step to edit its properties.')),diagnostics));
+  const typeDialog=selected?h('dialog',{class:'studio-step-type-dialog','aria-label':tr('Cambia tipo di step','Change step type')}):null;
+  if(typeDialog){
+   const typeControl=select(tr('Tipo di step','Step type'),Object.keys(stepTypes).filter(k=>k===step.type||k!=='final'||!d.steps.some(s=>s.type==='final')).map(k=>[k,t('step_'+k)]),step.type,()=>{});
+   const input=typeControl.querySelector('select');
+   typeDialog.append(h('div',{class:'stack compact'},h('h2',{},tr('Cambia tipo di step','Change step type')),h('p',{},tr('Cambiare tipo sostituisce i contenuti incompatibili.','Changing type replaces incompatible content.')),typeControl,actions(button('Annulla','Cancel',()=>typeDialog.close()),button('Applica','Apply',()=>{const v=input.value;typeDialog.close();if(v!==step.type)mutate(()=>{const n=createStep(v);n.id=step.id;n.title=step.title;d.steps[index]=n})}))));
+  }
+  const stepActions=selected?[
+   [[tr('Cambia tipo di step','Change step type'),stepTypes[step.type],()=>typeDialog.showModal()]],
+   [[tr('Sposta step a sinistra','Move step left'),'arrow-left',()=>reorder(index,index-1),index===0],[tr('Sposta step a destra','Move step right'),'arrow-right',()=>reorder(index,index+1),index===d.steps.length-1]],
+   [[tr('Duplica step','Duplicate step'),'copy-plus',()=>mutate(()=>{const n=duplicateStep(step);d.steps.splice(index+1,0,n);ui.step=n.id}),step.type==='final'||d.steps.length>=50],[tr('Copia step','Copy step'),'copy',()=>{ui.clipboard={kind:'step',value:clone(step)};redraw()}],[tr('Elimina step','Delete step'),'trash-2',removeStep]]
+  ]:[];
   const help=h('section',{class:'panel stack'},h('h2',{},tr('Come usare l’editor','Using the editor')),h('p',{},tr('Crea una lezione in sei fasi oppure lavora direttamente. Le lingue IT ed EN sono indipendenti; passa da una all’altra dalla barra superiore.','Create a lesson in six stages or work directly. IT and EN are independent; switch from the toolbar.')),h('p',{},tr('Usa i blocchi disponibili, seleziona un testo per collegarlo alla KB, scegli domande distinte e verifica prima dell’anteprima.','Use the available blocks, select text to link it to the KB, choose distinct questions and validate before preview.')),button('Avvia guida','Start guide',()=>wizardStage(0),'play'),button('Esporta bozza','Export draft',()=>download('bozza-'+d.id+'.json',d),'file-text'));
   const central=ui.tab==='metadata'?meta():ui.tab==='kb'?kb():ui.tab==='questions'?questions():ui.tab==='sources'?sources():ui.tab==='help'?help:content();
   const title=field(withLang(tr('Titolo lezione','Lesson title')),str(d.title),v=>{d.title[lang]=v;persist(d)},{attrs:{id:'studio-lesson-title',placeholder:tr('Lezione senza titolo','Untitled lesson'),maxlength:12000}});
@@ -299,14 +312,14 @@ export function createStudio(ctx){
   const actionsLabel=tr('Azioni','Actions'),actionsTrigger=h('button',{type:'button',class:'btn studio-actions-trigger'},icon('ellipsis'),h('span',{},actionsLabel),icon('chevron-down'));
   const navItems=[['lesson',tr('Contenuti','Content'),'book-open'],['metadata',tr('Informazioni','Details'),'file-text'],['kb',tr('Enciclopedia','Knowledge base'),'library-big'],['questions',tr('Banca domande','Question bank'),'clipboard-check'],['sources',tr('Fonti','Sources'),'file-text']];
   const actionsMenu=dropdown(actionsTrigger,[
-   navItems.map(([key,label,ico])=>[label,ico,()=>gotoTab(key)]),
+   navItems.map(([key,label,ico])=>[label,ico,()=>gotoTab(key)]),...stepActions,
    [[tr('Verifica','Validate'),'clipboard-check',verify],[tr('Esporta corso','Export course'),'file-text',()=>compile('export')],[tr('Scarica bozza','Download draft'),'download',()=>download('bozza-'+d.id+'.json',d)]],
    [[tr('Creazione guidata','Guided creation'),'workflow',()=>wizardStage(0)],[tr('Guida','Help'),'circle-help',()=>gotoTab('help')],[tr('Torna alle bozze','Back to drafts'),'library-big',()=>goto('studio')]]
   ],actionsLabel);
   return h('article',{class:'studio stack editor-view','aria-label':tr('Editor della lezione','Lesson editor')},h('section',{class:'studio-toolbar panel'},h('div',{class:'studio-toolbar-title'},title,h('span',{id:'studio-save-state',class:'small muted',role:'status','data-error':String(ctx.saveStatus().error)},saveMessage())),
     h('div',{class:'studio-toolbar-actions'},language,iconButton('Annulla','Undo','undo',()=>revert('undo'),{id:'studio-undo',disabled:!hist.past.length}),iconButton('Ripristina','Redo','redo',()=>revert('redo'),{id:'studio-redo',disabled:!hist.future.length}),saveButton,iconButton('Anteprima','Preview','eye',()=>compile('preview'),{class:'btn studio-icon-button primary'}),actionsTrigger,actionsMenu)),
     ui.notice?h('p',{role:'status',class:'studio-error'},ui.notice):null,wizard,
-    h('div',{class:'studio-stepper-row'},strip),h('div',{class:'studio-workspace'},h('div',{class:'studio-main stack'},central),properties));
+    h('div',{class:'studio-stepper-row'},strip),h('div',{class:'studio-workspace'},h('div',{class:'studio-main stack'},diagnostics,central)),typeDialog);
 
  }
  return {hub,editor,open};
