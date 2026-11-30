@@ -10,6 +10,7 @@
     "build": "node scripts/build.mjs",
     "smoke": "node scripts/smoke-calendar.mjs && node scripts/smoke-browser.mjs",
     "smoke:calendar": "node scripts/smoke-calendar.mjs",
+    "smoke:calendar-cloud": "node scripts/smoke-calendar-cloud.mjs",
     "smoke:wiki": "node scripts/smoke-wiki.mjs",
     "serve:private": "node server/private-server.js",
     "test:assessment": "node --test tests/assessment.test.js tests/classroom.test.js",
