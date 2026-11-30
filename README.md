@@ -275,3 +275,6 @@ The home keeps four surfaces but reduces their content to course/lesson/progress
 
 ## Primary button hover v0.5.101
 Primary buttons keep a constant gradient over an opaque background color and animate only that color and border. Dark and high-contrast variants retain solid fills. Browser smoke regression samples both hover directions.
+
+## Course Calendar v0.5.102
+Personal calendar per course, stored on this browser only. Month and agenda, event categories, linked lessons, weekly recurrence, editing/deletion, upcoming home agenda, indicative exam pace, ICS export (floating local times). Shared official course editions, enrollment, permissions and cloud sync are not implemented in this release; personal events are not official announcements. No default fake appointments.
