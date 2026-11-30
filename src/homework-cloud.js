@@ -23,6 +23,8 @@ export function createHomeworkCloud({clientFactory=async()=>createPortalClient(a
   save:(id,revision,responses,op,u)=>invoke('responses_save',{p_recipient:id,p_expected:revision,p_responses:responses,p_op:op},u),
   submit:(id,revision,op,lang,u)=>invoke('submission_create',{p_recipient:id,p_expected:revision,p_op:op,p_language:lang},u),
   editions:(c,u)=>invoke('staff_editions',course(c),u),
+  adminEditions:(c,u)=>invoke('admin_editions',course(c),u),
+  assignmentOptions:(id,u)=>invoke('assignment_options',{p_edition:id},u),
   documents:(c,u)=>invoke('document_list',course(c),u),
   getDocument:(id,u)=>invoke('document_get',{p_document:id},u),
   createDocument:(edition,draft,u)=>invoke('document_create',{p_edition:edition,p_draft:draft},u),

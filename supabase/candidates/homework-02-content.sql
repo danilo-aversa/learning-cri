@@ -5,7 +5,7 @@ begin if p_ok is distinct from true then raise exception using errcode='22023',m
 create function cri_homework_private.safe_id(p text)
 returns boolean language sql immutable set search_path='' as $$select p~'^[A-Za-z0-9_-]{1,100}$' and p not in ('__proto__','constructor','prototype')$$;
 create function cri_homework_private.txt(p jsonb,maxlen integer,nonempty boolean default true)
-returns boolean language sql immutable set search_path='' as $$select jsonb_typeof(p)='string' and length(p#>>'{}')<=maxlen and (not nonempty or length(btrim(p#>>'{}'))>0)$$;
+returns boolean language sql immutable set search_path='' as $$select jsonb_typeof(p)='string' and length(p#>>'{}')<=maxlen and (not nonempty or length(btrim(regexp_replace(normalize(p#>>'{}',NFKC),'[[:space:]]+',' ','g')))>0)$$;
 create function cri_homework_private.int_between(p jsonb,lo integer,hi integer)
 returns boolean language plpgsql immutable set search_path='' as $$
 declare n numeric;begin if jsonb_typeof(p) is distinct from 'number' then return false;end if;n:=(p#>>'{}')::numeric;return n=trunc(n) and n between lo and hi;end $$;
@@ -136,12 +136,12 @@ begin
    if complete then
     if typ='multiple' then complete:=jsonb_array_length(v)>0;
     elsif typ='ordering' then complete:=jsonb_array_length(v)=jsonb_array_length(b->'options');
-    elsif typ in ('open','completion') then complete:=length(btrim(v#>>'{}'))>0;
+    elsif typ in ('open','completion') then complete:=length(btrim(regexp_replace(normalize(v#>>'{}',NFKC),'[[:space:]]+',' ','g')))>0;
     elsif typ='numeric' then
      complete:=btrim(v#>>'{}')~'^[+-]?([0-9]+([.,][0-9]+)?|[.,][0-9]+)$';
      if complete then numval:=replace(btrim(v#>>'{}'),',','.')::numeric;complete:=abs(numval)<=1000000000000;end if;
     elsif typ in ('matching','table-completion') then
-     complete:=not exists(select 1 from jsonb_array_elements(case when typ='matching' then b->'pairs' else b->'rows' end) z where not v ? (z.value->>'id') or (typ='table-completion' and length(btrim(v->>(z.value->>'id')))=0));
+     complete:=not exists(select 1 from jsonb_array_elements(case when typ='matching' then b->'pairs' else b->'rows' end) z where not v ? (z.value->>'id') or (typ='table-completion' and length(btrim(regexp_replace(normalize(v->>(z.value->>'id'),NFKC),'[[:space:]]+',' ','g')))=0));
     end if;
    end if;
    perform cri_homework_private.require(complete,'required-missing');

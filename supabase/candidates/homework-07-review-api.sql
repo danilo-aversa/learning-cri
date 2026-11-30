@@ -37,3 +37,13 @@ grant execute on function cri_homework_private.learner_history(uuid) to authenti
 create function public.cri_homework_learner_history(p_recipient uuid) returns jsonb language sql security invoker set search_path='' as $$select cri_homework_private.learner_history(p_recipient)$$;
 revoke all on function public.cri_homework_learner_history(uuid) from public,anon,authenticated;
 grant execute on function public.cri_homework_learner_history(uuid) to authenticated;
+revoke all on function cri_homework_private.assignment_options(uuid) from public,anon,authenticated;
+grant execute on function cri_homework_private.assignment_options(uuid) to authenticated;
+create function public.cri_homework_assignment_options(p_edition uuid) returns jsonb language sql security invoker set search_path='' as $$select cri_homework_private.assignment_options(p_edition)$$;
+revoke all on function public.cri_homework_assignment_options(uuid) from public,anon,authenticated;
+grant execute on function public.cri_homework_assignment_options(uuid) to authenticated;
+revoke all on function cri_homework_private.admin_editions(text,integer) from public,anon,authenticated;
+grant execute on function cri_homework_private.admin_editions(text,integer) to authenticated;
+create function public.cri_homework_admin_editions(p_course text,p_course_version integer) returns jsonb language sql security invoker set search_path='' as $$select cri_homework_private.admin_editions(p_course,p_course_version)$$;
+revoke all on function public.cri_homework_admin_editions(text,integer) from public,anon,authenticated;
+grant execute on function public.cri_homework_admin_editions(text,integer) to authenticated;

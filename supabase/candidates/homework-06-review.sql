@@ -163,3 +163,20 @@ begin
  left join lateral(select * from cri_homework_private.reviews where submission_id=s.id and released_at is not null order by review_number desc limit 1) rv on true where s.recipient_id=r.id;
  return result;
 end $$;
+
+-- Assignment selector: only active enrolled learners and course-event metadata, scoped by edition.
+create function cri_homework_private.assignment_options(p_edition uuid) returns jsonb language plpgsql stable security definer set search_path='' as $$
+declare e public.cri_course_editions%rowtype;roster jsonb;events jsonb;
+begin
+ if cri_homework_private.is_staff(p_edition) is distinct from true then perform cri_homework_private.deny();end if;
+ select * into strict e from public.cri_course_editions where id=p_edition;
+ select coalesce(jsonb_agg(jsonb_build_object('id',n.user_id,'displayName',coalesce(nullif(p.display_name,''),n.user_id::text)) order by coalesce(p.display_name,''),n.user_id),'[]') into roster
+ from public.cri_course_enrollments n join public.cri_memberships m on m.user_id=n.user_id and m.organization_id=e.organization_id and m.role='learner' and m.active left join public.cri_profiles p on p.user_id=n.user_id where n.edition_id=e.id;
+ select coalesce(jsonb_agg(jsonb_build_object('id',c.id,'title',c.title,'date',c.event_date,'start',c.start_time,'type',c.type) order by c.event_date desc,c.start_time desc,c.id),'[]') into events
+ from (select * from public.cri_calendar_events where edition_id=e.id and type in ('lesson','practice','exam') order by event_date desc,start_time desc,id limit 500) c;
+ return jsonb_build_object('roster',roster,'events',events);
+end $$;
+create function cri_homework_private.admin_editions(p_course text,p_course_version integer) returns jsonb language sql stable security definer set search_path='' as $$
+ select coalesce(jsonb_agg(jsonb_build_object('id',e.id,'title',e.title,'organizationId',e.organization_id) order by e.title,e.id),'[]')
+ from public.cri_course_editions e where e.course_id=p_course and e.course_version=p_course_version and cri_schedule_private.member(e.organization_id,array['admin'])
+$$;
