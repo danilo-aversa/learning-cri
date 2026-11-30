@@ -41,8 +41,8 @@ input[type=radio],input[type=checkbox]{accent-color:var(--accent);inline-size:va
 [data-page="home"] .topbar{background:transparent}
 .top-inner{padding-block:var(--space-4);gap:var(--space-4)}
 .brand{font-weight:var(--weight-display);letter-spacing:var(--tracking-normal)}
-.brand-mark,.symbol{display:grid;place-items:center;inline-size:var(--symbol-size);block-size:var(--symbol-size);flex:none;border-radius:var(--br-standard)}
-.brand-mark{background:var(--header-halo);border:var(--stroke) solid var(--header-ring)}
+.symbol{display:grid;place-items:center;inline-size:var(--symbol-size);block-size:var(--symbol-size);flex:none;border-radius:var(--br-standard)}
+.brand-mark{display:block;inline-size:var(--symbol-size);block-size:var(--symbol-size);flex:none;object-fit:contain;background:none;border:0;border-radius:0}
 .symbol{background:var(--tint);color:var(--accent)}
 .header-button{font-size:var(--font-small)}
 .header-button:hover{background:var(--header-halo)}
