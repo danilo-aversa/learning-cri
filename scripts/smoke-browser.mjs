@@ -12,11 +12,11 @@ try{
  await mkdir('qa',{recursive:true});await page.goto('http://127.0.0.1:8765/');
  const button=name=>page.getByRole('button',{name,exact:true});
  await page.getByRole('heading',{name:'Continua a studiare'}).waitFor();
- assert.equal(await page.locator('#release-version').textContent(),'v0.5.57');
+ assert.equal(await page.locator('#release-version').textContent(),'v0.5.58');
  assert.ok(await page.evaluate(()=>!CSS.supports('scrollbar-color','red white')||getComputedStyle(document.documentElement).scrollbarColor.startsWith('rgb(181, 29, 53)')),'native CRI scrollbar color');
  assert.ok(await page.evaluate(()=>getComputedStyle(document.documentElement).scrollbarWidth==='auto'),'native scrollbar sizing retained');
- assert.equal(await page.locator('meta[name=application-version]').getAttribute('content'),'0.5.57');
- assert.ok(await page.locator('script[type=module]').getAttribute('src').then(x=>x.endsWith('?v=0.5.57')));
+ assert.equal(await page.locator('meta[name=application-version]').getAttribute('content'),'0.5.58');
+ assert.ok(await page.locator('script[type=module]').getAttribute('src').then(x=>x.endsWith('?v=0.5.58')));
  await page.screenshot({path:'qa/home-desktop.png',fullPage:true});
  assert.ok(await page.locator('svg.lucide').count()>0,'Lucide icons rendered');
  await page.locator('.home-layout').waitFor();
@@ -124,6 +124,10 @@ try{
  const answerCards=answerReview.locator('.quiz-answer-card');
  assert.equal(await answerCards.count(),6);
  assert.ok(await answerCards.evaluateAll(cards=>cards.every(c=>c.open===(c.dataset.outcome!=='correct'))));
+ assert.ok(await answerCards.evaluateAll(cards=>cards.every(c=>{const head=c.querySelector('.quiz-answer-heading'),idx=c.querySelector('.quiz-answer-index'),status=c.querySelector('.quiz-answer-status'),meta=c.querySelector('.quiz-answer-header-meta'),r=head.getBoundingClientRect(),i=idx.getBoundingClientRect();return status.getBoundingClientRect().height>2&&meta.querySelector('.quiz-answer-time')&&Math.abs(r.top+r.height/2-i.top-i.height/2)<2&&parseFloat(getComputedStyle(c).borderInlineStartWidth)>1})));
+ assert.ok(await answerCards.evaluateAll(cards=>cards.every(c=>{const labels=[...c.querySelectorAll('.quiz-answer-line-label')].map(e=>e.textContent);return labels[0]==='La tua risposta'&&(c.dataset.outcome==='correct'?labels.length===1:labels[1]==='Risposta corretta')})));
+ assert.equal(await answerReview.locator('.quiz-answer-preview,.quiz-answer-footer .quiz-answer-meta').count(),0);
+ assert.ok(await answerCards.evaluateAll(cards=>cards.filter(c=>c.open).every(c=>{const rows=[...c.querySelectorAll('.quiz-answer-line')];return rows.every(r=>getComputedStyle(r).backgroundColor!=='rgba(0, 0, 0, 0)'&&r.querySelector('.quiz-answer-line-label').getBoundingClientRect().height>2)})));
  const wrongFilter=answerReview.locator('.quiz-answer-filter').filter({hasText:'Errate'});
  await wrongFilter.click();assert.equal(await wrongFilter.getAttribute('aria-pressed'),'true');
  assert.ok(await answerCards.evaluateAll(cards=>cards.every(c=>c.hidden===(c.dataset.outcome!=='incorrect'))));
