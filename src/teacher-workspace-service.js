@@ -104,7 +104,8 @@ export function createTeacherWorkspace({clientFactory}){
     const clean=draftPayload(courseId,payload);
     return scoped(org,async(c,user,role)=>{
       if(baseVersionId!==null&&role!=='admin')fail('forbidden');
-      const row=result(await c.from('cri_course_drafts').insert({organization_id:org,course_id:courseId,base_version_id:baseVersionId,payload:clean}).select(columns).maybeSingle());
+      const rows=result(await c.rpc('cri_teacher_create_draft',{p_expected_user:user,p_org:org,p_course_id:courseId,p_base_version:baseVersionId,p_payload:clean}));
+      const row=Array.isArray(rows)&&rows.length===1?rows[0]:null;
       if(!row)fail('draft-unavailable');
       return row;
     });
@@ -112,8 +113,9 @@ export function createTeacherWorkspace({clientFactory}){
   function saveDraft(org,id,courseId,expected,payload){
     if(!uuid(id)||!validRev(expected))fail('invalid-revision');
     const clean=draftPayload(courseId,payload);
-    return scoped(org,async c=>{
-      const row=result(await c.from('cri_course_drafts').update({payload:clean,revision:expected+1}).eq('organization_id',org).eq('id',id).eq('course_id',courseId).eq('revision',expected).select(columns).maybeSingle());
+    return scoped(org,async(c,user)=>{
+      const rows=result(await c.rpc('cri_teacher_save_draft',{p_expected_user:user,p_org:org,p_id:id,p_course_id:courseId,p_expected_revision:expected,p_payload:clean}));
+      const row=Array.isArray(rows)&&rows.length===1?rows[0]:null;
       if(!row)fail('revision-conflict');
       return row;
     });
