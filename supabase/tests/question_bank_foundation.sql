@@ -605,7 +605,7 @@ select set_config('request.jwt.claims','{"sub":"fa000000-0000-4000-8000-00000000
 do $$ declare ed uuid:='fa400000-0000-4000-8000-000000000001';a jsonb;doc jsonb;blocks jsonb:='[]';x record;d uuid;rows jsonb;responses jsonb:='{}';v jsonb;b jsonb;
 begin
  rows:=public.cri_qb_homework_catalog(ed,null,'qa-hw-typed','QA tipo',null);
- if jsonb_array_length(rows)<>5 or exists(select 1 from jsonb_array_elements(rows) x where x ?| array['correct','accepted','solution','options']) then raise exception 'QB typed Homework catalog: %',rows;end if;
+ if jsonb_array_length(rows)<>5 or exists(select 1 from jsonb_array_elements(rows) as entries(entry) where entries.entry ?| array['correct','accepted','solution','options']) then raise exception 'QB typed Homework catalog: %',rows;end if;
  for x in select * from jsonb_each(current_setting('qbqa.typed')::jsonb) loop
   a:=public.cri_qb_adopt_homework(ed,null,'qa-hw-typed',(x.value->>'id')::uuid,(x.value->>'revisionId')::uuid,'it');
   if a->'block'->>'type'<>x.key or a->>'revisionId'<>x.value->>'revisionId' then raise exception 'QB wrong typed Homework receipt';end if;
