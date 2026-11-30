@@ -322,6 +322,7 @@
 /* Compact test answer review */
 :root{
  --quiz-answer-card-gap:var(--space-2);--quiz-answer-card-pad:var(--space-3);
+ --quiz-answer-glow-width:16rem;--quiz-answer-glow-height:7rem;--quiz-answer-glow-strength:10%;
  --quiz-answer-body-gap:var(--space-3);--quiz-answer-index-size:2.25rem;
  --quiz-answer-index-top-offset:max(0px,calc((var(--font-body) * var(--leading-heading) + var(--space-1) + max(var(--font-small) * var(--leading-heading),var(--review-answer-icon)) - var(--quiz-answer-index-size)) / 2));
  --quiz-answer-line-pad:var(--space-2) var(--space-3);--quiz-answer-line-icon-size:1.75rem;
@@ -366,3 +367,5 @@
 @media(prefers-reduced-motion:reduce){:root{--quiz-result-count-duration:0ms;--quiz-result-reveal-delay:0ms;--quiz-result-reveal-duration:0ms}}
 
 :root{--chart-blue:var(--block-symbol-example);--chart-amber:var(--block-symbol-warning);--chart-green:var(--success);--chart-purple:var(--block-symbol-comparison);--chart-neutral:var(--text-muted)}
+
+:root[data-theme=dark]{--quiz-answer-glow-strength:13%}
