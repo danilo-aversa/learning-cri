@@ -11,7 +11,9 @@ export function splitStudioPayload(payload){
  if(!payload||payload.schemaVersion!==1||!safeId(payload.id)||!Number.isSafeInteger(payload.version)||payload.version<1||!Array.isArray(payload.modules)||!Array.isArray(payload.lessons)||!Array.isArray(payload.questions)||!Array.isArray(payload.concepts)||!payload.sources||typeof payload.sources!=='object'||Array.isArray(payload.sources))fail('invalid-course');
  const {studioWork,...course}=clone(payload);
  if(studioWork!==undefined&&(!studioWork||studioWork.schemaVersion!==1||!studioWork.document))fail('invalid-studio-work');
- return {course,document:studioWork?parseDraft(JSON.stringify(studioWork.document),course):null};
+ const document=studioWork?parseDraft(JSON.stringify(studioWork.document),course):null;
+ if(document)document.updatedAt=Number.isFinite(studioWork.document.updatedAt)?studioWork.document.updatedAt:0;
+ return {course,document};
 }
 export function beginStudioDocument(payload,{lessonId=null,moduleId=null,mode='guided'}={}){
  const {course,document}=splitStudioPayload(payload);
