@@ -53,6 +53,10 @@ export function createHomework(ctx){
   if(!pending.length)return null;
   const a=pending[0];return panel(row(h('div',{class:'stack compact'},h('strong',{},tr('Compiti','Homework')),h('span',{},titleOf(a)),h('small',{class:'muted'},date(a.dueAt))),btn(tr('Continua','Continue'),()=>goto('homework-run/'+a.id),true,'chevron-right')));
  }
+ function calendarEvents(){
+  if(!load()||blocked)return [];
+  return db.assignments.filter(a=>!a.cancelled&&Number.isFinite(a.dueAt)&&documentOf(a)).map(a=>{const d=new Date(a.dueAt),pad=n=>String(n).padStart(2,'0'),date=d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate()),time=pad(d.getHours())+':'+pad(d.getMinutes());return {id:'homework-'+a.id,source:'homework',assignmentId:a.id,type:'deadline',title:titleOf(a),date,start:time,end:time,dueAt:a.dueAt,repeat:1,courseId:course().id,lessons:[]}});
+ }
  function library(){
   load();const importInput=h('input',{type:'file',accept:'.json,application/json',class:'visually-hidden','aria-label':tr('Importa compito','Import homework'),onChange:async e=>{
    try{const f=e.target.files?.[0],courseId=course().id,originalKey=key;if(!f||f.size>500000)throw Error('size');const d=parseDraft(await f.text(),courseId);if(!e.target.isConnected||key!==originalKey||path()!==originalKey)return;
@@ -207,5 +211,5 @@ export function createHomework(ctx){
   const reason=area('',()=>{}),due=h('input',{type:'datetime-local'});
   return stack(heading(d.title,'homework-reviews'),notice(),status,panel(h('h2',{},a.label),items,label(tr('Feedback generale','General feedback'),general),!locked?btn(tr('Rilascia valutazione','Release review'),()=>{if(dirty.size){status.textContent=tr('Salva tutte le valutazioni modificate prima del rilascio.','Save all changed grades before release.');return}if(confirm(tr('Rilasciare la valutazione salvata?','Release saved review?')))mutate(()=>releaseReview(a))},true,'check'):h('p',{},tr('Valutazione rilasciata','Review released'))),panel(h('h2',{},tr('Richiedi revisione','Request revision')),label(tr('Motivazione','Reason'),reason),label(tr('Nuova scadenza','New due date'),due),btn(tr('Restituisci','Return'),()=>{if(dirty.size){status.textContent=tr('Salva tutte le valutazioni modificate prima della restituzione.','Save all changed grades before returning.');return}mutate(()=>returnForRevision(a,{reason:reason.value,dueAt:new Date(due.value).getTime()}))},false,'arrow-left')));
  }
- return {overview,library,editor,assign,learnerList,run,preview:id=>run(id,true),reviews,review};
+ return {overview,calendarEvents,library,editor,assign,learnerList,run,preview:id=>run(id,true),reviews,review};
 }

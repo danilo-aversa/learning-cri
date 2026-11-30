@@ -11,3 +11,5 @@ Implemented: text instructions, single/multiple choice, true/false, matching, or
 Run: npm run check; npm run test:homework; npm test; npm run build; npm run smoke. Test synthetic content only.
 
 QA: seven domain tests passed in an isolated V8 harness using the fetched exact homework-core and assessment grade code, with injected deterministic UUIDs and equivalent assertions. This is not a Node runner or browser receipt. Dedicated Playwright smoke: `npm run smoke:homework` after build; CI runs it before the general smoke suites. Scenario: author/publish static five-section fixture, assign, answer, reload, submit, manually grade, release and verify 5/5. Browser run pending.
+
+Reconciled with main 0.5.104, including course scheduling and existing editions/enrollments. Local homework due dates are derived read-only calendar items, not stored editable calendar events; ICS uses VTODO with an absolute due time. No real cloud assignment data is projected yet.
