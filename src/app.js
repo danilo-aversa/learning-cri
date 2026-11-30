@@ -1,6 +1,7 @@
-import {createCourseCloud} from './course-cloud.js?v=2';
-import {createCalendarCloud} from './calendar-cloud.js?v=6';
-import {createCalendar} from './calendar-ui.js?v=10';
+import {createCourseCloud} from './course-cloud.js?v=3';
+import {createPersonalCourseView} from './course-personal-ui.js?v=1';
+import {createCalendarCloud} from './calendar-cloud.js?v=personal1';
+import {createCalendar} from './calendar-ui.js?v=personal1';
 import {createWikiUI} from './wiki-ui.js?v=wiki8';
 import {createWikiCloudUI} from './wiki-cloud-ui.js?v=3';
 import {wikiArticleRoute,boundedWikiQuery,WIKI_QUERY_LIMIT} from './wiki-core.js?v=wiki2';
@@ -19,7 +20,7 @@ import {createStudio} from './studio.js?v=wiki-cloud1';
 import {pilotFor,compilePreview} from './studio-core.js?v=0.5.99';
 import {writeSnapshot} from './storage.js?v=0.5.66';
 import {readPreferenceHandoff,clearPreferenceHandoff} from './supabase-preferences.js';
-import {createLiveCloud} from './live-cloud-ui.js?v=0.5.114';
+import {createLiveCloud} from './live-cloud-ui.js?v=personal1';
 import {planLiveFrames,measureSlide,makePreviewFrame} from './live-cloud-slides.js?v=0.5.75';
 import {loadLiveSdk} from './live-cloud-api.js?v=0.5.74';
 import {createPortalClient} from './supabase-auth-client.js';
@@ -35,9 +36,9 @@ function bootstrap({demo,validate,score,moveBlock,initialState,normalizeState,sh
  const courseCloud=cloudAccountEnabled?createCourseCloud():null;
  const cloudStore=new Map();
  const progressNotice=()=>{const el=document.getElementById('cloud-progress-status');if(el&&cloudActive){const a=cloudActive;el.textContent=a.failed?tr('Salvataggio cloud non riuscito: modifiche non sincronizzate.','Cloud save failed: unsynced changes.'):a.pending?tr('Salvataggio cloud in corso…','Saving to cloud…'):tr('Avanzamento sincronizzato','Progress synced');}};
- const assessmentScope=a=>'cloud/'+a.version+'/'+a.user+'/'+a.activation;
+ const assessmentScope=a=>'cloud/'+a.version+'/'+(a.edition||'preview')+'/'+a.user+'/'+a.activation;
  const assessmentKey=a=>'learning-cri-assessment/'+assessmentScope(a)+'/'+a.course.id+'/'+a.course.version;
- function queueProgress(kind,payload){const a=cloudActive;if(!a||a.failed)return false;const raw=JSON.stringify(payload);if(raw===a.latest[kind])return true;if(raw.length>1500000){a.failed=true;progressNotice();return false}a.latest[kind]=raw;a.pending++;progressNotice();a.queue=a.queue.then(async()=>{if(a.failed)return;try{a.revisions[kind]=await courseCloud.saveProgress(a.version,a.user,kind,a.revisions[kind],JSON.parse(raw))}catch{a.failed=true}}).finally(()=>{a.pending--;if(cloudActive===a)progressNotice()});return true}
+ function queueProgress(kind,payload){const a=cloudActive;if(!a||a.failed)return false;const raw=JSON.stringify(payload);if(raw===a.latest[kind])return true;if(raw.length>1500000){a.failed=true;progressNotice();return false}a.latest[kind]=raw;a.pending++;progressNotice();a.queue=a.queue.then(async()=>{if(a.failed)return;try{a.revisions[kind]=await courseCloud.saveProgress(a.version,a.user,kind,a.revisions[kind],JSON.parse(raw),a.edition)}catch{a.failed=true}}).finally(()=>{a.pending--;if(cloudActive===a)progressNotice()});return true}
  function canCloseCloud(){if(!cloudActive)return true;if(cloudActive.pending){alert(tr('Attendi il completamento del salvataggio prima di chiudere il corso.','Wait for the save to finish before closing the course.'));return false}return !cloudActive.failed||confirm(tr('Alcune modifiche non sono state sincronizzate. Chiudere comunque?','Some changes were not synced. Close anyway?'))}
  window.addEventListener('beforeunload',e=>{if(cloudActive&&(cloudActive.pending||cloudActive.failed)){e.preventDefault();e.returnValue=''}});
  const courseStorage={getItem:k=>cloudActive?cloudStore.get(k)??null:localStorage.getItem(k),setItem:(k,v)=>{if(!cloudActive)return localStorage.setItem(k,v);if(k===assessmentKey(cloudActive)&&!queueProgress('assessment',JSON.parse(v)))throw Error('cloud-save');cloudStore.set(k,v)}};
@@ -114,6 +115,7 @@ function bootstrap({demo,validate,score,moveBlock,initialState,normalizeState,sh
  }
  function home(){
    const tr=(it,en)=>state.language==="en"?en:it;
+   if(courseCloud&&!cloudActive&&!isLocal())return h("div",{class:"home-view stack"},h("h1",{tabindex:"-1",class:"home-title"},tr("Il tuo percorso","Your learning path")),h("div",{class:"home-layout"},h("section",{class:"panel study-card stack"},h("div",{class:"study-top"},h("span",{class:"course-chip"},tr("I miei corsi","My courses")),h("span",{class:"study-mark"},icon("book-open"))),h("div",{class:"study-copy"},h("h2",{},tr("Lezioni e inviti del tuo docente","Lessons and invitations from your teacher"))),btn(tr("Apri i miei corsi","Open my courses"),()=>goto("courses"),true,"arrow-right",{class:"btn primary study-cta"})),h("div",{class:"resource-stack"},h("section",{class:"panel resource-card stack"},sectionHead(t("library"),"library-big"),btn(tr("Enciclopedia","Encyclopaedia"),()=>goto("wiki-cloud"),false,"arrow-right")))),calendar.home());
    const done=completedCount(),total=demo.lessons.length,allDone=total>0&&done===total;
    const last=lBy(state.last),next=demo.lessons.find(x=>!state.completed.includes(x.id));
    const l=last&&!state.completed.includes(last.id)?last:next||last||demo.lessons[0];
@@ -174,25 +176,34 @@ function bootstrap({demo,validate,score,moveBlock,initialState,normalizeState,sh
    ++cloudGeneration;if(!cloudActive)return;
    const old=cloudActive.previous;live.unmount();for(const entry of [...conceptCards.values()])entry.close(false);cloudActive=null;cloudStore.clear();demo=old.demo;state=old.state;storage=old.storage;lastSaved=old.lastSaved;storageError=old.storageError;saveReason=old.saveReason;studioSandbox=null;editorId=null;editorUndo=[];editorRedo=[];calendar.invalidateCloud();
  }
- async function verifyCloud(){if(!cloudActive||cloudVerifying)return;cloudVerifying=true;const active=cloudActive;try{const status=await courseCloud.verify(active.version,active.user);if(cloudActive===active&&status!==active.status)throw Error('course-changed')}catch{if(cloudActive===active){restoreCloud();goto('cloud-courses')}}finally{cloudVerifying=false}}
+ async function verifyCloud(){if(!cloudActive||cloudVerifying)return;cloudVerifying=true;const active=cloudActive;try{const checked=await courseCloud.verify(active.version,active.user,active.edition);if(cloudActive===active&&(checked.status!==active.status||checked.staff!==active.staff||checked.owner!==active.owner||checked.archived!==active.archived))throw Error('course-changed')}catch{if(cloudActive===active){restoreCloud();goto('cloud-courses')}}finally{cloudVerifying=false}}
+
+ async function activateCloudCourse(row,edition,user,view=null,lessonId=null){
+   if(!canCloseCloud())return;
+   const selection=++cloudGeneration;
+   try{const loaded=await courseCloud.load(row.id,edition);if((view&&!view.isConnected)||selection!==cloudGeneration)return;if(loaded.user!==user)throw Error('account-changed');
+     restoreCloud();const previous={demo,state,storage,lastSaved,storageError,saveReason},currentPrefs=prefs();
+     cloudActive={...loaded,previous,activation:cloudGeneration,revisions:{reader:0,assessment:0},latest:{},queue:Promise.resolve(),pending:0,failed:false};
+     demo=loaded.course;
+     for(const saved of loaded.progress){cloudActive.revisions[saved.kind]=saved.revision;cloudActive.latest[saved.kind]=JSON.stringify(saved.payload);if(saved.kind==='assessment')cloudStore.set(assessmentKey(cloudActive),JSON.stringify(saved.payload))}
+     const reader=loaded.progress.find(r=>r.kind==='reader');state=reader?normalizeState(reader.payload):{...initialState(),...currentPrefs};state.studioDrafts=Object.create(null);
+     storage='cloud/'+loaded.version+'/'+(loaded.edition||'preview')+'/'+loaded.user;lastSaved=null;storageError=false;saveReason=null;editorId=null;editorUndo=[];editorRedo=[];calendar.invalidateCloud();
+     goto(lessonId&&lBy(lessonId)?'lesson/'+lessonId:'course');
+   }catch{if(selection===cloudGeneration&&(!view||view.isConnected)){render(false);status(tr('Impossibile aprire il corso. Verifica accesso e integrità.','Cannot open course. Check access and integrity.'))}}
+ }
  function cloudCourses(){
-   const view=stack(heading(tr('Corsi cloud','Cloud courses'),'courses'));
-   if(!courseCloud)return view;
-   const notice=h('p',{class:'muted',role:'status'},tr('Caricamento…','Loading…'));
-   const body=stack(notice);view.append(body);const ticket=++cloudGeneration;
-   const current=()=>view.isConnected&&ticket===cloudGeneration;
-   courseCloud.list().then(({user,rows})=>{if(!current())return;body.replaceChildren();if(!rows.length)body.append(h('p',{class:'muted'},tr('Nessun corso disponibile per questo account.','No courses available for this account.')));
-     for(const row of rows){const open=btn(tr('Apri','Open'),async()=>{open.disabled=true;const selection=++cloudGeneration;try{if(!canCloseCloud()){open.disabled=false;return}const loaded=await courseCloud.load(row.id);if(!view.isConnected||selection!==cloudGeneration)return;if(loaded.user!==user)throw Error('account-changed');restoreCloud();const previous={demo,state,storage,lastSaved,storageError,saveReason};const currentPrefs=prefs();cloudActive={...loaded,previous,activation:cloudGeneration,revisions:{reader:0,assessment:0},latest:{},queue:Promise.resolve(),pending:0,failed:false};demo=loaded.course;for(const saved of loaded.progress){cloudActive.revisions[saved.kind]=saved.revision;cloudActive.latest[saved.kind]=JSON.stringify(saved.payload);if(saved.kind==='assessment')cloudStore.set(assessmentKey(cloudActive),JSON.stringify(saved.payload))}const reader=loaded.progress.find(r=>r.kind==='reader');state=reader?normalizeState(reader.payload):{...initialState(),...currentPrefs};state.studioDrafts=Object.create(null);storage='cloud/'+loaded.version+'/'+loaded.user;lastSaved=null;storageError=false;saveReason=null;editorId=null;editorUndo=[];editorRedo=[];calendar.invalidateCloud();goto('course')}catch{if(view.isConnected&&selection===cloudGeneration){notice.textContent=tr('Impossibile aprire il corso. Verifica accesso e integrità.','Cannot open course. Check access and integrity.');body.prepend(notice);open.disabled=false}}},true,'arrow-right');
-       body.append(h('section',{class:'panel catalog-card stack'},sectionHead(loc(row.title),'book-open'),h('p',{class:'muted'},(row.status==='draft'?tr('Bozza riservata','Private draft'):tr('Pubblicato','Published'))+' · v'+row.course_version+' · '+row.unit_count+' '+t('lessonsMany')),h('p',{},loc(row.description)),actions(open)));
-     }updateIcons();
-   }).catch(()=>{if(!current())return;notice.textContent=tr('Accedi con un account autorizzato per consultare i corsi.','Sign in with an authorized account to view courses.');body.append(h('a',{href:'./account.html',class:'btn'},tr('Account','Account')))});
+   if(!courseCloud)return stack(heading(tr('I miei corsi','My courses'),'home'));
+   const ticket=++cloudGeneration;let view;
+   view=createPersonalCourseView({h,btn,stack,actions,heading,sectionHead,icon,language:()=>state.language,loc,service:courseCloud,
+     onOpen:(row,edition,user)=>activateCloudCourse(row,edition,user,view),onEdit:null,onRefresh:()=>render(false),canNavigate:canCloseCloud,refreshIcons:createIcons,current:v=>v.isConnected&&ticket===cloudGeneration});
    return view;
  }
- function courses(){const done=completedCount(),total=demo.lessons.length;return stack(heading(t("courses"),"home"),h("section",{class:"panel catalog-card stack"},sectionHead(courseTitle(),"book-open"),h("p",{class:"muted"},isLocal()?demo.modules.length+" "+t("modules")+" · "+total+" "+t("lessonsMany"):t("module")),h("div",{class:"course-summary"},ring(percent(done,total),t("progress")),stack(h("p",{},done+" / "+total+" "+t("lessonsMany")+" "+t("done")),progress())),actions(btn(t("open"),()=>goto("course"),true,"arrow-right"))),actions(courseCloud?btn(tr('Corsi cloud','Cloud courses'),()=>goto('cloud-courses'),false,'book-open'):null,cloudActive?btn(tr('Chiudi corso cloud','Close cloud course'),()=>{if(canCloseCloud()){restoreCloud();goto('courses')}},false,'x'):btn(t('importCourse'),()=>goto('import'),false,'upload'))); }
+ async function openCalendarEdition(edition,lessonId=null){try{const {user,courses}=await courseCloud.list();const c=courses.find(c=>c.editions.some(e=>e.id===edition)),e=c?.editions.find(e=>e.id===edition),v=c?.versions.find(v=>v.course_version===e?.course_version);if(v)await activateCloudCourse(v,edition,user,null,lessonId)}catch{status(tr('Corso non disponibile.','Course unavailable.'))}}
+ function courses(){if(courseCloud)return cloudCourses();const done=completedCount(),total=demo.lessons.length;return stack(heading(t("courses"),"home"),h("section",{class:"panel catalog-card stack"},sectionHead(courseTitle(),"book-open"),h("p",{class:"muted"},isLocal()?demo.modules.length+" "+t("modules")+" · "+total+" "+t("lessonsMany"):t("module")),h("div",{class:"course-summary"},ring(percent(done,total),t("progress")),stack(h("p",{},done+" / "+total+" "+t("lessonsMany")+" "+t("done")),progress())),actions(btn(t("open"),()=>goto("course"),true,"arrow-right"))),actions(courseCloud?btn(tr('I miei corsi','My courses'),()=>goto('cloud-courses'),false,'book-open'):null,cloudActive?btn(tr('Chiudi corso cloud','Close cloud course'),()=>{if(canCloseCloud()){restoreCloud();goto('courses')}},false,'x'):btn(t('importCourse'),()=>goto('import'),false,'upload'))); }
  function course(){
    const row=(l,i)=>{const done=state.completed.includes(l.id);return h("li",{class:"list-row lesson-row"},h("div",{class:"lesson-label"},h("span",{class:"lesson-index"+(done?" is-complete":""),"aria-label":done?t("lessonComplete"):null},done?icon("check"):String(i+1).padStart(2,"0")),h("span",{class:"lesson-name"},loc(l.title),done?h("small",{class:"muted"},t("lessonComplete")):null)),h("div",{class:"lesson-row-actions"},btn(t("printLesson"),()=>goto("print-lesson/"+l.id),false,"printer"),btn(t("open"),()=>goto("lesson/"+l.id),false,"arrow-right")))};
    const groups=isLocal()?demo.modules.map(m=>{const ls=demo.lessons.filter(l=>l.moduleId===m.id);const done=ls.filter(l=>state.completed.includes(l.id)).length;return h("section",{class:"panel stack"},sectionHead(loc(m.title),"book-open"),h("p",{class:"small muted"},done+" / "+ls.length+" "+t("lessonsMany")+" "+t("done")),h("ol",{class:"list"},ls.map((l,i)=>row(l,i))))}):[panel(h("ol",{class:"list"},demo.lessons.map(row)))];
-   return stack(heading(courseTitle(),"courses"),cloudActive?h("p",{class:"small muted",role:"note"},tr("Corso cloud. Avanzamento, appunti e risultati sono personali e sincronizzati. Le verifiche non sono esami ufficiali.","Cloud course. Progress, notes and results are personal and synced. Checks are not official exams.")):null,h("section",{class:"panel course-summary"},ring(percent(completedCount(),demo.lessons.length),t("progress")),stack(h("strong",{},completedCount()+" / "+demo.lessons.length+" "+t("lessonsMany")+" "+t("done")),progress())),groups,actions(cloudActive?null:btn(t("studio"),()=>goto("studio"),false,"pencil"),btn(t("manual"),()=>goto("manual"),false,"printer"),btn(t("exam"),()=>goto("practice-level/exam"),true,"clipboard-check"),cloudActive?null:btn(state.language==="en"?"Question bank":"Banca domande",()=>goto("assessment-bank"),false,"clipboard-check")));
+   return stack(heading(courseTitle(),"courses"),cloudActive?.edition_title?h('p',{class:'small muted'},cloudActive.edition_title):null,cloudActive?h("p",{class:"small muted",role:"note"},tr("Corso cloud. Avanzamento, appunti e risultati sono personali e sincronizzati. Le verifiche non sono esami ufficiali.","Cloud course. Progress, notes and results are personal and synced. Checks are not official exams.")):null,h("section",{class:"panel course-summary"},ring(percent(completedCount(),demo.lessons.length),t("progress")),stack(h("strong",{},completedCount()+" / "+demo.lessons.length+" "+t("lessonsMany")+" "+t("done")),progress())),groups,actions(cloudActive?null:btn(t("studio"),()=>goto("studio"),false,"pencil"),btn(t("manual"),()=>goto("manual"),false,"printer"),btn(t("exam"),()=>goto("practice-level/exam"),true,"clipboard-check"),cloudActive?null:btn(state.language==="en"?"Question bank":"Banca domande",()=>goto("assessment-bank"),false,"clipboard-check")));
  }
  function renderBlock(b,printing=false){
    if(b.type==="heading")return h("h2",{},loc(b.text));
@@ -524,7 +535,7 @@ function bootstrap({demo,validate,score,moveBlock,initialState,normalizeState,sh
        let authIdentity=null;greetingClient.auth.onAuthStateChange((event,session)=>{
          const identity=session?.user?.id||null;
          if(event==='SIGNED_OUT'){++greetingRequest;updateProfileGreeting('')}
-          if(event==='SIGNED_OUT'||event==='SIGNED_IN'&&authIdentity!==null&&authIdentity!==identity){++cloudGeneration;setTimeout(()=>{if(cloudActive&&identity!==cloudActive.user){restoreCloud();goto('cloud-courses')}else if(!cloudActive&&(location.hash.slice(1)||'home')==='cloud-courses')render(false)},0)}
+          if(event==='SIGNED_OUT'||event==='SIGNED_IN'&&authIdentity!==null&&authIdentity!==identity){++cloudGeneration;setTimeout(()=>{if(cloudActive&&identity!==cloudActive.user){restoreCloud();goto('cloud-courses')}else if(!cloudActive&&['cloud-courses','courses'].includes((location.hash.slice(1)||'home')))render(false)},0)}
          if(event==='SIGNED_OUT'||event==='SIGNED_IN'&&authIdentity!==identity){authIdentity=identity;setTimeout(()=>calendar.invalidateCloud(true),0)}
          else if(event==='INITIAL_SESSION')authIdentity=identity;
        });
@@ -744,7 +755,7 @@ function bootstrap({demo,validate,score,moveBlock,initialState,normalizeState,sh
    }
 
  function cloudLesson(id){
-   const l=lBy(id);if(!l||studioSandbox)return null;
+   const l=lBy(id);if(!l||studioSandbox||cloudActive&&!cloudActive.staff)return null;
    const frames=planLiveFrames(l,pilotFor(demo,id),qBy);
    if(!frames.length||frames.length>1000)return null;
    const frame=(index,revealed)=>projectionFrame(frames,index,revealed,l.title);
@@ -752,7 +763,7 @@ function bootstrap({demo,validate,score,moveBlock,initialState,normalizeState,sh
  }
  const live=createLiveCloud({h,btn,stack,actions,heading,goto,language:()=>state.language,lesson:cloudLesson,mountContent:mountSequences,refreshIcons:target=>createIcons(target)});
  const classroom=createClassroom({h,btn,panel,stack,actions,heading,goto,course:()=>demo,language:()=>state.language,refresh:()=>render(false)});
- const calendar=createCalendar({h,btn,icon,heading,goto,course:()=>demo,language:()=>state.language,completed:completedCount,refresh:(focusKey=null)=>{const p=(location.hash.slice(1)||'home').split('/')[0];if(p==='calendar'){const active=document.activeElement,wasCalendar=!!active?.closest('.calendar-page'),key=focusKey||active?.dataset?.calendarFocus,id=wasCalendar?active.id:null,range=wasCalendar&&typeof active.selectionStart==='number'?[active.selectionStart,active.selectionEnd]:null;render(false);const target=key?[...root.querySelectorAll('[data-calendar-focus]')].find(el=>el.dataset.calendarFocus===key):id?document.getElementById(id):null;if(target){target.focus({preventScroll:true});if(range&&typeof target.setSelectionRange==='function')try{target.setSelectionRange(...range)}catch{}}else if(wasCalendar){const next=root.querySelector('.calendar-editor input:not([type=checkbox]):not(:disabled),.calendar-detail button:not(:disabled),.calendar-day[tabindex="0"]');next?.focus({preventScroll:true})}}else if(p==='home'){const old=root.querySelector('.calendar-home');if(old){const next=calendar.home();old.replaceWith(next);createIcons(next)}}},cloud:cloudAccountEnabled?createCalendarCloud():null,launchClassroom:cloudAccountEnabled?id=>{if(cloudLesson(id))live.launch(id)}:null,canLaunchClassroom:id=>!!cloudLesson(id),storage:courseStorage,refreshIcons:createIcons});
+ const calendar=createCalendar({h,btn,icon,heading,goto,course:()=>({...demo,cloudOrganization:cloudActive?.organization||null,cloudEdition:cloudActive?.edition||null,cloudAll:!!courseCloud&&!cloudActive&&!isLocal()}),language:()=>state.language,completed:completedCount,refresh:(focusKey=null)=>{const p=(location.hash.slice(1)||'home').split('/')[0];if(p==='calendar'){const active=document.activeElement,wasCalendar=!!active?.closest('.calendar-page'),key=focusKey||active?.dataset?.calendarFocus,id=wasCalendar?active.id:null,range=wasCalendar&&typeof active.selectionStart==='number'?[active.selectionStart,active.selectionEnd]:null;render(false);const target=key?[...root.querySelectorAll('[data-calendar-focus]')].find(el=>el.dataset.calendarFocus===key):id?document.getElementById(id):null;if(target){target.focus({preventScroll:true});if(range&&typeof target.setSelectionRange==='function')try{target.setSelectionRange(...range)}catch{}}else if(wasCalendar){const next=root.querySelector('.calendar-editor input:not([type=checkbox]):not(:disabled),.calendar-detail button:not(:disabled),.calendar-day[tabindex="0"]');next?.focus({preventScroll:true})}}else if(p==='home'){const old=root.querySelector('.calendar-home');if(old){const next=calendar.home();old.replaceWith(next);createIcons(next)}}},cloud:cloudAccountEnabled?createCalendarCloud():null,launchClassroom:cloudAccountEnabled?id=>{if(cloudLesson(id))live.launch(id)}:null,canLaunchClassroom:id=>!!cloudLesson(id),openEdition:openCalendarEdition,storage:courseStorage,refreshIcons:createIcons});
  function render(focus=false,fadeReader=false){
    const galleryRoute=location.hash.slice(1)||"home";
    if(galleryNavigation?.view.isConnected&&previousRoute!==galleryRoute&&galleryRoute.startsWith("studio-gallery/")){
@@ -837,6 +848,7 @@ function bootstrap({demo,validate,score,moveBlock,initialState,normalizeState,sh
    document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&location.hash.startsWith('#wiki-cloud'))wikiCloud.revalidate();if(document.visibilityState==='visible'&&['home','calendar'].includes((location.hash.slice(1)||'home').split('/')[0]))calendar.invalidateCloud()});
    refreshProfileGreeting();
    window.addEventListener('pageshow',e=>{if(e.persisted){refreshProfileGreeting();verifyCloud()}});
+   window.addEventListener('focus',verifyCloud);
    document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){refreshProfileGreeting();verifyCloud()}});
  }
 }
