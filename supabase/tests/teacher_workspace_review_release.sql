@@ -100,7 +100,7 @@ do $$ declare v1 uuid:=current_setting('twqa.release')::uuid;v2 uuid;begin
  select id into strict v2 from public.cri_course_versions where course_id='tw-review-qa' and organization_id='eb100000-0000-4000-8000-000000000001' and course_version=2;
  if (select count(*) from cri_question_private.course_question_revisions where version_id in (v1,v2))<>4 then raise exception 'QB publication pins missing';end if;
  if (select count(distinct question_id) from cri_question_private.course_question_revisions where version_id in (v1,v2))<>2 then raise exception 'QB publication question identity changed';end if;
- if (select count(distinct revision_id) from cri_question_private.course_question_revisions where version_id in (v1,v2))<>4 then raise exception 'QB publication history not pinned';end if;
+ if (select count(distinct revision_id) from cri_question_private.course_question_revisions where version_id in (v1,v2))<>2 then raise exception 'QB identical publication must reuse exact revision';end if;
  if (select count(*) from cri_question_private.import_receipts where version_id in (v1,v2))<>2 then raise exception 'QB receipt not atomic';end if;
 end $$;
 rollback;
