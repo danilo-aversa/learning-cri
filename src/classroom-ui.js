@@ -3,7 +3,7 @@ import {PROFILES,localize} from './assessment-core.js';
 export const privateClassroomEnabled=()=>document.querySelector('meta[name="private-classroom"]')?.content==='enabled';
 export function createClassroom({h,btn,panel,stack,actions,heading,course,language,refresh,goto}){
  let user=null,loaded=false,busy=false,error='',classes=[],detail=null,attempt=null,secret=null,timer=null,active=false;
- let code='',password='',className='',learnerCode='',assignmentName='',mode='verification',profile='normal',config={...PROFILES.normal,count:10},answer=null,confidence='',draftIndex=-1;
+ let code='',password='',className='',learnerCode='',assignmentName='',mode='verification',profile='normal',config={...PROFILES.normal,count:10},answer=null,confidence='',draftIndex=-1,receivedAt=0;
  const lang=()=>language()==='en'?'en':'it',tr=(it,en)=>lang()==='en'?en:it,loc=v=>localize(v,lang());
  const button=(it,en,fn,primary=false)=>btn(tr(it,en),fn,primary,null,{disabled:busy});
  const field=(label,control)=>h('label',{class:'field'},label,control);
@@ -18,10 +18,10 @@ export function createClassroom({h,btn,panel,stack,actions,heading,course,langua
  const loadClasses=async()=>{classes=await api('classes')};
  const loadDetail=async id=>{detail=await api('classes/'+encodeURIComponent(id));attempt=null;secret=null};
  const refreshDetail=async()=>{if(detail)detail=await api('classes/'+encodeURIComponent(detail.id))};
- const syncAttempt=async(id)=>{const next=await api('attempts/'+encodeURIComponent(id));if(next.index!==draftIndex){answer=null;confidence='';draftIndex=next.index}attempt=next};
- const setAttempt=next=>{attempt=next;draftIndex=next.index??-1;answer=null;confidence=''};
+ const syncAttempt=async(id)=>{const next=await api('attempts/'+encodeURIComponent(id));if(next.index!==draftIndex){answer=null;confidence='';draftIndex=next.index}attempt=next;receivedAt=Date.now()};
+ const setAttempt=next=>{attempt=next;draftIndex=next.index??-1;answer=null;confidence='';receivedAt=Date.now()};
  const logout=()=>task(async()=>{await api('logout',{});user=null;classes=[];detail=null;attempt=null;secret=null;password='';code=''});
- const init=()=>task(async()=>{const r=await api('me');user=r.user;loaded=true;if(user)await loadClasses()});
+ const init=()=>task(async()=>{loaded=true;const r=await api('me');user=r.user;if(user)await loadClasses()});
  const pct=x=>x===null||x===undefined?'—':Math.round(x*100)+'%';
  const title=()=>heading(tr('Classe privata','Private classroom'),'assessment');
  const shell=(...body)=>stack(title(),h('p',{role:'status',class:'muted small'},busy?tr('Operazione in corso…','Working…'):tr('Archivio sul server privato · prototipo non certificato','Private server storage · uncertified pilot')),error?h('p',{role:'alert',class:'assessment-private-error'},tr('Errore: ','Error: ')+error):null,user?actions(h('strong',{},user.code+' · '+(user.role==='teacher'?tr('Docente','Teacher'):tr('Allievo','Learner'))),button('Classi','Classes',()=>{detail=null;attempt=null;secret=null;task(loadClasses)}),button('Esci','Sign out',logout)):null,...body);
@@ -71,9 +71,9 @@ export function createClassroom({h,btn,panel,stack,actions,heading,course,langua
  function studentAttemptView(){
   const a=attempt;
   if(a.status==='finished')return shell(panel(h('h2',{},a.assignment.name),h('p',{},tr('Tentativo concluso','Attempt finished')),a.result?stack(h('strong',{},a.result.percent+'%'),h('p',{},a.result.passed===null?tr('Correzione in sospeso','Grading pending'):a.result.passed?tr('Soglia raggiunta','Threshold met'):tr('Soglia non raggiunta','Threshold not met'))):h('p',{},tr('Il docente non ha ancora rilasciato i risultati.','The teacher has not released results yet.')),actions(button('Aggiorna risultato','Refresh result',()=>task(()=>syncAttempt(a.id))),button('Torna alla classe','Back to class',()=>task(async()=>{attempt=null;await refreshDetail()}),true))));
-  const q=a.item,clock=h('span',{role:'timer',class:'muted'}),started=Date.now();
-  function tick(){const ms=a.remainingMs===null?null:Math.max(0,a.remainingMs-(Date.now()-started));clock.textContent=ms===null?tr('Senza limite di tempo','Untimed'):tr('Tempo: ','Time: ')+Math.ceil(ms/1000)+' s';if(ms===0&&!busy){clearInterval(timer);timer=null;task(()=>syncAttempt(a.id))}}
-  tick();timer=setInterval(tick,250);
+  const q=a.item,clock=h('span',{role:'timer',class:'muted'}),started=receivedAt;
+  function tick(poll=true){const ms=a.remainingMs===null?null:Math.max(0,a.remainingMs-(Date.now()-started));clock.textContent=ms===null?tr('Senza limite di tempo','Untimed'):tr('Tempo: ','Time: ')+Math.ceil(ms/1000)+' s';if(poll&&ms===0&&!busy&&active){clearInterval(timer);timer=null;task(()=>syncAttempt(a.id))}}
+  tick(false);timer=setInterval(()=>tick(true),250);
   return shell(panel(h('h2',{},a.assignment.name),h('p',{},(a.index+1)+' / '+a.count+' · ',clock),h('progress',{class:'progress',max:a.count,value:a.index,'aria-label':tr('Progresso','Progress')}),h('h3',{},loc(q.prompt)),q.type==='visual'?h('img',{src:q.image,alt:loc(q.alt),class:'assessment-image'}):null,answerControl(q),a.confidence?field(tr('Sicurezza percepita (facoltativa)','Confidence (optional)'),select(confidence,[['','—'],...Array.from({length:5},(_,i)=>[i+1,String(i+1)])],v=>confidence=v)):null,actions(button('Conferma','Submit',()=>task(async()=>{const next=await api('attempts/'+a.id+'/answer',{index:a.index,value:answer,lang:lang(),confidence:Number(confidence)||null});setAttempt(next)}),true),button('Termina test','Finish test',()=>task(async()=>{if(confirm(tr('Terminare il test?','Finish the assessment?')))setAttempt(await api('attempts/'+a.id+'/finish',{}))})))));
  }
  return {render(){active=true;if(timer){clearInterval(timer);timer=null}if(!privateClassroomEnabled())return shell(panel(h('p',{},tr('Il server privato non è abilitato. Usa il sistema quiz locale.','Private server is not enabled. Use the local assessment engine.'))));if(!loaded){if(!busy)queueMicrotask(init);return shell(button('Riprova','Retry',init))}if(!user)return login();if(attempt)return user.role==='teacher'?teacherAttemptView():studentAttemptView();if(detail)return user.role==='teacher'?teacherClass():studentClass();return classList()},unmount(){active=false;if(timer){clearInterval(timer);timer=null}}};
