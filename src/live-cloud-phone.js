@@ -1,5 +1,6 @@
-import {createInkModel,paintInk,inkKey,pinchViewport,clampViewport,slidePoint,connectionHealth} from './live-cloud-ink.js?v=0.5.74';
-import {createLaserLink,LASER_INTERVAL} from './live-cloud-laser.js?v=0.5.74';
+import {withBreakClock,breakText,attachBreakControl} from './live-cloud-break.js?v=0.5.79';
+import {createInkModel,paintInk,inkKey,pinchViewport,clampViewport,slidePoint,connectionHealth} from './live-cloud-ink.js?v=0.5.79';
+import {createLaserLink,LASER_INTERVAL} from './live-cloud-laser.js?v=0.5.79';
 import {phoneRequest,liveToken,liveTokenPattern,timerText,fetchPreview,phoneLaserSignal} from './live-cloud-api.js?v=0.5.74';
 import {makePreviewFrame,previewKey} from './live-cloud-slides.js';
 const $=id=>document.getElementById(id);
@@ -22,15 +23,16 @@ function message(k){
 }
 function updateHealth(){const health=connectionHealth({approved:state?.phone==='approved',stopped,age:performance.now()-lastUpdate});if($('connection').dataset.health!==health)$('connection').dataset.health=health}
 function updateTools(){
- const enabled=active()&&laserLink.inkReady()&&!state.blank;
+ const enabled=active()&&laserLink.inkReady()&&!state.blank&&!state.pauseUntil;
  $('pen-tool').disabled=!enabled;labelButton('pen-tool',enabled?'pen':'penUnavailable');
  if(!enabled&&mode==='pen'){resetGesture();mode='pointer';ink.clear();redrawInk()}
  $('pointer-tool').setAttribute('aria-pressed',String(mode==='pointer'));$('pen-tool').setAttribute('aria-pressed',String(mode==='pen'));
- $('pointer-tool').disabled=!active();$('ink-actions').hidden=mode!=='pen';
+ $('pointer-tool').disabled=!active()||!!state?.pauseUntil;$('ink-actions').hidden=mode!=='pen';
  $('undo-ink').disabled=!enabled||!ink.lines.length;$('clear-ink').disabled=!enabled||!ink.lines.length;
  const running=!!state?.timerStarted;document.querySelector('.live-timer-play').hidden=running;document.querySelector('.live-timer-pause').hidden=!running;
  $('timer-tool').setAttribute('aria-pressed',String(running));labelButton('timer-tool',running?'timerPause':'timerStart');
  $('reveal-tool').setAttribute('aria-pressed',String(!!state?.revealed));
+ $('break-tool').setAttribute('aria-pressed',String(!!state?.pauseUntil));$('break-tool').disabled=!active();$('break-tool').title=state?.pauseUntil?(lang==='it'?'Termina pausa':'End break'):(lang==='it'?'Pausa':'Break')+' · '+(state?.pauseMinutes||5)+' min';$('break-tool').setAttribute('aria-label',$('break-tool').title);$('break-preset').textContent=state?.pauseUntil?breakText(state):(state?.pauseMinutes||5)+'′';
 }
 function remember(v){try{if(v)sessionStorage.setItem(key,v);else sessionStorage.removeItem(key)}catch{}}
 function active(){return state?.phone==='approved'&&!stopped&&!offline}
@@ -38,29 +40,29 @@ const laserLink=createLaserLink({role:'phone',annotations:true,signal:(a,g,s)=>p
 const directTimer=setInterval(()=>{if(active()){laserLink.send({on:pointerOn&&!document.hidden,x,y});if(!document.hidden)laserLink.sendInk(ink.lines,ink.version)}},LASER_INTERVAL);
 function clearHold(){if(!hold)return;clearTimeout(hold.timer);holdCleanup?.();holdCleanup=null;$('hold-tooltip').hidden=true;$('hold-backdrop').hidden=true;$('hold-preview').replaceChildren();hold=null}
 function renderPreview(force=false){
- const k=previewKey(state),show=active()&&!state.blank&&loadedKey===k&&preview?.current;
- const renderKey=show?k:state?.blank?'blank':'missing';
+ const k=previewKey(state),show=active()&&!state.blank&&!state.pauseUntil&&loadedKey===k&&preview?.current;
+ const renderKey=show?k:state?.pauseUntil?'break':state?.blank?'blank':'missing';
  if(force||renderedKey!==renderKey){previewCleanup?.();previewCleanup=null;$('current-preview').replaceChildren();if(show)previewCleanup=makePreviewFrame($('current-preview'),preview.current);renderedKey=renderKey}
- const msg=$('preview-message');msg.hidden=!!show;msg.textContent=tr(state?.blank?'blankPreview':loadedKey===k?'noPreview':'loadingPreview');
+ const msg=$('preview-message');msg.hidden=!!show;msg.dataset.break=String(!!state?.pauseUntil);msg.textContent=state?.pauseUntil?(lang==='it'?'Pausa':'Break')+'\n'+breakText(state):tr(state?.blank?'blankPreview':loadedKey===k?'noPreview':'loadingPreview');
 }
 function draw(){
  const approved=state?.phone==='approved';
  $('controller').hidden=!approved;$('disconnect').hidden=!token||stopped;
  // Polling and laser packets do not alter native disabled or repaint the controls.
- for(const b of buttons){const a=b.dataset.command,disabled=!active()||(a==='previous'&&state.index===0)||(a==='next'&&state.index>=state.count-1);if(b.disabled!==disabled)b.disabled=disabled}
- $('blank-switch').checked=blankIntent??!!state?.blank;$('blank-switch').disabled=!active();
+ for(const b of buttons){const a=b.dataset.command,disabled=!active()||!!state?.pauseUntil||(a==='previous'&&state.index===0)||(a==='next'&&state.index>=state.count-1);if(b.disabled!==disabled)b.disabled=disabled}
+ $('blank-switch').checked=blankIntent??!!state?.blank;$('blank-switch').disabled=!active()||!!state?.pauseUntil;
  updateTools();
- const ready=!!(active()&&!state.blank&&preview?.current&&loadedKey===previewKey(state));
+ const ready=!!(active()&&!state.blank&&!state.pauseUntil&&preview?.current&&loadedKey===previewKey(state));
  pad.tabIndex=ready?0:-1;pad.dataset.disabled=String(!ready);
  $('position').textContent=approved?(state.index+1)+' / '+state.count:'—';$('timer').textContent=timerText(state);
  $('pad-dot').hidden=!pointerOn||!ready;renderPreview();
 }
 function resetPointer(sendHide=false){pointerOn=false;pointerDirty=false;gesture=null;pointerHide=sendHide;$('pad-dot').hidden=true;if(sendHide)laserLink.send({on:false,x,y})}
-function stop(k){laserLink.close();clearInterval(directTimer);stopped=true;clearTimeout(pollTimer);token=null;remember(null);state=null;pending=null;blankIntent=null;resetPointer();resetGesture();ink.clear();redrawInk();clearHold();cancelTimerHold();preview=null;loadedKey=null;offline=true;message(k);draw()}
+function stop(k){laserLink.close();clearInterval(directTimer);stopped=true;clearTimeout(pollTimer);token=null;remember(null);state=null;pending=null;blankIntent=null;resetPointer();resetGesture();ink.clear();redrawInk();clearHold();cancelTimerHold();breakControl.close();preview=null;loadedKey=null;offline=true;message(k);draw()}
 function accept(s){
- const old=previewKey(state),oldBlank=state?.blank,oldInk=inkKey(state);state=s;offline=false;lastUpdate=performance.now();
+ const old=previewKey(state),oldBlank=state?.blank,oldPause=state?.pauseUntil,oldInk=inkKey(state);state=withBreakClock(s);offline=false;lastUpdate=performance.now();
  if(oldInk!==inkKey(s)){resetGesture();ink.clear();redrawInk();resetViewport()}
- if(old!==previewKey(state)||oldBlank!==s.blank){resetPointer();resetGesture();clearHold();if(old!==previewKey(state)){preview=null;loadedKey=null}}
+ if(old!==previewKey(state)||oldBlank!==s.blank||oldPause!==s.pauseUntil){resetPointer();resetGesture();clearHold();if(old!==previewKey(state)){preview=null;loadedKey=null}}
  laserLink.update(s);void laserLink.sync();message(s.phone==='approved'?'approved':'pending');draw();void updatePreview();
 }
 async function updatePreview(){
@@ -77,7 +79,7 @@ async function pump(){
  let a='state',data={};
  if(active()&&pending){({a,data}=pending);pending=null}
  else if(active()&&pointerHide){a='hide';pointerHide=false}
- else if(active()&&!laserLink.ready()&&pointerOn&&!state.blank&&performance.now()-pointerAt>=(pointerDirty?220:650)){a='pointer';data={x,y};pointerDirty=false;pointerAt=performance.now()}
+ else if(active()&&!laserLink.ready()&&pointerOn&&!state.blank&&!state.pauseUntil&&performance.now()-pointerAt>=(pointerDirty?220:650)){a='pointer';data={x,y};pointerDirty=false;pointerAt=performance.now()}
  if(a==='blank'&&state.blank===blankIntent){blankIntent=null;a='state'}
  busy=true;
  try{const result=await phoneRequest(a,token,a==='state'?{}:{revision:state.revision,...data});if(stopped)return;if(a==='blank')blankIntent=null;accept(result)}
@@ -88,8 +90,8 @@ async function pump(){
  finally{busy=false}
  schedule(pending||pointerHide?0:pointerOn&&!laserLink.ready()?Math.max(30,(pointerDirty?220:650)-(performance.now()-pointerAt)):700);
 }
-function send(a){if(!active())return;if(pending?.a==='blank'&&a!=='blank')return;if(a==='next'||a==='previous'||a==='blank'){resetPointer(true);resetGesture()}pending={a,data:{}};schedule(0)}
-function showPointer(nx,ny){if(!active()||state.blank||loadedKey!==previewKey(state)||!preview?.current)return;x=Math.max(0,Math.min(1,nx));y=Math.max(0,Math.min(1,ny));pointerOn=true;pointerDirty=true;pointerHide=false;const dot=$('pad-dot');dot.hidden=false;dot.style.left=x*100+'%';dot.style.top=y*100+'%';if(laserLink.ready()){laserLink.send({on:true,x,y})}else if(!busy)schedule(Math.max(0,220-(performance.now()-pointerAt)))}
+function send(a,data={}){if(!active()||(state.pauseUntil&&a!=='pause'))return;if(pending?.a==='blank'&&a!=='blank')return;if(a==='next'||a==='previous'||a==='blank'||a==='pause'){resetPointer(true);resetGesture()}pending={a,data};schedule(0)}
+function showPointer(nx,ny){if(!active()||state.blank||state.pauseUntil||loadedKey!==previewKey(state)||!preview?.current)return;x=Math.max(0,Math.min(1,nx));y=Math.max(0,Math.min(1,ny));pointerOn=true;pointerDirty=true;pointerHide=false;const dot=$('pad-dot');dot.hidden=false;dot.style.left=x*100+'%';dot.style.top=y*100+'%';if(laserLink.ready()){laserLink.send({on:true,x,y})}else if(!busy)schedule(Math.max(0,220-(performance.now()-pointerAt)))}
 function hide(){resetPointer(true);if(!laserLink.ready())schedule(0);else{pointerHide=false;for(const delay of [65,140,220])setTimeout(()=>{if(!pointerOn&&active())laserLink.send({on:false,x,y,repeat:true})},delay)}draw()}
 function redrawInk(){paintInk($('phone-ink'),ink.lines);$('undo-ink').disabled=!ink.lines.length;$('clear-ink').disabled=!ink.lines.length}
 function updateViewport(){const el=$('slide-viewport');el.style.transform='translate('+viewport.x+'px,'+viewport.y+'px) scale('+viewport.z+')'}
@@ -144,6 +146,7 @@ for(const b of buttons){
  b.addEventListener('click',e=>{if(suppressClick){suppressClick=false;e.preventDefault();return}send(a)});
  b.addEventListener('keydown',e=>{if(e.key==='Escape')clearHold()});
 }
+const breakControl=attachBreakControl($('break-tool'),{tr:(it,en)=>lang==='en'?en:it,state:()=>state,toggle:()=>send('pause'),select:minutes=>send('pause-duration',{minutes})});
 const timerButton=$('timer-tool');
 let timerSuppress=false;
 function cancelTimerHold(){timerButton.classList.remove('reset-complete');if(!timerHold)return;clearTimeout(timerHold.timeout);timerHold=null;timerButton.classList.remove('holding')}
@@ -162,7 +165,7 @@ $('lang').addEventListener('click',()=>{lang=lang==='it'?'en':'it';translate()})
 $('disconnect').addEventListener('click',async()=>{if(!token)return;$('connection-dialog').close();const t=token;stop('disconnected');try{await phoneRequest('disconnect',t)}catch{}});
 document.addEventListener('visibilitychange',()=>{if(document.hidden){resetPointer(true);resetGesture();clearHold();cancelTimerHold();schedule(0)}});
 window.addEventListener('pagehide',()=>{laserLink.close();clearInterval(directTimer)});
-setInterval(()=>{if(state)$('timer').textContent=timerText(state);if(active()){message('approved');updateTools()}else updateHealth()},200);
+setInterval(()=>{if(state)$('timer').textContent=timerText(state);if(active()){message('approved');updateTools();if(state?.pauseUntil)renderPreview()}else updateHealth()},200);
 async function init(){
  translate();const pair=location.hash.slice(1);
  if(pair){
