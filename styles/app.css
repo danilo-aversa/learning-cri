@@ -1448,3 +1448,24 @@ ol.content-list{list-style-type:decimal}
 .studio-inline-items .sequence-label{width:100%;min-width:0}
 .studio-inline-items .sequence-label .studio-inline-list-row{flex-direction:column;align-items:stretch}
 .studio-inline-items .sequence-label .studio-inline-controls{justify-content:center}
+
+/* Chart modes and image hotspots reuse theme-aware Reader colors. */
+.reader-chart{display:grid;gap:var(--space-2);min-width:0}
+.reader-chart-svg{display:block;width:100%;height:auto;max-height:17rem;color:var(--text)}
+.reader-chart-legend{display:grid;gap:var(--space-1);list-style:none;padding:0;margin:0}
+.reader-chart-legend li{display:flex;align-items:center;gap:var(--space-2);min-width:0}
+.reader-chart-legend li strong{margin-inline-start:auto;white-space:nowrap}
+.reader-chart-marker{display:grid;place-items:center;min-width:1.15rem;height:1.15rem;border-radius:var(--br-small);background:var(--accent);color:var(--on-accent);font-size:.7rem;flex:none}
+.reader-chart-marker[data-series="1"]{background:var(--chart-blue)}
+.reader-chart-marker[data-series="2"]{background:var(--chart-amber)}
+.reader-chart-marker[data-series="3"]{background:var(--chart-green)}
+.reader-chart-marker[data-series="4"]{background:var(--chart-purple)}
+.reader-chart-marker[data-series="5"]{background:var(--chart-neutral)}
+.image-hotspot-map{position:relative;width:100%;min-width:0}
+.image-hotspot-map img{display:block;width:100%;height:auto;max-block-size:none;object-fit:contain}
+.image-hotspot-marker{position:absolute;transform:translate(-50%,-50%);display:grid;place-items:center;width:2rem;height:2rem;border:2px solid var(--surface);border-radius:50%;background:var(--accent);color:var(--on-accent);font:inherit;font-weight:700;box-shadow:var(--surface-shadow);cursor:pointer;padding:0}
+.image-hotspot-marker[aria-pressed=true]{outline:2px solid var(--focus-ring);outline-offset:3px}
+.studio-hotspot-image{display:block;width:100%;padding:0;border:0;background:transparent;cursor:crosshair}
+.studio-hotspot-controls{display:flex;justify-content:center;gap:var(--space-2)}
+.hotspot-index li p{margin-block:var(--space-1)}
+@media print{.image-hotspot-marker{print-color-adjust:exact}.reader-chart-svg{max-height:12rem}}

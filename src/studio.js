@@ -1,3 +1,4 @@
+import {normalizedPoint,positionMarker} from "./image-hotspots.js";
 import {renderSequence} from "./reader-sequence.js?v=0.5.69";
 import {visualEditor} from "./studio-visual.js?v=0.5.69";
 import {componentGroups} from "./component-registry.js";
@@ -6,10 +7,10 @@ import {renderComparison} from "./reader-comparison.js?v=0.5.30";
 import {iconNames} from "./icons.js?v=0.5.22";
 import {guardDelete} from "./studio-delete.js?v=0.5.11";
 import {richEditor,editSelection} from './studio-rich.js?v=0.5.11';
-import {visualTypes} from "./reader-visual-schema.js?v=0.5.59";
+import {visualTypes} from "./reader-visual-schema.js?v=0.5.69";
 // Teaching Studio UI. The serializable draft is the only authoring source of truth.
-import {createDraft,createStep,createBlock,blockTypes,clone,uid,bi,resourceIndex,move,duplicateStep,duplicateBlock,diagnose,compileDraft,compilePreview,historyFor,validImage,pilotFor,parseDraft,safeId} from './studio-core.js?v=0.5.59';
-import {stepTypes,termTypes} from './reader.js?v=0.5.59';
+import {createDraft,createStep,createBlock,blockTypes,clone,uid,bi,resourceIndex,move,duplicateStep,duplicateBlock,diagnose,compileDraft,compilePreview,historyFor,validImage,pilotFor,parseDraft,safeId} from './studio-core.js?v=0.5.69';
+import {stepTypes,termTypes} from './reader.js?v=0.5.69';
 export function createStudio(ctx){
  const {h,icon,btn,heading,stack,actions,loc,t,goto,save,render,getState,getCourse}=ctx;
  const views=new Map();let menuSerial=0;
@@ -114,7 +115,7 @@ export function createStudio(ctx){
   function gotoTab(tab){ui.tab=tab;ui.diagnostic=false;redraw()}
   function goStep(s){ui.step=s.id;ui.tab='lesson';redraw()}
   const stepName=s=>str(s.title)||t('step_'+s.type);
-  const blockName=type=>type==='diagram'?tr('Schema libero','Freeform diagram'):visualTypes.has(type)?({timeline:tr('Linea del tempo','Timeline'),hierarchy:tr('Organigramma','Organisation chart'),flowchart:tr('Diagramma di flusso','Flowchart'),'site-plan':tr('Planimetria esplorabile','Explorable site plan'),formula:tr('Formula interattiva','Interactive formula'),'bar-chart':tr('Grafico quantitativo','Quantitative chart'),gallery:tr('Galleria comparativa','Comparison gallery'),matching:tr('Esercizio di associazione','Matching exercise'),ordering:tr('Esercizio di riordinamento','Ordering exercise'),reference:tr('Riferimento documentale','Document reference'),classification:tr('Classificazione','Classification'),flashcards:tr('Flashcard','Flashcards'),checklist:tr('Checklist','Checklist'),completion:tr('Completamento','Fill in the blank')})[type]||type:type==='rich'?tr('Testo','Text'):type==='heading'?tr('Titolo','Heading'):type==='list'?tr('Elenco','List'):type==='table'?tr('Tabella','Table'):type==='image'?tr('Immagine','Image'):t('block_'+type);
+  const blockName=type=>type==='diagram'?tr('Schema libero','Freeform diagram'):visualTypes.has(type)?({timeline:tr('Linea del tempo','Timeline'),hierarchy:tr('Organigramma','Organisation chart'),flowchart:tr('Percorso decisionale','Decision path'),'site-plan':tr('Planimetria esplorabile','Explorable site plan'),formula:tr('Formula interattiva','Interactive formula'),'bar-chart':tr('Grafico quantitativo','Quantitative chart'),gallery:tr('Galleria comparativa','Comparison gallery'),matching:tr('Esercizio di associazione','Matching exercise'),ordering:tr('Esercizio di riordinamento','Ordering exercise'),reference:tr('Riferimento documentale','Document reference'),classification:tr('Classificazione','Classification'),flashcards:tr('Flashcard','Flashcards'),checklist:tr('Checklist','Checklist'),completion:tr('Completamento','Fill in the blank')})[type]||type:type==='rich'?tr('Testo','Text'):type==='heading'?tr('Titolo','Heading'):type==='list'?tr('Elenco','List'):type==='table'?tr('Tabella','Table'):type==='image'?tr('Immagine','Image'):t('block_'+type);
   function addStep(type){if(d.steps.length>=50)return ctx.notify(tr('Limite di 50 step raggiunto.','50-step limit reached.'));mutate(x=>{const s=createStep(type);if(type==='final'&&x.steps.some(y=>y.type==='final'))return;const last=x.steps.findIndex(y=>y.type==='final');x.steps.splice(last<0?x.steps.length:last,0,s);ui.step=s.id;ui.tab='lesson'})}
   const blockIcon=type=>({rich:'file-text',heading:'file-text',list:'list-checks',table:'columns-2',image:'file-text','key-points':'bookmark',comparison:'columns-2',example:'lightbulb',warning:'triangle-alert',sequence:'workflow',recap:'list-checks',diagram:'workflow',timeline:'history',hierarchy:'workflow',flowchart:'workflow','site-plan':'pin',formula:'scale','bar-chart':'columns-2',gallery:'file-text',matching:'list-checks',ordering:'list-checks',reference:'scale',classification:'layout-grid',flashcards:'layers',checklist:'clipboard-check',completion:'file-text'})[type]||'book-open';
   function addBlock(type){if(!step?.blocks)return;if(step.blocks.length>=40)return ctx.notify(tr('Limite di 40 blocchi raggiunto.','40-block limit reached.'));let inserted;mutate(()=>{const b=createBlock(type);step.blocks.push(b);ui.block=b.id;ui.tab='lesson';inserted=b.id});requestAnimationFrame(()=>document.getElementById('studio-block-body-'+inserted)?.querySelector('textarea,input:not([type=file]),[contenteditable=true]')?.focus({preventScroll:true}))}
@@ -249,7 +250,14 @@ export function createStudio(ctx){
     content=tableEditor(b);
    }else if(b.type==='image'){
     const file=h('input',{type:'file',accept:'image/png,image/jpeg,image/webp','aria-label':tr('File immagine','Image file'),onChange:e=>{const f=e.target.files?.[0];if(!f||f.size>250000){ctx.notify(tr('Immagine troppo grande (massimo 250 KB).','Image too large (maximum 250 KB).'));return}const reader=new FileReader();const originalInput=e.currentTarget;reader.onload=()=>{if(!originalInput.isConnected||getCourse()!==c||drafts()[id]!==d)return;if(validImage(reader.result))mutate(()=>b.src=reader.result);else ctx.notify(tr('Formato immagine non valido.','Invalid image format.'))};reader.onerror=()=>ctx.notify(tr('Impossibile leggere l’immagine.','Unable to read image.'));reader.readAsDataURL(f)}});
-    content=stack(b.src?h('img',{src:b.src,alt:str(b.alt),class:'studio-image'}):null,file,textBox(tr('Testo alternativo','Alternative text'),b,'alt'),titleField(tr('Didascalia','Caption'),b,'caption'),select(tr('Fonte','Source'),sourceOpts(),b.source,v=>mutate(()=>b.source=v)));
+    const points=b.hotspots||[],selection=ui.hotspotSelection??=(Object.create(null));let selected=points.find(p=>p.id===selection[b.id])||points[0],placing=null;
+    const hint=h('p',{class:'small muted',role:'status',hidden:true});
+    const arm=point=>{placing=point||'new';hint.hidden=false;hint.textContent=tr('Clicca sull’immagine per posizionare il punto.','Click the image to place the point.');imageButton?.focus({preventScroll:true})};
+    let imageButton=null;
+    const img=b.src?h('img',{src:b.src,alt:str(b.alt)}):null;
+    const map=img?h('div',{class:'image-hotspot-map studio-hotspot-map'},imageButton=h('button',{type:'button',class:'studio-hotspot-image','aria-label':tr('Posiziona punto sull’immagine','Place point on image'),onClick:e=>{if(!placing)return;const pos=e.detail?normalizedPoint(e.clientX,e.clientY,img.getBoundingClientRect()):{x:.5,y:.5};const target=placing;mutate(()=>{if(target==='new'){const p={id:uid('hotspot'),...pos,title:bi(),text:bi()};(b.hotspots??=[]).push(p);selection[b.id]=p.id}else Object.assign(target,pos)})}},img),points.map((p,k)=>positionMarker(h('button',{type:'button',class:'image-hotspot-marker','aria-label':tr('Punto','Point')+' '+(k+1),'aria-pressed':String(selected===p),onClick:()=>{selection[b.id]=p.id;redraw()}},k+1),p))):null;
+    const controls=b.src?h('div',{class:'studio-visual-tools studio-hotspot-controls'},iconButton('Aggiungi punto','Add point','plus',()=>arm(null),{disabled:points.length>=20}),selected?iconButton('Sposta punto','Move point','move',()=>arm(selected)):null,selected?iconButton('Elimina punto','Delete point','trash-2',()=>mutate(()=>b.hotspots.splice(b.hotspots.indexOf(selected),1))):null):null;
+    content=stack(map,controls,hint,selected?h('div',{class:'visual-detail hotspot-detail'},inlineItem(selected.title,tr('Titolo del punto','Point title')),inlineItem(selected.text,tr('Descrizione del punto','Point description'))):null,file,textBox(tr('Testo alternativo','Alternative text'),b,'alt'),titleField(tr('Didascalia','Caption'),b,'caption'),select(tr('Fonte','Source'),sourceOpts(),b.source,v=>mutate(()=>b.source=v)));
    }else if(b.type==='comparison'){
     content=comparisonEditor(b);
    }else if(b.items){

@@ -745,22 +745,20 @@ await page.getByLabel('Content language',{exact:true}).selectOption('it');await 
  await match.getByRole('button',{name:'Check',exact:true}).click();
  assert.equal(await match.locator('.visual-status').getAttribute('data-outcome'),'success');
  const order=gallery.locator('[data-visual="ordering"]');
- await order.getByRole('button',{name:'Move up: Define the objective',exact:true}).click();
- await order.getByRole('button',{name:'Move up: Define the objective',exact:true}).click();
- await order.getByRole('button',{name:'Move up: Complete the exercise',exact:true}).click();
+ for(const [i,id] of ['a','b','c'].entries()){for(let attempt=0;attempt<3;attempt++){const pos=await order.locator('.visual-order-list li').evaluateAll((els,id)=>els.findIndex(el=>el.querySelector('[data-move="'+id+':-1"]')),id);if(pos===i)break;await order.locator('[data-move="'+id+':-1"]').click()}}
  await order.getByRole('button',{name:'Check',exact:true}).click();
  assert.equal(await order.locator('.visual-status').getAttribute('data-outcome'),'success');
  await page.screenshot({path:'qa/reader-components-desktop.png',fullPage:true});
  await page.emulateMedia({media:'print'});
  assert.equal(await page.locator('.reader-gallery-page .print-only [data-gallery-group]').count(),5);
- assert.equal(await page.locator('.reader-gallery-page .print-only [data-sample]').count(),27);
+ assert.equal(await page.locator('.reader-gallery-page .print-only [data-sample]').count(),30);
  const printGallery=page.locator('.reader-gallery-page .gallery-catalog.print-only');
  assert.equal(await printGallery.locator('.diagram-print-svg .diagram-edge').count(),8);
  assert.equal(await printGallery.locator('.diagram-print-svg linearGradient').count(),0);
  assert.equal(await printGallery.locator('.diagram-text-list>li').count(),8);
  assert.equal(await printGallery.locator('[data-sample="key-points"] h3').count(),1);
  assert.equal(await printGallery.locator('[data-sample="ordering"] ol').evaluate(el=>getComputedStyle(el).listStyleType),'decimal');
- assert.equal(await printGallery.locator('img').count(),3);
+ assert.equal(await printGallery.locator('img').count(),4);
  assert.ok(await printGallery.locator('img').evaluateAll(async imgs=>{await Promise.all(imgs.map(img=>img.decode()));return imgs.every(img=>img.complete&&img.naturalWidth>0)}),'all print images decode');
  assert.ok(await page.locator('.reader-gallery-page .print-only .visual-solutions').first().isVisible());
  await page.pdf({path:'qa/reader-components.pdf',format:'A4',printBackground:true});

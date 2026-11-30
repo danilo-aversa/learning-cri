@@ -5,7 +5,7 @@ export function planLiveFrames(lesson,pilot,questionBy){
  const frames=[];
  const add=(block,title,legacy=false)=>{
   if(block.type==='question'){const q=questionBy(block.ref);if(q)frames.push({q,title});return}
-  const sizes={sequence:3,timeline:3,list:6,table:5,gallery:1,'bar-chart':7,flowchart:3};
+  const sizes={sequence:3,timeline:3,list:6,table:5,gallery:1,'bar-chart':block.mode&&block.mode!=='bar'?0:7,flowchart:3,flashcards:4,checklist:6,completion:4};
   const key=block.type==='table'?'rows':block.type==='flowchart'?'nodes':block.type==='matching'?'pairs':block.type==='sequence'&&legacy?'refs':'items';
   if(sizes[block.type]&&Array.isArray(block[key])&&block[key].length){
    for(const p of chunks(block[key],sizes[block.type]))frames.push({title,block:{...block,[key]:p.items},legacy,original:block,offset:p.offset,part:p.part,total:p.total});
@@ -22,7 +22,7 @@ export function planLiveFrames(lesson,pilot,questionBy){
 const HTML=new Set('article header footer section div span p h1 h2 h3 h4 h5 h6 strong b em i u s small ol ul li dl dt dd table thead tbody tr th td figure figcaption img output br hr blockquote details summary'.split(' '));
 const SVG=new Set('svg g path rect circle ellipse line polyline polygon text tspan defs marker lineargradient radialgradient stop clippath title desc'.split(' '));
 const ATTR=new Set('class role title lang dir colspan rowspan scope alt width height viewbox preserveaspectratio d x y x1 y1 x2 y2 cx cy r rx ry points transform fill stroke stroke-width stroke-linecap stroke-linejoin stroke-dasharray opacity text-anchor dominant-baseline font-size font-weight marker-end marker-start markerwidth markerheight markerunits refx refy orient offset stop-color stop-opacity clip-path id open'.split(' '));
-const STYLE=new Set('grid-column grid-row grid-template-columns grid-template-rows inline-size block-size width height max-width max-height min-width min-height font-size font-weight text-align transform transform-origin color background-color fill stroke stroke-width --live-fit --diagram-paint'.split(' '));
+const STYLE=new Set('left top grid-column grid-row grid-template-columns grid-template-rows inline-size block-size width height max-width max-height min-width min-height font-size font-weight text-align transform transform-origin color background-color fill stroke stroke-width --live-fit --diagram-paint'.split(' '));
 export function sanitizeSlide(markup,doc=globalThis.document){
  const t=doc.createElement('template');t.innerHTML=String(markup??'');
  for(const el of [...t.content.querySelectorAll('*')]){
