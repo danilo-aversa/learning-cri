@@ -994,3 +994,12 @@ ol.content-list{list-style-type:decimal}
 :root[data-large-text=true] .studio-block-command-label>span{padding-inline-start:var(--space-3);padding-inline-end:0}
 :root[data-large-text=true] .studio-block-tools>.studio-block-command:is(:hover,:focus-visible,[aria-expanded=true]) .studio-block-command-label{white-space:normal}
 :root[data-large-text=true] .studio-block-tools>.studio-block-command:is(:hover,:focus-visible,[aria-expanded=true]) .studio-block-command-label>span{inline-size:auto;overflow-wrap:anywhere}
+
+/* Quiz assessment: shared semantic tokens, responsive native controls. */
+.assessment-image{display:block;max-inline-size:100%;block-size:auto;border-radius:var(--br-standard)}
+.assessment-table-wrap{overflow:auto;max-inline-size:100%;border:var(--stroke) solid var(--border);border-radius:var(--br-standard)}
+.assessment-table-wrap table{border-collapse:collapse;inline-size:100%;text-align:start}
+.assessment-table-wrap :is(th,td){padding:var(--space-3);border-block-end:var(--stroke) solid var(--border);text-align:start;white-space:nowrap}
+.assessment-table-wrap thead{background:var(--tint)}
+#assessment-error:empty{display:none}
+#assessment-error:not(:empty){color:var(--error);font-weight:var(--weight-medium)}
