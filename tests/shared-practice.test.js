@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {validateSharedAttempt,createSharedPracticeService} from '../src/shared-practice.js';
+import {validateSharedAttempt,createSharedPracticeService,canonicalPracticeFilters,validatePracticeFacets} from '../src/shared-practice.js';
 const ids={user:'fb000000-0000-4000-8000-000000000001',edition:'fb000000-0000-4000-8000-000000000002',attempt:'fb000000-0000-4000-8000-000000000003',request:'fb000000-0000-4000-8000-000000000004',question:'fb000000-0000-4000-8000-000000000005',revision:'fb000000-0000-4000-8000-000000000006',other:'fb000000-0000-4000-8000-000000000007'};
 const b=s=>({it:s,en:s});
 const active=()=>({id:ids.attempt,status:'active',mode:'training',requestedCount:10,itemCount:1,shortfall:9,items:[{position:1,questionId:ids.question,revisionId:ids.revision,prompt:b('Synthetic'),options:[b('A'),b('B')],selectedIndex:null}]});
@@ -19,3 +19,39 @@ test('answer sends selection only and refreshes authoritative server receipt',as
 test('latest can return empty and finish returns server score',async()=>{const m=mock([null,finished()]);assert.equal(await m.svc.latest(ids.user,ids.edition),null);assert.equal((await m.svc.finish(ids.user,ids.attempt)).correctCount,1)});
 test('account change rejects stale response and does not present it',async()=>{const m=mock([active()],[ids.user,ids.other]);await assert.rejects(m.svc.latest(ids.user,ids.edition),{code:'account-changed'});assert.equal(m.stops,1)});
 test('pool empty is explicit and never falls back to private local bank',async()=>{const m=mock([{error:{code:'22023',message:'question_pool_empty'}}]);await assert.rejects(m.svc.start(ids.user,ids.edition,ids.request,'exam',30),{code:'question_pool_empty'});assert.equal(m.calls.length,1)});
+
+test('canonical filters sort, normalize and deduplicate UUIDs without mutating input',()=>{
+ const input={objectives:[ids.other.toUpperCase(),ids.question,ids.other],minDifficulty:2,maxDifficulty:4,includeUnclassified:false};
+ const result=canonicalPracticeFilters(input);
+ assert.deepEqual(result,{minDifficulty:2,maxDifficulty:4,includeUnclassified:false,objectives:[ids.question,ids.other],topics:[],recoveryFrom:null});
+ assert.equal(input.objectives.length,3);
+});
+test('invalid range, unknown filters, invalid identifiers and boolean types rejected',()=>{
+ for(const bad of [{minDifficulty:4,maxDifficulty:2},{maxDifficulty:6},{objectives:['private']},{includeUnclassified:'false'},{reserved:true},{topics:Array(51).fill(ids.question)},{recoveryFrom:'bad'}])assert.throws(()=>canonicalPracticeFilters(bad),{code:'question_filter_invalid'});
+});
+const facets=()=>({total:2,objectives:[{id:ids.question,title:b('Objective'),count:2}],topics:[{id:ids.other,title:b('Topic'),count:1}],difficulty:[{level:3,count:1},{level:null,count:1}]});
+test('facets contain only approved labels/counts and valid levels',()=>{
+ assert.deepEqual(validatePracticeFacets(facets()),facets());
+ const a=facets();a.objectives[0].correct=1;assert.throws(()=>validatePracticeFacets(a));
+ const c=facets();c.difficulty[0].count=2;assert.throws(()=>validatePracticeFacets(c));
+ assert.deepEqual(validatePracticeFacets({total:0,objectives:[],topics:[],difficulty:[]}),{total:0,objectives:[],topics:[],difficulty:[]});
+});
+test('filtered request binds exact edition, filters, count and recovery attempt',async()=>{
+ const filters=canonicalPracticeFilters({objectives:[ids.question],recoveryFrom:ids.other}),a={...active(),filters};
+ const m=mock([facets(),a]);assert.deepEqual(await m.svc.facets(ids.user,ids.edition),facets());
+ const r=await m.svc.startFiltered(ids.user,ids.edition,ids.request,'training',10,filters);
+ assert.deepEqual(r.filters,filters);
+ assert.deepEqual(m.calls,[{name:'cri_qb_practice_facets',args:{p_edition:ids.edition}},{name:'cri_qb_start_filtered_practice',args:{p_edition:ids.edition,p_request:ids.request,p_mode:'training',p_count:10,p_filters:filters}}]);
+});
+test('filtered receipt mismatch and exam recovery fail closed',async()=>{
+ const m=mock([{...active(),filters:canonicalPracticeFilters()}]);
+ await assert.rejects(m.svc.startFiltered(ids.user,ids.edition,ids.request,'training',10,{minDifficulty:3}),{code:'invalid-attempt'});
+ await assert.rejects(m.svc.startFiltered(ids.user,ids.edition,ids.request,'exam',10,{recoveryFrom:ids.other}),{code:'question_recovery_invalid'});
+ assert.equal(m.calls.length,1);
+});
+test('empty filter and recovery failures never fall back',async()=>{
+ const m=mock([{error:{code:'22023',message:'question_filter_empty'}},{error:{code:'22023',message:'question_recovery_empty'}}]);
+ await assert.rejects(m.svc.startFiltered(ids.user,ids.edition,ids.request,'training',10,{minDifficulty:5}),{code:'question_filter_empty'});
+ await assert.rejects(m.svc.startFiltered(ids.user,ids.edition,ids.request,'training',10,{recoveryFrom:ids.other}),{code:'question_recovery_empty'});
+ assert.equal(m.calls.length,2);
+});
