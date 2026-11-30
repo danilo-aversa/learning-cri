@@ -1,4 +1,4 @@
-import {testClassroomLayout} from './smoke-classroom-layout.mjs';
+import {testClassroomLayout,testPhoneToolbar} from './smoke-classroom-layout.mjs';
 import assert from 'node:assert/strict';
 import {chromium} from 'playwright';
 import {demo} from '../src/demo.js';
@@ -8,16 +8,16 @@ const server=spawn('python3',['-m','http.server','8765','--directory','dist'],{s
 let browser;
 try{
  for(let i=0;i<50;i++){try{const r=await fetch('http://127.0.0.1:8765/');if(r.ok)break}catch{}await new Promise(r=>setTimeout(r,200))}
- browser=await chromium.launch({headless:true});await testClassroomLayout(browser);const page=await browser.newPage({viewport:{width:1280,height:800}});
+ browser=await chromium.launch({headless:true});await testClassroomLayout(browser);await testPhoneToolbar(browser);const page=await browser.newPage({viewport:{width:1280,height:800}});
  const errors=[];page.on('pageerror',e=>errors.push(String(e)));
  await mkdir('qa',{recursive:true});await page.goto('http://127.0.0.1:8765/');
  const button=name=>page.getByRole('button',{name,exact:true});
  await page.getByRole('heading',{name:'Continua a studiare'}).waitFor();
- assert.equal(await page.locator('#release-version').textContent(),'v0.5.90');
+ assert.equal(await page.locator('#release-version').textContent(),'v0.5.91');
  assert.ok(await page.evaluate(()=>!CSS.supports('scrollbar-color','red white')||getComputedStyle(document.documentElement).scrollbarColor.startsWith('rgb(181, 29, 53)')),'native CRI scrollbar color');
  assert.ok(await page.evaluate(()=>getComputedStyle(document.documentElement).scrollbarWidth==='auto'),'native scrollbar sizing retained');
- assert.equal(await page.locator('meta[name=application-version]').getAttribute('content'),'0.5.90');
- assert.ok(await page.locator('script[type=module]').getAttribute('src').then(x=>x.endsWith('?v=0.5.90')));
+ assert.equal(await page.locator('meta[name=application-version]').getAttribute('content'),'0.5.91');
+ assert.ok(await page.locator('script[type=module]').getAttribute('src').then(x=>x.endsWith('?v=0.5.91')));
  const settingsIcon=page.locator('.topbar').getByRole('button',{name:'Impostazioni',exact:true});assert.equal(await settingsIcon.innerText(),'');assert.equal(await settingsIcon.locator('svg').count(),1);assert.equal(await page.locator('#header-profile-label').textContent(),'Area personale');
  const brandEmblem=page.locator('.topbar .brand > img.brand-mark');
  await brandEmblem.waitFor({state:'visible'});

@@ -49,3 +49,26 @@ export async function testClassroomLayout(browser){
   assert.ok(await page.evaluate(()=>document.documentElement.scrollHeight>innerHeight),'Extended notes must remain scrollable');
  }finally{await page.close()}
 }
+
+export async function testPhoneToolbar(browser){
+ const page=await browser.newPage({viewport:{width:375,height:812},hasTouch:true,isMobile:true});
+ try{
+  const styles=await Promise.all(['tokens','account','live-cloud'].map(n=>readFile(new URL('../styles/'+n+'.css',import.meta.url),'utf8')));
+  let html=await readFile(new URL('../live-phone.html',import.meta.url),'utf8');
+  html=html.replace(/<link rel="stylesheet"[^>]*>/g,'').replace(/<script type="module"[^>]*><\/script>/g,'').replace('</head>','<style>'+styles.join('\n')+'</style></head>');
+  await page.setContent(html);
+  await page.evaluate(()=>{document.getElementById('controller').hidden=false;document.getElementById('ink-actions').hidden=false});
+  assert.equal(await page.locator('#tools-toggle').count(),0);
+  for(const width of [320,375,430]){
+   await page.setViewportSize({width,height:812});
+   const result=await page.evaluate(()=>{
+    const rect=id=>document.getElementById(id).getBoundingClientRect();
+    const p=rect('laser-pad'),buttons=['reveal-tool','timer-tool','break-tool','undo-ink','clear-ink'].map(rect);
+    return {below:buttons.every(r=>r.top>=p.bottom),row:buttons.every(r=>Math.abs(r.top-buttons[0].top)<1),within:buttons.every(r=>r.left>=0&&r.right<=innerWidth),width:document.documentElement.scrollWidth,viewport:innerWidth};
+   });
+   assert.ok(result.below&&result.row&&result.within&&result.width<=result.viewport+1,'Mobile tools must fit one row beneath preview at '+width+'px');
+  }
+  await page.evaluate(()=>document.getElementById('ink-actions').hidden=true);
+  assert.equal(await page.locator('#reveal-tool').isVisible(),true);assert.equal(await page.locator('#undo-ink').isVisible(),false);
+ }finally{await page.close()}
+}

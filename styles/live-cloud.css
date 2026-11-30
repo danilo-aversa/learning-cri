@@ -138,10 +138,6 @@ html.live-preview-document{font-size:100%!important;background:var(--white);colo
 #laser-pad[data-disabled=true]{touch-action:auto}
 #laser-pad .live-mobile-preview{inset:0;aspect-ratio:auto}
 .live-ink{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:1}
-.live-tool-dock{position:fixed;right:max(var(--space-3),calc((100vw - var(--live-phone-width))/2 + var(--space-3)));top:50%;z-index:8;display:grid;gap:var(--space-2);justify-items:center;align-content:start}
-.live-tool-dock .live-round-control{box-shadow:var(--surface-shadow)}
-.live-tool-cascade{display:grid;gap:var(--space-2);justify-items:center}
-.live-tool-cascade:not([hidden]){animation:live-tools-in var(--live-tool-motion) ease-out both}
 @keyframes live-tools-in{from{opacity:0;transform:translateY(calc(-1 * var(--space-2)))}to{opacity:1;transform:translateY(0)}}
 .live-phone .live-timer-tool{overflow:hidden;touch-action:none;user-select:none;-webkit-touch-callout:none}
 .live-timer-tool>span:not(.live-timer-fill){position:relative;z-index:1}
@@ -154,13 +150,12 @@ html.live-preview-document{font-size:100%!important;background:var(--white);colo
 .live-connection-dialog #disconnect{width:100%;margin-top:var(--space-2)}
 .live-mobile-nav{gap:var(--space-2)}
 .live-mobile-nav .live-hold-tooltip{z-index:1}
-@media(prefers-reduced-motion:reduce){.live-connection span::after,.live-tool-cascade:not([hidden]){animation:none!important}}
-:root[data-motion=reduce] .live-connection span::after,:root[data-motion=reduce] .live-tool-cascade:not([hidden]){animation:none!important}
-@media(max-height:500px) and (orientation:landscape){.live-tool-dock{top:var(--space-3)}.live-phone{max-width:var(--live-phone-width)}}
+@media(prefers-reduced-motion:reduce){.live-connection span::after{animation:none!important}}
+:root[data-motion=reduce] .live-connection span::after{animation:none!important}
+@media(max-height:500px) and (orientation:landscape){.live-phone{max-width:var(--live-phone-width)}}
 
 .live-timer-tool.reset-complete .live-timer-fill{transform:scaleY(1)}
 .live-phone .live-connection{min-width:var(--live-dot-target)}
-.live-tool-dock{top:min(50%,calc(100dvh - var(--live-mobile-nav-height) - 3 * var(--live-mobile-icon) - 3 * var(--space-2) - env(safe-area-inset-bottom)))}
 
 /* Presentation canvas: constant 16:9 geometry, letterboxed on any screen. */
 .live-screen-body{min-height:100dvh}
@@ -196,7 +191,6 @@ html.live-preview-document{font-size:100%!important;background:var(--white);colo
 .live-phone .live-break-mobile{display:flex;flex-direction:column;justify-content:center;align-items:center;gap:0}
 .live-break-mobile svg{width:var(--icon-size);height:var(--icon-size)}
 .live-break-mobile #break-preset{font-size:.65rem;line-height:1;font-variant-numeric:tabular-nums}
-.live-tool-dock{top:max(var(--space-2),min(50%,calc(100dvh - var(--live-mobile-nav-height) - 4 * var(--live-mobile-icon) - 4 * var(--space-2) - env(safe-area-inset-bottom))))}
 
 /* Presenter-only navigation and teaching tools. Mobile companion is unchanged. */
 #app[data-page=live]{padding-block-end:calc(var(--live-desktop-nav-height) + env(safe-area-inset-bottom))}
@@ -242,3 +236,8 @@ html.live-preview-document{font-size:100%!important;background:var(--white);colo
 @media(prefers-reduced-motion:reduce){#app[data-page=live] .live-desktop-tool,#app[data-page=live] .live-desktop-tool .reader-nav-label{transition:none}.live-desktop-cascade:not([hidden]),.live-desktop-options:not([hidden]){animation:none}}
 :root[data-motion=reduce] #app[data-page=live] .live-desktop-tool,:root[data-motion=reduce] #app[data-page=live] .live-desktop-tool .reader-nav-label{transition:none}
 :root[data-motion=reduce] :is(.live-desktop-cascade,.live-desktop-options):not([hidden]){animation:none}
+
+/* Phone teaching actions sit below the preview, not over it. */
+.live-mobile-tool-row{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:var(--space-2);min-inline-size:0}
+.live-mobile-tool-actions,.live-mobile-tool-row .live-ink-actions{display:flex;align-items:center;gap:var(--space-2);flex-wrap:nowrap}
+.live-mobile-tool-row .live-ink-actions{margin-inline-start:auto}
