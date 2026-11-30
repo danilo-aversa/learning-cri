@@ -45,6 +45,7 @@ try{
  await page.getByRole('heading',{name:'Configurazione',exact:true}).waitFor();
  await page.goto('http://127.0.0.1:8765/#practice-level/training');
  await button('Facile').click();await page.waitForURL('**/#assessment-run');
+ await page.locator('.quiz-segment.is-current').waitFor({state:'visible'});
  assert.equal(await page.locator('.quiz-clock').count(),0);
  assert.equal(await page.locator('.quiz-segment').count(),6);
  assert.equal(await page.locator('.quiz-segment.is-current').count(),1);
