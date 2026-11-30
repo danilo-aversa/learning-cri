@@ -6,7 +6,7 @@ This change introduces versioned, organisation-scoped content, independent of co
 - `cri_course_units`: ordered lesson, native Reader structure, concepts, questions and references. JSONB stores typed content fields; no course package file needs to be downloaded, uploaded or committed.
 - RLS: authenticated non-anonymous active staff of the owning organisation can preview drafts; active enrolled learners can read published matching editions. No direct client mutations.
 - Content ingestion: privileged authoring process, not the browser; validate every unit and the full assembled version before changing publication status. Do not edit a published version in place. Create a new version instead.
-- Reader route: Courses → Cloud courses → Open. Cloud previews reuse existing lesson, quiz and practice components. Session state is transient (lost on close/reload); this is not yet a persistent student-progress or authenticated examination feature.
+- Reader route: Courses → Cloud courses → Open. Cloud previews reuse existing lesson, quiz and practice components. Reader and assessment state persist in `cri_course_progress`, scoped to the authenticated user and course version. Writes use revision compare-and-swap; pending or failed writes show a status and warn before closing. Study results are self-reported, not authenticated examination grades.
 - No restricted course materials are committed to this repository. Do not publish course content without the appropriate permissions and instructor review.
 
 ## QA receipt — 2026-11-30
@@ -15,7 +15,7 @@ Development migration applied to the connected database. RLS tests executed in a
 
 The 40-unit private draft in the development database passed the actual course and Reader parsers: 82 concepts, 164 questions, 257 steps, 40 source entries. Slide ranges cover the three supplied decks (213 pages); this does not certify every photographic or small-print detail. Instructor review and rights clearance remain necessary.
 
-The five course-cloud unit tests passed in a V8 harness using the fetched actual application modules and synthetic SDK fixtures. Syntax check of edited JS passed in that harness. No GitHub Actions dispatched, no actual browser/e2e test, no production deployment. Before merge: run node --test and browser smoke against the latest merged candidate, including an authorised staff account, unauthorised account, sign-out, local course round trip, quiz feedback and mobile/desktop layout.
+The seven course-cloud unit tests passed in a V8 harness using the fetched actual application modules and synthetic SDK fixtures. Syntax check of edited JS passed in that harness. No GitHub Actions dispatched, no actual browser/e2e test, no production deployment. Before merge: run node --test and browser smoke against the latest merged candidate, including an authorised staff account, unauthorised account, sign-out, local course round trip, quiz feedback and mobile/desktop layout.
 
 ## Publication checklist
 
@@ -23,4 +23,8 @@ The five course-cloud unit tests passed in a V8 harness using the fetched actual
 2. Validate assembled database version with the real parser.
 3. Test account/RLS, reading and navigation in a real browser.
 4. Only then change the version to published and associate a matching course edition/enrolment. Publishing does not by itself create an edition or enrol users.
-5. For persistent learning records, implement a separately scoped and tested progress model.
+5. Persistent personal learning records are implemented; official exam evidence remains a separate feature.
+
+## QA follow-up
+
+Integrated latest main including cloud Wiki. Added progress RLS and transaction tests (own read/write, stale revisions, draft denied to learners, cross-user access denied even for staff, revoked membership denied); PASS. Adapter tests with synthetic SDK fixtures: 7/7 PASS. No Actions used. The owner authorised publication to the testing environment; course access remains authenticated and organisation-scoped. Browser E2E and full regression suite remain unverified in this environment.
