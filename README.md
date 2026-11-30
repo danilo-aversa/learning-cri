@@ -213,3 +213,7 @@ Five fresh diagram-specific gradient palettes plus the unchanged solid instituti
 ## Live Classroom — S17 local candidate
 
 Run `npm run serve:live` to enable the presenter and projection routes at `http://127.0.0.1:8781`. Opt in to trusted LAN phone control with `CRI_LIVE_LAN=1`. Pairing uses a local QR URL, PIN and explicit approval. See [Live Classroom setup and acceptance](docs/LIVE-CLASSROOM.md). No Supabase, external runtime services or GitHub Actions required for local preview; public Pages remains unchanged.
+
+### Live Classroom hardening
+
+The QA candidate adds revision-bound pairing, one-use approval, course fingerprinting, ordered pointer updates, network recovery and accessible input/focus handling. Run `npm run test:live` for the targeted Node suite; run `npm run smoke:live` with installed Playwright/Chromium for actual application smoke, optionally `CRI_LIVE_SMOKE_LAN=1` on a trusted LAN. See the [QA receipt](docs/LIVE-CLASSROOM.md#hardening-qa--2026-11-30) for evidence and outstanding acceptance.
