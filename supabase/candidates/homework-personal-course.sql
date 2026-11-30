@@ -386,9 +386,9 @@ $$;
 -- There is no separate staff grant: invite collaborators in the personal course roster.
 create function cri_homework_private.staff_set(p_edition uuid,p_user uuid,p_active boolean) returns jsonb language plpgsql security definer set search_path='' as $$
 begin perform cri_homework_private.deny();return null;end $$;
-create function cri_homework_private.staff_editions(p_course text,p_course_version integer) returns jsonb language sql stable security definer set search_path='' as $$
+create function cri_homework_private.staff_editions(p_course text,p_course_version integer,p_organization uuid default null,p_edition uuid default null) returns jsonb language sql stable security definer set search_path='' as $$
  select coalesce(jsonb_agg(jsonb_build_object('id',e.id,'title',e.title,'organizationId',e.organization_id) order by e.title,e.id),'[]'::jsonb)
- from public.cri_course_editions e where e.course_id=p_course and e.course_version=p_course_version and cri_homework_private.is_staff(e.id)
+ from public.cri_course_editions e where (p_course is null or e.course_id=p_course) and (p_course_version is null or e.course_version=p_course_version) and (p_organization is null or e.organization_id=p_organization) and (p_edition is null or e.id=p_edition) and cri_homework_private.is_staff(e.id)
 $$;
 create function cri_homework_private.document_create(p_edition uuid,p_draft jsonb) returns jsonb language plpgsql security definer set search_path='' as $$
 declare e public.cri_course_editions%rowtype;d cri_homework_private.documents%rowtype;clean jsonb;
@@ -425,9 +425,9 @@ begin
  if not found or (cri_homework_private.can_author(d) or (d.state='IN_REVIEW' and d.owner_id<>(select auth.uid()) and cri_schedule_private.member(d.organization_id,array['reviewer']))) is distinct from true then perform cri_homework_private.deny();end if;
  return jsonb_build_object('id',d.id,'revision',d.revision,'state',d.state,'draft',d.draft,'reviewNote',d.review_note,'canEdit',cri_homework_private.can_author(d),'canReview',d.state='IN_REVIEW' and d.owner_id<>(select auth.uid()) and cri_schedule_private.member(d.organization_id,array['reviewer']));
 end $$;
-create function cri_homework_private.document_list(p_course text,p_course_version integer) returns jsonb language sql stable security definer set search_path='' as $$
+create function cri_homework_private.document_list(p_course text,p_course_version integer,p_organization uuid default null,p_edition uuid default null) returns jsonb language sql stable security definer set search_path='' as $$
  select coalesce(jsonb_agg(jsonb_build_object('id',d.id,'title',d.draft->>'title','revision',d.revision,'state',d.state,'organizationId',d.organization_id,'canEdit',cri_homework_private.can_author(d)) order by d.updated_at desc,d.id),'[]'::jsonb)
- from (select d0.* from cri_homework_private.documents d0 where d0.course_id=p_course and d0.course_version=p_course_version and (cri_homework_private.can_author(d0) or (d0.state='IN_REVIEW' and d0.owner_id<>(select auth.uid()) and cri_schedule_private.member(d0.organization_id,array['reviewer']))) order by d0.updated_at desc,d0.id limit 500) d
+ from (select d0.* from cri_homework_private.documents d0 where d0.course_id=p_course and d0.course_version=p_course_version and (p_organization is null or d0.organization_id=p_organization) and (p_edition is null or exists(select 1 from public.cri_course_editions e where e.id=p_edition and e.organization_id=d0.organization_id and e.course_id=d0.course_id and e.course_version=d0.course_version)) and (cri_homework_private.can_author(d0) or (d0.state='IN_REVIEW' and d0.owner_id<>(select auth.uid()) and cri_schedule_private.member(d0.organization_id,array['reviewer']))) order by d0.updated_at desc,d0.id limit 500) d
 $$;
 create function cri_homework_private.document_request_review(p_document uuid,p_expected integer) returns jsonb language plpgsql security definer set search_path='' as $$
 declare d cri_homework_private.documents%rowtype;
@@ -523,12 +523,12 @@ begin
  if due is not null and p_now>due and (r.cycle>1 or not a.allow_late or (late_until is not null and p_now>late_until)) then raise exception using errcode='22023',message='deadline-passed';end if;
 end $$;
 
-create function cri_homework_private.learner_list(p_course text,p_course_version integer)
+create function cri_homework_private.learner_list(p_course text,p_course_version integer,p_organization uuid default null,p_edition uuid default null)
 returns jsonb language sql stable security definer set search_path='' as $$
  select coalesce(jsonb_agg(jsonb_build_object('id',r.id,'assignmentId',a.id,'versionId',v.id,'version',v.version,'title',case when v.withdrawn then 'Withdrawn' else v.learner_document->>'title' end,'editionId',e.id,'editionTitle',e.title,'eventId',a.event_id,'availableAt',greatest(a.available_at,coalesce(r.reopened_at,a.available_at)),'dueAt',cri_homework_private.effective_due(a,r),'allowLate',(a.allow_late and r.cycle=1),'lateUntil',cri_homework_private.effective_late(a,r),'state',case when v.withdrawn then 'WITHDRAWN' when a.cancelled then 'CANCELLED' else r.state end,'revision',r.revision) order by cri_homework_private.effective_due(a,r) nulls last,r.id),'[]'::jsonb)
  from cri_homework_private.recipients r join cri_homework_private.assignments a on a.id=r.assignment_id
  join cri_homework_private.versions v on v.id=a.version_id join public.cri_course_editions e on e.id=a.edition_id
- where r.learner_id=(select auth.uid()) and r.state<>'REVOKED' and e.course_id=p_course and e.course_version=p_course_version and cri_homework_private.is_learner(e.id,r.learner_id)
+ where r.learner_id=(select auth.uid()) and r.state<>'REVOKED' and (p_course is null or e.course_id=p_course) and (p_course_version is null or e.course_version=p_course_version) and (p_organization is null or e.organization_id=p_organization) and (p_edition is null or e.id=p_edition) and cri_homework_private.is_learner(e.id,r.learner_id)
 $$;
 create function cri_homework_private.learner_get(p_recipient uuid) returns jsonb language plpgsql stable security definer set search_path='' as $$
 declare r cri_homework_private.recipients%rowtype;a cri_homework_private.assignments%rowtype;v cri_homework_private.versions%rowtype;s cri_homework_private.submissions%rowtype;
@@ -631,10 +631,10 @@ grant execute on function cri_homework_private.staff_candidates(uuid) to authent
 create function public.cri_homework_staff_candidates(p_edition uuid) returns jsonb language sql security invoker set search_path='' as $$select cri_homework_private.staff_candidates(p_edition)$$;
 revoke all on function public.cri_homework_staff_candidates(uuid) from public,anon,authenticated;
 grant execute on function public.cri_homework_staff_candidates(uuid) to authenticated;
-grant execute on function cri_homework_private.staff_editions(text,integer) to authenticated;
-create function public.cri_homework_staff_editions(p_course text,p_course_version integer) returns jsonb language sql security invoker set search_path='' as $$select cri_homework_private.staff_editions(p_course,p_course_version)$$;
-revoke all on function public.cri_homework_staff_editions(text,integer) from public,anon,authenticated;
-grant execute on function public.cri_homework_staff_editions(text,integer) to authenticated;
+grant execute on function cri_homework_private.staff_editions(text,integer,uuid,uuid) to authenticated;
+create function public.cri_homework_staff_editions(p_course text,p_course_version integer,p_organization uuid default null,p_edition uuid default null) returns jsonb language sql security invoker set search_path='' as $$select cri_homework_private.staff_editions(p_course,p_course_version,p_organization,p_edition)$$;
+revoke all on function public.cri_homework_staff_editions(text,integer,uuid,uuid) from public,anon,authenticated;
+grant execute on function public.cri_homework_staff_editions(text,integer,uuid,uuid) to authenticated;
 grant execute on function cri_homework_private.document_create(uuid,jsonb) to authenticated;
 create function public.cri_homework_document_create(p_edition uuid,p_draft jsonb) returns jsonb language sql security invoker set search_path='' as $$select cri_homework_private.document_create(p_edition,p_draft)$$;
 revoke all on function public.cri_homework_document_create(uuid,jsonb) from public,anon,authenticated;
@@ -647,10 +647,10 @@ grant execute on function cri_homework_private.document_get(uuid) to authenticat
 create function public.cri_homework_document_get(p_document uuid) returns jsonb language sql security invoker set search_path='' as $$select cri_homework_private.document_get(p_document)$$;
 revoke all on function public.cri_homework_document_get(uuid) from public,anon,authenticated;
 grant execute on function public.cri_homework_document_get(uuid) to authenticated;
-grant execute on function cri_homework_private.document_list(text,integer) to authenticated;
-create function public.cri_homework_document_list(p_course text,p_course_version integer) returns jsonb language sql security invoker set search_path='' as $$select cri_homework_private.document_list(p_course,p_course_version)$$;
-revoke all on function public.cri_homework_document_list(text,integer) from public,anon,authenticated;
-grant execute on function public.cri_homework_document_list(text,integer) to authenticated;
+grant execute on function cri_homework_private.document_list(text,integer,uuid,uuid) to authenticated;
+create function public.cri_homework_document_list(p_course text,p_course_version integer,p_organization uuid default null,p_edition uuid default null) returns jsonb language sql security invoker set search_path='' as $$select cri_homework_private.document_list(p_course,p_course_version,p_organization,p_edition)$$;
+revoke all on function public.cri_homework_document_list(text,integer,uuid,uuid) from public,anon,authenticated;
+grant execute on function public.cri_homework_document_list(text,integer,uuid,uuid) to authenticated;
 grant execute on function cri_homework_private.document_request_review(uuid,integer) to authenticated;
 create function public.cri_homework_document_request_review(p_document uuid,p_expected integer) returns jsonb language sql security invoker set search_path='' as $$select cri_homework_private.document_request_review(p_document,p_expected)$$;
 revoke all on function public.cri_homework_document_request_review(uuid,integer) from public,anon,authenticated;
@@ -667,10 +667,10 @@ grant execute on function cri_homework_private.assignment_create(uuid,uuid,uuid,
 create function public.cri_homework_assignment_create(p_edition uuid,p_version uuid,p_event uuid,p_recipients uuid[],p_available timestamptz,p_due timestamptz,p_allow_late boolean,p_late_until timestamptz,p_request uuid) returns jsonb language sql security invoker set search_path='' as $$select cri_homework_private.assignment_create(p_edition,p_version,p_event,p_recipients,p_available,p_due,p_allow_late,p_late_until,p_request)$$;
 revoke all on function public.cri_homework_assignment_create(uuid,uuid,uuid,uuid[],timestamptz,timestamptz,boolean,timestamptz,uuid) from public,anon,authenticated;
 grant execute on function public.cri_homework_assignment_create(uuid,uuid,uuid,uuid[],timestamptz,timestamptz,boolean,timestamptz,uuid) to authenticated;
-grant execute on function cri_homework_private.learner_list(text,integer) to authenticated;
-create function public.cri_homework_learner_list(p_course text,p_course_version integer) returns jsonb language sql security invoker set search_path='' as $$select cri_homework_private.learner_list(p_course,p_course_version)$$;
-revoke all on function public.cri_homework_learner_list(text,integer) from public,anon,authenticated;
-grant execute on function public.cri_homework_learner_list(text,integer) to authenticated;
+grant execute on function cri_homework_private.learner_list(text,integer,uuid,uuid) to authenticated;
+create function public.cri_homework_learner_list(p_course text,p_course_version integer,p_organization uuid default null,p_edition uuid default null) returns jsonb language sql security invoker set search_path='' as $$select cri_homework_private.learner_list(p_course,p_course_version,p_organization,p_edition)$$;
+revoke all on function public.cri_homework_learner_list(text,integer,uuid,uuid) from public,anon,authenticated;
+grant execute on function public.cri_homework_learner_list(text,integer,uuid,uuid) to authenticated;
 grant execute on function cri_homework_private.learner_get(uuid) to authenticated;
 create function public.cri_homework_learner_get(p_recipient uuid) returns jsonb language sql security invoker set search_path='' as $$select cri_homework_private.learner_get(p_recipient)$$;
 revoke all on function public.cri_homework_learner_get(uuid) from public,anon,authenticated;
