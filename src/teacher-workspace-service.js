@@ -248,5 +248,38 @@ export function createTeacherWorkspace({clientFactory}){
       return true;
     });
   }
-  return Object.freeze({access,invalidate,listVersions,listDrafts,loadDraft,createDraft,saveDraft,listReviews,loadReview,submitReview,decideReview,publishReview,adoptVersion,restoreReview,listBankCourses,questionBank,questionShareQueue,requestQuestionShare,decideQuestionShare,revokeQuestionShare});
+  function bankMetadata(org,course){
+    if(!uuid(course))fail('invalid-page');
+    return scoped(org,async(c,user,role)=>{
+      if(role==='reviewer')fail('forbidden');
+      const value=result(await c.rpc('cri_qb_authoring_metadata',{p_course:course}));
+      if(!value||!Array.isArray(value.objectives)||!Array.isArray(value.groups))fail('request-failed');
+      return value;
+    });
+  }
+  function saveQuestion(org,course,{question=null,expected=null,payload,objective=null,objectiveTitle=null,source=null,difficulty=null}){
+    if(!uuid(course)||question!==null&&!uuid(question)||expected!==null&&!uuid(expected)||(question===null)!==(expected===null)||objective!==null&&!uuid(objective))fail('invalid-question');
+    return scoped(org,async(c,user,role)=>{
+      if(role==='reviewer')fail('forbidden');
+      const value=result(await c.rpc('cri_qb_save_question',{p_course:course,p_question:question,p_expected:expected,p_payload:payload,p_objective:objective,p_objective_title:objectiveTitle,p_source:source,p_difficulty:difficulty}));
+      if(!uuid(value?.id)||!uuid(value?.revisionId)||!validRev(value?.revision)||question&&value.id!==question)fail('request-failed');
+      return value;
+    });
+  }
+  function setQuestionGroup(org,course,question,expected,group,label=null){
+    if(!uuid(course)||!uuid(question)||expected!==null&&!uuid(expected)||group!==null&&!uuid(group)||label!==null&&typeof label!=='string')fail('invalid-question');
+    return scoped(org,async(c,user,role)=>{
+      if(role==='reviewer')fail('forbidden');
+      const value=result(await c.rpc('cri_qb_set_group',{p_course:course,p_question:question,p_expected:expected,p_group:group,p_label:label}));
+      if(value!==null&&!uuid(value))fail('request-failed');return value;
+    });
+  }
+  function duplicateCandidates(org,course,prompt,exclude=null){
+    if(!uuid(course)||exclude!==null&&!uuid(exclude))fail('invalid-question');
+    return scoped(org,async(c,user,role)=>{
+      if(role==='reviewer')fail('forbidden');
+      return pageRows(result(await c.rpc('cri_qb_duplicate_candidates',{p_course:course,p_prompt:prompt,p_exclude:exclude})),50);
+    });
+  }
+  return Object.freeze({access,invalidate,listVersions,listDrafts,loadDraft,createDraft,saveDraft,listReviews,loadReview,submitReview,decideReview,publishReview,adoptVersion,restoreReview,listBankCourses,questionBank,questionShareQueue,requestQuestionShare,decideQuestionShare,revokeQuestionShare,bankMetadata,saveQuestion,setQuestionGroup,duplicateCandidates});
 }
