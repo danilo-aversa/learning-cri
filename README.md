@@ -290,3 +290,6 @@ Shared calendar refinements: official times are evaluated in Europe/Rome; ICS in
 Calendar acceptance: targeted calendar core and DOM-harness checks, mock SDK transport, and real rollback-only PostgreSQL RLS role checks passed. Browser smoke regression added; full Chromium suite and real signed-in HTTP/browser flow remain unverified. Shared times are Rome times. Classroom opens the existing authorized presenter for a single linked lesson. No new accounts or real enrollments created.
 
 Final DEV RLS regression includes revoked enrollment access, cross-organization enrollment denial and per-element lesson ID validation. Rollback-only synthetic test completed successfully.
+
+## Course programme 0.5.108
+The calendar now displays only authorized CRI course editions and their official sessions. No personal calendar, category filter, export, or study pacing controls in the student UI. Legacy local calendar data is not deleted or imported. Staff scheduling is separate; theory, practice and exams include delivery mode, physical venue or optional HTTPS meeting link, required equipment and instructions. Existing legacy records with unspecified format remain readable. The current course package determines which edition records are fetched. The offline build has no shared calendar access.

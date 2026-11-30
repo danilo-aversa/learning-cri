@@ -15,11 +15,11 @@ try{
  await mkdir('qa',{recursive:true});await page.goto('http://127.0.0.1:8765/');
  const button=name=>page.getByRole('button',{name,exact:true});
  await page.getByRole('heading',{name:'Il tuo percorso'}).waitFor();
- assert.equal(await page.locator('#release-version').textContent(),'v0.5.108');
+ assert.equal(await page.locator('#release-version').textContent(),'v0.5.109');
  assert.ok(await page.evaluate(()=>!CSS.supports('scrollbar-color','red white')||getComputedStyle(document.documentElement).scrollbarColor.startsWith('rgb(181, 29, 53)')),'native CRI scrollbar color');
  assert.ok(await page.evaluate(()=>getComputedStyle(document.documentElement).scrollbarWidth==='auto'),'native scrollbar sizing retained');
- assert.equal(await page.locator('meta[name=application-version]').getAttribute('content'),'0.5.108');
- assert.ok(await page.locator('script[type=module]').getAttribute('src').then(x=>x.endsWith('?v=0.5.108')));
+ assert.equal(await page.locator('meta[name=application-version]').getAttribute('content'),'0.5.109');
+ assert.ok(await page.locator('script[type=module]').getAttribute('src').then(x=>x.endsWith('?v=0.5.109')));
  const settingsIcon=page.locator('.topbar').getByRole('button',{name:'Impostazioni',exact:true});assert.equal(await settingsIcon.innerText(),'');assert.equal(await settingsIcon.locator('svg').count(),1);assert.equal(await page.locator('#header-profile-label').textContent(),'Area personale');
  const brandEmblem=page.locator('.topbar .brand > img.brand-mark');
  await brandEmblem.waitFor({state:'visible'});
@@ -107,27 +107,11 @@ try{
  await page.getByRole('heading',{name:'Nuova voce'}).waitFor();
  assert.ok(await page.getByRole('button',{name:'Esporta pacchetto validato'}).isVisible());
  await page.goto('http://127.0.0.1:8765/#home');
- // Calendar: real browser creation, recurrence, linked lesson and persistence.
+ // The offline build must never offer personal appointment creation.
  await page.locator('.calendar-home .resource-heading').click();
- await page.getByRole('heading',{name:'Calendario',exact:true}).waitFor();
- await button('Nuovo appuntamento personale').click();
- const calForm=page.locator('.calendar-editor form');
- await calForm.getByLabel('Titolo',{exact:true}).fill('Calendario QA');
- await calForm.getByLabel('Tipo',{exact:true}).selectOption('exam');
- const calDate=await page.evaluate(()=>{const d=new Date();d.setDate(d.getDate()+1);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')});
- await calForm.getByLabel('Data',{exact:true}).fill(calDate);
- await calForm.getByLabel('Numero di appuntamenti settimanali').fill('2');
- await button('Salva').click();
- await page.locator('.calendar-agenda .calendar-event-row').first().waitFor();
- await page.reload();await page.getByRole('heading',{name:'Calendario',exact:true}).waitFor();
- await button('Agenda').click();
- assert.equal(await page.locator('.calendar-grid').count(),0);
- await page.goto('http://127.0.0.1:8765/#home');
- await page.locator('.calendar-home .calendar-event-row').first().click();
- await page.locator('.calendar-detail').waitFor();
- assert.equal(await page.locator('.calendar-detail h2').textContent(),'Calendario QA');
- page.once('dialog',d=>d.accept());await button('Elimina').click();
- assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem('learning-cri-calendar/v1/pc-demo')).events.length),0);
+ await page.getByRole('heading',{name:'Calendario corsi',exact:true}).waitFor();
+ assert.equal(await page.locator('.calendar-editor,.calendar-filter').count(),0);
+ assert.equal(await page.locator('.calendar-event-row').count(),0);
  await page.goto('http://127.0.0.1:8765/#home');
  await button('Corsi').click();await button('Apri').click();await button('Apri').first().click();
  const firstDemoQ=demo.questions.find(q=>q.id===demo.lessons[0].blocks.find(b=>b.type==='question').ref);

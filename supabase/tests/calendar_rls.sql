@@ -21,7 +21,9 @@ do $$ begin
  insert into public.cri_calendar_events(edition_id,type,title,event_date,start_time,end_time,lesson_ids) values ('c2000000-0000-4000-8000-000000000001','exam','QA exam','2026-12-13','15:00','16:00',array['l1']);
  begin update public.cri_calendar_events set start_time='15:00:30' where edition_id='c2000000-0000-4000-8000-000000000001';raise exception 'seconds allowed';exception when check_violation then null;end;
  begin update public.cri_calendar_events set lesson_ids=array['bad,ref'] where edition_id='c2000000-0000-4000-8000-000000000001';raise exception 'invalid ref allowed';exception when check_violation then null;end;
- update public.cri_calendar_events set title='QA updated' where edition_id='c2000000-0000-4000-8000-000000000001';
+ begin update public.cri_calendar_events set delivery_mode='in_person' where edition_id='c2000000-0000-4000-8000-000000000001';raise exception 'missing venue allowed';exception when check_violation then null;end;
+ begin update public.cri_calendar_events set delivery_mode='online',meeting_url='javascript:alert(1)' where edition_id='c2000000-0000-4000-8000-000000000001';raise exception 'unsafe link allowed';exception when check_violation then null;end;
+ update public.cri_calendar_events set delivery_mode='in_person',place='Sede QA',equipment='Scarpe antinfortunistiche',title='QA updated' where edition_id='c2000000-0000-4000-8000-000000000001';
  if (select revision from public.cri_calendar_events where edition_id='c2000000-0000-4000-8000-000000000001')<>2 then raise exception 'revision';end if;
 end $$;
 select set_config('request.jwt.claims','{"sub":"c0000000-0000-4000-8000-000000000002","role":"authenticated","is_anonymous":false}',true);

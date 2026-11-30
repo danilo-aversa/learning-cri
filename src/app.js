@@ -1,5 +1,5 @@
-import {createCalendarCloud} from './calendar-cloud.js?v=5';
-import {createCalendar} from './calendar-ui.js?v=8';
+import {createCalendarCloud} from './calendar-cloud.js?v=6';
+import {createCalendar} from './calendar-ui.js?v=10';
 import {createWikiUI} from './wiki-ui.js?v=wiki4';
 import {wikiArticleRoute,boundedWikiQuery,WIKI_QUERY_LIMIT} from './wiki-core.js?v=wiki2';
 import {createClassroom,privateClassroomEnabled} from "./classroom-ui.js?v=0.5.66";
@@ -23,7 +23,7 @@ import {loadLiveSdk} from './live-cloud-api.js?v=0.5.74';
 import {createPortalClient} from './supabase-auth-client.js';
 import {createAccountService} from './supabase-auth-service.js?v=0.5.79';
 import {personalGreeting} from './personal-greeting.js?v=0.5.79';
-const RELEASE = '0.5.108';
+const RELEASE = '0.5.109';
 const cloudAccountEnabled=document.querySelector('meta[name=cloud-auth]')?.content==='enabled';
 function bootstrap({demo,validate,score,moveBlock,initialState,normalizeState,shuffled,translate,direction}){
  const root=document.getElementById("app"), publicDemo=demo, packageKey="learning-cri-local-course-v1";
