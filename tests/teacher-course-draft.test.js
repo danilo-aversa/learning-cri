@@ -15,3 +15,22 @@ const cases=[
 ["module capacity guarded",(m,a)=>{let d=m.blankCourseDraft('c');for(let i=0;i<100;i++)d=m.appendCourseModule(d,'m'+i);a.throws(()=>m.appendCourseModule(d,'extra'),{code:'module-capacity'})}]
 ];
 for(const [name,fn] of cases)test(name,()=>fn(model,assert));
+
+test('lesson reorder is confined to its module and preserves all Reader and question references',()=>{
+ const d={...model.blankCourseDraft('c'),modules:[{id:'m1',title:{it:'A',en:'A'}},{id:'m2',title:{it:'B',en:'B'}}],lessons:[{id:'l1',moduleId:'m1'},{id:'l3',moduleId:'m2'},{id:'l2',moduleId:'m1'}],readerLessons:{l1:{lessonId:'l1'},l2:{lessonId:'l2'},l3:{lessonId:'l3'}},questions:[{id:'q',moduleId:'m1'}]};
+ const next=model.moveCourseLesson(d,'l2',-1);
+ assert.deepEqual(next.lessons.map(l=>l.id),['l2','l3','l1']);
+ assert.equal(next.readerLessons,d.readerLessons);assert.equal(next.questions,d.questions);
+ assert.deepEqual(d.lessons.map(l=>l.id),['l1','l3','l2']);
+ assert.equal(model.moveCourseLesson(d,'l3',-1),d);
+});
+test('lesson rename preserves stable identity and unrelated Reader overlay',()=>{
+ const d={...model.blankCourseDraft('c'),lessons:[{id:'l1',moduleId:'m1',title:{it:'A',en:'B'}}],readerLessons:{l1:{lessonId:'l1'}}};
+ const next=model.renameCourseLesson(d,'l1','it','New');
+ assert.equal(next.lessons[0].id,'l1');assert.equal(next.lessons[0].title.it,'New');assert.equal(d.lessons[0].title.it,'A');assert.equal(next.readerLessons,d.readerLessons);
+});
+test('reject invalid lesson movement or duplicate identity',()=>{
+ const d={...model.blankCourseDraft('c'),modules:[{id:'m1',title:{it:'A',en:'B'}}],lessons:[{id:'l1',moduleId:'m1'},{id:'l1',moduleId:'m1'}]};
+ assert.throws(()=>model.moveCourseLesson(d,'l1',1),{code:'invalid-lessons'});
+ assert.throws(()=>model.moveCourseLesson(d,'l1',2),{code:'invalid-move'});
+});
