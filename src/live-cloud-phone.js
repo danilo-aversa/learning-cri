@@ -17,7 +17,7 @@ function translate(){document.documentElement.lang=lang;for(const e of document.
 function message(k){
  const label=tr(k)+(k==='approved'?(laserLink.ready()?' · WebRTC':lang==='it'?' · Compatibilità HTTP':' · HTTP fallback'):'');
  status=k;if($('status').textContent!==label)$('status').textContent=label;
- $('initial-status').hidden=k==='approved';if(k!=='approved')$('initial-status').textContent=tr(k);
+ $('initial-status').hidden=state?.phone==='approved';if(k!=='approved')$('initial-status').textContent=tr(k);
  updateHealth();
 }
 function updateHealth(){const health=connectionHealth({approved:state?.phone==='approved',stopped,age:performance.now()-lastUpdate});if($('connection').dataset.health!==health)$('connection').dataset.health=health}
@@ -151,7 +151,7 @@ timerButton.addEventListener('pointerdown',e=>{
  if(timerButton.disabled||!e.isPrimary||e.button!==0)return;cancelTimerHold();timerSuppress=false;timerButton.classList.remove('reset-complete');timerButton.setPointerCapture(e.pointerId);
  const entry={id:e.pointerId};timerHold=entry;timerButton.classList.add('holding');entry.timeout=setTimeout(()=>{if(timerHold!==entry)return;timerSuppress=true;send('reset-timer');timerButton.classList.add('reset-complete');timerHold=null;timerButton.classList.remove('holding')},3000);
 });
-for(const type of ['pointerup','pointercancel','lostpointercapture'])timerButton.addEventListener(type,e=>{if(timerHold?.id===e.pointerId){if(type!=='pointerup')timerSuppress=true;cancelTimerHold()}});
+for(const type of ['pointerup','pointercancel','lostpointercapture'])timerButton.addEventListener(type,e=>{if(timerHold?.id===e.pointerId){if(type!=='pointerup')timerSuppress=true;cancelTimerHold()}else if(timerSuppress)timerButton.classList.remove('reset-complete')});
 timerButton.addEventListener('contextmenu',e=>e.preventDefault());
 timerButton.addEventListener('click',e=>{timerButton.classList.remove('reset-complete');if(timerSuppress){timerSuppress=false;e.preventDefault();return}send('timer')});
 timerButton.addEventListener('keydown',e=>{if(e.key==='Escape'){timerSuppress=true;cancelTimerHold()}});
