@@ -205,7 +205,7 @@ function bootstrap({demo,validate,score,moveBlock,initialState,normalizeState,sh
    if(!courseCloud)return stack(heading(tr('I miei corsi','My courses'),'home'));
    const ticket=++cloudGeneration;let view;
    view=createPersonalCourseView({h,btn,stack,actions,heading,sectionHead,icon,language:()=>state.language,loc,service:courseCloud,
-     onOpen:(row,edition,user)=>activateCloudCourse(row,edition,user,view),onEdit:openTeacherCourse,teacherMode,onVersions:(c,user)=>{teacherReviewScope={user,org:c.organization_id,courseId:c.course_id};goto('teacher/versions')},onQuestions:teacherQuestions,onHomework:homeworkCloudEnabled?(c,v,e,u)=>activateCloudCourse(v,e,u,view,null,'homework-cloud-studio'):null,onCalendar:(c,v,e,u)=>activateCloudCourse(v,e,u,view,null,'calendar'),onRefresh:()=>render(false),canNavigate:canCloseCloud,refreshIcons:createIcons,current:v=>v.isConnected&&ticket===cloudGeneration});
+     onOpen:(row,edition,user)=>activateCloudCourse(row,edition,user,view),onEdit:openTeacherCourse,teacherMode,initialCourseId:teacherMode?teacherSelected?.id:null,initialTab:teacherMode?teacherSelected?.tab:null,onCourseSelected:teacherMode?(id,tab)=>{teacherSelected=id?{id,tab}:null}:null,onVersions:(c,user)=>{teacherReviewScope={user,org:c.organization_id,courseId:c.course_id};goto('teacher/versions')},onQuestions:teacherQuestions,onHomework:homeworkCloudEnabled?(c,v,e,u)=>activateCloudCourse(v,e,u,view,null,'homework-cloud-studio'):null,onCalendar:(c,v,e,u)=>activateCloudCourse(v,e,u,view,null,'calendar'),onRefresh:()=>render(false),canNavigate:canCloseCloud,refreshIcons:createIcons,current:v=>v.isConnected&&ticket===cloudGeneration});
    return view;
  }
  async function openCalendarEdition(edition,lessonId=null){try{const {user,courses}=await courseCloud.list();const c=courses.find(c=>c.editions.some(e=>e.id===edition)),e=c?.editions.find(e=>e.id===edition),v=c?.versions.find(v=>v.course_version===e?.course_version);if(v)await activateCloudCourse(v,edition,user,null,lessonId)}catch{status(tr('Corso non disponibile.','Course unavailable.'))}}
@@ -829,7 +829,7 @@ function bootstrap({demo,validate,score,moveBlock,initialState,normalizeState,sh
  }
  const teacherClient=async()=>createPortalClient(await loadLiveSdk());
  const teacherNavService=cloudAccountEnabled?createTeacherWorkspace({clientFactory:teacherClient}):null;
- let teacherPreview=null,teacherEditing=null,teacherOpening=0,teacherResume=null,teacherReviewScope=null,teacherTrail=null,teacherAccessSnapshot=null,teacherReviewReturn='teacher/reviews';
+ let teacherPreview=null,teacherEditing=null,teacherOpening=0,teacherResume=null,teacherReviewScope=null,teacherTrail=null,teacherAccessSnapshot=null,teacherReviewReturn='teacher/reviews',teacherAccessKnown=false,teacherSelected=null;
   const teacherStudioRoute=route=>['teacher-studio','teacher-studio-preview','teacher-studio-gallery'].includes(String(route||'').split(/[/?]/)[0]);
  function openTeacherPreview(payload,id){
    if(!cloudAccountEnabled||!teacherAllowed||cloudActive||!inTeacher())return;
@@ -912,7 +912,7 @@ function bootstrap({demo,validate,score,moveBlock,initialState,normalizeState,sh
     const a=teacherEditing;if(!a||String(routeId||'').split('~')[1]!==a.id||a.scope!==teacherScopeKey)return stack(heading(tr('Galleria non disponibile','Gallery unavailable'),'teacher'));
     return readerGallery(routeId,true);
   }
-  const teacherWorkspace=createTeacherWorkspaceView({h,btn,heading,stack,actions,icon,service:cloudAccountEnabled?createTeacherWorkspace({clientFactory:teacherClient}):null,language:()=>state.language,refreshIcons:createIcons,enabled:cloudAccountEnabled,onPreview:openTeacherPreview,onEditLesson:openTeacherLesson,takeResume:user=>{const r=teacherResume;teacherResume=null;return r?.user===user?r:null},onBack:()=>goto('teacher/courses')});
+  const teacherWorkspace=createTeacherWorkspaceView({h,btn,heading,stack,actions,icon,service:cloudAccountEnabled?createTeacherWorkspace({clientFactory:teacherClient}):null,language:()=>state.language,refreshIcons:createIcons,enabled:cloudAccountEnabled,onPreview:openTeacherPreview,onEditLesson:openTeacherLesson,takeResume:user=>{const r=teacherResume;return r?.user===user?r:null},onBack:()=>goto('teacher/courses')});
  function clearTeacherPreview(){
    teacherPreview=null;
    if(studioSandbox?.teacher||studioSandbox?.teacherStudio){demo=studioSandbox.demo;state=studioSandbox.state;studioSandbox=null;}
@@ -929,6 +929,7 @@ function bootstrap({demo,validate,score,moveBlock,initialState,normalizeState,sh
  }
  function teacherNavigate(key){
    if(!canCloseCloud())return;
+   if(key==='courses')teacherSelected=null;
    const targets={overview:'teacher',courses:'teacher/courses',homework:'homework-cloud-studio',calendar:'teacher/calendar'};
    if(key==='wiki'){
      const orgs=teacherAccessSnapshot?.organizations||[];if(!orgs.length)return;restoreCloud();teacherTrail='wiki';goto(orgs.length===1?'wiki-cloud/'+orgs[0].id+'/manage':'wiki-cloud?manage=1');return
@@ -937,9 +938,10 @@ function bootstrap({demo,validate,score,moveBlock,initialState,normalizeState,sh
    restoreCloud();teacherTrail=key;goto(targets[key]);
  }
  function teacherRoute(section){
+   if(!cloudAccountEnabled)return stack(heading(tr('Area docente','Teacher workspace'),'home'),h('p',{class:'muted'},tr('L’Area docente richiede un account cloud.','The teacher workspace requires a cloud account.')));
    teacherTrail=section==='calendar'?'calendar':section==='reviews'?'overview':'courses';
    if(!section||section==='overview'){teacherTrail='overview';return createTeacherOverview({h,btn,stack,actions,heading,icon,language:()=>state.language,accessService:createTeacherWorkspace({clientFactory:teacherClient}),courseService:courseCloud,calendarService:teacherCalendarService,homeworkEnabled:homeworkCloudEnabled,loc,onNavigate:teacherNavigate,onOpenEvent:openCalendarEdition,onReviews:()=>goto('teacher/reviews'),current:v=>v.isConnected&&['#teacher','#teacher/overview'].includes(location.hash),refreshIcons:createIcons})}
-   if(!teacherAllowed)return stack(heading(tr('Area docente','Teacher workspace'),'home'),h('p',{role:'status',class:'muted'},tr('Verifica accesso…','Checking access…')));
+   if(!teacherAllowed)return stack(heading(tr('Area docente','Teacher workspace'),'home'),h('p',{role:'status',class:'muted'},teacherAccessKnown?tr('Accedi con un account docente autorizzato.','Sign in with an authorized teacher account.'):tr('Verifica accesso…','Checking access…')),teacherAccessKnown?h('a',{href:'./account.html',class:'btn'},tr('Account','Account')):null);
    if(section==='courses')return cloudCourses(true);
    if(section==='calendar')return calendar.render();
    if(section==='editor')return teacherWorkspace.render({mode:'editor'});
@@ -956,7 +958,7 @@ function bootstrap({demo,validate,score,moveBlock,initialState,normalizeState,sh
    createIcons(nav);
  }
  function resetTeacherAccess(){
-   teacherTicket++;teacherNavService?.invalidate();teacherAllowed=false;teacherScopeKey=null;teacherAccessSnapshot=null;teacherReviewScope=null;teacherTrail=null;updateTeacherButton();teacherWorkspace.leave();clearTeacherPreview();clearTeacherEditing();teacherResume=null;
+   teacherTicket++;teacherNavService?.invalidate();teacherAllowed=false;teacherScopeKey=null;teacherAccessSnapshot=null;teacherReviewScope=null;teacherTrail=null;teacherSelected=null;teacherAccessKnown=false;updateTeacherButton();teacherWorkspace.leave();clearTeacherPreview();clearTeacherEditing();teacherResume=null;
    if(inTeacher())setTimeout(()=>{if(inTeacher()){if((location.hash.startsWith('#teacher-preview/')||teacherStudioRoute(location.hash.slice(1))))goto('teacher');else render(false)}},0);
  }
  async function refreshTeacherAccess(){
@@ -967,13 +969,14 @@ function bootstrap({demo,validate,score,moveBlock,initialState,normalizeState,sh
      if(ticket!==teacherTicket)return;
      const key=JSON.stringify([access.user,access.organizations.map(o=>[o.id,o.role])]);
      const first=!teacherAllowed,changed=teacherScopeKey!==null&&key!==teacherScopeKey;
-     teacherScopeKey=key;teacherAccessSnapshot=access;teacherAllowed=true;updateTeacherButton();
+     teacherScopeKey=key;teacherAccessSnapshot=access;teacherAllowed=true;teacherAccessKnown=true;updateTeacherButton();
      if(first&&location.hash.startsWith('#teacher/'))render(false);
-     if(changed&&inTeacher()){teacherWorkspace.leave();clearTeacherPreview();clearTeacherEditing();teacherResume=null;if((location.hash.startsWith('#teacher-preview/')||teacherStudioRoute(location.hash.slice(1))))goto('teacher');else render(false)}
+     if(changed&&inTeacher()){teacherSelected=null;teacherReviewScope=null;teacherWorkspace.leave();clearTeacherPreview();clearTeacherEditing();teacherResume=null;if((location.hash.startsWith('#teacher-preview/')||teacherStudioRoute(location.hash.slice(1))))goto('teacher');else render(false)}
    }catch{
      if(ticket!==teacherTicket)return;
      const hadAccess=teacherAllowed;
-     teacherAllowed=false;teacherScopeKey=null;teacherAccessSnapshot=null;teacherReviewScope=null;updateTeacherButton();
+     teacherAllowed=false;teacherScopeKey=null;teacherAccessSnapshot=null;teacherReviewScope=null;teacherSelected=null;teacherAccessKnown=true;updateTeacherButton();
+     if(!hadAccess&&location.hash.startsWith('#teacher/'))render(false);
      if(hadAccess&&inTeacher()){teacherWorkspace.leave();clearTeacherPreview();clearTeacherEditing();teacherResume=null;if((location.hash.startsWith('#teacher-preview/')||teacherStudioRoute(location.hash.slice(1))))goto('teacher');else render(false)}
    }
  }
