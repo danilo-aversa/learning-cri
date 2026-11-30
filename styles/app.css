@@ -1053,3 +1053,7 @@ ol.content-list{list-style-type:decimal}
 :root[data-motion=reduce] .quiz-segment{animation:none!important}
 @media(prefers-reduced-motion:reduce){.quiz-segment{animation:none!important}}
 @media(forced-colors:active){.quiz-segment{border-color:ButtonText}.quiz-segment.is-current{outline:var(--stroke) solid Highlight}.quiz-close{border:var(--stroke) solid ButtonText}}
+
+/* Shared raised surface for all custom dropdowns, including diagram cascades. */
+.studio-dropdown,.studio-contextual{box-shadow:var(--dropdown-shadow);overscroll-behavior:contain}
+.studio-comparison-icon-grid,.diagram-icon-grid{overscroll-behavior:contain}

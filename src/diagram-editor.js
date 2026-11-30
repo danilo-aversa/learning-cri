@@ -107,7 +107,7 @@ export function diagramEditor(block,{h,icon,tr,language,onChange}){
   return [n.icon?icon(n.icon):null,title,desc];
  }
  // A single native top-layer popover contains both menu panels.
- const nodeMenu=h("div",{id:"diagram-menu-"+(++serial),class:"diagram-menu-root",popover:"auto",role:"dialog","aria-label":tr("Comandi schema","Diagram commands")});
+ const nodeMenu=h("div",{id:"diagram-menu-"+(++serial),class:"diagram-menu-root",popover:"manual",role:"dialog","aria-label":tr("Comandi schema","Diagram commands")});
  const mainMenu=h("div",{class:"studio-dropdown diagram-menu-panel diagram-menu-main"}),subMenu=h("div",{class:"studio-dropdown diagram-menu-panel diagram-menu-sub",hidden:""});
  nodeMenu.append(mainMenu,subMenu);
  let menuNode=null,subTrigger=null,dismiss=null,insertPosition=null,hoverTimer=null,menuMode="workspace";
@@ -201,15 +201,22 @@ export function diagramEditor(block,{h,icon,tr,language,onChange}){
   if(mode==="node"){selectNode(id);renderNodeMenu(id)}else if(mode==="edge"){selectEdge(id);renderEdgeMenu(id)}else{selected=null;selectedEdge=null;scene.setSelection(null,null);closeEdgeTools();renderWorkspaceMenu()}
   createIcons(nodeMenu);nodeMenu.showPopover();place(mainMenu,x,y);
   dismiss=new AbortController();const signal=dismiss.signal;
-  document.addEventListener("pointerdown",ev=>{if(!nodeMenu.isConnected||!nodeMenu.contains(ev.target))closeNodeMenu()},{capture:true,signal});
-  document.addEventListener("focusin",ev=>{if(!nodeMenu.contains(ev.target)&&nodeMenu.matches(":popover-open"))closeNodeMenu()},{signal});
-  window.addEventListener("resize",closeNodeMenu,{signal});
-  document.addEventListener("scroll",ev=>{if(!nodeMenu.contains(ev.target))closeNodeMenu()},{capture:true,signal});
+  // Only a completed outside click, Escape, or a command dismisses the menu.
+  // Scrolling (inside or outside), pointer movement and focus changes are not dismissal signals.
+  const outside=ev=>{if(!nodeMenu.isConnected||!nodeMenu.contains(ev.target))closeNodeMenu()};
+  document.addEventListener("click",outside,{capture:true,signal});
+  document.addEventListener("contextmenu",outside,{capture:true,signal});
+  document.addEventListener("keydown",ev=>{
+   if(ev.key!=="Escape")return;
+   ev.preventDefault();ev.stopPropagation();
+   const id=menuNode,mode=menuMode;closeNodeMenu();
+   if(id&&mode==="node")focusNode(id);else if(id&&mode==="edge")focusEdge(id);else scene.viewport.focus({preventScroll:true});
+  },{capture:true,signal});
+  window.addEventListener("resize",()=>{const r=mainMenu.getBoundingClientRect();place(mainMenu,r.left,r.top);if(subTrigger&&!subMenu.hidden)placeSub(subTrigger)},{signal});
   mainMenu.querySelector("button:not(:disabled)")?.focus({preventScroll:true});
  }
  nodeMenu.addEventListener("toggle",()=>{if(!nodeMenu.matches(":popover-open"))resetMenu()});
  nodeMenu.addEventListener("keydown",ev=>{
-  if(ev.key==="Escape"){ev.preventDefault();const id=menuNode,mode=menuMode;closeNodeMenu();if(id&&mode==="node")focusNode(id);else if(id&&mode==="edge")focusEdge(id);else scene.viewport.focus({preventScroll:true});return}
   if(ev.key==="ArrowLeft"&&subMenu.contains(ev.target)&&!ev.target.matches("input")){ev.preventDefault();const trigger=subTrigger;closeSub();trigger?.focus();return}
   if(!["ArrowUp","ArrowDown","Home","End"].includes(ev.key)||ev.target.matches("input"))return;
   const panel=subMenu.contains(ev.target)?subMenu:mainMenu,buttons=[...panel.querySelectorAll("button:not(:disabled):not([hidden])")];if(!buttons.length)return;

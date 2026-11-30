@@ -1,4 +1,4 @@
-import {diagramEditor} from "./diagram-editor.js?v=0.5.40";
+import {diagramEditor} from "./diagram-editor.js?v=0.5.42";
 import {renderComparison} from "./reader-comparison.js?v=0.5.30";
 import {iconNames} from "./icons.js?v=0.5.22";
 import {guardDelete} from "./studio-delete.js?v=0.5.11";
@@ -191,7 +191,7 @@ export function createStudio(ctx){
    ],commandsLabel);
    const clearDrag=()=>{ui.drag=null;document.querySelectorAll('.studio-block.studio-dragging,.studio-block.studio-drop-target').forEach(el=>el.classList.remove('studio-dragging','studio-drop-target'))};
    trigger.draggable=true;
-   trigger.addEventListener('dragstart',e=>{e.stopPropagation();if(menu.matches(':popover-open'))menu.hidePopover();ui.drag={kind:'block',id:b.id};e.dataTransfer.effectAllowed='move';e.dataTransfer.setData('text/plain',b.id);trigger.closest('.studio-block')?.classList.add('studio-dragging')});
+   trigger.addEventListener('dragstart',e=>{e.stopPropagation();ui.drag={kind:'block',id:b.id};e.dataTransfer.effectAllowed='move';e.dataTransfer.setData('text/plain',b.id);trigger.closest('.studio-block')?.classList.add('studio-dragging')});
    trigger.addEventListener('dragend',e=>{e.stopPropagation();clearDrag()});
    const label=h('span',{class:'studio-block-command-label','aria-hidden':'true'},h('span',{},name));
    trigger.append(label);

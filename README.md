@@ -222,3 +222,7 @@ Right-click nodes for cascading color, icon and shape menus; right-click empty s
 ## v0.5.40 — Connection context menus and stable cascades
 
 Connections now use the same context-menu system as nodes, with inline text editing only when requested, connection type, both ports, and deletion. Hover switching has a 350ms grace period while a submenu is open; entering the child cancels the pending switch. Submenus join on the appropriate side with square inner corners and rounded outer corners. Icon choices use borderless buttons with hover/selection and keyboard focus feedback. Existing graph data remains unchanged.
+
+## v0.5.42 — Dropdown elevation and dismissal
+
+Custom dropdowns share a dedicated light/dark elevation token, with high contrast retaining visible borders instead of shadows. Diagram context menus use explicit dismissal on outside click, Escape or selection; wheel/scroll, focus changes and resizing no longer dismiss them. Internal menu scrolling is contained. Native Studio action and icon popovers continue to use browser light dismissal.
