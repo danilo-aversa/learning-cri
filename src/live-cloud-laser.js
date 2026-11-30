@@ -1,4 +1,4 @@
-import {decodeInk,normalizeInk,inkKey} from './live-cloud-ink.js?v=0.5.74';
+import {decodeInk,normalizeInk,inkKey} from './live-cloud-ink.js?v=0.5.79';
 // Only ephemeral laser coordinates use WebRTC. All classroom commands remain authoritative RPCs.
 export const LASER_INTERVAL=33, LASER_HEARTBEAT=650, LASER_TIMEOUT=2500;
 const AUTH_TIMEOUT=2500, RETRY=12000, CONNECT_TIMEOUT=18000, SIGNAL_LIMIT=32768;
@@ -33,7 +33,7 @@ export function createLaserLink({role,signal,onChange=()=>{},annotations=false,o
  const allowed=()=>!!(Peer&&state?.phone==='approved'&&!state.closed&&now()-verified<AUTH_TIMEOUT);
  const open=()=>allowed()&&channel?.readyState==='open';
  const ready=()=>!!(open()&&now()-(role==='phone'?lastAck:lastRx)<LASER_TIMEOUT);
- const view=()=>({direct:ready(),point:ready()&&point&&point.r===state?.revision&&!state.blank&&point.on?{x:point.x,y:point.y}:null});
+ const view=()=>({direct:ready(),point:ready()&&point&&point.r===state?.revision&&!state.blank&&!state.pauseUntil&&point.on?{x:point.x,y:point.y}:null});
  function disconnect(delay=0){
   epoch++;const old=pc,dc=channel,ic=inkChannel;pc=null;channel=null;inkChannel=null;inkSeq=inkSeen=0;inkLast='';inkAt=-Infinity;inkView=null;onInk(null);try{ic?.close()}catch{}generation=null;answerSet=false;started=0;
   sent=seen=acked=0;lastAck=lastRx=lastReply=lastTx=-Infinity;lastPayload='';point=null;retryAt=now()+delay;lastSync=-Infinity;
@@ -134,7 +134,7 @@ export function createLaserLink({role,signal,onChange=()=>{},annotations=false,o
  }
  function send(p){
   if(role!=='phone'||!open()||!validRevision(state?.revision))return false;
-  const visible=!!p?.on&&!state.blank&&Number.isFinite(p.x)&&Number.isFinite(p.y)&&p.x>=0&&p.x<=1&&p.y>=0&&p.y<=1;
+  const visible=!!p?.on&&!state.blank&&!state.pauseUntil&&Number.isFinite(p.x)&&Number.isFinite(p.y)&&p.x>=0&&p.x<=1&&p.y>=0&&p.y<=1;
   const payload={r:state.revision,on:visible,x:visible?p.x:0,y:visible?p.y:0};
   const key=JSON.stringify(payload),elapsed=now()-lastTx;
   if((elapsed<31&&visible)||key===lastPayload&&elapsed<LASER_HEARTBEAT&&!(p.repeat&&!visible&&elapsed>=30))return false;
