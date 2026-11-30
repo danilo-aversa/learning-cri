@@ -52,8 +52,8 @@ test('admin adopts actual assembled cloud version without modifying it',async()=
  assert.equal(d.base_version_id,ids.version);assert.equal(d.payload.readerLessons.l1.lessonId,'l1');assert.equal(x.version.status,'draft');
  assert.equal(x.calls.find(c=>c[1]==='cri_teacher_create_draft')[2].p_base_version,ids.version);
 });
-test('teacher cannot adopt versions or read another organization reviews',async()=>{
- const x=setup();await x.service.access();await assert.rejects(()=>x.service.adoptVersion(ids.org,ids.version),{code:'forbidden'});
+test('teacher can adopt an authorized version but cannot read another organization reviews',async()=>{
+ const x=setup();await x.service.access();assert.equal((await x.service.adoptVersion(ids.org,ids.version)).base_version_id,ids.version);
  await assert.rejects(()=>x.service.listReviews(ids.other),{code:'forbidden'});
 });
 test('historical recovery makes a new revision and never rewrites review',async()=>{
