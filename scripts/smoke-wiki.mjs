@@ -141,8 +141,8 @@ try{
  await page.getByLabel('Titolo · EN',{exact:true}).fill('Synthetic QA entry');
  await page.getByLabel('Sintesi · EN',{exact:true}).fill('Test definition.');
  assert.equal(await page.getByLabel('Titolo · IT',{exact:true}).count(),0);await language.selectOption('it');assert.equal(await page.getByLabel('Titolo · IT',{exact:true}).inputValue(),'Voce sintetica QA');
- await page.locator('.wiki-editor details summary').first().click();
- await page.locator('.wiki-editor details[open]').first().waitFor();
+ await page.locator('.wiki-editor .wiki-editor-details summary').click();
+ await page.locator('.wiki-editor .wiki-editor-details[open]').waitFor();
  const primary=page.getByRole('combobox',{name:'Fonte principale',exact:true});await primary.fill('prevention');await primary.press('Enter');assert.equal(await page.locator('.wiki-picker-current').count(),1);
  const tags=page.getByRole('combobox',{name:'Argomenti',exact:true});await tags.fill('normativa');await tags.press('Enter');assert.equal(await page.locator('.wiki-tag-chip').count(),1);await tags.fill('sicurezza');await tags.press('Enter');assert.equal(await page.locator('.wiki-tag-chip').count(),2);await page.getByRole('button',{name:'Rimuovi Sicurezza',exact:true}).click();assert.equal(await page.locator('.wiki-tag-chip').count(),1);
  await page.getByRole('button',{name:'Paragrafo',exact:true}).click();
