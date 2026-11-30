@@ -24,6 +24,12 @@ function setup(role='teacher'){
   if(name==='cri_teacher_decide_review')return ok([{...review,status:args.p_status}]);
   if(name==='cri_teacher_create_draft')return ok([{...draft,revision:1,payload:args.p_payload,base_version_id:args.p_base_version}]);
   if(name==='cri_teacher_save_draft')return ok([{...draft,revision:args.p_expected_revision+1,payload:args.p_payload}]);
+  if(name==='cri_qb_authoring_metadata')return ok({objectives:[{id:ids.version,title:bi('Objective')}],groups:[]});
+  if(name==='cri_qb_save_question')return ok({id:args.p_question||ids.draft,revisionId:ids.review,revision:args.p_expected?2:1});
+  if(name==='cri_qb_set_group')return ok(args.p_group||ids.version);
+  if(name==='cri_qb_duplicate_candidates')return ok([{id:ids.draft,revisionId:ids.review,prompt:bi('Question'),own:true}]);
+  if(name==='cri_qb_adoption_catalog')return ok([{id:ids.draft,revisionId:ids.review,revision:2,prompt:bi('Question'),own:false}]);
+  if(name==='cri_qb_adopt_revision')return ok({adoptionId:ids.version,questionId:args.p_question,revisionId:args.p_revision,revision:2,payload:{id:'qb-adopt-'+ids.version,prompt:bi('Question'),options:[bi('A'),bi('B')],correct:1,explanation:bi('Explanation'),concept:args.p_concept,moduleId:args.p_module}});
   throw Error('unexpected RPC '+name);
  }};
  return {service:createTeacherWorkspace({clientFactory:async()=>client}),calls,data,draft,review,version};
@@ -68,3 +74,35 @@ test('reject restore of nonpublished snapshot',async()=>{
 
 test('approved publication sends only review identity and rights confirmation',async()=>{const x=setup('admin');x.review.status='approved';await x.service.access();assert.equal(await x.service.publishReview(ids.org,ids.review,true),ids.version);const call=x.calls.find(c=>c[0]==='edge');assert.deepEqual(call,['edge','course-publish',{body:{reviewId:ids.review,confirmPracticeRights:true}}])});
 test('unapproved and unauthorized course publication never calls the Edge Function',async()=>{const x=setup('teacher');x.review.status='approved';await x.service.access();await assert.rejects(()=>x.service.publishReview(ids.org,ids.review,true),{code:'forbidden'});assert.equal(x.calls.filter(c=>c[0]==='edge').length,0);const a=setup('admin');a.review.status='submitted';await a.service.access();await assert.rejects(()=>a.service.publishReview(ids.org,ids.review,true),{code:'review-unavailable'});assert.equal(a.calls.filter(c=>c[0]==='edge').length,0)});
+
+test('question authoring sends expected revision and exact editable fields, not publication authority',async()=>{
+ const x=setup();await x.service.access();
+ const payload={prompt:bi('Question'),options:[bi('A'),bi('B')],correct:1,explanation:bi('Explanation')};
+ assert.equal((await x.service.bankMetadata(ids.org,ids.version)).objectives.length,1);
+ const result=await x.service.saveQuestion(ids.org,ids.version,{question:ids.draft,expected:ids.review,payload,objective:ids.version,difficulty:3});
+ assert.equal(result.revision,2);
+ assert.deepEqual(x.calls.find(c=>c[1]==='cri_qb_save_question')[2],{p_course:ids.version,p_question:ids.draft,p_expected:ids.review,p_payload:payload,p_objective:ids.version,p_objective_title:null,p_source:null,p_difficulty:3});
+});
+test('reviewer cannot author or search private catalog',async()=>{
+ const x=setup('reviewer');await x.service.access();
+ await assert.rejects(()=>x.service.bankMetadata(ids.org,ids.version),{code:'forbidden'});
+ await assert.rejects(()=>x.service.saveQuestion(ids.org,ids.version,{payload:{}}),{code:'forbidden'});
+ await assert.rejects(()=>x.service.bankAdoptionCatalog(ids.org,ids.version),{code:'forbidden'});
+ assert.equal(x.calls.filter(c=>String(c[1]).startsWith('cri_qb_')).length,0);
+});
+test('duplicate lookup and equivalence mutation preserve course and expected group scope',async()=>{
+ const x=setup();await x.service.access();
+ assert.equal((await x.service.duplicateCandidates(ids.org,ids.version,bi('Question'),ids.draft)).length,1);
+ assert.equal(await x.service.setQuestionGroup(ids.org,ids.version,ids.draft,null,ids.review),ids.review);
+ assert.deepEqual(x.calls.find(c=>c[1]==='cri_qb_set_group')[2],{p_course:ids.version,p_question:ids.draft,p_expected:null,p_group:ids.review,p_label:null});
+});
+test('adoption catalog and receipt bind exact course, source revision and local concept/module',async()=>{
+ const x=setup();await x.service.access();
+ const rows=await x.service.bankAdoptionCatalog(ids.org,ids.version,'Question');
+ assert.equal(rows[0].own,false);
+ const receipt=await x.service.adoptQuestionRevision(ids.org,ids.version,rows[0].id,rows[0].revisionId,'c1','m1');
+ assert.equal(receipt.payload.id,'qb-adopt-'+ids.version);
+ assert.equal(receipt.payload.correct,1);
+ assert.deepEqual(x.calls.find(c=>c[1]==='cri_qb_adopt_revision')[2],{p_course:ids.version,p_question:ids.draft,p_revision:ids.review,p_concept:'c1',p_module:'m1'});
+ await assert.rejects(async()=>x.service.adoptQuestionRevision(ids.org,ids.version,ids.draft,ids.review,'constructor','m1'),{code:'invalid-question'});
+});
