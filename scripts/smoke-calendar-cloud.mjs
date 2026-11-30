@@ -63,11 +63,13 @@ try{
  await button('Nuova edizione').click();await form.getByLabel('Nome edizione',{exact:true}).fill('Seconda edizione QA');await button('Salva').click();await page.getByText('Seconda edizione QA',{exact:true}).waitFor();await button('Chiudi').click();
  await page.evaluate(()=>{__calendarQA.reenroll();__calendarQA.changeRole('learner')});
  await page.getByRole('heading',{name:'I miei corsi',exact:true}).waitFor();
- await page.evaluate(()=>location.hash='calendar');
- await page.waitForFunction(()=>!document.querySelector('[aria-label="Gestione corsi"]'));
- await page.locator('.calendar-agenda .calendar-event-row').filter({hasText:'Evento ufficiale QA'}).waitFor();
+ // The next event may fall in the next month. Enter from the upcoming-events list.
+ await page.evaluate(()=>location.hash='home');
+ await page.locator('.calendar-home .calendar-event-row').filter({hasText:'Evento ufficiale QA'}).waitFor();
+ await page.locator('.calendar-home .calendar-event-row').filter({hasText:'Evento ufficiale QA'}).click();
+ await page.locator('.calendar-detail').waitFor();
+ assert.equal(await button('Gestione corsi').count(),0);
  assert.equal(await page.locator('.calendar-filter,.calendar-source-select').count(),0);
- await page.locator('.calendar-agenda .calendar-event-row').filter({hasText:'Evento ufficiale QA'}).click();
  assert.equal(await button('Modifica serie').count(),0);assert.equal(await button('Elimina').count(),0);
  for(const width of [1280,768,390,320]){await page.setViewportSize({width,height:820});assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=document.documentElement.clientWidth+2));await page.screenshot({path:'qa/calendar-course-'+width+'.png',fullPage:true})}
  await page.evaluate(()=>__calendarQA.changeRole('signed-out'));await page.getByText('Accedi per consultare i tuoi corsi',{exact:true}).waitFor();
