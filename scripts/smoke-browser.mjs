@@ -888,7 +888,8 @@ await page.getByLabel('Content language',{exact:true}).selectOption('it');await 
  }),'collapsed area index hover fills the card interior');
  await areas.locator('summary').click();
  assert.equal(await areas.locator('.visual-plan-legend>li').count(),5);
- assert.equal(await areas.locator('.visual-plan-legend').isVisible(),true);
+ await areas.locator('.visual-plan-legend').waitFor({state:'visible',timeout:3000});
+ assert.notEqual(await areas.getAttribute('open'),null,'area index opens after the native summary click');
  await areas.locator('summary').click();
  await plan.getByRole('button',{name:'3. Area A',exact:true}).click();
  assert.equal(await plan.getByRole('button',{name:'3. Area A',exact:true}).getAttribute('aria-pressed'),'true');
