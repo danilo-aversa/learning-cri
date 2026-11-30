@@ -130,6 +130,26 @@ begin
  return cri_question_private.attempt_state(aid);
 end $$;
 
+create or replace function cri_question_private.attempt_state(p_attempt uuid) returns jsonb
+language plpgsql stable security definer set search_path='' as $$
+declare a cri_question_private.quiz_attempts;items jsonb;correct_count int;
+begin
+ a:=cri_question_private.attempt_for(p_attempt);
+ select coalesce(jsonb_agg(jsonb_build_object('position',i.position,'questionId',i.question_id,'revisionId',i.revision_id,
+  'prompt',r.content->'prompt','options',o.options,'selectedIndex',ans.selected_index)
+  ||case when a.status='finished' then jsonb_build_object('isCorrect',coalesce(ans.is_correct,false),'correctIndex',array_position(i.option_order,(s.answer_key->>'correct')::int)-1,'explanation',s.answer_key->'explanation') else '{}'::jsonb end
+  order by i.position),'[]'::jsonb),count(*) filter(where ans.is_correct=true)
+ into items,correct_count from cri_question_private.quiz_attempt_items i
+ join cri_question_private.question_revisions r on r.id=i.revision_id
+ join cri_question_private.question_solutions s on s.revision_id=r.id
+ left join cri_question_private.quiz_answers ans using(attempt_id,position)
+ cross join lateral(select jsonb_agg(r.content->'options'->x.value order by x.ord) options from unnest(i.option_order) with ordinality x(value,ord)) o
+ where i.attempt_id=a.id;
+ return jsonb_build_object('id',a.id,'mode',a.mode,'status',case when a.status='active' and a.expires_at<=now() then 'expired' else a.status end,
+  'filters',a.filters,'requestedCount',a.requested_count,'itemCount',a.item_count,'shortfall',a.requested_count-a.item_count,'expiresAt',a.expires_at,'items',items)
+  ||case when a.status='finished' then jsonb_build_object('correctCount',correct_count,'finishedAt',a.finished_at) else '{}'::jsonb end;
+end $$;
+
 -- Backwards-compatible default call and new explicitly filtered endpoint.
 create or replace function cri_question_private.start_practice(p_edition uuid,p_request uuid,p_mode text,p_count int) returns jsonb
 language sql security definer set search_path='' as $$ select cri_question_private.start_filtered_practice(p_edition,p_request,p_mode,p_count,'{}'::jsonb) $$;
