@@ -1424,7 +1424,7 @@ ol.content-list{list-style-type:decimal}
 .practice-flashcard-face.is-back{transform:rotateY(180deg)}
 /* Study cards use the same gradient and surface contract as the other learning aids. */
 .practice-flashcard-face,.practice-flashcard-side{
- --block-ink:var(--block-recap-ink);--block-tint:var(--block-recap-tint);
+ --block-ink:var(--term-acronym-ink);--block-tint:var(--term-acronym-bg);
  background:linear-gradient(var(--block-gradient-angle),color-mix(in srgb,var(--block-tint) var(--block-gradient-strength),transparent),transparent),var(--block-surface);
  border:var(--stroke) solid color-mix(in srgb,var(--block-ink) var(--block-edge-strength),var(--border));
  border-radius:var(--block-radius);
