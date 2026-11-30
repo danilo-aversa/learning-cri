@@ -34,7 +34,7 @@ async function api(req,res,route,local){
  if(local){
   if(route==='state'&&req.method==='GET')return send(res,200,localState());
   if(!b)reject('method',405);
-  if(route==='start'){startLive(db,{id:randomUUID(),lessonId:b.lessonId,count:b.count});clearPair()}
+  if(route==='start'){startLive(db,{id:randomUUID(),lessonId:b.lessonId,count:b.count,courseId:b.courseId,courseVersion:b.courseVersion,language:b.language});clearPair()}
   else if(route==='pair-open'){if(!db.session||!lan)reject('lan-disabled');clearPair();pin={value:String(randomInt(100000,1000000)),until:Date.now()+120000}}
   else if(route==='approve'){if(!pending||pending.approved||!db.session)reject('no-pending');pending.approved=true;controller={token:secret(),until:Date.now()+30*60*1000};pending.until=Date.now()+120000}
   else if(route==='revoke'){clearPair()}
