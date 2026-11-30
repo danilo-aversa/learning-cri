@@ -46,6 +46,7 @@ async function api(req,res,route,local){
  if(route==='pair'&&b){pairLimit(Date.now());if(!db.session||!pin||pending||b.pin!==pin.value)reject('invalid-pairing',403);pending={ticket:secret(),until:Date.now()+120000,approved:false};pin=null;return send(res,200,{ticket:pending.ticket})}
  if(route==='pair-status'&&b){if(!pending||b.ticket!==pending.ticket)reject('invalid-ticket',403);return send(res,200,{approved:pending.approved,token:pending.approved?controller?.token:null})}
  remoteAuth(req);
+ if(route==='disconnect'&&b){clearPair();return send(res,200,{ok:true})}
  if(route==='state'&&req.method==='GET')return send(res,200,remoteState());
  if(route==='command'&&b){
   if(!['next','previous','goto','reveal','blank','timer','reset-timer','pointer','pointer-hide'].includes(b.type))reject('forbidden',403);
