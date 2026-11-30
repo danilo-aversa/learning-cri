@@ -46,3 +46,39 @@ jobs:
         with:
           name: verified-supabase-sdk
           path: auth-sdk/verified/
+  candidate-qa:
+    needs: prepare
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: eb6061109c9817760249b74c4aa3c46e9a59a3d4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/download-artifact@v4
+        with:
+          name: verified-supabase-sdk
+          path: auth-sdk/verified
+      - name: Install verified SDK and build dependencies
+        run: |
+          cp auth-sdk/verified/package-lock.json auth-sdk/package-lock.json
+          npm ci --prefix auth-sdk --ignore-scripts --no-audit --no-fund
+          cmp auth-sdk/verified/supabase.js auth-sdk/node_modules/@supabase/supabase-js/dist/umd/supabase.js
+          npm install --no-audit --no-fund
+      - run: npm run check
+      - run: npm test
+      - run: npm run build:cloud
+      - run: npx playwright install --with-deps chromium
+      - run: npm run smoke
+      - run: node scripts/smoke-auth.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: supabase-cloud-qa
+          path: |
+            qa/
+            dist/
+            auth-sdk/package-lock.json
+            package-lock.json
