@@ -54,7 +54,7 @@ export function renderProjectionGraphic(b,ctx,frame={}){
  }
  if(b.type==='formula'){
   const value=calculateFormula(b.operation,b.variables.map(x=>x.value),b.expression,formulaSymbols(b));
-  return wrap('formula',h('div',{class:'live-e-formula-body'},L(b.text)?h('p',{},L(b.text)):null,renderEquation(b,{h,loc:L}),h('div',{class:'live-e-formula-vars'},b.variables.map((x,i)=>h('div',{},h('span',{},x.symbol?x.symbol+' · '+L(x.label):L(x.label)),h('strong',{},number(x.value)+' '+L(x.unit))))),h('div',{class:'live-e-formula-result'},h('span',{},L(b.resultLabel)),h('strong',{},value===null?tr('Non definito','Undefined'):number(value)+' '+L(b.unit)))));
+  return wrap('formula',h('div',{class:'live-e-formula-body'},L(b.text)?h('p',{},L(b.text)):null,renderEquation(b,{h,loc:L}),h('div',{class:'live-e-formula-vars','data-count':b.variables.length},b.variables.map((x,i)=>h('div',{},h('span',{},x.symbol&&x.symbol!==L(x.label)?x.symbol+' · '+L(x.label):L(x.label)),h('strong',{},number(x.value)+' '+L(x.unit))))),h('div',{class:'live-e-formula-result'},h('span',{},L(b.resultLabel)),h('strong',{},value===null?tr('Non definito','Undefined'):number(value)+' '+L(b.unit)))));
  }
  if(b.type==='bar-chart'){
   const mode=b.mode||'bar',items=b.items,max=Math.max(1,...items.map(x=>x.value)),sum=items.reduce((n,x)=>n+x.value,0),unit=L(b.unit);

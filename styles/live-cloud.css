@@ -389,14 +389,14 @@ html.live-preview-document{font-size:100%!important;background:var(--white);colo
 .live-e-plan-legend p,.live-e-hotspot-legend p{font-size:23px;line-height:1.25}
 .live-e-index{font-weight:750;font-size:25px;color:var(--e-red);line-height:1.2}
 .live-e-plan .live-e-caption{margin-top:10px}
-.live-e-formula-body{display:grid;gap:16px}
-.live-editorial .live-e-formula-body .visual-equation{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:14px;padding:12px 0;border:0;background:transparent;font-size:50px;color:var(--e-red-deep);line-height:1.2;font-weight:600}
+.live-e-formula-body{display:grid;gap:12px}.live-e-formula-body>p{font-size:27px;line-height:1.3}
+.live-editorial .live-e-formula-body .visual-equation{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:12px;padding:8px 0;border:0;background:transparent;font-size:46px;color:var(--e-red-deep);line-height:1.2;font-weight:600}
 .live-e-formula-vars{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px 22px}
-.live-e-formula-vars>div{display:grid;gap:4px;border-block-end:1px solid var(--e-line);padding-block-end:9px}
+.live-e-formula-vars[data-count="2"]{grid-template-columns:repeat(2,minmax(0,1fr))}.live-e-formula-vars[data-count="4"],.live-e-formula-vars[data-count="7"],.live-e-formula-vars[data-count="8"]{grid-template-columns:repeat(4,minmax(0,1fr))}.live-e-formula-vars[data-count="5"],.live-e-formula-vars[data-count="9"],.live-e-formula-vars[data-count="10"]{grid-template-columns:repeat(5,minmax(0,1fr))}.live-e-formula-vars>div{display:grid;gap:4px;border-block-end:1px solid var(--e-line);padding-block-end:9px}
 .live-e-formula-vars span{font-size:23px;color:var(--e-muted)}
 .live-e-formula-vars strong{font-size:30px;color:var(--e-ink)}
 .live-e-formula-result{display:flex;justify-content:space-between;align-items:center;gap:16px;background:var(--e-red);color:#fff;padding:14px 22px}
-.live-e-formula-result strong{font-size:39px}
+.live-e-formula-result strong{font-size:36px}
 .live-e-bars{display:grid;gap:15px;list-style:none;margin:0;padding:0}
 .live-e-bars>li{display:grid;grid-template-columns:minmax(180px,30%) minmax(0,1fr) minmax(105px,max-content);gap:15px;align-items:center}
 .live-e-bar-label{font-size:26px;font-weight:600}

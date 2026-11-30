@@ -50,7 +50,7 @@ try{
       if(b.type==='completion'&&el.querySelector('[data-solved=true]'))throw Error('completion answer leaked');
       if(b.type==='matching'&&el.querySelector('[data-revealed=true]'))throw Error('matching answer leaked');
       const fit=Math.min(Number(el.dataset.fit),Number(revealed.dataset.fit));
-      if(!Number.isFinite(fit)||fit<.70)throw Error('severe fit '+fit);
+      if(!Number.isFinite(fit)||fit<MIN_CONTENT_SCALE)throw Error('readability fit '+fit);
       stats.push({language,sample,fit,diagnostic:!!f.dense});
       if(language==='it'&&!htmls[sample])htmls[sample]=sanitized;
      }
