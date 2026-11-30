@@ -9,7 +9,7 @@ const uid=()=>globalThis.crypto?.randomUUID?.()||Date.now().toString(36)+'-'+Mat
 const blank=()=>({version:1,overrides:[],sessions:[],profiles:{},definitions:[],drafts:[],classResults:[],active:null});
 const validData=x=>x&&x.version===1&&Array.isArray(x.overrides)&&Array.isArray(x.sessions)&&x.profiles&&Array.isArray(x.definitions);
 export function createAssessment({h,btn,panel,stack,actions,heading,goto,icon,ring,readerHeader,readerNavButton,questionChoice,questionPresentation,feedbackPresentation,sourceDisclosure,course,language,refresh}){
- let key=null,raw=null,data=blank(),failure='',timer=null,settings=null,preset='easy',edit=null,search='',scope='',viewId=null,freshAnswer=null;
+ let key=null,raw=null,data=blank(),failure='',timer=null,settings=null,preset='easy',edit=null,search='',scope='',viewId=null,freshAnswer=null,freshResultId=null,resultFrame=null;
  const lang=()=>language()==='en'?'en':'it',tr=(it,en)=>lang()==='en'?en:it,L=x=>labels[lang()][x]||x,loc=v=>localize(v,lang());
  const opt=(v,label)=>h('option',{value:v},label);
  const field=(label,control)=>h('label',{class:'field'},label,control);
@@ -168,7 +168,7 @@ export function createAssessment({h,btn,panel,stack,actions,heading,goto,icon,ri
   const immediate=!!a&&s.config.feedback==='immediate',outcome=immediate?(a.status==='pending'?'recorded':a.credit===1?'success':'failure'):null;
   const fresh=freshAnswer===s.id+':'+i;freshAnswer=null;
   const timed=Number.isFinite(remaining(s)),clock=timed?h('span',{class:'small quiz-clock',role:'timer','aria-live':'off'}):null;let certainty=a?.confidence||'';
-  const after=()=>{if(s.status==='finished'){persist();goto('assessment-result/'+s.id)}else update()};
+  const after=()=>{if(s.status==='finished'){freshResultId=s.id;persist();goto('assessment-result/'+s.id)}else update()};
   const navigate=j=>{if(move(s,j)){after();document.querySelector('.quiz-segment[aria-current="step"]')?.focus({preventScroll:true});return true}return false};
   const complete=()=>{const incomplete=Object.keys(s.answers).length<s.items.length;if(incomplete&&!confirm(tr('Terminare lasciando domande senza risposta?','Finish with unanswered questions?')))return;finish(s,Date.now(),incomplete?'manual':'completed');after()};
   const next=()=>{const j=nextUnanswered(s);if(j!==null){if(move(s,j))after()}else if(i+1<s.items.length&&canMove(s,i+1)&&!s.config.skip){if(move(s,i+1))after()}else complete()};
@@ -287,23 +287,64 @@ export function createAssessment({h,btn,panel,stack,actions,heading,goto,icon,ri
   for(const [k,label,count] of options){const el=h('button',{type:'button',class:'quiz-answer-filter','aria-pressed':String(k==='all'),onClick:()=>apply(k)},label,h('span',{class:'quiz-answer-filter-count'},String(count)));filters.push([k,el])}
   return h('section',{id:'quiz-answer-review',class:'quiz-answer-review'},h('h2',{tabindex:'-1'},tr('Revisione delle risposte','Answer review')),h('div',{class:'quiz-answer-filters',role:'group','aria-label':tr('Filtra per esito','Filter by outcome')},filters.map(x=>x[1])),h('div',{class:'quiz-answer-cards'},cards),empty);
  }
+ // The opening animation is presentation-only; the recorded score never changes.
+ const cancelResultAnimation=()=>{if(resultFrame!==null){cancelAnimationFrame(resultFrame);resultFrame=null}};
+ const reducedResultMotion=()=>document.documentElement.dataset.motion==='reduce'||matchMedia('(prefers-reduced-motion: reduce)').matches;
+ function resultEncouragement(s,d){
+  if(d.pending)return tr('Il risultato sarà completo dopo la valutazione delle risposte aperte.','Your result will be complete after the open answers are graded.');
+  if(s.reason!=='completed'||d.skipped)return tr('Continua ad allenarti: puoi ripartire dagli argomenti da recuperare.','Keep practising: start with the topics you need to review.');
+  const exam=['exam','verification','diagnostic','challenge'].includes(s.config.mode);
+  if(exam?d.passed:d.percent>=80)return tr('Complimenti! Ottimo lavoro.','Congratulations! Great work.');
+  return tr('Ogni errore è un’occasione per migliorare. Continua così!','Every mistake is a chance to improve. Keep practising!');
+ }
+ function animateResult(page,ringView,metrics,headingBlock,more,review,exportActions,d){
+  const ringEl=ringView.querySelector('.metric-ring'),number=ringView.querySelector('.ring-center strong');
+  const targets=metrics.map(([el,value])=>[el.querySelector('strong'),value]);
+  const paint=p=>{const n=Math.round(d.percent*p);ringEl.style.setProperty('--completion',n+'%');number.textContent=String(n);for(const [el,value] of targets)el.textContent=String(Math.round(value*p))};
+  const revealHeading=()=>{headingBlock.classList.remove('is-waiting');headingBlock.classList.add('quiz-result-reveal')};
+  const revealRest=()=>{for(const el of [more,review,exportActions]){el.hidden=false;el.classList.add('quiz-result-reveal')}page.dataset.resultPhase='complete'};
+  const finish=()=>{paint(1);revealHeading();revealRest();resultFrame=null};
+  const ms=(name,fallback)=>{const v=getComputedStyle(document.documentElement).getPropertyValue(name).trim();return /^\d+(?:\.\d+)?ms$/.test(v)?Number.parseFloat(v):fallback};
+  const countMs=ms('--quiz-result-count-duration',1250),pauseMs=ms('--quiz-result-reveal-delay',320);
+  paint(0);headingBlock.classList.add('is-waiting');for(const el of [more,review,exportActions])el.hidden=true;page.dataset.resultPhase='counting';
+  let started=null,announced=false;
+  const frame=now=>{
+   if(!page.isConnected){resultFrame=null;return}
+   if(reducedResultMotion()||countMs===0){finish();return}
+   if(started===null)started=now;
+   const elapsed=now-started,p=Math.min(1,elapsed/countMs);
+   paint(1-Math.pow(1-p,3));
+   if(p===1&&!announced){announced=true;paint(1);revealHeading();page.dataset.resultPhase='message'}
+   if(elapsed>=countMs+pauseMs){finish();return}
+   resultFrame=requestAnimationFrame(frame);
+  };
+  resultFrame=requestAnimationFrame(frame);
+ }
  function results(id){
   const s=data.sessions.find(x=>x.id===id);if(!s||s.status!=='finished')return history();const d=resultDetails(s);
+  const fresh=freshResultId===id;freshResultId=null;
   const review=()=>{const el=document.getElementById('quiz-answer-review');el?.scrollIntoView({block:'start'});el?.querySelector('h2')?.focus({preventScroll:true})};
   const exportResult=()=>exportJson({version:1,courseId:course().id,courseVersion:course().version,session:s},'assessment-result.json');
-  return h('section',{class:'reading stack quiz-result-page'},heading(tr('Risultato test','Test result'),'practice'),h('p',{id:'assessment-error',role:'alert'},failure),
-   h('section',{class:'lesson-document quiz-result-summary'},readerHeader(testTitle(s).replace(' · ',' • ')),h('div',{class:'quiz-result-content stack'},
-    h('div',{class:'quiz-result-hero stack'},
-      h('div',{class:'quiz-result-ring'+(d.pending?' is-pending':['exam','verification','diagnostic','challenge'].includes(s.config.mode)&&s.reason==='completed'?(d.passed?' is-pass':' is-fail'):' is-neutral')},ring(d.percent,tr('Punteggio','Score'))),
-      h('h2',{},outcomeTitle(s,d)),
-      d.total!==d.questions||d.partial?h('p',{class:'small muted'},tr('Punteggio ponderato: ','Weighted score: ')+d.score+' / '+d.total):null),
-    h('div',{class:'quiz-result-counts'},metric(tr('Corrette','Correct'),d.correct,'is-correct'),metric(tr('Errate','Incorrect'),d.incorrect,'is-incorrect'),metric(tr('Saltate','Skipped'),d.skipped,'is-skipped'),d.pending?metric(tr('Da valutare','Pending'),d.pending):null),
+  const ringView=ring(d.percent,tr('Punteggio','Score'));
+  const metrics=[[metric(tr('Corrette','Correct'),d.correct,'is-correct'),d.correct],[metric(tr('Errate','Incorrect'),d.incorrect,'is-incorrect'),d.incorrect],[metric(tr('Saltate','Skipped'),d.skipped,'is-skipped'),d.skipped],...(d.pending?[[metric(tr('Da valutare','Pending'),d.pending,'is-pending'),d.pending]]:[])];
+  const headingBlock=h('div',{class:'quiz-result-outcome',role:'status'},h('h2',{},outcomeTitle(s,d)),h('p',{class:'quiz-result-encouragement'},resultEncouragement(s,d)),
+      d.total!==d.questions||d.partial?h('p',{class:'small muted'},tr('Punteggio ponderato: ','Weighted score: ')+d.score+' / '+d.total):null);
+  const more=h('div',{class:'quiz-result-more stack'},
     h('div',{class:'quiz-result-time'},h('span',{class:'muted'},tr('Tempo impiegato','Elapsed time')),h('strong',{},duration(d.elapsedMs))),
     h('div',{class:'quiz-result-actions'},button('Rivedi le risposte','Review answers',review,true),button('Nuovo test','New test',()=>newTest(s)),
      s.reason!=='reader'?button('Analisi dettagliata','Detailed analysis',()=>goto('assessment-report/'+s.id)):null,button('Torna alle esercitazioni','Back to practice',()=>goto('practice'))),
-    didactic(s,d))),
-   answerReview(s),
-   actions(button('Esporta risultato','Export result',exportResult)));
+    didactic(s,d));
+  const reviewView=answerReview(s),exportActions=actions(button('Esporta risultato','Export result',exportResult));
+  const page=h('section',{class:'reading stack quiz-result-page','data-result-phase':'complete'},heading(tr('Risultato test','Test result'),'practice'),h('p',{id:'assessment-error',role:'alert'},failure),
+   h('section',{class:'lesson-document quiz-result-summary'},readerHeader(testTitle(s).replace(' · ',' • ')),h('div',{class:'quiz-result-content stack'},
+    h('div',{class:'quiz-result-hero stack'},
+      h('div',{class:'quiz-result-ring'+(d.pending?' is-pending':['exam','verification','diagnostic','challenge'].includes(s.config.mode)&&s.reason==='completed'?(d.passed?' is-pass':' is-fail'):' is-neutral')},ringView),
+      headingBlock),
+    h('div',{class:'quiz-result-counts'},metrics.map(([el])=>el)),
+    more)),
+   reviewView,exportActions);
+  if(fresh&&!reducedResultMotion()&&typeof requestAnimationFrame==='function')animateResult(page,ringView,metrics,headingBlock,more,reviewView,exportActions,d);
+  return page;
  }
  function distribution(d){
   return h('div',{class:'quiz-topic-track quiz-distribution',role:'img','aria-label':d.correct+' '+tr('corrette','correct')+', '+d.incorrect+' '+tr('errate','incorrect')+', '+d.skipped+' '+tr('saltate','skipped')+', '+d.pending+' '+tr('in attesa','pending')},[['correct',d.correct],['incorrect',d.incorrect],['skipped',d.skipped],['pending',d.pending]].filter(x=>x[1]).map(([kind,n])=>{const el=h('span',{class:'quiz-topic-fill is-'+kind});el.style.flexGrow=String(n);return el}));
@@ -362,5 +403,5 @@ export function createAssessment({h,btn,panel,stack,actions,heading,goto,icon,ri
    panel(h('h2',{},tr('Preparazione per obiettivo','Mastery by objective')),rows.length?h('div',{class:'assessment-table-wrap'},matrix):message('Nessun risultato importato.','No imported results.'),records),
    panel(h('h2',{},tr('Analisi aggregata delle domande','Aggregate item analytics')),analytics));
  }
- return {overview(){load();const a=session(),latest=data.sessions.slice().reverse().find(s=>s.status==='finished'&&s.reason!=='reader');return {active:!!a&&a.status!=='finished',latest:latest?{...summary(latest),at:new Date(latest.finishedAt).toISOString()}:null,count:bank().filter(q=>q.status==='published').length}},recordReader(q,index,meta={}){load();const observation=legacyObservation(course(),q,index,{...meta,id:uid(),lang:lang()});if(observation){data.sessions.push(observation);persist()}},render(page,id){if(timer){clearInterval(timer);timer=null}load();return ({'practice-level':()=>levels(id),assessment:()=>configure(id),'assessment-bank':bankView,'assessment-run':run,'assessment-result':()=>results(id),'assessment-report':()=>report(id),'assessment-history':history,'assessment-mastery':masteryView,'assessment-analytics':analytics,'assessment-class':classView}[page]||configure)()},unmount(){if(timer){clearInterval(timer);timer=null}}};
+ return {overview(){load();const a=session(),latest=data.sessions.slice().reverse().find(s=>s.status==='finished'&&s.reason!=='reader');return {active:!!a&&a.status!=='finished',latest:latest?{...summary(latest),at:new Date(latest.finishedAt).toISOString()}:null,count:bank().filter(q=>q.status==='published').length}},recordReader(q,index,meta={}){load();const observation=legacyObservation(course(),q,index,{...meta,id:uid(),lang:lang()});if(observation){data.sessions.push(observation);persist()}},render(page,id){cancelResultAnimation();if(page!=='assessment-result')freshResultId=null;if(timer){clearInterval(timer);timer=null}load();return ({'practice-level':()=>levels(id),assessment:()=>configure(id),'assessment-bank':bankView,'assessment-run':run,'assessment-result':()=>results(id),'assessment-report':()=>report(id),'assessment-history':history,'assessment-mastery':masteryView,'assessment-analytics':analytics,'assessment-class':classView}[page]||configure)()},unmount(){cancelResultAnimation();freshResultId=null;if(timer){clearInterval(timer);timer=null}}};
 }
