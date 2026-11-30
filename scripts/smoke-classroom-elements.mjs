@@ -36,7 +36,7 @@ try{
    {date:bi('1908 / 1915'),title:bi('Sicilia e Marsica'),text:bi("Dal XIX secolo emerge l’idea di strutture di tutela. Regi decreti emanati a posteriori.")}]};
   const realLesson=bi('La storia della Protezione Civile'),realTitle=bi('Dalla reazione alla prevenzione');
   const realQuestion={q:{prompt:bi("Quale cambiamento introduce l’Illuminismo?"),options:['Creazione del SNPC','Abolizione dei soccorsi','Studio scientifico dei fenomeni'].map(bi),correct:2},title:bi('Verifica: Dalla reazione alla prevenzione'),layout:'question'};
-  const realProse={layout:'text',title:bi('1966–1982: nasce il coordinamento'),block:rich('rich',"Il caso Vermicino (Alfredino Rampi caduto in un pozzo) mostra anch’esso la necessità di coordinamento. La slide 9 riporta 1980: data da verificare, non usata nelle domande.")};
+  const realProse={layout:'text',title:bi('1966–1982: nasce il coordinamento'),block:{type:'rich',content:{it:[{text:"Il caso Vermicino (Alfredino Rampi caduto in un pozzo) mostra anch’esso la necessità di coordinamento. La slide 9 riporta 1980: data da verificare, non usata nelle domande."}]}}};
   const required=[...componentTypes,'flowchart','classification','text','concept'];
   const missing=required.filter(type=>!samples.some(b=>b.type===type)||!PROJECTION_ELEMENT_TYPES.includes(type));
   const stats=[],failures=[],htmls={},root=document.getElementById('root'),planSignatures=new Map();

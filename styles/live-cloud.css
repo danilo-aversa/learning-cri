@@ -376,12 +376,12 @@ html.live-preview-document{font-size:100%!important;background:var(--white);colo
 .live-e-flow-nodes,.live-e-flow-edges,.live-e-edge-list{padding-inline-start:28px;display:grid;gap:10px;font-size:24px;line-height:1.28}
 .live-e-flow-nodes strong{color:var(--e-red)}
 .live-e-flow-edges>li,.live-e-flow-nodes>li{border-block-end:1px solid var(--e-line);padding-block-end:8px}
-.live-e-authored-diagram .diagram-print-svg{width:100%;height:auto;max-height:440px;margin:auto;--diagram-edge-ink:var(--e-red);--diagram-stage-surface:#fff;--diagram-edge-width:.14}
+.live-e-authored-diagram .diagram-print-svg{width:100%;height:auto;max-height:365px;margin:auto;--diagram-edge-ink:var(--e-red);--diagram-stage-surface:#fff;--diagram-edge-width:.14}
 .live-e-authored-diagram .diagram-print-svg [data-node-color=neutral]{--diagram-fill:#FFF2F4;--diagram-outline:#B51D35;--diagram-ink:#181A20}
 .live-e-authored-diagram .diagram-print-svg .diagram-node-shape{stroke-width:.12}
 .live-e-unrouted,.live-e-diagram-transcript{font-size:23px;line-height:1.25}
 .live-e-plan{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);align-items:start;gap:26px}
-.live-e-plan-map{display:grid;width:100%;height:330px;gap:4px;border:2px solid var(--e-red);padding:4px;background:repeating-linear-gradient(45deg,#fff,#fff 8px,#FCE8EC 8px,#FCE8EC 9px)}
+.live-e-plan-map{display:grid;width:100%;height:290px;gap:4px;border:2px solid var(--e-red);padding:4px;background:repeating-linear-gradient(45deg,#fff,#fff 8px,#FCE8EC 8px,#FCE8EC 9px)}
 .live-e-zone{display:grid;place-items:center;background:var(--e-pink);border:1.5px solid var(--e-red);color:var(--e-red-deep);font-weight:750;font-size:25px;min-width:0;overflow-wrap:anywhere}
 .live-e-zone[data-zone="2"],.live-e-zone[data-zone="5"],.live-e-zone[data-zone="8"]{background:#DCECF5;border-color:#245E87;color:#173D5D}
 .live-e-zone[data-zone="3"],.live-e-zone[data-zone="6"],.live-e-zone[data-zone="9"]{background:#F9EACD;border-color:#946000;color:#724700}
@@ -466,3 +466,5 @@ html.live-preview-document{font-size:100%!important;background:var(--white);colo
 .live-editorial[data-density=short][data-layout=text] .live-slide-body{display:grid;align-content:center}
 .live-editorial[data-density=short][data-layout=text] .live-v2-rich{font-size:38px;line-height:1.4;max-width:930px}
 .live-editorial .live-v2-component-title{margin-block-end:18px}
+
+.live-e-plan-legend{gap:7px}.live-e-plan-legend>li{padding-block-end:6px}.live-e-plan .live-e-caption{margin-top:8px}
