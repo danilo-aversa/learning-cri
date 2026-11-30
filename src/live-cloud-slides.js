@@ -1,5 +1,6 @@
 // Projection-specific planning, never mutate authored data.
 export const LIVE_WIDTH=1280,LIVE_HEIGHT=720;
+export const PRESENTATION_ENGINE='2.1', MIN_CONTENT_SCALE=.94;
 // A presentation is a fixed logical widescreen slide, independent of the screen resolution.
 export function canvasPlacement(width,height){
  const scale=Math.max(0,Math.min(width/LIVE_WIDTH,height/LIVE_HEIGHT));
@@ -22,19 +23,39 @@ export function measureSlide(el){
    if(w>inner.clientWidth)inner.style.width=w+'px';
    const fit=contentPlacement(body.clientWidth,body.clientHeight,Math.max(inner.clientWidth,inner.scrollWidth),Math.max(inner.clientHeight,inner.scrollHeight));
    inner.style.setProperty('--live-fit',String(fit.scale||1));inner.style.setProperty('--live-offset-x',fit.x+'px');
-   el.dataset.fit=String(fit.scale);if(fit.scale<.88)el.dataset.dense='true';else delete el.dataset.dense;
+   el.dataset.fit=String(fit.scale);if(fit.scale<MIN_CONTENT_SCALE)el.dataset.dense='true';else delete el.dataset.dense;
   }
  }finally{measure.remove()}
  return el;
 }
-export function planLiveFrames(lesson,pilot,questionBy,{language='it',fits=null}={}){
+export function planLiveFrames(lesson,pilot,questionBy,{language='it',fits=null,cover=false}={}){
  const frames=[],diagnostics=[];
  const visible=b=>b?.classroomVisible!==false;
  const titleFor=b=>b.content?Object.fromEntries(['it','en'].map(lang=>[lang,(b.content[lang]||[]).map(s=>s.text??s.label??'').join('')])):b.text;
  const keyFor=(b,legacy)=>b.type==='table'?'rows':b.type==='sequence'&&legacy?'refs':['sequence','timeline','list','gallery','flashcards','checklist','completion','key-points','recap'].includes(b.type)?'items':null;
  const limits={sequence:3,timeline:3,list:6,table:5,gallery:1,flashcards:4,checklist:6,completion:4,'key-points':6,recap:6};
+ const layouts={rich:'text',heading:'text',text:'text',concept:'text',list:'points','key-points':'points',recap:'recap',comparison:'comparison',example:'example',warning:'warning',reference:'reference',table:'table',sequence:'sequence',timeline:'timeline',image:'image',gallery:'image',diagram:'diagram',hierarchy:'diagram',flowchart:'diagram','site-plan':'diagram','bar-chart':'chart',formula:'formula',matching:'exercise',ordering:'exercise',classification:'exercise',completion:'exercise',flashcards:'exercise',checklist:'checklist'};
+ const words=value=>String(value??'').trim().split(/\s+/u).filter(Boolean).length;
+ const local=v=>typeof v==='string'?v:v?.[language]??v?.it??'';
+ const shortSource=b=>b?.type==='reference'&&/^(fonte|source)$/iu.test(local(b.title).trim())&&words(local(b.text))<=45;
+ const textLike=new Set(['rich','list','key-points']);
+ const companion=new Set(['example','warning','comparison','table','sequence','checklist']);
+ const exercise=new Set(['question','matching','ordering','classification','completion','flashcards']);
+ const stackable=new Set([...textLike,...companion]);
+ function composeLayout(parts,next){
+  const blocks=parts.map(f=>f.block),a=blocks.at(-1),b=next.block;
+  if(!a||!b||parts.length>=3||blocks.some(x=>exercise.has(x.type)||x.type==='reference'))return null;
+  if(shortSource(b)&&parts.length<=2&&!blocks.some(x=>x.type==='image'||x.type==='gallery')&&stackable.has(a.type))return parts.length===1?'with-source': 'stacked-source';
+  if(parts.length!==1)return null;
+  if(a.type==='rich'&&b.type==='image'&&!b.hotspots?.length)return 'text-image';
+  if(a.type==='image'&&!a.hotspots?.length&&b.type==='rich')return 'image-text';
+  if(textLike.has(a.type)&&textLike.has(b.type))return a.type==='rich'&&b.type!=='rich'||b.type==='rich'&&a.type!=='rich'?'text-points':'stacked';
+  if(textLike.has(a.type)&&companion.has(b.type)||companion.has(a.type)&&textLike.has(b.type))return 'stacked';
+  if((a.type==='comparison'||a.type==='table'||a.type==='sequence'||a.type==='checklist')&&['warning','example'].includes(b.type))return 'stacked';
+  return null;
+ }
  const fit=f=>!fits||fits(f)!==false;
- const make=(block,title,legacy,step,offset=0)=>({title,block,legacy,stepId:step?.id??null,original:block,offset,part:1,total:1,sourceId:block.id??null});
+ const make=(block,title,legacy,step,offset=0)=>({title,block,legacy,stepId:step?.id??null,original:block,offset,part:1,total:1,sourceId:block.id??null,layout:layouts[block.type]||'content'});
  function splitText(b){
   if(b.type!=='rich'||!b.content)return null;
   const segs=b.content[language]||b.content.it||[];
@@ -63,47 +84,55 @@ export function planLiveFrames(lesson,pilot,questionBy,{language='it',fits=null}
   function append(block,offset,depth=0){
    const f={...make(block,title,legacy,step,offset),original:b,...(heading?{headingSourceId:heading.id??null}:{})};
    if(fit(f)){parts.push(f);return}
-   if(depth<24&&key&&block[key]?.length>1&&b.type!=='gallery'){
+   if(depth<12&&key&&block[key]?.length>1&&b.type!=='gallery'){
     const mid=Math.ceil(block[key].length/2);
     append({...block,[key]:block[key].slice(0,mid)},offset,depth+1);
     append({...block,[key]:block[key].slice(mid)},offset+mid,depth+1);return;
    }
-   const text=depth<24&&splitText(block);
+   const text=depth<12&&parts.length<63&&splitText(block);
    if(text){append(text[0],offset,depth+1);append(text[1],offset+1,depth+1);return}
    f.dense=true;diagnostics.push({code:'dense-content',stepId:f.stepId,sourceId:f.sourceId,type:b.type});parts.push(f);
   }
-  if(arr?.length&&size){for(let i=0;i<arr.length;i+=size)append({...b,[key]:arr.slice(i,i+size)},i)}
+  if(arr?.length&&size){
+   // With actual measurement, try the complete list/table first. Galleries and flashcards
+   // stay bounded; every fallback divides only at original item boundaries.
+   const cap=fits&&b.type!=='gallery'&&b.type!=='flashcards'&&b.type!=='completion'?arr.length:size;
+   for(let i=0;i<arr.length;i+=cap)append({...b,[key]:arr.slice(i,i+cap)},i);
+  }
   else append(b,0);
   return parts.map((f,i)=>({...f,part:i+1,total:parts.length}));
  }
  function question(ref,title,step){
   const q=questionBy(ref);
   if(!q){diagnostics.push({code:'missing-question',stepId:step?.id??null,ref});return}
-  const f={q,title,stepId:step?.id??null,sourceId:ref};
+  const f={q,title,stepId:step?.id??null,sourceId:ref,layout:'question'};
   if(!fit(f)){f.dense=true;diagnostics.push({code:'dense-question',stepId:f.stepId,ref})}
   frames.push(f);
  }
  function process(blocks,step,legacy=false){
   if(!visible(step))return;
-  let title=step.title,explicit=false,heading=null,buffer=null;
+  // A named Reader step is itself a semantic group. Internal headings and hidden
+  // blocks are hard barriers. Legacy flat lessons are never merged by proximity.
+  let title=step.title,groupOpen=!legacy,heading=null,buffer=null;
   function flush(){if(buffer){frames.push(buffer);buffer=null}}
   function orphan(){if(heading){if(visible(heading))frames.push(...paginate(heading,step.title,legacy,step));heading=null}}
-  for(const b of blocks){
-   if(b.type==='heading'){flush();orphan();explicit=visible(b);title=explicit?titleFor(b):step.title;heading=b;continue}
+  for(const [sourceIndex,b] of blocks.entries()){
+   if(b.type==='heading'){flush();orphan();groupOpen=!legacy&&visible(b);title=visible(b)?titleFor(b):step.title;heading=b;continue}
    if(!visible(b)){flush();continue}
    if(b.type==='question'){flush();orphan();question(b.ref,title,step);continue}
-   const sub=paginate(b,title,legacy,step,visible(heading)?heading:null);
-   // Only adjacent, short text-like blocks under an explicit authored heading.
-   // No image/example/diagram associations inferred from proximity.
-   const combinable=explicit&&!legacy&&sub.length===1&&!sub[0].dense&&['rich','list','key-points'].includes(b.type);
+   const sub=paginate(b,title,legacy,step,visible(heading)?heading:null).map(f=>({...f,sourceIndex}));
    if(heading)heading=null;
-   if(combinable&&buffer){
-    const blocks=[buffer,...sub];
-    const candidate={...buffer,layout:'stacked',blocks,sourceIds:blocks.map(x=>x.sourceId)};
-    if(fits&&fit(candidate)){frames.push(candidate);buffer=null;continue}
+   const eligible=groupOpen&&sub.length===1&&!sub[0].dense&&!exercise.has(b.type);
+   if(eligible&&buffer&&fits){
+    const parts=buffer.blocks||[buffer],layout=composeLayout(parts,sub[0]);
+    if(layout){
+     const members=[...parts,sub[0]];
+     const candidate={...parts[0],layout,blocks:members,sourceIds:members.map(x=>x.sourceId),sourceIndexes:members.map(x=>x.sourceIndex)};
+     if(fit(candidate)){buffer=candidate;continue}
+    }
    }
    flush();
-   if(combinable)buffer=sub[0];else frames.push(...sub);
+   if(eligible&&fits&&!shortSource(b))buffer=sub[0];else frames.push(...sub);
   }
   flush();orphan();
  }
@@ -116,6 +145,7 @@ export function planLiveFrames(lesson,pilot,questionBy,{language='it',fits=null}
    }
   }
  }else process(lesson.blocks||[],{title:lesson.title},true);
+ if(cover&&frames.length){const opening={layout:'cover',title:lesson.title,stepId:null};if(!fit(opening)){opening.dense=true;diagnostics.push({code:'dense-cover'})}frames.unshift(opening)}
  Object.defineProperty(frames,'diagnostics',{value:diagnostics,enumerable:false});
  return frames;
 }
@@ -149,7 +179,7 @@ export function sanitizeSlide(markup,doc=globalThis.document){
 export function previewKey(s){return s&&s.phone==='approved'?s.index+'/'+Boolean(s.revealed):null}
 export function previewDocument(markup,base,doc=globalThis.document){
  const root=new URL('.',base),origin=root.origin;
- const style=['tokens.css','app.css','diagram.css','live-cloud.css'].map(n=>'<link rel="stylesheet" href="'+new URL('styles/'+n+'?v=classroom2',root).href+'">').join('');
+ const style=['tokens.css','app.css','diagram.css','live-cloud.css'].map(n=>'<link rel="stylesheet" href="'+new URL('styles/'+n+'?v=classroom21',root).href+'">').join('');
  const csp="default-src 'none'; script-src 'none'; style-src "+origin+" 'unsafe-inline'; img-src data:; font-src "+origin+"; object-src 'none'; base-uri 'none'; form-action 'none'";
  return '<!doctype html><html class="live-preview-document"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="'+csp+'">'+style+'</head><body class="live-preview-body">'+sanitizeSlide(markup,doc)+'</body></html>';
 }
