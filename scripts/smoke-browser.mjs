@@ -12,11 +12,11 @@ try{
  await mkdir('qa',{recursive:true});await page.goto('http://127.0.0.1:8765/');
  const button=name=>page.getByRole('button',{name,exact:true});
  await page.getByRole('heading',{name:'Continua a studiare'}).waitFor();
- assert.equal(await page.locator('#release-version').textContent(),'v0.5.56');
+ assert.equal(await page.locator('#release-version').textContent(),'v0.5.57');
  assert.ok(await page.evaluate(()=>!CSS.supports('scrollbar-color','red white')||getComputedStyle(document.documentElement).scrollbarColor.startsWith('rgb(181, 29, 53)')),'native CRI scrollbar color');
  assert.ok(await page.evaluate(()=>getComputedStyle(document.documentElement).scrollbarWidth==='auto'),'native scrollbar sizing retained');
- assert.equal(await page.locator('meta[name=application-version]').getAttribute('content'),'0.5.56');
- assert.ok(await page.locator('script[type=module]').getAttribute('src').then(x=>x.endsWith('?v=0.5.56')));
+ assert.equal(await page.locator('meta[name=application-version]').getAttribute('content'),'0.5.57');
+ assert.ok(await page.locator('script[type=module]').getAttribute('src').then(x=>x.endsWith('?v=0.5.57')));
  await page.screenshot({path:'qa/home-desktop.png',fullPage:true});
  assert.ok(await page.locator('svg.lucide').count()>0,'Lucide icons rendered');
  await page.locator('.home-layout').waitFor();
@@ -565,7 +565,7 @@ await page.getByLabel('Content language',{exact:true}).selectOption('it');await 
   for(let i=0;i<=Math.ceil(length);i++){const p=path.getPointAtLength(Math.min(i,length)).matrixTransform(matrix);if(labels.some(r=>p.x>r.left&&p.x<r.right&&p.y>r.top&&p.y<r.bottom))return false}
   return true;
  }),'sequence path never crosses label bounds');
- assert.equal(await track.locator('.sequence-turn-arrow').count(),await seq.locator('[data-outlet="bottom"]').count());
+ assert.equal(await track.locator('.sequence-direction-arrow').count(),6);
  assert.ok(await seq.locator('.sequence-piece').evaluateAll(nodes=>nodes.every(el=>getComputedStyle(el).backgroundColor==='rgba(0, 0, 0, 0)')),'no card backgrounds');
  await seq.evaluate(el=>el.style.removeProperty('inline-size'));
  const styledTable=gallery.locator('[data-sample="table"] .reader-table');
@@ -597,7 +597,16 @@ await page.getByLabel('Content language',{exact:true}).selectOption('it');await 
  assert.equal(await timeline.locator('.lucide-notebook-pen').count(),1);
  assert.equal(await timeline.locator('.lucide-workflow').count(),1);
  assert.equal(await timeline.locator('.lucide-clipboard-check').count(),1);
+ assert.ok(await timeline.locator('.visual-timeline>li').first().evaluate(el=>{const p=getComputedStyle(el,'::after');return parseFloat(p.width)>=2&&p.borderInlineStartWidth==='0px'&&p.backgroundColor!=='rgba(0, 0, 0, 0)'}),'timeline uses continuous colored connector');
+ const org=gallery.locator('[data-visual="hierarchy"]');
+ assert.equal(await org.locator('.visual-org-node').count(),5);
+ assert.equal(await org.locator('.visual-org-children').count(),2);
+ assert.equal(await org.locator('[data-org-depth="0"]>.visual-org-node').count(),1);
+ assert.equal(await org.locator('[data-org-depth="2"]>.visual-org-node').count(),2);
+ assert.ok(await org.locator('.visual-org-tree').evaluate(el=>['flex','grid'].includes(getComputedStyle(el).display)));
  const plan=gallery.locator('[data-visual="site-plan"]');
+ assert.equal(await plan.locator('.visual-plan-info').isVisible(),false);
+ assert.equal(await plan.locator('.visual-disclosure').getAttribute('open'),null);
  await plan.getByRole('button',{name:'3. Area A',exact:true}).click();
  assert.equal(await plan.getByRole('button',{name:'3. Area A',exact:true}).getAttribute('aria-pressed'),'true');
  assert.match(await plan.locator('.visual-plan-info').textContent(),/Demo space A/);
@@ -618,6 +627,8 @@ await page.getByLabel('Content language',{exact:true}).selectOption('it');await 
  await page.locator('dialog.visual-image-dialog').waitFor({state:'detached'});
  assert.ok(await zoom.evaluate(el=>document.activeElement===el),'image dialog restores focus');
  const match=gallery.locator('[data-visual="matching"]');
+ assert.ok(await match.getByRole('button',{name:'Check',exact:true}).isDisabled());
+ assert.equal(await match.getByRole('button',{name:'Reset',exact:true}).count(),0);
  for(const [i,v] of ['a','b','c'].entries())await match.locator('select').nth(i).selectOption(v);
  await match.getByRole('button',{name:'Check',exact:true}).click();
  assert.equal(await match.locator('.visual-status').getAttribute('data-outcome'),'success');
@@ -650,8 +661,9 @@ await page.getByLabel('Content language',{exact:true}).selectOption('it');await 
  await page.setViewportSize({width:320,height:800});
  await page.waitForFunction(()=>document.querySelector('.gallery-catalog.screen-only .reader-sequence')?.dataset.columns==='1');
  assert.equal(await gallery.locator('.reader-sequence [data-outlet="bottom"]').count(),6);
- assert.equal(await gallery.locator('[data-sample="sequence"] .sequence-turn-arrow').count(),0);
+ assert.equal(await gallery.locator('[data-sample="sequence"] .sequence-direction-arrow').count(),6);
  assert.ok(await gallery.locator('[data-sample="sequence"] .reader-sequence .sequence-piece').evaluateAll(nodes=>nodes.every(el=>getComputedStyle(el).flexDirection==='row')),'vertical labels beside markers');
+ assert.ok(await gallery.locator('[data-visual="hierarchy"] .visual-org-tree').evaluate(el=>getComputedStyle(el).display==='grid'),'organisation chart reflows to vertical');
  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth+1),'visual gallery reflows at 320px/200%');
  await page.screenshot({path:'qa/reader-components-mobile-contrast.png',fullPage:true});
 

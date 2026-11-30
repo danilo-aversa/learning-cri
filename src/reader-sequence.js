@@ -13,13 +13,13 @@ export function sequenceColumns(count,available,minimum){
 // U-turns extend beyond the entire label cell before descending.
 // The reserved side gutter contains both rounded corners and the direction arrow.
 export function sequenceRoute(points,columns,width,bend=12){
- if(!points.length)return {path:"",turns:[]};
+ if(!points.length)return {path:"",turns:[],arrows:[]};
  const fmt=n=>String(Math.round(n*1000)/1000);
  const point=(x,y)=>fmt(x)+" "+fmt(y);
- let path="M "+point(points[0].x,points[0].y);const turns=[];
+ let path="M "+point(points[0].x,points[0].y);const turns=[],arrows=[];
  for(let i=1;i<points.length;i++){
   const a=points[i-1],b=points[i];
-  if(a.row===b.row||columns===1){path+=" L "+point(b.x,b.y);continue}
+  if(a.row===b.row||columns===1){path+=" L "+point(b.x,b.y);arrows.push({x:(a.x+b.x)/2,y:(a.y+b.y)/2,angle:Math.atan2(b.y-a.y,b.x-a.x)*180/Math.PI});continue}
   const prev=points[i-2],dir=prev&&prev.row===a.row&&a.x!==prev.x?Math.sign(a.x-prev.x):(a.x>=width/2?1:-1);
   const boundary=dir>0?Math.max(a.right??a.x,b.right??b.x):Math.min(a.left??a.x,b.left??b.x);
   const outer=dir>0?Math.min(width-6,boundary+bend):Math.max(6,boundary-bend);
@@ -27,9 +27,9 @@ export function sequenceRoute(points,columns,width,bend=12){
   const shoulder=outer-dir*radius,k=.55228475;
   path+=" L "+point(shoulder,a.y)+" C "+point(shoulder+dir*radius*k,a.y)+" "+point(outer,a.y+radius*(1-k))+" "+point(outer,a.y+radius);
   path+=" L "+point(outer,b.y-radius)+" C "+point(outer,b.y-radius*(1-k))+" "+point(shoulder+dir*radius*k,b.y)+" "+point(shoulder,b.y)+" L "+point(b.x,b.y);
-  turns.push({x:outer,y:(a.y+b.y)/2});
+  turns.push({x:outer,y:(a.y+b.y)/2});arrows.push({x:outer,y:(a.y+b.y)/2,angle:90});
  }
- return {path,turns};
+ return {path,turns,arrows};
 }
 function apply(list,columns,rtl=false){
  const pieces=[...list.children],layout=sequenceLayout(pieces.length,columns,rtl);
@@ -59,7 +59,7 @@ function drawTrack(list){
  const css=getComputedStyle(list),rem=parseFloat(getComputedStyle(document.documentElement).fontSize)||16,bend=(parseFloat(css.getPropertyValue("--sequence-turn-reach"))||.75)*rem;
  const route=sequenceRoute(points,Number(list.dataset.columns),width,bend);
  track.setAttribute("viewBox","0 0 "+width+" "+height);
- track.replaceChildren(svg("path",{class:"sequence-track-line",d:route.path}),...route.turns.map(t=>svg("path",{class:"sequence-turn-arrow",d:"M "+(t.x-4)+" "+(t.y-3)+" L "+t.x+" "+(t.y+2)+" L "+(t.x+4)+" "+(t.y-3)})));
+ track.replaceChildren(svg("path",{class:"sequence-track-line",d:route.path}),...route.arrows.map(t=>svg("path",{class:"sequence-turn-arrow sequence-direction-arrow",d:"M -3 -4 L 2 0 L -3 4",transform:"translate("+t.x+" "+t.y+") rotate("+t.angle+")"})));
 }
 // One observer per rendered page. Hidden print copies are measured on beforeprint.
 export function mountSequences(root){

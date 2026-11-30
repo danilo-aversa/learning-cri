@@ -334,3 +334,18 @@
 :root[data-contrast=high]{--quiz-answer-neutral-bg:var(--surface);--quiz-answer-neutral-ink:var(--text);--quiz-answer-edge:var(--text)}
 
 :root{--quiz-outcome-nav-gap:var(--space-3)}
+
+/* Shared visual grammar for procedural and informational components. */
+:root{
+ --visual-connector-width:2px;--visual-connector-ink:color-mix(in srgb,var(--accent) 45%,var(--surface));
+ --visual-connector-strong:color-mix(in srgb,var(--accent) 70%,var(--surface));
+ --visual-node-start:var(--surface);--visual-node-end:color-mix(in srgb,var(--accent) 5%,var(--surface));--visual-node-edge:color-mix(in srgb,var(--accent) 25%,var(--border));
+ --visual-org-node-min:7.25rem;--visual-org-node-max:13rem;--visual-org-branch-gap:var(--space-5);--visual-org-sibling-gap:var(--space-2);
+ --visual-zone-start:var(--surface);--visual-zone-end:color-mix(in srgb,var(--accent) 8%,var(--surface));
+ --visual-affordance-bg:var(--step-selected-bg);--visual-affordance-ink:var(--step-selected-ink);--visual-affordance-size:var(--target);
+ --visual-bar-start:var(--red-light);--visual-bar-end:var(--red);--visual-bar-height:.75rem;
+ --timeline-line-width:3px;--timeline-line:var(--visual-connector-ink);
+ --sequence-track-ink:var(--visual-connector-ink);
+}
+:root[data-theme=dark]{--visual-node-end:color-mix(in srgb,var(--accent) 10%,var(--surface));--visual-zone-end:color-mix(in srgb,var(--accent) 12%,var(--surface));--visual-bar-start:var(--red);--visual-bar-end:var(--accent)}
+:root[data-contrast=high]{--visual-connector-ink:var(--text);--visual-connector-strong:var(--text);--visual-node-start:var(--surface);--visual-node-end:var(--surface);--visual-node-edge:var(--text);--visual-zone-start:var(--surface);--visual-zone-end:var(--surface);--visual-bar-start:var(--text);--visual-bar-end:var(--text);--timeline-line:var(--text);--sequence-track-ink:var(--text)}

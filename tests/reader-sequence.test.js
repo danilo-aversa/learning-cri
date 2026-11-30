@@ -17,8 +17,19 @@ test("mirrored route turns to the correct physical side",()=>{
  assert.equal(r.turns[0].x,13);assert.ok(r.path.includes("L 25 30 C"));
 });
 test("vertical, single, and empty sequences have no artificial turns",()=>{
- assert.deepEqual(sequenceRoute([],1,100),{path:"",turns:[]});
- assert.deepEqual(sequenceRoute([{x:20,y:10,row:0}],1,100),{path:"M 20 10",turns:[]});
+ assert.deepEqual(sequenceRoute([],1,100),{path:"",turns:[],arrows:[]});
+ assert.deepEqual(sequenceRoute([{x:20,y:10,row:0}],1,100),{path:"M 20 10",turns:[],arrows:[]});
  const r=sequenceRoute([{x:20,y:10,row:0},{x:20,y:60,row:1},{x:20,y:130,row:2}],1,100);
  assert.equal(r.path,"M 20 10 L 20 60 L 20 130");assert.deepEqual(r.turns,[]);
+});
+
+test("each adjacent pair gets exactly one correctly directed midpoint arrow",()=>{
+ const pts=sequenceLayout(7,3).map(p=>({x:70+p.col*100,y:30+p.row*100,row:p.row,left:25+p.col*100,right:115+p.col*100}));
+ const r=sequenceRoute(pts,3,340,12);assert.equal(r.arrows.length,6);
+ assert.deepEqual(r.arrows.map(a=>a.angle),[0,0,90,180,180,90]);
+ assert.deepEqual(r.arrows[0],{x:120,y:30,angle:0});
+ const vertical=sequenceRoute([{x:20,y:10,row:0},{x:20,y:60,row:1}],1,100);
+ assert.deepEqual(vertical.arrows,[{x:20,y:35,angle:90}]);
+ const rtl=sequenceRoute([{x:200,y:30,row:0},{x:100,y:30,row:0}],2,240);
+ assert.equal(rtl.arrows[0].angle,180);
 });

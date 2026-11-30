@@ -246,3 +246,7 @@ Replaces interlocking sequence pieces with a continuous red serpentine path, num
 ## v0.5.54 — Sequence turns outside labels
 
 Reserved side gutters contain rounded U-turns outside the full label-cell bounds. Row capacity is balanced to avoid sparse final rows (for example 4+3 rather than 5+2). The single-column layout remains unchanged. Added geometric and browser overlap regressions.
+
+## v0.5.57 — Reader visual component refresh
+
+Every sequence transition has a directional midpoint arrow, including horizontal and single-column transitions. Timeline connectors use a rounded shared accent track. Organisation charts use genuine top-down branches with responsive nested layout and complete print content. Flow paths, site plans, formulas, quantitative bars, image galleries, matching and ordering share restrained surfaces and contextual controls; unnecessary area details, image zoom controls and exercise reset controls are hidden until relevant. Existing content schema and scoring are unchanged. Dedicated Studio authoring of previously read-only visual types is outside this visual revision.
