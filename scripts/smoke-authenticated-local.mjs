@@ -238,3 +238,26 @@ console.log('PASS real HTTP Homework authoring, review, assignment, private resp
  const auto=await hw(teacher,'review_start',{p_recipient:adoptedRecipient.id,p_expected:2,p_correction_reason:null});
  assert.equal(auto.review.items[0].points,1);
  console.log('PASS real HTTP Question Bank privacy, independent sharing, server grading, Classroom manifest and pinned Homework adoption/automatic grading');
+
+ // Advanced shared practice and topic metadata are checked against real Auth.
+ const classified=await qb(teacher,'save_classified_question',{p_course:registry.id,p_question:null,p_expected:null,p_payload:{prompt:{it:'Domanda avanzata QA?',en:'Advanced QA question?'},options:[{it:'Giusta',en:'Right'},{it:'Sbagliata',en:'Wrong'}],correct:0,explanation:{it:'QA',en:'QA'}},p_objective:null,p_objective_title:{it:'Obiettivo avanzato QA',en:'Advanced QA objective'},p_source:'Fixture QA',p_difficulty:4,p_topic_ids:[],p_new_topics:[{it:'Argomento avanzato QA',en:'Advanced QA topic'}]});
+ const classifiedRow=(await qb(teacher,'course_bank',{p_course:registry.id,p_after:null,p_limit:50})).find(q=>q.id===classified.id);
+ assert.equal(classifiedRow.topics.length,1);const topicId=classifiedRow.topics[0].id,objectiveId=classifiedRow.objectiveId;
+ const before=await qb(learner,'practice_facets',{p_edition:edition});assert.ok(!before.topics.some(x=>x.id===topicId));
+ await qb(peer,'practice_facets',{p_edition:edition},403);
+ const classifiedShare=await qb(teacher,'request_share',{p_question:classified.id,p_revision:classified.revisionId,p_confirm_rights:true});
+ const queue=(await qb(reviewer,'share_review_queue',{p_org:org,p_after:null,p_limit:50})).find(x=>x.id===classifiedShare);
+ assert.equal(queue.topics[0].id,topicId);
+ await qb(reviewer,'review_share',{p_request:classifiedShare,p_decision:'approved',p_note:'QA classification'});
+ const after=await qb(learner,'practice_facets',{p_edition:edition});assert.ok(after.topics.some(x=>x.id===topicId));assert.ok(after.objectives.some(x=>x.id===objectiveId));
+ assert.ok(after.difficulty.some(x=>x.level===4));
+ const filterParams={p_edition:edition,p_request:uuid(),p_mode:'training',p_count:5,p_filters:{minDifficulty:4,maxDifficulty:4,includeUnclassified:false,objectives:[objectiveId],topics:[topicId]}};
+ const filtered=await qb(learner,'start_filtered_practice',filterParams);
+ assert.equal(filtered.itemCount,1);assert.equal(filtered.shortfall,4);assert.equal(filtered.items[0].revisionId,classified.revisionId);assert.deepEqual(filtered.filters.topics,[topicId]);assert.ok(!('correctIndex' in filtered.items[0]));
+ assert.deepEqual(await qb(learner,'start_filtered_practice',filterParams),filtered);
+ await qb(learner,'finish_practice',{p_attempt:filtered.id});
+ const recovered=await qb(learner,'start_filtered_practice',{p_edition:edition,p_request:uuid(),p_mode:'training',p_count:10,p_filters:{recoveryFrom:filtered.id}});
+ assert.equal(recovered.itemCount,1);assert.equal(recovered.items[0].revisionId,classified.revisionId);
+ await qb(learner,'finish_practice',{p_attempt:recovered.id});
+ await qb(learner,'start_filtered_practice',{p_edition:edition,p_request:uuid(),p_mode:'training',p_count:5,p_filters:{minDifficulty:5,maxDifficulty:5,includeUnclassified:false}},400);
+ console.log('PASS real HTTP topic privacy/review, approved facets, filtered attempts, idempotency, shortfall and targeted recovery');
