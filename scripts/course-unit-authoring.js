@@ -37,3 +37,18 @@ export function compileUnit({position,moduleId,id,title,pages,file,sections,reca
  steps.push(step('final',['Verifica finale','Final check'],{questions:finals}));
  return {position,lesson_id:id,lesson:{id,version:3,moduleId,title:tr(title),blocks},reader:{schemaVersion:2,lessonId:id,terms,steps},concepts,questions,sources};
 }
+
+export function authoring(moduleId,file){
+ const B=s=>{const a=s.split('§');if(a.length===1)return [s,s];if(a.length!==2)throw Error('invalid bilingual separator');return a};
+ const P=s=>p(...B(s)),L=(...a)=>list(...a.map(B)),K=(...a)=>key(...a.map(B)),C=(...a)=>compare(...a.map(([h,t])=>[B(h),B(t)])),W=s=>warning(...B(s)),E=s=>example(...B(s));
+ const Q=(pr,a,b,c,why)=>[B(pr),[a,b,c].map(B),0,B(why)],S=(h,bs,q1,q2,cat)=>[B(h),bs,q1,q2,cat];
+ const T=(h,a)=>timeline(B(h),a.map(([d,t,x])=>[d,B(t),B(x)])),F=(h,a)=>flash(B(h),a.map(([x,y])=>[B(x),B(y)])),M=(h,a,f)=>matching(B(h),a.map(([x,y])=>[B(x),B(y)]),B(f)),O=(h,a,f)=>ordering(B(h),a.map(B),B(f));
+ const TB=(cols,rows)=>table(cols.map(B),rows.map(r=>r.map(B))),SEQ=(...items)=>sequence(...items.map(B)),CH=(h,items)=>check(B(h),items.map(B));
+ const U=(position,id,title,pages,sections,recap,exercise=[])=>compileUnit({position,moduleId,id,title:B(title),pages,file,sections,recap:recap.map(B),exercise});
+ return {B,P,L,K,C,W,E,Q,S,T,F,M,O,TB,SEQ,CH,U};
+}
+export function insertUnitsSQL(versionId,units){
+ if(!/^[a-f0-9-]{36}$/.test(versionId)||!Array.isArray(units)||!units.length)throw Error('invalid batch');
+ const lit="'"+JSON.stringify(units).replaceAll("'","''")+"'::jsonb";
+ return "insert into public.cri_course_units(version_id,position,lesson_id,lesson,reader,concepts,questions,sources) select '"+versionId+"',position,lesson_id,lesson,reader,concepts,questions,sources from jsonb_to_recordset("+lit+") as x(position integer,lesson_id text,lesson jsonb,reader jsonb,concepts jsonb,questions jsonb,sources jsonb) returning position,lesson_id,jsonb_array_length(questions) as questions";
+}
