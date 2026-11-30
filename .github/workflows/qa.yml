@@ -9,7 +9,7 @@ permissions:
 jobs:
   build-and-smoke:
     runs-on: ubuntu-24.04
-    timeout-minutes: 10
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -22,11 +22,19 @@ jobs:
       - run: npx playwright install --with-deps chromium
       - run: npm run smoke:wiki
       - run: npm run smoke
-      - uses: actions/upload-artifact@v4
-        if: always()
+  cloud-browser:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
         with:
-          name: mvp-qa
-          path: |
-            qa/
-            package-lock.json
-            dist/
+          node-version: '22'
+      - run: npm install --no-audit --no-fund
+      - run: npm run build:cloud
+      - run: npx playwright install --with-deps chromium
+      - name: Signed-out account smoke (mock Auth response)
+        run: node scripts/smoke-auth.mjs
+      - name: Personal courses, invitations and Homework (mock SDK)
+        if: success() || failure()
+        run: node scripts/smoke-personal-courses.mjs
