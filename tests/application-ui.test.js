@@ -73,11 +73,11 @@ test('active Studio and Wiki consume the canonical field, search and choice cont
 });
 
 test('settings rows and toggles share native labels, values, callbacks and domain CSS classes',()=>{
- const attrsOf={},control={setAttribute:(k,v)=>attrsOf[k]=v};const filter=ui.settingRow('Topic',control,{filter:true});assert.equal(filter.tag,'label');assert.equal(filter.attrs.class,'settings-row wiki-filter-field');assert.equal(filter.children[1],control);assert.equal(attrsOf['aria-label'],'Topic');
+ const attrsOf={},control={setAttribute:(k,v)=>attrsOf[k]=v};const filter=ui.settingRow('Topic',control,{filter:true});assert.equal(filter.tag,'label');assert.equal(filter.attrs.class,'settings-row wiki-filter-field');assert.equal(filter.children[1],control);assert.equal(attrsOf['aria-label'],'Topic');const named=ui.settingRow('Type',control,{filter:true,accessibleLabel:'Entry type'});assert.equal(named.children[0].children[0],'Type');assert.equal(attrsOf['aria-label'],'Entry type');
  const mockH=(tag,attrs={},...children)=>{const n=h(tag,attrs,...children);n.setAttribute=(k,v)=>n.attrs[k]=v;return n};const shared=createApplicationUI({h:mockH,icon});let changed=null;const row=shared.settingToggle('Contrast',true,v=>changed=v);const wrap=row.children[1],input=wrap.children[0];assert.equal(row.attrs.class,'settings-row');assert.equal(input.attrs.type,'checkbox');assert.equal(input.attrs.checked,true);assert.equal(input.attrs['aria-label'],'Contrast');assert.equal(wrap.children[1].attrs['aria-hidden'],'true');input.attrs.onChange({target:{checked:false}});assert.equal(changed,false);
 });
 test('settings and Wiki editor use the same application constructors',()=>{
  const app=read('src/app.js'),wiki=read('src/wiki-ui.js'),editor=read('src/wiki-editor.js');
- assert.match(app,/const field=settingRow;/);assert.match(app,/settingToggle\(label,state\[key\]===true/);assert.doesNotMatch(app,/class:"settings-switch-track"/);assert.match(wiki,/ui\.settingRow\(label,el,\{filter:true\}\)/);
+ assert.match(app,/const field=settingRow;/);assert.match(app,/settingToggle\(label,state\[key\]===true/);assert.doesNotMatch(app,/class:"settings-switch-track"/);assert.match(wiki,/ui\.settingRow\(label,el,\{filter:true,accessibleLabel:el\.getAttribute\('aria-label'\)\|\|label\}\)/);
  assert.match(editor,/ui\.field\(label,el,\{variant:'wrapped'\}\)/);assert.match(editor,/ui\.choice\(options,undefined/);assert.match(editor,/ui\.iconButton\(label,ico,fn,attrs\)/);assert.match(editor,/ui\.btn\(label,fn,primary,ico,attrs\)/);
 });

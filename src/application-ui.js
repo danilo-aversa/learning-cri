@@ -33,8 +33,8 @@ export function createApplicationUI({h=defaultH,icon=defaultIcon,t=key=>key,butt
   return h('label',{class:'field'},title,input);
  };
  // Settings rows keep their native labelled control, including the custom checkbox track.
- const settingRow=(label,control,{filter=false,labelControl=control}={})=>{
-  labelControl.setAttribute('aria-label',label);
+ const settingRow=(label,control,{filter=false,labelControl=control,accessibleLabel=label}={})=>{
+  labelControl.setAttribute('aria-label',accessibleLabel);
   return h('label',{class:'settings-row'+(filter?' wiki-filter-field':'')},h('span',{class:'settings-label'},label),control);
  };
  const settingToggle=(label,checked,onChange)=>{

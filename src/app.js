@@ -15,8 +15,8 @@ import {upcoming} from './calendar-core.js?v=homework2';
 import {createCategoryStepper} from './category-stepper.js?v=1';
 import {createCalendarCloud} from './calendar-cloud.js?v=consolidation5';
 import {createCalendar} from './calendar-ui.js?v=application-ui3';
-import {createWikiUI} from './wiki-ui.js?v=application-ui7';
-import {createWikiCloudUI} from './wiki-cloud-ui.js?v=application-ui7';
+import {createWikiUI} from './wiki-ui.js?v=application-ui8';
+import {createWikiCloudUI} from './wiki-cloud-ui.js?v=application-ui8';
 import {wikiArticleRoute,boundedWikiQuery,WIKI_QUERY_LIMIT} from './wiki-core.js?v=wiki3';
 import {createClassroom,privateClassroomEnabled} from "./classroom-ui.js?v=management-fields1";
 import {createAssessment} from "./assessment-ui.js?v=qb5";
@@ -28,7 +28,7 @@ import {readerGalleryGroups,gallerySampleId} from "./reader-visual-demo.js?v=0.5
 import {demo} from './demo.js?v=0.5.66';import {validate,score,moveBlock,initialState,normalizeState,shuffled,stableOrder} from './core.js?v=motion-bool1';import {translate,direction} from './i18n.js?v=0.5.81';
 import {parseCoursePackage,questionOrder} from './course-package.js?v=teacherflow4';
 import {createIcons} from './icons.js?v=teacherpolish1';
-import {createApplicationUI} from './application-ui.js?v=7';
+import {createApplicationUI} from './application-ui.js?v=8';
 import {stepTypes,termTypes,newSession,sessionFor,canVisit,answer,advance,finalScore} from './reader.js?v=teacherflow4';
 import {createStudio} from './studio.js?v=application-ui6';
 import {beginStudioDocument,createStudioDraftSession,previewStudioDocument,applyStudioDocument} from './teacher-studio-session.js?v=teacherflow4';
@@ -47,7 +47,7 @@ import {createTeacherWorkspace} from './teacher-workspace-service.js?v=teacherfl
 import {createTeacherWorkspaceView} from './teacher-workspace-ui.js?v=application-selection1';
 import {createSharedPracticeService,createSharedPracticeView} from './shared-practice.js?v=application-ui6';
 import {verifyClassroomQuestions} from './classroom-question-bank.js?v=qb4';
-const RELEASE = '0.6.5';
+const RELEASE = '0.6.6';
 const cloudAccountEnabled=document.querySelector('meta[name=cloud-auth]')?.content==='enabled';
 const homeworkCloudEnabled=cloudAccountEnabled&&document.querySelector('meta[name=homework-cloud]')?.content==='enabled';
 function bootstrap({demo,validate,score,moveBlock,initialState,normalizeState,shuffled,translate,direction}){

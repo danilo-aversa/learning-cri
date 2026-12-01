@@ -36,3 +36,13 @@ test('Dropdowns retain native affordances, contextual search owns one border and
  assert.match(css,/\.calendar-source-select select/);
  assert.doesNotMatch(css,/\[type=(checkbox|radio|file|range|date)\]/);
 });
+
+test('Text entry uses shared neutral hover and softer edit fill; keyboard and validation stay explicit',()=>{
+ const css=read('styles/text-entry.css'),controls=read('src/management-controls.js');
+ assert.match(css,/--field-hover-fill:color-mix\(in srgb,currentColor 9%,transparent\)/);
+ assert.match(css,/--field-focus-fill:color-mix\(in srgb,currentColor 5%,transparent\)/);
+ assert.match(css,/background-color:var\(--field-hover-fill\)/);
+ assert.match(css,/background-color:var\(--field-focus-fill\)/);
+ assert.match(css,/\[data-keyboard-navigation=true\]/);
+ assert.match(controls,/event.key==='Tab'/);
+});

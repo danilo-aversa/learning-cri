@@ -1,4 +1,4 @@
-import {createApplicationUI} from './application-ui.js?v=7';
+import {createApplicationUI} from './application-ui.js?v=8';
 import {richEditor} from './studio-rich.js?v=wiki-format1';
 import {visualEditor} from './studio-visual.js?v=wiki-picker2';
 import {createSearchPicker} from './wiki-picker.js?v=2';

@@ -38,6 +38,10 @@ function dismiss(event){
     if(!picker.contains(event.target))picker.open=false;
   }
 }
+// Text inputs match :focus-visible even after a mouse click in Chromium.
+ // Keep the keyboard ring distinct from the ordinary background-only edit state.
+document.addEventListener('pointerdown',()=>{delete document.documentElement.dataset.keyboardNavigation},true);
+document.addEventListener('keydown',event=>{if(event.key==='Tab')document.documentElement.dataset.keyboardNavigation='true'},true);
 document.addEventListener('pointerdown',dismiss,true);
 document.addEventListener('click',dismiss,true);
 document.addEventListener('input',event=>{const el=event.target.closest?.(candidates);if(el)measure(el)});
