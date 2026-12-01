@@ -1,3 +1,6 @@
+// Isolate this deferred classic script from all other page helpers.
+(()=>{
+'use strict';
 // Loading presentation only: existing fetch lifecycles, retry and error handling stay intact.
 // Match complete localized status messages, not arbitrary content or save confirmations.
 const loadingText=/^(?:Caricamento(?: (?:classificazione|bozze|versioni|revisioni|risultati|domande|corsi))?|Loading(?: (?:classification|drafts|versions|reviews|results|questions|courses))?|Verifica (?:accesso|account)|Checking access|Verifying account)(?:…|\.\.\.)$/iu;
@@ -48,3 +51,4 @@ let queued=false;
 function schedule(){if(!queued){queued=true;queueMicrotask(()=>{queued=false;refresh()})}}
 new MutationObserver(schedule).observe(document.body,{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:['hidden','data-load-scope','data-error']});
 refresh();
+})();

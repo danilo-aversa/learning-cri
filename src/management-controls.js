@@ -1,3 +1,6 @@
+// Isolate this deferred classic script from all other page helpers.
+(()=>{
+'use strict';
 // Shared management field geometry and light dismissal for the CRI catalogue.
 // A single delegated handler survives SPA redraws without per-picker listeners.
 const candidates='textarea,[contenteditable=true],[contenteditable=plaintext-only],.cri-type-picker>summary';
@@ -42,3 +45,4 @@ new MutationObserver(schedule).observe(document.body,{subtree:true,childList:tru
 document.fonts?.ready.then(schedule);
 window.addEventListener('resize',schedule);
 schedule();
+})();

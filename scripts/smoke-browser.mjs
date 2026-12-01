@@ -87,6 +87,7 @@ try{
 
  // Loading is accessible, centred, animated and replaced by an opacity-only entrance.
  await page.waitForTimeout(300);
+ assert.equal(errors.filter(e=>/already been declared|Identifier .* has already been declared/i.test(e)).length,0,'deferred UI helpers must not collide in the global lexical environment');
  const loadingChecks=await page.evaluate(async()=>{
   const root=document.querySelector('main'),fixture=document.createElement('div'),loading=document.createElement('p');
   loading.setAttribute('role','status');loading.dataset.loadScope='page';loading.textContent='Caricamento…';fixture.append(loading);root.append(fixture);

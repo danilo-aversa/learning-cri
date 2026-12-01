@@ -1,3 +1,6 @@
+// Isolate this deferred classic script from all other page helpers.
+(()=>{
+'use strict';
 // Progressive enhancement of page-level back links only; retain native links and handlers.
 const selectors=[
  '.page-heading-actions>.back-link',
@@ -49,3 +52,4 @@ document.addEventListener('pointerover',e=>{const slot=e.target.closest?.('.page
 document.addEventListener('focusin',e=>{const slot=e.target.closest?.('.page-back-slot');if(slot)measure(slot)});
 document.fonts?.ready.then(schedule);
 refresh();
+})();
