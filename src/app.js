@@ -1,3 +1,4 @@
+import {createReaderFrame} from './reader-frame.js?v=1';
 import {isManagementPage} from './management-ui.js?v=1';
 import {contentLanguage} from './course-info.js?v=1';
 import {createHomeworkCloud} from './homework-cloud.js?v=qb-direct1';
@@ -84,6 +85,7 @@ function bootstrap({demo,validate,score,moveBlock,initialState,normalizeState,sh
  }
  function optionOrder(holder,key,q){return orderFor(holder,"options/"+key+"/"+q.id,q.options.map((_,i)=>i))}
  const {h,icon,btn,link,stack,panel,actions,accordion,heading,sectionHead,searchControl,header:portalHeader}=createApplicationUI({t});
+ const {readerHeader,readerDocument,readerStage}=createReaderFrame({h});
  const percent=(n,total)=>total?Math.round(n/total*100):0;
  const ring=(n,label)=>{n=Math.max(0,Math.min(100,n||0));const el=h("div",{class:"metric-ring","aria-hidden":"true"},h("div",{class:"ring-center"},h("strong",{},n),h("span",{},"%")));el.style.setProperty("--completion",n+"%");return h("div",{class:"ring-wrap",role:"img","aria-label":label+": "+n+"%"},el)};
  const queryRoute=term=>"library"+(term?"?"+new URLSearchParams({q:boundedWikiQuery(term)}):"");
@@ -294,19 +296,6 @@ function bootstrap({demo,validate,score,moveBlock,initialState,normalizeState,sh
  function reviewScore(count,total){
    return h("div",{class:"review-score"},ring(percent(count,total),t("score")),
      h("div",{class:"review-score-details"},h("strong",{class:"review-score-count"},count+" / "+total),h("span",{class:"review-score-label"},t("score"))));
- }
- function readerHeader(title,subtitle=null,metrics=null,focusId=null,headingLevel="h2"){
-   return h("header",{class:"reader-step-header"},h("div",{class:"reader-step-header-content"},
-     h("div",{class:"reader-step-heading"},h(headingLevel,{id:focusId,tabindex:focusId||headingLevel==="h1"?"-1":null},title),
-       subtitle?h("h3",{class:"reader-step-subtitle"},subtitle):null),metrics));
- }
- // Shared Reader frame: the gallery must use the same content box as real lessons.
- function readerDocument(header,content,attrs={}){
-   const {class:extraClass,...rest}=attrs;
-   return h("section",{class:"lesson-document reader-step"+(extraClass?" "+extraClass:""),...rest},header,h("div",{class:"reader-step-content stack"},content));
- }
- function readerStage(document,back=null,forward=null,extraClass=""){
-   return h("div",{class:"reader-stage"+(extraClass?" "+extraClass:"")},document,back?h("div",{class:"reader-rail rail-prev"},back):null,forward?h("div",{class:"reader-rail rail-next"},forward):null);
  }
  function resultReview(questions,answers){
    const answerLine=(q,value,solution=false)=>{

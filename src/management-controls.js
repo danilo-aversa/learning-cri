@@ -4,8 +4,8 @@
 // Shared management field geometry and light dismissal for the CRI catalogue.
 // A single delegated handler survives SPA redraws without per-picker listeners.
 const candidates='textarea,[contenteditable=true],[contenteditable=plaintext-only],.cri-type-picker>summary';
-const scope='[data-management-ui=true]';
-const excluded='.reader-stage,.inline-quiz,.live-preview,.live-hold-preview,.live-mobile-preview,.studio-slide-preview-frame,[data-didactic-surface],.lesson-view:not(.wiki-index,.wiki-article,.wiki-editor) .lesson-document,.lesson-print-preview .lesson-document,.reader-visual:not(.studio-visual-editor),.gallery-specimen-preview,.live-slide,.live-slide-measure,.live-preview-body,.live-screen-body,.studio-step-title-input,.diagram-inline-text,.diagram-edge-input';
+const scope="body[data-management-ui=true],#app [data-management-ui=true]"; // generated scope
+const excluded=".reader-stage,.inline-quiz,.live-preview,.live-hold-preview,.live-mobile-preview,.studio-slide-preview-frame,[data-didactic-surface],.lesson-view:not(.wiki-index,.wiki-article,.wiki-editor) .lesson-document,.lesson-print-preview .lesson-document,.reader-visual:not(.studio-visual-editor),.gallery-specimen-preview,.live-slide,.live-slide-measure,.live-preview-body,.live-screen-body,.studio-step-title-input,.diagram-inline-text,.diagram-edge-input"; // generated exclusions
 const eligible=el=>el.closest(scope)&&!el.closest(excluded);
 function measure(el){
   if(!el.isConnected||!eligible(el)||!el.getClientRects().length)return;
