@@ -1,10 +1,9 @@
 // Isolate this deferred classic script from all other page helpers.
 (()=>{
 'use strict';
-// Loading presentation only: existing fetch lifecycles, retry and error handling stay intact.
-// Match complete localized status messages, not arbitrary content or save confirmations.
-const loadingText=/^(?:Caricamento(?: (?:classificazione|bozze|versioni|revisioni|risultati|domande|corsi))?|Loading(?: (?:classification|drafts|versions|reviews|results|questions|courses))?|Verifica (?:accesso|account)|Checking access|Verifying account)(?:…|\.\.\.)$/iu;
-const statusSelector='[role="status"],[data-load-scope]';
+// data-load-scope is set only while a request is actually pending.
+// Include prior marks so removing the explicit attribute also clears the spinner.
+const statusSelector='[data-load-scope],[data-loading-state]';
 const didactic='.live-slide,.live-slide-measure,.live-preview,.live-screen-body,[data-didactic-surface]';
 const active=new Map();
 let pagePending=false;
@@ -24,11 +23,11 @@ function refresh(){
  const root=main();
  const pending=new Map();
  for(const el of document.querySelectorAll(statusSelector)){
-  if(!root?.contains(el)||el.getAttribute('role')==='alert'||el.dataset.error==='true'||!loadingText.test(el.textContent.trim())){
+  if(!root?.contains(el)||el.getAttribute('role')==='alert'||el.dataset.error==='true'||!['page','inline'].includes(el.dataset.loadScope)){
    if(el.hasAttribute('data-loading-state'))el.removeAttribute('data-loading-state');
    continue;
   }
-  const scope=el.dataset.loadScope==='page'?'page':'inline';
+  const scope=el.dataset.loadScope;
   if(el.dataset.loadingState!==scope)el.dataset.loadingState=scope;
   if(!visible(el)){el.removeAttribute('data-loading-state');continue}
   const previous=active.get(el);
@@ -56,6 +55,6 @@ function refresh(){
 }
 let queued=false;
 function schedule(){if(!queued){queued=true;queueMicrotask(()=>{queued=false;refresh()})}}
-new MutationObserver(schedule).observe(document.body,{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:['hidden','data-load-scope','data-error']});
+new MutationObserver(schedule).observe(document.body,{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:['hidden','data-load-scope','data-error','role']});
 refresh();
 })();

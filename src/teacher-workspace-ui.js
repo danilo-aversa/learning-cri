@@ -2,7 +2,7 @@ import {createCourseTypePicker} from './course-type-picker.js?v=compact-editor1'
 import {courseLanguages,contentLanguage,parseCourseInfo} from './course-info.js?v=1';
 import {diagnose,createDraft as lessonDraft} from './studio-core.js?v=teacherflow3';
 import {blankCourseDraft,appendCourseModule,renameCourseModule,moveCourseModule,moduleReferenced,removeCourseModule,validateCourseDraftMetadata,moveCourseLesson,renameCourseLesson,reorderCourseItem,courseModuleRecap} from './teacher-course-draft.js?v=teacherflow3';
-import {createQuestionBankPanel} from './question-bank-view.js?v=teacherflow4';
+import {createQuestionBankPanel} from './question-bank-view.js?v=loading2';
 import {discardStudioDocument,applyStudioDocument,splitStudioPayload,studioDocuments} from './teacher-studio-session.js?v=teacherflow3';
 import {prepareCourseRelease} from './course-release.js?v=teacherflow3';
 // The workspace consumes the same portal DOM helpers; no separate UI framework.
@@ -10,7 +10,7 @@ export function createTeacherWorkspaceView({h,btn,heading,stack,actions,icon,ser
   let generation=0,active=null,dirty=false;
   const tr=(it,en)=>language()==='en'?en:it;
   const loc=x=>typeof x==='string'?x:x?.[language()]||x?.it||x?.en||'';
-  const notice=(message,alert=false)=>h('p',{class:'small muted',role:alert?'alert':'status'},message);
+  const notice=(message,alert=false,scope=null)=>h('p',{class:'small muted',role:alert?'alert':'status','data-load-scope':alert?null:scope},message);
   const errors=code=>({
     'signed-out':tr('Accedi con il tuo account docente.','Sign in with your teacher account.'),
     'forbidden':tr('Non disponi delle autorizzazioni richieste.','You do not have the required permissions.'),
@@ -126,7 +126,7 @@ export function createTeacherWorkspaceView({h,btn,heading,stack,actions,icon,ser
         const loadingOrg=org,loadingUser=user,loadingRequest=request;
         const live=()=>same(loadingOrg,loadingRequest)&&editing===row;
         async function loadClassification(){
-          redraw(classification,notice(tr('Caricamento classificazione…','Loading classification…')));
+          redraw(classification,notice(tr('Caricamento classificazione…','Loading classification…'),false,'inline'));
           try{
             const {course,types}=await loadCourseClassification(loadingOrg,courseId,loadingUser);
             if(!live())return;
@@ -344,7 +344,7 @@ export function createTeacherWorkspaceView({h,btn,heading,stack,actions,icon,ser
     function listRow(label,meta,control){return h('div',{class:'list-row'},h('div',{class:'stack compact'},h('strong',{},label),h('span',{class:'small muted'},meta)),control)}
     async function loadDrafts(id,token,offset=0){
       if(!same(id,token))return;
-      newDraft.disabled=true;redraw(draftList,notice(tr('Caricamento bozze…','Loading drafts…')));
+      newDraft.disabled=true;redraw(draftList,notice(tr('Caricamento bozze…','Loading drafts…'),false,'inline'));
       try{
         if(!canEdit())return;
         const rows=await service.listDrafts(id,offset);
@@ -364,7 +364,7 @@ export function createTeacherWorkspaceView({h,btn,heading,stack,actions,icon,ser
     let draftOpen=0;
     async function loadVersions(id,token,offset=0){
       if(!same(id,token))return;
-      redraw(releaseList,notice(tr('Caricamento versioni…','Loading versions…')));
+      redraw(releaseList,notice(tr('Caricamento versioni…','Loading versions…'),false,'inline'));
       try{
         const rows=await service.listVersions(id,offset,courseScope?.courseId??null);
         if(!same(id,token))return;
@@ -383,7 +383,7 @@ export function createTeacherWorkspaceView({h,btn,heading,stack,actions,icon,ser
     const reviewStatus=s=>({submitted:tr('In revisione','Under review'),approved:tr('Approvato','Approved'),rejected:tr('Rifiutato','Rejected'),withdrawn:tr('Ritirato','Withdrawn'),published:tr('Pubblicato','Published')})[s]||s;
     async function loadReviews(id,token,offset=0){
       if(!same(id,token))return;
-      redraw(reviewList,notice(tr('Caricamento revisioni…','Loading reviews…')));
+      redraw(reviewList,notice(tr('Caricamento revisioni…','Loading reviews…'),false,'inline'));
       try{
         const rows=await service.listReviews(id,offset,courseScope?.courseId??null);
         if(!same(id,token))return;
@@ -393,7 +393,7 @@ export function createTeacherWorkspaceView({h,btn,heading,stack,actions,icon,ser
     }
     async function openReview(summary,id,token){
       if(busy||!same(id,token)||!canLeave())return;
-      busy=true;redraw(reviewDetail,notice(tr('Caricamento…','Loading…')));
+      busy=true;redraw(reviewDetail,notice(tr('Caricamento…','Loading…'),false,'inline'));
       try{
         const r=await service.loadReview(id,summary.id);
         if(!same(id,token))return;

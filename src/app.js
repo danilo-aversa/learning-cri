@@ -5,13 +5,13 @@ import {createHomeworkCloudUI} from './homework-cloud-ui.js?v=loading1';
 import {createHomework} from './homework-ui.js?v=qb7';
 import {createCourseCloud} from './course-cloud.js?v=consolidation1';
 import {createProgressSync} from './progress-sync.js?v=1';
-import {createPersonalCourseView} from './course-personal-ui.js?v=consolidation1';
+import {createPersonalCourseView} from './course-personal-ui.js?v=consolidation2';
 import {createTeacherNavigation} from './teacher-area-ui.js?v=teacher-entry2';
 import {createHomeCarousel,homeTasks} from './home-dashboard.js?v=surface1';
 import {upcoming} from './calendar-core.js?v=homework2';
 import {createCategoryStepper} from './category-stepper.js?v=1';
 import {createCalendarCloud} from './calendar-cloud.js?v=teacherarea2';
-import {createCalendar} from './calendar-ui.js?v=loading1';
+import {createCalendar} from './calendar-ui.js?v=loading2';
 import {createWikiUI} from './wiki-ui.js?v=pageback1';
 import {createWikiCloudUI} from './wiki-cloud-ui.js?v=loading1';
 import {wikiArticleRoute,boundedWikiQuery,WIKI_QUERY_LIMIT} from './wiki-core.js?v=wiki3';
@@ -41,7 +41,7 @@ import {createPortalClient} from './supabase-auth-client.js';
 import {createAccountService} from './supabase-auth-service.js?v=0.5.79';
 import {personalGreeting} from './personal-greeting.js?v=0.5.79';
 import {createTeacherWorkspace} from './teacher-workspace-service.js?v=teacherflow4';
-import {createTeacherWorkspaceView} from './teacher-workspace-ui.js?v=unified-courses1';
+import {createTeacherWorkspaceView} from './teacher-workspace-ui.js?v=consolidation2';
 import {createSharedPracticeService,createSharedPracticeView} from './shared-practice.js?v=qb-workflow1';
 import {verifyClassroomQuestions} from './classroom-question-bank.js?v=qb4';
 const RELEASE = '0.5.132';
@@ -555,7 +555,7 @@ function bootstrap({demo,validate,score,moveBlock,initialState,normalizeState,sh
  }
  function practice(){
    if(courseCloud&&!cloudActive&&!isLocal()){
-    const list=stack(h('p',{role:'status',class:'muted'},tr('Caricamento…','Loading…'))),view=stack(heading(t('practice'),'home'),list);const generation=cloudGeneration;
+    const list=stack(h('p',{role:'status',class:'muted','data-load-scope':'inline'},tr('Caricamento…','Loading…'))),view=stack(heading(t('practice'),'home'),list);const generation=cloudGeneration;
     void courseCloud.list().then(snapshot=>{if(!view.isConnected||generation!==cloudGeneration)return;list.replaceChildren(...(snapshot.study.length?snapshot.study.map(r=>h('div',{class:'personal-catalogue-row'},h('span',{class:'symbol'},icon('book-open')),h('strong',{},r.edition.title),btn(tr('Esercitati','Practice'),()=>activateCloudCourse(r.version,r.edition.id,snapshot.user,view,null,'practice'),true,'arrow-right'))):[h('p',{class:'muted'},tr('Apri un corso con iscrizione attiva.','Open a course with an active enrollment.'))]));createIcons(view)}).catch(()=>{if(view.isConnected)list.replaceChildren(h('p',{class:'muted'},tr('Corsi non disponibili.','Courses unavailable.')))});return view;
    }
    const overview=assessment.overview();
