@@ -5,7 +5,7 @@ import {createHomeworkCloudUI} from './homework-cloud-ui.js?v=loading1';
 import {createHomework} from './homework-ui.js?v=qb7';
 import {createCourseCloud} from './course-cloud.js?v=home-dashboard1';
 import {createPersonalCourseView} from './course-personal-ui.js?v=home-dashboard1';
-import {createTeacherNavigation} from './teacher-area-ui.js?v=home-dashboard1';
+import {createTeacherNavigation,createTeacherMenu} from './teacher-area-ui.js?v=teacher-entry1';
 import {createHomeCarousel,homeTasks} from './home-dashboard.js?v=surface1';
 import {upcoming} from './calendar-core.js?v=homework2';
 import {createCategoryStepper} from './category-stepper.js?v=1';
@@ -43,7 +43,7 @@ import {createTeacherWorkspace} from './teacher-workspace-service.js?v=teacherfl
 import {createTeacherWorkspaceView} from './teacher-workspace-ui.js?v=unified-courses1';
 import {createSharedPracticeService,createSharedPracticeView} from './shared-practice.js?v=qb-workflow1';
 import {verifyClassroomQuestions} from './classroom-question-bank.js?v=qb4';
-const RELEASE = '0.5.129';
+const RELEASE = '0.5.130';
 const cloudAccountEnabled=document.querySelector('meta[name=cloud-auth]')?.content==='enabled';
 const homeworkCloudEnabled=cloudAccountEnabled&&document.querySelector('meta[name=homework-cloud]')?.content==='enabled';
 function bootstrap({demo,validate,score,moveBlock,initialState,normalizeState,shuffled,translate,direction}){
@@ -1020,8 +1020,8 @@ function bootstrap({demo,validate,score,moveBlock,initialState,normalizeState,sh
  function teacherRoute(section){
    if(!cloudAccountEnabled)return stack(heading(tr('Area docente','Teacher workspace'),'home'),h('p',{class:'muted'},tr('L’Area docente richiede un account cloud.','The teacher workspace requires a cloud account.')));
    teacherTrail=section==='calendar'?'calendar':section==='reviews'?'overview':'courses';
-   if(!section||section==='overview')return home();
    if(!teacherAllowed)return stack(heading(tr('Area docente','Teacher workspace'),'home'),h('p',{role:'status',class:'muted','data-load-scope':teacherAccessKnown?null:'page'},teacherAccessKnown?tr('Accedi con un account docente autorizzato.','Sign in with an authorized teacher account.'):tr('Verifica accesso…','Checking access…')),teacherAccessKnown?h('a',{href:'./account.html',class:'btn'},tr('Account','Account')):null);
+   if(!section||section==='overview')return stack(heading(tr('Area docente','Teacher workspace'),'home'),createTeacherMenu({h,icon,language:()=>state.language,onNavigate:teacherNavigate,homeworkEnabled:homeworkCloudEnabled}));
    if(section==='course'){
      const courseId=location.hash.slice(1).split('/')[2];
      if(!courseId||! /^[a-zA-Z0-9_-]+$/.test(courseId))return stack(heading(tr('Corso non disponibile','Course unavailable'),'courses'));
@@ -1036,7 +1036,11 @@ function bootstrap({demo,validate,score,moveBlock,initialState,normalizeState,sh
    if(section==='reviews'||section==='bank-reviews')return stack(heading(tr('Versioni','Versions'),'teacher'),btn(tr('I miei corsi','My courses'),()=>goto('courses'),true,'arrow-right'));
    return stack(heading(tr('Sezione non disponibile','Section unavailable'),'teacher'));
  }
- function updateTeacherButton(nav=root.querySelector('.header-actions')){if(!nav)return;nav.querySelector('#teacher-workspace-link')?.remove()}
+ function updateTeacherButton(nav=root.querySelector('.header-actions')){
+   if(!nav)return;nav.querySelector('#teacher-workspace-link')?.remove();if(!teacherAllowed)return;
+   const label=tr('Area docente','Teacher workspace');
+   nav.prepend(h('button',{id:'teacher-workspace-link',type:'button',class:'header-button header-button-icon','aria-label':label,title:label,onClick:()=>{if(canCloseCloud()){restoreCloud();teacherTrail=null;goto('teacher')}}},icon('graduation-cap')));createIcons(nav);
+ }
  function updateInvitationBadge(nav=root.querySelector('.header-actions')){
    const badge=nav?.querySelector('#account-invitation-count');if(!badge)return;
    badge.hidden=invitationCount===0;badge.textContent=String(invitationCount);
@@ -1062,20 +1066,20 @@ function bootstrap({demo,validate,score,moveBlock,initialState,normalizeState,sh
      const key=JSON.stringify([access.user,access.organizations.map(o=>[o.id,o.role])]);
      const first=!teacherAllowed,changed=teacherScopeKey!==null&&key!==teacherScopeKey;
      teacherScopeKey=key;teacherAccessSnapshot=access;teacherAllowed=true;teacherAccessKnown=true;updateTeacherButton();
-     if(first&&location.hash.startsWith('#teacher/'))render(false);
+     if(first&&(location.hash==='#teacher'||location.hash.startsWith('#teacher/')))render(false);
      if(changed&&inTeacher()){teacherSelected=null;teacherReviewScope=null;teacherWorkspace.leave();clearTeacherPreview();clearTeacherEditing();teacherResume=null;if((location.hash.startsWith('#teacher-preview/')||teacherStudioRoute(location.hash.slice(1))))goto('teacher');else render(false)}
    }catch{
      if(ticket!==teacherTicket)return;
      const hadAccess=teacherAllowed;
      teacherAllowed=false;teacherScopeKey=null;teacherAccessSnapshot=null;teacherReviewScope=null;teacherSelected=null;teacherAccessKnown=true;updateTeacherButton();
-     if(!hadAccess&&location.hash.startsWith('#teacher/'))render(false);
+     if(!hadAccess&&(location.hash==='#teacher'||location.hash.startsWith('#teacher/')))render(false);
      if(hadAccess&&inTeacher()){teacherWorkspace.leave();clearTeacherPreview();clearTeacherEditing();teacherResume=null;if((location.hash.startsWith('#teacher-preview/')||teacherStudioRoute(location.hash.slice(1))))goto('teacher');else render(false)}
    }
  }
  function render(focus=false,fadeReader=false){
    // Both legacy catalogue URLs point to the same personal catalogue.
    if(['#teacher/courses','#cloud-courses'].includes(location.hash))history.replaceState(history.state,'','#courses');
-   if(['#teacher','#teacher/overview'].includes(location.hash))history.replaceState(history.state,'','#home');
+   if(location.hash==='#teacher/overview')history.replaceState(history.state,'','#home');
    homeCarouselDispose();homeCarouselDispose=()=>{};
    studioSlidePreviewCleanup();studioSlidePreviewCleanup=()=>{};
    const galleryRoute=location.hash.slice(1)||"home";

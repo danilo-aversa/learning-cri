@@ -106,11 +106,21 @@ try{
  await page.locator('#email').fill(teacher.email);await page.locator('#password').fill(teacher.password);
  await page.getByRole('button',{name:'Accedi',exact:true}).click();
  await page.locator('#account-view').waitFor({state:'visible'});
- await page.goto(portal+'/#teacher');
- await page.locator('.home-carousel').waitFor();
- assert.equal(new URL(page.url()).hash,'#home');
- assert.equal(await page.locator('#teacher-workspace-link').count(),0);
+ await page.goto(portal+'/#home');
+ await page.getByRole('button',{name:'Area docente',exact:true}).waitFor();
+ await page.getByRole('button',{name:'Area docente',exact:true}).click();
+ const menu=page.getByRole('navigation',{name:'Strumenti del docente',exact:true});await menu.waitFor();
+ assert.equal(new URL(page.url()).hash,'#teacher');
+ for(const name of ['Corsi','Compiti','Calendario','Enciclopedia'])assert.equal(await menu.getByRole('button',{name,exact:true}).count(),1);
  assert.equal(await page.getByRole('button',{name:'Panoramica',exact:true}).count(),0);
+ await menu.getByRole('button',{name:'Corsi',exact:true}).click();await page.getByRole('heading',{name:'I miei corsi',exact:true}).waitFor();assert.equal(new URL(page.url()).hash,'#courses');
+ await page.getByRole('button',{name:'Area docente',exact:true}).click();await menu.waitFor();
+ await menu.getByRole('button',{name:'Compiti',exact:true}).click();await page.getByRole('heading',{name:'Compiti — Area docente',exact:true}).waitFor();assert.equal(new URL(page.url()).hash,'#homework-cloud-studio');
+ await page.getByRole('button',{name:'Area docente',exact:true}).click();await menu.waitFor();
+ await menu.getByRole('button',{name:'Calendario',exact:true}).click();await page.getByRole('heading',{name:'Calendario corsi',exact:true}).waitFor();assert.equal(new URL(page.url()).hash,'#teacher/calendar');
+ await page.getByRole('button',{name:'Area docente',exact:true}).click();await menu.waitFor();
+ await menu.getByRole('button',{name:'Enciclopedia',exact:true}).click();await page.waitForURL(/#wiki-cloud.*manage/);
+ await page.goto(portal+'/#teacher');await menu.waitFor();
  const assertIcons=async locator=>assert.ok(await locator.evaluateAll(nodes=>nodes.length>0&&nodes.every(n=>n.querySelector('svg.lucide'))),'all navigation/row symbols must render SVGs');
  for(const width of [390,320]){await page.setViewportSize({width,height:800});assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=document.documentElement.clientWidth+2),'home overflow '+width)}
  await page.setViewportSize({width:1280,height:800});
