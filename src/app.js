@@ -1,4 +1,5 @@
 import {updateCommandLabel} from './application-shell.js?v=1';
+import {bindModalDialog} from './application-overlays.js?v=1';
 import {createReaderFrame} from './reader-frame.js?v=1';
 import {isManagementPage} from './management-ui.js?v=1';
 import {PAGE_EXIT_MS,PAGE_ENTER_MS,markPageTransition,clearPageTransition} from './page-transition.js?v=1';
@@ -30,7 +31,7 @@ import {parseCoursePackage,questionOrder} from './course-package.js?v=teacherflo
 import {createIcons} from './icons.js?v=teacherpolish1';
 import {createApplicationUI} from './application-ui.js?v=8';
 import {stepTypes,termTypes,newSession,sessionFor,canVisit,answer,advance,finalScore} from './reader.js?v=teacherflow4';
-import {createStudio} from './studio.js?v=application-ui6';
+import {createStudio} from './studio.js?v=toolbar-flags1';
 import {beginStudioDocument,createStudioDraftSession,previewStudioDocument,applyStudioDocument} from './teacher-studio-session.js?v=teacherflow4';
 import {pilotFor,compilePreview} from './studio-core.js?v=teacherflow4';
 import {writeSnapshot} from './storage.js?v=0.5.66';
@@ -47,7 +48,7 @@ import {createTeacherWorkspace} from './teacher-workspace-service.js?v=teacherfl
 import {createTeacherWorkspaceView} from './teacher-workspace-ui.js?v=application-selection1';
 import {createSharedPracticeService,createSharedPracticeView} from './shared-practice.js?v=application-ui6';
 import {verifyClassroomQuestions} from './classroom-question-bank.js?v=qb4';
-const RELEASE = '0.6.6';
+const RELEASE = '0.6.7';
 const cloudAccountEnabled=document.querySelector('meta[name=cloud-auth]')?.content==='enabled';
 const homeworkCloudEnabled=cloudAccountEnabled&&document.querySelector('meta[name=homework-cloud]')?.content==='enabled';
 function bootstrap({demo,validate,score,moveBlock,initialState,normalizeState,shuffled,translate,direction}){
@@ -904,6 +905,30 @@ function bootstrap({demo,validate,score,moveBlock,initialState,normalizeState,sh
 
  const teacherNavService=cloudAccountEnabled?createTeacherWorkspace({clientFactory:teacherClient}):null;
  let teacherStudioReceipt='',teacherPreview=null,teacherEditing=null,teacherOpening=0,teacherResume=null,teacherReviewScope=null,teacherTrail=null,teacherAccessSnapshot=null,teacherReviewReturn='teacher/reviews',teacherAccessKnown=false,teacherSelected=null,teacherCatalogueRoute='teacher/courses';
+  let studioLeaveDialog=null,studioLeavePermit=null;
+  function requestStudioLeave(a,target,origin){
+    if(studioLeaveDialog?.open)return;
+    const source=()=>teacherEditing===a&&a.session.status().live&&previousRoute===origin&&location.hash==='#'+origin;
+    const depart=()=>{if(!source())return;studioLeavePermit={a,target};goto(target)};
+    const dialog=h('dialog',{class:'studio-step-type-dialog studio-leave-dialog','aria-labelledby':'studio-leave-title'});
+    studioLeaveDialog=dialog;const modal=bindModalDialog(dialog);
+    const message=h('p',{role:'status',class:'small muted'});
+    const cancel=btn(tr('Annulla','Cancel'),()=>dialog.close(),false,'x');
+    const discard=btn(tr('Non salvare','Don’t save'),()=>{dialog.close();depart()},false,'arrow-left');
+    const saveAndLeave=btn(tr('Salva','Save'),async()=>{
+      if(!source()||a.session.status().busy)return;
+      cancel.disabled=discard.disabled=saveAndLeave.disabled=true;
+      message.textContent=tr('Salvataggio…','Saving…');
+      const ok=await a.commit(a.state.studioDrafts[a.id],true);
+      if(!dialog.isConnected)return;
+      if(ok&&source()){dialog.close();depart()}
+      else{message.textContent=source()?studioSaveStatus(a).message:tr('Sessione non più disponibile.','Session no longer available.');cancel.disabled=discard.disabled=saveAndLeave.disabled=false}
+    },true,'save');
+    dialog.append(stack(h('h2',{id:'studio-leave-title'},tr('Salvare le modifiche?','Save changes?')),h('p',{},tr('Le modifiche non salvate andranno perse se esci senza salvare.','Unsaved changes will be lost if you leave without saving.')),message,actions(cancel,discard,saveAndLeave)));
+    dialog.addEventListener('cancel',e=>{if(a.session.status().busy)e.preventDefault()});
+    dialog.addEventListener('close',()=>{if(studioLeaveDialog===dialog)studioLeaveDialog=null;dialog.remove()},{once:true});
+    document.body.append(dialog);createIcons(dialog);modal.open();cancel.focus();
+  }
   const teacherStudioRoute=route=>['teacher-studio','teacher-studio-preview','teacher-studio-gallery'].includes(String(route||'').split(/[/?]/)[0]);
  function openTeacherPreview(payload,id){
    if(!cloudAccountEnabled||!teacherAllowed||cloudActive||!inTeacher())return;
@@ -916,6 +941,8 @@ function bootstrap({demo,validate,score,moveBlock,initialState,normalizeState,sh
  }
  function clearTeacherEditing(){
     teacherOpening++;
+    if(studioLeaveDialog?.open)studioLeaveDialog.close();
+    studioLeavePermit=null;
     if(teacherEditing){teacherEditing.session.invalidate();teacherEditing=null;}
   }
   function studioSaveStatus(a){
@@ -951,18 +978,22 @@ function bootstrap({demo,validate,score,moveBlock,initialState,normalizeState,sh
         else if(route==='editor/'+a.id)goto('teacher-studio/'+a.id);
         else if(route.startsWith('studio-gallery/'))goto('teacher-studio-gallery/'+route.slice('studio-gallery/'.length));
       };
-      const commit=async(d,apply)=>{
-        if(!active()||a.session.status().busy)return;
-        let integrate=false;try{applyStudioDocument(a.course,d,a.pendingDocuments);integrate=true}catch{}
-        if(!a.session.change(d))return;
+      a.integrable=()=>{try{applyStudioDocument(a.course,a.state.studioDrafts[a.id],a.pendingDocuments);return true}catch{return false}};
+      const commit=async(d,leave=false)=>{
+        if(!active()||a.session.status().busy)return false;
+        const integrate=leave&&a.integrable();
+        if(!a.session.change(d))return false;
         const editor=root.querySelector('.editor-view');if(editor)editor.inert=true;
         try{
           const pending=a.session.commit({apply:integrate});refreshStudioStatus(a);await pending;
-          if(!active())return;
-          if(integrate||apply){teacherStudioReceipt=integrate?tr('Lezione salvata nel programma.','Lesson saved to programme.'):tr('Lezione incompleta salvata. Puoi riprenderla dal programma.','Incomplete lesson saved. Resume it from the programme.');goto('teacher/editor')}else{refreshStudioStatus(a);status(tr('Lezione salvata su cloud; completa gli errori indicati prima di pubblicare.','Lesson saved to cloud; resolve the listed errors before publishing.'));}
-        }catch(e){if(active()){refreshStudioStatus(a);status(tr('Operazione non riuscita: ','Operation failed: ')+(e.code||tr('correggi gli errori strutturali','resolve structural errors')))}}
-        finally{if(editor?.isConnected)editor.inert=false}
+          if(!active())return false;
+          a.savedInEditor=!leave;
+          if(leave)teacherStudioReceipt=integrate?tr('Lezione salvata nel programma.','Lesson saved to programme.'):tr('Lezione incompleta salvata. Puoi riprenderla dal programma.','Incomplete lesson saved. Resume it from the programme.');
+          refreshStudioStatus(a);return true;
+        }catch(e){if(active()){refreshStudioStatus(a);status(tr('Operazione non riuscita: ','Operation failed: ')+(e.code||tr('correggi gli errori strutturali','resolve structural errors')))}return false}
+        finally{if(editor?.isConnected)editor.inert=false;if(active()){const current=root.querySelector('.editor-view');if(current)current.inert=false}}
       };
+      a.commit=commit;
       const bankCourse=async()=>{
         if(!active()||location.hash!=='#teacher-studio/'+a.id)throw Error('stale-request');
         const rows=await service.listBankCourses(org);
@@ -984,7 +1015,7 @@ function bootstrap({demo,validate,score,moveBlock,initialState,normalizeState,sh
   function renderTeacherStudio(id){
     const a=teacherEditing;
     if(!a||a.id!==id||!teacherAllowed||a.scope!==teacherScopeKey||!a.session.status().live)return stack(heading(tr('Studio non disponibile','Studio unavailable'),'teacher'));
-    const editor=a.studio.editor(id);
+    const editor=a.studio.editor(id);editor.inert=a.session.status().busy;
     return stack(editor);
   }
   function renderTeacherStudioPreview(id){
@@ -1198,7 +1229,23 @@ function bootstrap({demo,validate,score,moveBlock,initialState,normalizeState,sh
     if(previousRoute?.split(/[/?]/)[0]==='teacher'&&previousRoute!==(location.hash.slice(1)||'home')&&!teacherWorkspace.canLeave()){
       history.replaceState(history.state,'','#'+previousRoute);return;
     }
-    if(teacherEditing&&teacherStudioRoute(previousRoute)){const s=teacherEditing.session.status();if(s.busy&&previousRoute!==location.hash.slice(1)||!teacherStudioRoute(location.hash.slice(1))&&teacherEditing.session.dirty()&&!confirm(tr('Abbandonare le modifiche della lezione non salvate?','Discard unsaved lesson changes?'))){history.replaceState(history.state,'','#'+previousRoute);return}}
+    if(teacherEditing&&teacherStudioRoute(previousRoute)){
+      const a=teacherEditing,origin=previousRoute,s=a.session.status();
+      const permitted=studioLeavePermit?.a===a&&studioLeavePermit.target===target;studioLeavePermit=null;
+      if(!permitted&&target!==origin){
+        if(s.busy||studioLeaveDialog?.open){history.replaceState(history.state,'','#'+origin);return}
+        if(!teacherStudioRoute(target)){
+          if(a.session.dirty()){history.replaceState(history.state,'','#'+origin);requestStudioLeave(a,target,origin);return}
+          // Explicit Save keeps the editor open. On clean exit, integrate a complete
+          // saved document using the same CAS path as Save in the exit dialog.
+          if(a.savedInEditor&&a.integrable()){
+            history.replaceState(history.state,'','#'+origin);
+            void a.commit(a.state.studioDrafts[a.id],true).then(ok=>{if(ok&&teacherEditing===a&&location.hash==='#'+origin){studioLeavePermit={a,target};goto(target)}});
+            return;
+          }
+        }
+      }
+    }
      if((target.split('/')[0]==='teacher'||['home','courses','cloud-courses'].includes(target))&&cloudActive){if(!canCloseCloud()){history.replaceState(history.state,'','#'+previousRoute);return}restoreCloud()}
      if(!target.startsWith('teacher')&&!target.startsWith('homework-cloud')&&!target.startsWith('wiki-cloud')&&!['calendar','course','lesson','live','present','print-lesson'].includes(target.split('/')[0]))teacherTrail=null;
      if(location.hash.startsWith("#present/")){presentIndex=0;localSlideRevealed=false}navigatePage(target)
