@@ -36,7 +36,37 @@ try{
  assert.equal(await page.getByRole('button',{name:'Apri corso',exact:true}).count(),0,'no course before invitation acceptance');
  await page.evaluate(async()=>{await globalThis.supabase.createClient().rpc('cri_course_invite_accept',{p_invite:'a0000000-0000-4000-8000-000000000007'});location.hash='home'});
  await page.locator('.home-carousel').waitFor();
- await page.evaluate(()=>location.hash='courses');
+ // Test the real cloud route, including asynchronously materialized catalogue rows.
+ // Measure effective painted opacity (ancestor chain), not merely animation calls.
+ await page.emulateMedia({reducedMotion:'no-preference'});
+ await page.locator('.home-courses .home-tile').waitFor();
+ await page.waitForTimeout(500);
+ await page.evaluate(()=>{
+  window.__pageTrace=[];window.__traceBar=document.querySelector('.topbar');
+  const end=performance.now()+4000;
+  function sample(){
+   const app=document.querySelector('#app'),bar=document.querySelector('.topbar');
+   const route=app.dataset.page,target=app.querySelector(route==='home'?'.home-courses .home-tile':'.personal-catalogue-row');
+   let opacity=1;if(target){for(let el=target;el&&el!==app;el=el.parentElement)opacity*=Number(getComputedStyle(el).opacity)}
+   window.__pageTrace.push({route,opacity,target:!!target,bar:bar===window.__traceBar&&getComputedStyle(bar).opacity==='1'});
+   if(performance.now()<end)requestAnimationFrame(sample)
+  }requestAnimationFrame(sample)
+ });
+ await page.locator('.home-courses .home-tile').click();
+ await page.getByRole('button',{name:'Apri corso',exact:true}).waitFor();
+ await page.waitForTimeout(500);
+ let trace=await page.evaluate(()=>window.__pageTrace);
+ assert.ok(trace.some(f=>f.route==='home'&&f.target&&f.opacity>.05&&f.opacity<.85),'outgoing Home actually fades');
+ assert.ok(trace.some(f=>f.route==='courses'&&f.target&&f.opacity>.05&&f.opacity<.85),'loaded catalogue actually fades');
+ assert.ok(trace.every(f=>f.bar),'persistent fully opaque top bar');
+ await page.locator('.topbar .brand').click();
+ await page.locator('.home-courses .home-tile').waitFor();
+ await page.waitForTimeout(500);
+ trace=await page.evaluate(()=>window.__pageTrace);
+ const returnIndex=trace.findIndex(f=>f.route==='courses');
+ assert.ok(returnIndex>=0&&trace.slice(returnIndex).some(f=>f.route==='home'&&f.target&&f.opacity>.05&&f.opacity<.85),'return to Home actually fades');
+ // Restore catalogue for the remaining enrollment assertions.
+ await page.locator('.home-courses .home-tile').click();
  await page.getByRole('button',{name:'Apri corso',exact:true}).waitFor();
  assert.equal(await page.getByRole('button',{name:'Accetta',exact:true}).count(),0);
  assert.equal(await page.getByRole('button',{name:'Gestisci',exact:true}).count(),0,'learner cannot manage');

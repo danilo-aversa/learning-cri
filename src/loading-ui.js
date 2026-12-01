@@ -13,19 +13,32 @@ const stableChrome='.topbar,.page-heading,.home-title,.personal-course-detail-he
 const noFade=stableChrome+',[data-loading-state],'+didactic;
 const fixedSurfaces='.reader-step,.reader-step-header,.home-carousel-stage';
 const visible=el=>!el.closest('[hidden],[inert],'+didactic)&&el.getClientRects().length>0&&getComputedStyle(el).visibility!=='hidden';
-const running=new WeakMap();
+const running=new WeakMap(),exiting=new Set();
 const main=()=>document.querySelector('#main,#account-main');
-function fade(el,duration=360){
- if(!el?.isConnected||!visible(el)||typeof el.animate!=='function'||document.documentElement.dataset.motion==='reduce'||matchMedia('(prefers-reduced-motion: reduce)').matches)return;
- if(el.matches(noFade))return;
+function fade(el,duration=420,leaving=false){
+ if(!el?.isConnected||!visible(el)||typeof el.animate!=='function'||document.documentElement.dataset.motion==='reduce'||matchMedia('(prefers-reduced-motion: reduce)').matches)return false;
+ if(el.matches(noFade))return false;
  // Never fade the carousel backing, reader surface or an ancestor containing protected chrome.
- if(el.matches(fixedSurfaces)||el.querySelector(noFade+','+fixedSurfaces)){for(const child of el.children)fade(child,duration);return}
- if(running.has(el))return;
- const animation=el.animate([{opacity:0},{opacity:1}],{duration,easing:'ease-out',fill:'none'});
+ if(el.matches(fixedSurfaces)||el.querySelector(noFade+','+fixedSurfaces)){
+  let animated=false;for(const child of el.children)if(fade(child,duration,leaving))animated=true;return animated;
+ }
+ if(running.has(el)&&!leaving)return false;
+ const start=leaving?Number(getComputedStyle(el).opacity):0;
+ if(leaving)running.get(el)?.cancel();
+ const animation=el.animate([{opacity:start},{opacity:leaving?0:1}],{duration,easing:leaving?'ease-in':'ease-out',fill:leaving?'forwards':'both'});
  running.set(el,animation);
- const release=()=>{if(running.get(el)===animation)running.delete(el)};
- animation.finished.then(release,release);
+ if(leaving)exiting.add(animation);
+ const release=()=>{if(running.get(el)===animation)running.delete(el);if(!leaving)animation.cancel()};
+ animation.finished.then(release,()=>{if(running.get(el)===animation)running.delete(el);exiting.delete(animation)});
+ return true;
 }
+function cancelExit(){for(const animation of exiting)animation.cancel();exiting.clear()}
+document.addEventListener('cri:page-leave',event=>{
+ cancelExit();const request=event.detail;
+ if(!request?.root?.isConnected)return;
+ for(const child of request.root.children)if(fade(child,request.duration,true))request.animated=true;
+});
+document.addEventListener('cri:page-exit-cancel',cancelExit);
 function refresh(){
  const root=main();
  const pending=new Map();
@@ -64,7 +77,7 @@ function refresh(){
 }
 let queued=false;
 function schedule(){if(!queued){queued=true;queueMicrotask(()=>{queued=false;refresh()})}}
-document.addEventListener('cri:page-enter',refresh);
+document.addEventListener('cri:page-enter',()=>{cancelExit();refresh()});
 new MutationObserver(schedule).observe(document.body,{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:['hidden','data-load-scope','data-error','role']});
 refresh();
 })();
