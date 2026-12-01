@@ -39,6 +39,28 @@ try{
  await page.mouse.move(0,0);
  for(let i=0;i<5;i++){const frame=await primaryStyle();assert.equal(frame.image,resting.image,'primary gradient remains present after hover');assert.ok(frame.color.startsWith('rgb('));await page.waitForTimeout(35)}
  await page.screenshot({path:'qa/home-desktop.png',fullPage:true});
+
+ // Page back commands reserve only a circle; expanding never moves the title.
+ await page.setViewportSize({width:1920,height:900});
+ await page.goto('http://127.0.0.1:8765/#settings');
+ const pageBack=page.locator('.page-heading .page-back-slot>.back-link').first();
+ await pageBack.waitFor({state:'visible'});
+ const headerTitle=page.locator('.page-heading h1').first();
+ const beforeBack=await pageBack.boundingBox(),beforeTitle=await headerTitle.boundingBox();
+ assert.ok(Math.abs(beforeBack.width-beforeBack.height)<2,'resting back control is circular');
+ await pageBack.hover();
+ await page.waitForFunction(()=>{const b=document.querySelector('.page-back-slot>.back-link');return b&&b.getBoundingClientRect().width>b.getBoundingClientRect().height+12});
+ await page.waitForTimeout(220);
+ const afterBack=await pageBack.boundingBox(),afterTitle=await headerTitle.boundingBox();
+ assert.ok(afterBack.x<beforeBack.x&&Math.abs(afterBack.x+afterBack.width-beforeBack.x-beforeBack.width)<2,'back expands outward only');
+ assert.ok(Math.abs(afterTitle.x-beforeTitle.x)<1&&Math.abs(afterTitle.y-beforeTitle.y)<1,'title remains stationary');
+ await page.mouse.move(0,0);
+ await page.setViewportSize({width:390,height:844});
+ await page.waitForTimeout(250);
+ assert.ok(await pageBack.evaluate(e=>{const b=e.getBoundingClientRect();return b.left>=0&&b.right<=document.documentElement.clientWidth&&Math.abs(b.width-b.height)<2}),'narrow view keeps back on-screen');
+ await page.setViewportSize({width:1280,height:800});
+ await page.goto('http://127.0.0.1:8765/');
+ await page.getByRole('heading',{name:'Il tuo percorso'}).waitFor();
  // Exercise the common native details rule, without a component-specific wrapper.
  const accordionMotion=await page.evaluate(async()=>{
   const supported=CSS.supports('selector(details::details-content)')&&CSS.supports('interpolate-size:allow-keywords')&&CSS.supports('transition-behavior:allow-discrete');

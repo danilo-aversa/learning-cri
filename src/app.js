@@ -4,12 +4,12 @@ import {createHomeworkCloud} from './homework-cloud.js?v=qb-direct1';
 import {createHomeworkCloudUI} from './homework-cloud-ui.js?v=qb-direct1';
 import {createHomework} from './homework-ui.js?v=qb7';
 import {createCourseCloud} from './course-cloud.js?v=teacherflow4';
-import {createPersonalCourseView} from './course-personal-ui.js?v=coursepicker1';
+import {createPersonalCourseView} from './course-personal-ui.js?v=pageback1';
 import {createTeacherOverview,createTeacherNavigation} from './teacher-area-ui.js?v=teacherpolish1';
 import {createCategoryStepper} from './category-stepper.js?v=1';
 import {createCalendarCloud} from './calendar-cloud.js?v=teacherarea2';
 import {createCalendar} from './calendar-ui.js?v=teacherpolish1';
-import {createWikiUI} from './wiki-ui.js?v=navpill1';
+import {createWikiUI} from './wiki-ui.js?v=pageback1';
 import {createWikiCloudUI} from './wiki-cloud-ui.js?v=teacherpolish1';
 import {wikiArticleRoute,boundedWikiQuery,WIKI_QUERY_LIMIT} from './wiki-core.js?v=wiki3';
 import {createClassroom,privateClassroomEnabled} from "./classroom-ui.js?v=management-fields1";
@@ -38,7 +38,7 @@ import {createPortalClient} from './supabase-auth-client.js';
 import {createAccountService} from './supabase-auth-service.js?v=0.5.79';
 import {personalGreeting} from './personal-greeting.js?v=0.5.79';
 import {createTeacherWorkspace} from './teacher-workspace-service.js?v=teacherflow4';
-import {createTeacherWorkspaceView} from './teacher-workspace-ui.js?v=compact-editor1';
+import {createTeacherWorkspaceView} from './teacher-workspace-ui.js?v=pageback1';
 import {createSharedPracticeService,createSharedPracticeView} from './shared-practice.js?v=qb-workflow1';
 import {verifyClassroomQuestions} from './classroom-question-bank.js?v=qb4';
 const RELEASE = '0.5.122';
@@ -926,7 +926,9 @@ function bootstrap({demo,validate,score,moveBlock,initialState,normalizeState,sh
   function renderTeacherStudio(id){
     const a=teacherEditing;
     if(!a||a.id!==id||!teacherAllowed||a.scope!==teacherScopeKey||!a.session.status().live)return stack(heading(tr('Studio non disponibile','Studio unavailable'),'teacher'));
-    return stack(h('div',{class:'studio-return-bar'},btn(tr('Programma del corso','Course programme'),()=>goto('teacher/editor'),false,'arrow-left',{class:'btn teacher-command back-link'})),a.studio.editor(id));
+    const editor=a.studio.editor(id);
+    editor.querySelector('.studio-toolbar-title')?.prepend(btn(tr('Programma del corso','Course programme'),()=>goto('teacher/editor'),false,'arrow-left',{class:'btn teacher-command back-link'}));
+    return stack(editor);
   }
   function renderTeacherStudioPreview(id){
     const a=teacherEditing;

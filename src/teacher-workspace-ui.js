@@ -262,7 +262,7 @@ export function createTeacherWorkspaceView({h,btn,heading,stack,actions,icon,ser
       }
       function validateForSave(payload){try{if(payload.courseInfo)parseCourseInfo(payload.courseInfo);const valid=v=>v&&['it','en'].every(l=>typeof v[l]==='string'&&v[l].length<=12000);if(!valid(payload.title)||!valid(payload.description)||!Array.isArray(payload.modules)||payload.modules.some(m=>!valid(m.title)))throw Error('invalid-draft');return true}catch(e){state.textContent=errors(e.code||'invalid-draft');return false}}
       const save=command(tr('Salva','Save'),'save',()=>{},true,{type:'submit'});
-      const cancel=tool(mode==='editor'?tr('Torna al corso','Back to course'):tr('Torna alle bozze','Back to drafts'),'arrow-left',()=>{if(!busy&&canLeave()){dirty=false;editing=null;if(mode==='editor'&&onBack){onBack();return}redraw(editor);tabButtons.drafts?.focus()}});
+      const cancel=tool(mode==='editor'?tr('Torna al corso','Back to course'):tr('Torna alle bozze','Back to drafts'),'arrow-left',()=>{if(!busy&&canLeave()){dirty=false;editing=null;if(mode==='editor'&&onBack){onBack();return}redraw(editor);tabButtons.drafts?.focus()}},false,{class:'btn teacher-command back-link'});
       const publicationCheck=h('section',{class:'teacher-publication-check teacher-builder-block'});
       let validationTimer=null;
       function markDirty(){dirty=true;if(validationTimer!==null)clearTimeout(validationTimer);validationTimer=setTimeout(()=>{validationTimer=null;if(current()&&editing===row&&publicationCheck.isConnected)checkPublication()},350);}
