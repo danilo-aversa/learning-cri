@@ -43,7 +43,7 @@ import {createTeacherWorkspace} from './teacher-workspace-service.js?v=teacherfl
 import {createTeacherWorkspaceView} from './teacher-workspace-ui.js?v=unified-courses1';
 import {createSharedPracticeService,createSharedPracticeView} from './shared-practice.js?v=qb-workflow1';
 import {verifyClassroomQuestions} from './classroom-question-bank.js?v=qb4';
-const RELEASE = '0.5.132';
+const RELEASE = '0.5.133';
 const cloudAccountEnabled=document.querySelector('meta[name=cloud-auth]')?.content==='enabled';
 const homeworkCloudEnabled=cloudAccountEnabled&&document.querySelector('meta[name=homework-cloud]')?.content==='enabled';
 function bootstrap({demo,validate,score,moveBlock,initialState,normalizeState,shuffled,translate,direction}){
@@ -1138,6 +1138,9 @@ function bootstrap({demo,validate,score,moveBlock,initialState,normalizeState,sh
    }
    const nav=h("nav",{class:"header-actions","aria-label":t("home")},h("button",{type:"button",class:"header-button",onClick:()=>{if(invitationCount){if(canCloseCloud())location.href='./account.html#invitations';return}goto("profile");refreshProfileGreeting()}},icon("user-round"),h("span",{id:"header-profile-label"},profileTitle()),h('span',{id:'account-invitation-count',class:'account-invitation-count',hidden:true})),h("button",{type:"button",class:"header-button header-button-icon","aria-label":t("settings"),title:t("settings"),onClick:()=>goto("settings")},icon("settings")));
    updateTeacherButton(nav);updateInvitationBadge(nav);
+   // Only primary pages use the connected heading; never readers, exercises or editors.
+   const primaryHeadingRoute=['courses','course','calendar','practice','profile','settings','homework-cloud','homework-cloud-studio'].includes(page)||page==='teacher'&&['courses','calendar'].includes(id)||page==='library'&&!id||page==='wiki-cloud'&&(!route.split('/')[2]||route.split('/')[2]==='manage'&&!route.split('/')[3]);
+   if(primaryHeadingRoute){const pageHeading=view.querySelector(':scope > .page-heading');if(pageHeading)pageHeading.dataset.pageBandHeading='true'}
     const head=h("header",{class:"topbar screen-only"},h("div",{class:"top-inner flex items-center justify-between"},h("a",{href:"#home",class:"brand"},h("img",{class:"brand-mark",src:"./src/brand-emblem.svg?v=0.5.86",alt:"","aria-hidden":"true",width:48,height:48}),t("brand")),nav));
    const main=h("main",{id:"main",class:"shell",tabindex:"-1"},view,cloudActive?h('p',{id:'cloud-progress-status',class:'small muted',role:'status'}):null,h("div",{id:"status",role:"status","aria-live":"polite",class:"small muted"},storageError?t(saveReason==="conflict"?"studioConflict":"localFail"):""));
    root.dataset.page=sharedRoute(route)?'practice':assessmentPage||page==="classroom"||page==="live"&&cloudAccountEnabled?page:Object.hasOwn(routes,page)?page:"home";
