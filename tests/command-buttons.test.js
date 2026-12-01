@@ -32,5 +32,6 @@ test('Base button and standalone phone navigation use the shared pill geometry a
  assert.match(css,/\.btn\[data-command-icon-side=end\]>\.icon\{order:1\}/);
  assert.match(phone,/data-command="previous">\s*<svg[\s\S]*?<span data-label="previous">/);
  assert.match(phone,/data-command="next">\s*<span data-label="next">Continua<\/span><svg/);
- assert.match(read('src/app.js'),/return decorateCommand\(el,/);
+ assert.match(read('src/ui-dom.js'),/return decorateCommand\(el,/);
+ assert.match(read('src/app.js'),/createApplicationUI\(\{t\}\)/);
 });
