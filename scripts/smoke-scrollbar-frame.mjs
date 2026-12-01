@@ -26,8 +26,8 @@ export async function testScrollbarFrame(chromium){
    const shortAgain=await read();
    for(const state of [short,tall,shortAgain]){
     assert.deepEqual(state.frames,short.frames,'content frame must never shift or resize');
-    // The global desktop toolbar intentionally follows the full available band.
-    if(state.wideToolbar)assert.ok(Math.abs(state.toolbar[0])<1&&Math.abs(state.toolbar[1]-state.client)<1,'desktop toolbar fills band without overflow');
+    // The background fills the viewport, while toolbar controls retain the classic scrollbar reserve.
+    if(state.wideToolbar)assert.ok(Math.abs(state.toolbar[0])<1&&Math.abs(state.toolbar[1]-(width-short.reserve))<1,'desktop toolbar is stable without overflow');
     else assert.deepEqual(state.toolbar,short.toolbar,'narrow toolbar keeps stable inner frame');
     assert.equal(state.scroll,state.client,'no horizontal overflow');
     assert.ok(state.bands.every(([left,w])=>left===0&&w===state.client),'bands must fill available width');
