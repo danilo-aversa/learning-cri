@@ -23,8 +23,10 @@ jobs:
       - run: npm run smoke:wiki
       - run: npm run smoke
       - name: Homework offline browser smoke
+        if: success() || failure()
         run: node scripts/smoke-homework.mjs
       - name: Shared management controls (production CSS)
+        if: success() || failure()
         run: node scripts/smoke-management-controls.mjs
   cloud-browser:
     runs-on: ubuntu-24.04

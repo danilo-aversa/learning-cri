@@ -4,7 +4,8 @@ import assert from 'node:assert/strict';
 import {chromium} from 'playwright';
 import {demo} from '../src/demo.js';
 import {spawn} from 'node:child_process';
-import {mkdir} from 'node:fs/promises';
+import {mkdir,readFile} from 'node:fs/promises';
+const {version:releaseVersion}=JSON.parse(await readFile(new URL('../package.json',import.meta.url),'utf8'));
 const server=spawn('python3',['-m','http.server','8765','--directory','dist'],{stdio:'ignore'});
 let browser;
 try{
@@ -15,10 +16,10 @@ try{
  await mkdir('qa',{recursive:true});await page.goto('http://127.0.0.1:8765/');
  const button=name=>page.getByRole('button',{name,exact:true});
  await page.getByRole('heading',{name:'Il tuo percorso'}).waitFor();
- assert.equal(await page.locator('#release-version').textContent(),'v0.5.122');
+ assert.equal(await page.locator('#release-version').textContent(),'v'+releaseVersion);
  assert.ok(await page.evaluate(()=>!CSS.supports('scrollbar-color','red white')||getComputedStyle(document.documentElement).scrollbarColor.startsWith('rgb(181, 29, 53)')),'native CRI scrollbar color');
  assert.ok(await page.evaluate(()=>getComputedStyle(document.documentElement).scrollbarWidth==='auto'),'native scrollbar sizing retained');
- assert.equal(await page.locator('meta[name=application-version]').getAttribute('content'),'0.5.122');
+ assert.equal(await page.locator('meta[name=application-version]').getAttribute('content'),releaseVersion);
  // Cache-busting revision is independent of the semantic application version checked above.
  const entrySrc=await page.locator('script[type=module]').getAttribute('src');
  const entryUrl=new URL(entrySrc,page.url());
@@ -46,7 +47,7 @@ try{
  const pageBack=page.locator('.page-heading .page-back-slot>.back-link').first();
  // Management field radius follows rendered rows, including a focused two-row description.
  const radiusResults=await page.evaluate(async()=>{
-  const fixture=document.createElement('div');fixture.className='teacher-detail';
+  const fixture=document.createElement('div');fixture.className='teacher-detail';fixture.dataset.managementUi='true';
   fixture.innerHTML='<div class="teacher-builder-metadata"><label class="teacher-builder-field"><textarea rows="2" id="qa-description">One line\\nSecond line</textarea></label><label class="teacher-builder-field"><textarea rows="1" id="qa-wrap"></textarea></label><label class="teacher-builder-field"><input type="text" id="qa-single" value="OPEM"></label></div>';
   const main=document.querySelector('main');main.append(fixture);
   fixture.style.width='240px';
