@@ -8,6 +8,8 @@
 :root :is(body[data-management-ui=true],#app [data-management-ui=true]) .cri-type-picker>summary:not(:where(.reader-stage *,.inline-quiz *,.live-preview *,.live-hold-preview *,.live-mobile-preview *,.studio-slide-preview-frame *,[data-didactic-surface] *,.lesson-view:not(.wiki-index,.wiki-article,.wiki-editor) .lesson-document *,.lesson-print-preview .lesson-document *,.reader-visual:not(.studio-visual-editor) *,.gallery-specimen-preview *,.live-slide *,.live-slide-measure *,.live-preview-body *,.live-screen-body *)){
   border:var(--stroke) solid var(--control-border);
   background-color:transparent;
+  min-inline-size:0;
+  max-inline-size:100%;
 }
 :root :is(body[data-management-ui=true],#app [data-management-ui=true]) select:not([multiple]):not([size]:not([size='1'])):not(:where(.calendar-source-select select)):not(:where(.reader-stage *,.inline-quiz *,.live-preview *,.live-hold-preview *,.live-mobile-preview *,.studio-slide-preview-frame *,[data-didactic-surface] *,.lesson-view:not(.wiki-index,.wiki-article,.wiki-editor) .lesson-document *,.lesson-print-preview .lesson-document *,.reader-visual:not(.studio-visual-editor) *,.gallery-specimen-preview *,.live-slide *,.live-slide-measure *,.live-preview-body *,.live-screen-body *)){
   border-radius:var(--br-standard);
