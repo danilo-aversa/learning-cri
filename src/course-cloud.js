@@ -1,8 +1,9 @@
-import {parseCoursePackage} from './course-package.js?v=classroom2';
+import {initialCourseInfo} from './course-info.js?v=1';
+import {parseCoursePackage} from './course-package.js?v=teacherflow3';
 import {createPortalClient} from './supabase-auth-client.js';
 import {loadLiveSdk} from './live-cloud-api.js?v=0.5.74';
 const result=r=>{if(r.error)throw Error(r.error.code||'course-cloud');return r.data};
-const columns='id,organization_id,course_id,course_version,title,description,modules,unit_count,status';
+const columns='id,organization_id,course_id,course_version,title,description,modules,unit_count,status,course_info';
 const id=x=>typeof x==='string'&&/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(x);
 export function assembleCourse(v,units){
  if(!id(v?.id)||!Number.isInteger(v.unit_count)||v.unit_count<1||v.unit_count>500||!Array.isArray(units)||units.length!==v.unit_count)throw Error('incomplete-course');
@@ -12,7 +13,7 @@ export function assembleCourse(v,units){
   for(const [k,s] of Object.entries(u.sources)){if(Object.hasOwn(sources,k))throw Error('duplicate-source');sources[k]=s}
   concepts.push(...u.concepts);questions.push(...u.questions);lessons.push(u.lesson);readerPilots.push(u.reader);
  }
- return parseCoursePackage(JSON.stringify({schemaVersion:1,id:v.course_id,version:v.course_version,title:v.title,description:v.description,modules:v.modules,sources,concepts,questions,lessons,readerPilots}));
+ return parseCoursePackage(JSON.stringify({schemaVersion:1,id:v.course_id,version:v.course_version,...(v.course_info?{courseInfo:v.course_info}:{}),title:v.title,description:v.description,modules:v.modules,sources,concepts,questions,lessons,readerPilots}));
 }
 
 const keyOf=x=>x.organization_id+'/'+x.course_id;
@@ -65,10 +66,10 @@ export function createCourseCloud({clientFactory=async()=>createPortalClient(awa
  const editionResults=(user,edition)=>rpc(user,'cri_teacher_edition_results',{p_edition:edition});
  const removeEnrollment=(user,edition,target)=>asUser(user,async c=>{const rows=result(await c.from('cri_course_enrollments').delete().eq('edition_id',edition).eq('user_id',target).select('user_id'));if(rows?.length!==1)throw Error('enrollment-conflict');return true});
  const createEdition=(user,course,version,title)=>asUser(user,async c=>{const rows=result(await c.from('cri_course_editions').insert({organization_id:course.organization_id,course_id:course.course_id,course_version:version.course_version,title:title.trim()}).select('id'));if(rows?.length!==1)throw Error('edition-conflict');return rows[0].id});
- async function createDraft(user,organization,title,type='other',sourceVersion=null){return asUser(user,async(c,current)=>{
+ async function createDraft(user,organization,title,type='other',sourceVersion=null,locale='it'){return asUser(user,async(c,current)=>{
    const courseId='course-'+globalThis.crypto.randomUUID();let payload;
    if(sourceVersion){const access=await scope(c,sourceVersion);if(!access.owner||!access.staff||access.organization!==organization)throw Error('course-forbidden');const v=await find(c,sourceVersion);payload={...assembleCourse(v,await unitsFor(c,v)),id:courseId,version:1,title:{it:title,en:title}}}
-   else payload={schemaVersion:1,id:courseId,version:1,title:{it:title,en:title},description:{it:'',en:''},modules:[],sources:{},concepts:[],questions:[],lessons:[]};
+   else payload={schemaVersion:1,id:courseId,version:1,courseInfo:initialCourseInfo(locale),title:{it:locale==='en'?'':title,en:locale==='en'?title:''},description:{it:'',en:''},modules:[],sources:{},concepts:[],questions:[],lessons:[]};
    const rows=result(await c.rpc('cri_personal_create_classified_draft',{p_expected_user:current,p_org:organization,p_course_id:courseId,p_payload:payload,p_type:type}));
    if(rows?.length!==1)throw Error('draft-conflict');return rows[0];
  })}

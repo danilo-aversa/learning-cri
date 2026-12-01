@@ -1,5 +1,5 @@
-import {prepareCourseRelease} from './course-release.js?v=classroom2';
-import {assembleCourse} from './course-cloud.js?v=classroom2';
+import {prepareCourseRelease} from './course-release.js?v=teacherflow3';
+import {assembleCourse} from './course-cloud.js?v=teacherflow3';
 // Shared teacher access and draft transport. Never trust a cached role for a mutation.
 export class TeacherWorkspaceError extends Error {
   constructor(code){super(code);this.code=code;}
@@ -17,7 +17,7 @@ const result=(response, fallback='request-failed')=>{
 };
 const columns='id,organization_id,course_id,base_version_id,revision,payload,updated_at,created_by';
 const reviewColumns='id,draft_id,organization_id,course_id,draft_revision,publication_scope,author_id,submitted_by,submitted_at,status,reviewed_by,reviewed_at,review_note,published_by,published_at,release_id';
-const releaseColumns='id,organization_id,course_id,course_version,title,description,status,unit_count';
+const releaseColumns='id,organization_id,course_id,course_version,title,description,status,unit_count,course_info';
 function draftPayload(courseId,value){
   if(!courseKey(courseId)||!value||typeof value!=='object'||Array.isArray(value)||value.id!==courseId||value.schemaVersion!==1)fail('invalid-draft');
   let serialized;
