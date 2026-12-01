@@ -5,27 +5,41 @@ const encode=v=>JSON.stringify(canonical(v));
 const equal=(a,b)=>encode(a)===encode(b);
 const size=value=>new TextEncoder().encode(JSON.stringify(value)).length;
 const checkSize=value=>{if(size(value)>2000000)fail('draft-capacity');return value};
-// One unfinished Studio document per course. Never mix this private authoring
-// state into the canonical learner package. prepareCourseRelease rejects it.
+// Pending lessons are private working material, never part of a published release.
+// Keep compatibility with existing single-document drafts.
+export function studioDocuments(payload){
+ const work=payload?.studioWork;
+ if(work===undefined)return [];
+ if(!work||typeof work!=='object')fail('invalid-studio-work');
+ const docs=work.schemaVersion===1&&work.document?[work.document]:work.schemaVersion===2&&Array.isArray(work.documents)?work.documents:null;
+ if(!docs||!docs.length||docs.length>500||docs.some(d=>!safeId(d?.id))||new Set(docs.map(d=>d.id)).size!==docs.length)fail('invalid-studio-work');
+ return docs;
+}
+function withDocuments(course,docs){
+ const {studioWork,...base}=clone(course);
+ return checkSize(docs.length?{...base,studioWork:docs.length===1?{schemaVersion:1,document:docs[0]}:{schemaVersion:2,documents:docs}}:base);
+}
+function parseDocument(course,document){
+ const parsed=parseDraft(JSON.stringify(document),course);
+ if(!course.modules.some(m=>m.id===parsed.moduleId))fail('module-unavailable');
+ parsed.updatedAt=Number.isFinite(document.updatedAt)?document.updatedAt:0;
+ return parsed;
+}
 export function splitStudioPayload(payload){
  if(!payload||payload.schemaVersion!==1||!safeId(payload.id)||!Number.isSafeInteger(payload.version)||payload.version<1||!Array.isArray(payload.modules)||!Array.isArray(payload.lessons)||!Array.isArray(payload.questions)||!Array.isArray(payload.concepts)||!payload.sources||typeof payload.sources!=='object'||Array.isArray(payload.sources))fail('invalid-course');
  const {studioWork,...course}=clone(payload);
- if(studioWork!==undefined&&(!studioWork||studioWork.schemaVersion!==1||!studioWork.document))fail('invalid-studio-work');
- const document=studioWork?parseDraft(JSON.stringify(studioWork.document),course):null;
- if(document)document.updatedAt=Number.isFinite(studioWork.document.updatedAt)?studioWork.document.updatedAt:0;
- return {course,document};
+ const documents=studioDocuments(payload).map(document=>parseDocument(course,document));
+ return {course,documents,document:documents[0]||null};
 }
 export function discardStudioDocument(payload,expectedId){
- if(!safeId(expectedId)||payload?.studioWork?.document?.id!==expectedId)fail('unfinished-lesson');
- const {course}=splitStudioPayload(payload);
- return course;
+ const {course,documents}=splitStudioPayload(payload);
+ if(!safeId(expectedId)||!documents.some(d=>d.id===expectedId))fail('unfinished-lesson');
+ return withDocuments(course,documents.filter(d=>d.id!==expectedId));
 }
 export function beginStudioDocument(payload,{lessonId=null,moduleId=null,mode='guided'}={}){
- const {course,document}=splitStudioPayload(payload);
- if(document){
-  if(lessonId!==document.id||moduleId&&moduleId!==document.moduleId)fail('unfinished-lesson');
-  return {course,document};
- }
+ const {course,documents}=splitStudioPayload(payload);
+ const document=documents.find(d=>d.id===lessonId);
+ if(document){if(moduleId&&moduleId!==document.moduleId)fail('module-unavailable');return {course,document,documents}}
  if(!['guided','blank','preset'].includes(mode))fail('invalid-mode');
  const lesson=lessonId===null?null:course.lessons.find(l=>l.id===lessonId);
  if(lessonId!==null&&!lesson)fail('lesson-unavailable');
@@ -33,15 +47,14 @@ export function beginStudioDocument(payload,{lessonId=null,moduleId=null,mode='g
  if(!course.modules.some(m=>m.id===selected))fail('module-unavailable');
  const next=createDraft(course,lesson,mode);
  next.moduleId=selected;
- return {course,document:next};
+ return {course,document:next,documents};
 }
-export function stageStudioDocument(course,document){
- // parseDraft allows incomplete authoring fields, but rejects unsafe or
- // incompatible identities and collisions. Retain the actual updatedAt value.
- const parsed=parseDraft(JSON.stringify(document),course);
- if(!course.modules.some(m=>m.id===parsed.moduleId))fail('module-unavailable');
- parsed.updatedAt=Number.isFinite(document.updatedAt)?document.updatedAt:0;
- return checkSize({...clone(course),studioWork:{schemaVersion:1,document:parsed}});
+export function stageStudioDocument(course,document,documents=studioDocuments(course)){
+ const {studioWork,...base}=course;
+ const parsed=parseDocument(base,document);
+ const others=documents.filter(d=>d.id!==parsed.id);
+ const next=documents.some(d=>d.id===parsed.id)?documents.map(d=>d.id===parsed.id?parsed:d):[...others,parsed];
+ return withDocuments(base,next);
 }
 // The canonical course parser requires every module to have a lesson. During
 // authoring, allow empty modules to remain in the working course, but validate
@@ -57,34 +70,35 @@ function compilationCourse(course,document){
  if(lesson&&!modules.some(m=>m.id===lesson.moduleId))modules.push(course.modules.find(m=>m.id===lesson.moduleId));
  return {...course,modules};
 }
-export function applyStudioDocument(course,document){
- const staged=stageStudioDocument(course,document),d=staged.studioWork.document;
+export function applyStudioDocument(course,document,documents=studioDocuments(course)){
+ const {studioWork,...base}=course;const d=parseDocument(base,document);course=base;
  const scoped=compilationCourse(course,d);
  // For a lesson moved out of its last populated module, compileDraft still
  // validates the source module. Refuse rather than dropping existing resources.
  const compiled=compileDraft(scoped,d);
  // The DB working revision is the concurrency token. Course version allocation
  // is reserved for publication; only the edited lesson version advances here.
- return checkSize({...compiled,version:course.version,modules:clone(course.modules)});
+ const next={...compiled,version:course.version,modules:clone(course.modules)};const remaining=documents.filter(x=>x.id!==d.id);for(const other of remaining)parseDocument(next,other);return withDocuments(next,remaining);
 }
 export function previewStudioDocument(course,document){
- const staged=stageStudioDocument(course,document);
- return compilePreview(compilationCourse(course,staged.studioWork.document),staged.studioWork.document);
+ const {studioWork,...base}=course;const parsed=parseDocument(base,document);
+ return compilePreview(compilationCourse(base,parsed),parsed);
 }
 export function createStudioDraftSession({service,organization,row,document,course}){
  if(!service||!row||row.course_id!==course.id||!Number.isSafeInteger(row.revision))fail('invalid-session');
- let live=true,busy=false,revision=row.revision,baseline=encode(row.payload),error=null,work=clone(document),applied=false,changed=!row.payload.studioWork;
- if(!changed){try{changed=encode(stageStudioDocument(course,work))!==baseline}catch{changed=true}}
+ const documents=studioDocuments(row.payload);
+ let live=true,busy=false,revision=row.revision,baseline=encode(row.payload),error=null,work=clone(document),applied=false,changed=!documents.some(d=>d.id===document.id);
+ if(!changed){try{changed=encode(stageStudioDocument(course,work,documents))!==baseline}catch{changed=true}}
  const read=()=>work;
- const snapshot=()=>stageStudioDocument(course,work);
+ const snapshot=()=>stageStudioDocument(course,work,documents);
  function change(next){if(!live||applied||busy)return false;work=next;changed=true;return true}
  function dirty(){return live&&!applied&&changed}
  async function commit({apply=false}={}){
   if(!live||busy||applied)fail('studio-busy');
   const current=work;
-  const payload=apply?applyStudioDocument(course,current):snapshot();
   busy=true;error=null;
   try{
+   const payload=apply?applyStudioDocument(course,current,documents):snapshot();
    const saved=await service.saveDraft(organization,row.id,course.id,revision,payload);
    if(!live)fail('stale-request');
    if(!saved||saved.id!==row.id||saved.organization_id!==organization||saved.course_id!==course.id||saved.revision!==revision+1||!equal(saved.payload,payload))fail('save-unconfirmed');

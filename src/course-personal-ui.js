@@ -40,7 +40,7 @@ export function createPersonalCourseView({h,btn,stack,actions,heading,sectionHea
  }
  function courseRow(c){const latest=c.versions[0],editable=c.staff&&!c.archived;
  if(teacherMode){
-  const published=c.versions.some(v=>v.status==='published'),m=metricRows?.filter(x=>c.editions.some(e=>e.id===x.edition_id));
+  const published=c.versions.some(v=>v.status==='published');
   const open=()=>{if(busy)return;selected=c.id;courseTab='program';onCourseSelected?.(selected,courseTab);managedRoster=null;report=null;questionData=null;detailTicket++;render()};
   return h('article',{class:'list-row teacher-action-row personal-course-row'},h('span',{class:'symbol','aria-hidden':'true'},icon('book-open')),
    h('div',{class:'teacher-overview-copy personal-course-copy'},h('h3',{},label(c)),
@@ -78,6 +78,7 @@ export function createPersonalCourseView({h,btn,stack,actions,heading,sectionHea
  async function readReport(c,edition){const ticket=++detailTicket;report={edition,loading:true};render();try{const rows=await service.editionResults(snapshot.user,edition);if(alive()&&ticket===detailTicket&&selected===c.id){report={edition,rows};render()}}catch{if(alive()&&ticket===detailTicket&&selected===c.id){report={edition,error:true};render()}}}
  async function readQuestions(c){const ticket=++detailTicket;questionData={loading:true};render();try{const rows=await onQuestions(c,snapshot.user);if(alive()&&ticket===detailTicket&&selected===c.id){questionData={rows};render()}}catch{if(alive()&&ticket===detailTicket&&selected===c.id){questionData={error:true};render()}}}
  function teacherDetails(c,header,settings,editions,collaborators){
+  if(!['program','questions','editions','settings'].includes(courseTab))courseTab='program';
   const latest=c.versions[0],published=c.versions.filter(v=>v.status==='published');
   const selectTab=key=>{if(busy)return;courseTab=key;selectedEdition=null;onCourseSelected?.(c.id,key);detailTicket++;managedRoster=null;questionData=null;report=null;render();if(key==='questions'&&onQuestions)void readQuestions(c);if(key==='results'&&c.editions.length&&!c.archived)void readReport(c,c.editions[0].id)};
   const tabs=createCategoryStepper({h,icon,label:tr('Gestione del corso','Course management'),className:'teacher-course-stepper',dataAttribute:'data-course-section',items:sections.filter(x=>['program','questions','editions','settings'].includes(x[0])).map(([id,it,en,glyph])=>({id,label:tr(it,en),icon:glyph})),selected:courseTab,disabled:busy,onSelect:key=>{if(key!==courseTab)selectTab(key)}});

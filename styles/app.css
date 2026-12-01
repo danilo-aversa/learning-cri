@@ -2195,3 +2195,5 @@ ol.content-list{list-style-type:decimal}
 .studio-return-bar{display:flex;align-items:center}
 .studio-check-command[data-invalid=true]{color:var(--accent);border-color:var(--accent)}
 @media(max-width:30rem){.teacher-publication-issue{flex-wrap:wrap}.teacher-publication-issue>span{flex-basis:70%}}
+
+.teacher-lesson-name{display:grid;gap:var(--space-1);flex:1;min-inline-size:0}.teacher-lesson-name>strong{font-size:var(--font-small);font-weight:var(--weight-medium);overflow-wrap:anywhere}.teacher-pending-list{min-inline-size:0}

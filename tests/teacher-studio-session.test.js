@@ -38,10 +38,12 @@ test('incomplete authoring round trips without affecting canonical lessons',()=>
  assert.equal(reopened.document.updatedAt,document.updatedAt);assert.equal(reopened.document.id,document.id);
  assert.throws(()=>prepareCourseRelease(staged,'practice-only'),{code:'noncanonical-course'});
 });
-test('unfinished document blocks editing another lesson',()=>{
+test('unfinished documents coexist without overwriting one another',()=>{
  const course=fixture(),{document}=beginStudioDocument(course,{moduleId:'m1'});
- const staged=stageStudioDocument(course,document);
- assert.throws(()=>beginStudioDocument(staged,{lessonId:'l1'}),{code:'unfinished-lesson'});
+ const staged=stageStudioDocument(course,document);const next=beginStudioDocument(staged,{lessonId:'l1'});const both=stageStudioDocument(staged,next.document);
+ assert.equal(splitStudioPayload(both).documents.length,2);assert.equal(beginStudioDocument(both,{lessonId:document.id}).document.id,document.id);
+ const applied=applyStudioDocument(both,next.document);assert.equal(splitStudioPayload(applied).documents.length,1);assert.equal(splitStudioPayload(applied).document.id,document.id);
+ assert.equal(splitStudioPayload(discardStudioDocument(both,document.id)).document.id,'l1');
 });
 test('invalid course identity and module rejected',()=>{
  const course=fixture(),{document}=beginStudioDocument(course,{lessonId:'l1'});

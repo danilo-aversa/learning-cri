@@ -23,7 +23,7 @@ import {createIcons,hasIcon} from './icons.js?v=teacherpolish1';
 import {decorateCommand} from './command-buttons.js?v=commandpill2';
 import {stepTypes,termTypes,newSession,sessionFor,canVisit,answer,advance,finalScore} from './reader.js?v=classroom2';
 import {createStudio} from './studio.js?v=teacherflow1';
-import {beginStudioDocument,createStudioDraftSession,previewStudioDocument,applyStudioDocument} from './teacher-studio-session.js?v=classroom2';
+import {beginStudioDocument,createStudioDraftSession,previewStudioDocument,applyStudioDocument} from './teacher-studio-session.js?v=teacherflow2';
 import {pilotFor,compilePreview} from './studio-core.js?v=classroom2';
 import {writeSnapshot} from './storage.js?v=0.5.66';
 import {readPreferenceHandoff,clearPreferenceHandoff} from './supabase-preferences.js';
@@ -36,7 +36,7 @@ import {createPortalClient} from './supabase-auth-client.js';
 import {createAccountService} from './supabase-auth-service.js?v=0.5.79';
 import {personalGreeting} from './personal-greeting.js?v=0.5.79';
 import {createTeacherWorkspace} from './teacher-workspace-service.js?v=qb-workflow1';
-import {createTeacherWorkspaceView} from './teacher-workspace-ui.js?v=teacherflow1';
+import {createTeacherWorkspaceView} from './teacher-workspace-ui.js?v=teacherflow2';
 import {createSharedPracticeService,createSharedPracticeView} from './shared-practice.js?v=qb-workflow1';
 import {verifyClassroomQuestions} from './classroom-question-bank.js?v=qb4';
 const RELEASE = '0.5.122';
@@ -879,10 +879,10 @@ function bootstrap({demo,validate,score,moveBlock,initialState,normalizeState,sh
       const latest=await service.loadDraft(org,row.id);
       if(latest.revision!==row.revision)throw Object.assign(Error('revision-conflict'),{code:'revision-conflict'});
       if(ticket!==teacherOpening||scope!==teacherScopeKey||location.hash!=='#teacher/editor')throw Object.assign(Error('stale-request'),{code:'stale-request'});
-      const {course:workingCourse,document}=beginStudioDocument(latest.payload,{lessonId,moduleId});
+      const {course:workingCourse,document,documents}=beginStudioDocument(latest.payload,{lessonId,moduleId});
       const session=createStudioDraftSession({service,organization:org,row:latest,course:workingCourse,document});
       const editorState={...initialState(),...prefs(),studioDrafts:{[document.id]:session.read()}};
-      const a={session,course:workingCourse,state:editorState,id:document.id,user:expectedUser,org,draftId:row.id,scope,studio:null,preview:null};
+      const a={session,course:workingCourse,pendingDocuments:documents,state:editorState,id:document.id,user:expectedUser,org,draftId:row.id,scope,studio:null,preview:null};
       teacherEditing=a;
       const active=()=>teacherEditing===a&&a.session.status().live;
       const editorGoto=route=>{
@@ -893,7 +893,7 @@ function bootstrap({demo,validate,score,moveBlock,initialState,normalizeState,sh
       };
       const commit=async(d,apply)=>{
         if(!active()||a.session.status().busy)return;
-        let integrate=false;try{applyStudioDocument(a.course,d);integrate=true}catch{}
+        let integrate=false;try{applyStudioDocument(a.course,d,a.pendingDocuments);integrate=true}catch{}
         if(!a.session.change(d))return;
         const editor=root.querySelector('.editor-view');if(editor)editor.inert=true;
         try{
