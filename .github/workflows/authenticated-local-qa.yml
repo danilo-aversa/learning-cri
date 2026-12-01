@@ -10,6 +10,28 @@ on:
       - 'src/homework-*.js'
       - 'src/teacher-workspace-*.js'
       - 'src/supabase-*.js'
+      # Shared UI changes also affect the authenticated portal, not only public previews.
+      - 'src/application-*.js'
+      - 'src/app.js'
+      - 'src/ui-dom.js'
+      - 'src/reader-frame.js'
+      - 'src/management-*.js'
+      - 'src/page-*.js'
+      - 'src/loading-ui.js'
+      - 'src/category-stepper.js'
+      - 'src/course-type-picker.js'
+      - 'src/reorder-grip.js'
+      - 'src/scrollbar-layout.js'
+      - 'src/studio*.js'
+      - 'src/wiki-*.js'
+      - 'src/question-bank-*.js'
+      - 'src/shared-practice.js'
+      - 'src/live-cloud*.js'
+      - 'styles/**'
+      - 'index.html'
+      - 'account.html'
+      - 'live-phone.html'
+      - 'scripts/build.mjs'
   workflow_dispatch:
 permissions:
   contents: read

@@ -41,3 +41,7 @@ Remaining work: review actual screenshots, extend the shared contracts to specia
 ## Large-text reflow
 
 At narrow viewports with the application's enlarged text preference, page titles with command slots span the full row beneath the commands. Do not retain symmetric side gutters that force ordinary words to fragment. The responsive gallery asserts title width and word integrity in addition to document overflow at 320 CSS px / 200% text. Normal-density headers and didactic step layouts are unchanged. Synthetic fields show localized example values or placeholders while retaining the quiet border contract.
+
+## Active view adoption (phase four)
+
+Studio field wrappers and native selects, Wiki native filters/search/commands, and shared practice status messages consume the shared constructors. The choice constructor accepts native attributes/events; domain values and mutation policy remain in the caller. Contextual search retains its existing class variant without duplicating markup. No exercise renderer, grading, diagram gesture, Reader content, or retired offline Homework route is migrated. The inventory includes retained domain exceptions separately from the family backlog to avoid implying every occurrence is unified.

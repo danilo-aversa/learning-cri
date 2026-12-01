@@ -1,6 +1,6 @@
 import {createCommandPopover,bindAnchoredPopover,bindModalDialog} from './application-overlays.js?v=1';
 import {createReorderGrip} from './reorder-grip.js?v=1';
-import {createApplicationUI} from './application-ui.js?v=4';
+import {createApplicationUI} from './application-ui.js?v=6';
 import {courseLanguages,contentLanguage} from './course-info.js?v=1';
 import {normalizedPoint,positionMarker} from "./image-hotspots.js?v=0.5.87";
 import {renderSequence} from "./reader-sequence.js?v=0.5.69";
@@ -37,7 +37,7 @@ export function createStudio(ctx){
    return createCommandPopover({h,icon,trigger,id:'studio-dropdown-'+(++menuSerial),label:name,groups,guard:(fn,glyph)=>glyph==='trash-2'?guardDelete(fn,tr):fn});
  }
  function select(name,options,value,fn,attrs={}){
-   const el=h('select',{'aria-label':name,onChange:e=>fn(e.target.value),...attrs},options.map(([v,txt])=>h('option',{value:v},txt)));el.value=value??'';return h('label',{class:'field'},name,el)
+   const el=appUI.choice(options,undefined,{'aria-label':name,onChange:e=>fn(e.target.value),...attrs});el.value=value??'';return appUI.field(name,el)
  }
  function open(id,mode='blank',preset='theory'){
   const c=getCourse();const lesson=c.lessons.find(l=>l.id===id);
@@ -95,7 +95,7 @@ export function createStudio(ctx){
   function field(name,value,fn,{multi=false,rows=3,attrs={}}={}){
    let captured=false;
    const el=h(multi?'textarea':'input',{...(multi?{rows}:{type:'text'}),'aria-label':name,onFocus:()=>{captured=false},onInput:e=>{if(!captured){hist.push(d);captured=true;setStatus()}fn(e.target.value)},...attrs});el.value=value??'';
-   return h('label',{class:'field'},name,el)
+   return appUI.field(name,el)
   }
   const localized=(name,obj,key,multi=false)=>field(name,str(obj[key]),v=>{obj[key]??=bi();obj[key][lang]=v;persist(d)},{multi});
   const withLang=(name)=>name;

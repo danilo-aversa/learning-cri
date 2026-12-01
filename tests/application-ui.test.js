@@ -56,3 +56,18 @@ test('technical gallery is built separately and never linked into learner routes
 });
 
 test('icon-only, tag and progress contracts retain labels, native state and classes',()=>{const b=ui.iconButton('Edit','pencil',()=>{}, {disabled:true});assert.equal(b.attrs['aria-label'],'Edit');assert.equal(b.attrs.title,'Edit');assert.equal(b.attrs.disabled,true);assert.equal(b.children[0].attrs['data-lucide'],'pencil');assert.throws(()=>ui.iconButton('','pencil',()=>{}));assert.equal(ui.tag('OPEM').attrs.class,'personal-course-tag');assert.equal(ui.progress(3,10,'Progress').attrs.max,10);assert.equal(ui.progress(3,10,'Progress').attrs.value,3)});
+
+test('native select and contextual search preserve consumer-specific attributes and handlers',()=>{
+ let next=null;const change=e=>next=e.target.value;
+ const select=ui.choice([['a','A'],['b','B']],undefined,{class:'settings-select','aria-label':'Filter',onChange:change});
+ assert.equal(select.attrs.class,'settings-select');assert.equal(select.attrs['aria-label'],'Filter');assert.equal(Object.hasOwn(select.children[0].attrs,'selected'),false);select.attrs.onChange({target:{value:'b'}});assert.equal(next,'b');
+ const input=h('input',{type:'search'});input.value='  Query  ';const form=ui.searchControl(input,{className:'search-box wiki-search',submitLabel:'Search',onSubmit:v=>next=v});
+ assert.equal(form.attrs.class,'search-box wiki-search');assert.equal(form.attrs.role,'search');form.attrs.onSubmit({preventDefault(){}});assert.equal(next,'Query');assert.equal(form.children[1],input);
+});
+test('active Studio and Wiki consume the canonical field, search and choice contracts',()=>{
+ const studio=read('src/studio.js'),wiki=read('src/wiki-ui.js'),practice=read('src/shared-practice.js');
+ assert.match(studio,/appUI\.choice\(options,undefined/);assert.match(studio,/appUI\.field\(name,el\)/);assert.doesNotMatch(studio,/return h\('label',\{class:'field'\},name,el\)/);
+ assert.match(wiki,/ui\.searchControl\(q,\{/);assert.match(wiki,/ui\.choice\(options,undefined/);assert.match(wiki,/ui\.iconButton\(label,ico,fn,options\)/);assert.match(wiki,/updateCommandLabel\(book,/);
+ assert.match(practice,/const \{notice\}=createApplicationUI/);assert.doesNotMatch(practice,/const notice=.*=>h\('p',\{class:'small muted',role:/);
+ assert.match(read('scripts/ui-inventory.mjs'),/registry:applicationUIRegistry,specializedExceptions,files:rows/);
+});

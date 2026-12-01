@@ -1,3 +1,4 @@
+import {createApplicationUI} from './application-ui.js?v=6';
 // Cloud shared practice; no browser-side grading or local answer-key persistence.
 const uuid=v=>typeof v==='string'&&/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(v);
 const fail=code=>{throw Object.assign(Error(code),{code})};
@@ -107,6 +108,7 @@ export function createSharedPracticeService({clientFactory}){
  };
 }
 export function createSharedPracticeView({h,btn,stack,actions,heading,icon,language,scope,routeActive,service,questionChoice,questionPresentation,feedbackPresentation,refreshIcons}){
+ const {notice}=createApplicationUI({h,icon});
  let generation=0,active=null;
  const tr=(it,en)=>language()==='en'?en:it,loc=v=>v?.[language()]||v?.it||'';
  function leave(){generation++;active?.replaceChildren();active=null}
@@ -115,7 +117,6 @@ export function createSharedPracticeView({h,btn,stack,actions,heading,icon,langu
   const root=stack(heading(tr('Esercitazioni condivise','Shared practice'),'course'),body);
   const current=()=>g===generation&&active===body&&scope()===captured&&routeActive();
   const paint=(...nodes)=>{if(current()){body.replaceChildren(...nodes.flat(Infinity).filter(x=>x!=null&&x!==false));refreshIcons(root)}};
-  const notice=(message,error=false)=>h('p',{class:'small muted',role:error?'alert':'status'},message);
   if(!captured?.edition||!service){body.append(notice(tr('Apri un corso con iscrizione attiva.','Open a course with an active enrollment.')));return root}
   let attempt=null,index=0,busy=false,pending=null,problem='',facets=null,facetsError='',configured=mode==='topic'||mode==='recovery',draft=canonicalPracticeFilters({types:PRACTICE_TYPES}),requested=mode==='exam'?30:10,kind=mode==='exam'?'exam':'training',search={objectives:'',topics:''},limit={objectives:20,topics:20};
   let historyOpen=false,historical=false,historyRows=[],historyMore=false;
