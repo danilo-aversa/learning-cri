@@ -45,6 +45,7 @@ try{
  await page.goto(base+'/#lesson/l1');
  const lessonHeader=page.locator('.lesson-view > .page-heading[data-page-band-heading]');
  await lessonHeader.waitFor();
+ assert.equal(await page.getByRole('button',{name:'Esercitati su questa lezione',exact:true}).count(),0,'no redundant lesson practice command');
  const back=lessonHeader.locator('.page-back-slot:not(.page-command-end) > .back-link');
  const classroom=lessonHeader.locator('.page-command-end > .page-classroom-command');
  await classroom.waitFor();await back.waitFor();
