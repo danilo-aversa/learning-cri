@@ -16,6 +16,12 @@ try{
  await mkdir('qa',{recursive:true});await page.goto('http://127.0.0.1:8765/');
  const button=name=>page.getByRole('button',{name,exact:true});
  await page.getByRole('heading',{name:'Il tuo percorso'}).waitFor();
+ // Inspect actual Web Animations calls rather than timing-sensitive screenshots.
+ await page.evaluate(()=>{window.__routeFades=[];const original=Element.prototype.animate;Element.prototype.animate=function(frames,options){if(Array.isArray(frames)&&options?.duration===260)window.__routeFades.push({frames,protected:this.matches('.topbar,.page-heading,.panel,.reader-step,.reader-step-header,.home-carousel-stage,h1')||!!this.querySelector('.page-heading,.panel,.reader-step,.reader-step-header,.home-carousel-stage,h1'),duration:options.duration});return original.call(this,frames,options)}});
+ await page.locator('.topbar').getByRole('button',{name:'Impostazioni',exact:true}).click();
+ await page.waitForFunction(()=>window.__routeFades.length>0);
+ const routeFades=await page.evaluate(()=>window.__routeFades);assert.ok(routeFades.every(f=>!f.protected&&f.frames.every(k=>Object.keys(k).every(p=>p==='opacity'))),'route transitions fade content only');
+ await page.evaluate(()=>{window.__routeFades=[]});await page.locator('.topbar .brand').click();await page.getByRole('heading',{name:'Il tuo percorso'}).waitFor();await page.waitForFunction(()=>window.__routeFades.length>0);
  assert.equal(await page.locator('#release-version').textContent(),'v'+releaseVersion);
  assert.ok(await page.evaluate(()=>!CSS.supports('scrollbar-color','red white')||getComputedStyle(document.documentElement).scrollbarColor.startsWith('rgb(181, 29, 53)')),'native CRI scrollbar color');
  assert.ok(await page.evaluate(()=>getComputedStyle(document.documentElement).scrollbarWidth==='auto'),'native scrollbar sizing retained');

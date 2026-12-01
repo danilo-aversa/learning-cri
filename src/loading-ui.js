@@ -9,15 +9,22 @@ const active=new Map();
 let pagePending=false;
 const entered=new WeakSet();
 // Page chrome is already available; never animate it or any ancestor that contains it.
-const stableChrome='.page-heading,.personal-course-detail-heading,.personal-course-learner-heading,.teacher-builder-heading,.studio-toolbar-title,.wiki-article .reader-step-heading,.teacher-parent-navigation,.teacher-area-stepper,.page-back-slot,.back-link,h1';
-const noFade=stableChrome+',[data-loading-state]';
-const visible=el=>!el.closest('[hidden],'+didactic)&&el.getClientRects().length>0;
+const stableChrome='.topbar,.page-heading,.home-title,.personal-course-detail-heading,.personal-course-learner-heading,.teacher-builder-heading,.studio-toolbar-title,.wiki-article .reader-step-heading,.teacher-parent-navigation,.teacher-area-stepper,.step-strip,.page-back-slot,.back-link,h1';
+const noFade=stableChrome+',[data-loading-state],'+didactic;
+const fixedSurfaces='.panel,.reader-step,.reader-step-header,.home-carousel-stage';
+const visible=el=>!el.closest('[hidden],[inert],'+didactic)&&el.getClientRects().length>0&&getComputedStyle(el).visibility!=='hidden';
+const running=new WeakMap();
 const main=()=>document.querySelector('#main,#account-main');
-function fade(el){
+function fade(el,duration=260){
  if(!el?.isConnected||!visible(el)||typeof el.animate!=='function'||document.documentElement.dataset.motion==='reduce'||matchMedia('(prefers-reduced-motion: reduce)').matches)return;
  if(el.matches(noFade))return;
- if(el.querySelector(noFade)){for(const child of el.children)fade(child);return}
- el.animate([{opacity:0.15},{opacity:1}],{duration:180,easing:'ease-out'});
+ // Never fade a card/reader surface or an ancestor containing protected chrome.
+ if(el.matches(fixedSurfaces)||el.querySelector(noFade+','+fixedSurfaces)){for(const child of el.children)fade(child,duration);return}
+ if(running.has(el))return;
+ const animation=el.animate([{opacity:.25},{opacity:1}],{duration,easing:'ease-out'});
+ running.set(el,animation);
+ const release=()=>{if(running.get(el)===animation)running.delete(el)};
+ animation.finished.then(release,release);
 }
 function refresh(){
  const root=main();
@@ -39,15 +46,15 @@ function refresh(){
  const entering=!!root&&root.classList.contains('page-enter')&&!entered.has(root);
  if(entering)entered.add(root);
  if(!nextPage&&(pagePending||entering)&&root)for(const child of root.children)fade(child);
- if(!nextPage&&!pagePending){
+ if(!nextPage&&!pagePending&&!entering){
   const doneParents=new Set();
   for(const [el,info] of active){
    if(info.scope!=='inline'||pending.has(el)||!info.parent.isConnected||doneParents.has(info.parent))continue;
    if([...pending.values()].some(x=>x.parent===info.parent))continue;
    doneParents.add(info.parent);
    const inserted=[...info.parent.children].filter(child=>!info.children.has(child));
-   if(inserted.length)inserted.forEach(fade);
-   else if(el.isConnected&&el.textContent.trim())fade(el);
+   if(inserted.length)inserted.forEach(child=>fade(child,180));
+   else if(el.isConnected&&el.textContent.trim())fade(el,180);
   }
  }
  active.clear();for(const [el,info] of pending)active.set(el,info);
