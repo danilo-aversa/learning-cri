@@ -232,6 +232,14 @@ export function createTeacherWorkspace({clientFactory}){
       if(!uuid(receipt))fail('review-unavailable');return receipt;
     });
   }
+  function shareQuestionDirect(org,question,revision,rights){
+    if(!uuid(question)||!uuid(revision)||rights!==true)fail('invalid-review');
+    return scoped(org,async(c,user,role)=>{
+      if(role==='reviewer')fail('forbidden');
+      const receipt=result(await c.rpc('cri_qb_share_direct',{p_question:question,p_revision:revision,p_confirm_rights:true}));
+      if(!uuid(receipt))fail('review-unavailable');return receipt;
+    });
+  }
   function decideQuestionShare(org,request,decision,note=''){
     if(!uuid(request)||!['approved','rejected','withdrawn'].includes(decision)||typeof note!=='string'||note.length>2000)fail('invalid-review');
     return scoped(org,async(c,user,role)=>{
@@ -303,5 +311,5 @@ export function createTeacherWorkspace({clientFactory}){
       return receipt;
     });
   }
-  return Object.freeze({access,invalidate,listVersions,listDrafts,loadDraft,createDraft,saveDraft,listReviews,loadReview,submitReview,decideReview,publishReview,adoptVersion,restoreReview,listBankCourses,questionBank,questionShareQueue,requestQuestionShare,decideQuestionShare,revokeQuestionShare,bankMetadata,saveQuestion,setQuestionGroup,duplicateCandidates,bankAdoptionCatalog,adoptQuestionRevision});
+  return Object.freeze({access,invalidate,listVersions,listDrafts,loadDraft,createDraft,saveDraft,listReviews,loadReview,submitReview,decideReview,publishReview,adoptVersion,restoreReview,listBankCourses,questionBank,questionShareQueue,requestQuestionShare,shareQuestionDirect,decideQuestionShare,revokeQuestionShare,bankMetadata,saveQuestion,setQuestionGroup,duplicateCandidates,bankAdoptionCatalog,adoptQuestionRevision});
 }
