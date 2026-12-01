@@ -424,13 +424,14 @@ try{
  for(const route of ['courses','course','lesson/l1','practice','library','profile','settings','editor/l1','manual','present/l1']){
    await gotoRendered('http://127.0.0.1:8765/#'+route);
    await page.locator(route.startsWith('editor/')?'#studio-lesson-title':'main h1').waitFor();
+   await page.locator('main [data-page-band-heading]').waitFor();
    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth+1),route+' 320px / 200% must reflow');
  }
  await gotoRendered('http://127.0.0.1:8765/#home');
  await page.reload();assert.equal(await page.locator('html').getAttribute('lang'),'en');
  await page.setViewportSize({width:1280,height:800});
  await gotoRendered('http://127.0.0.1:8765/#editor/l1');await page.locator('.studio-workspace').waitFor();
- assert.equal(await page.locator('.editor-view h1,.editor-view .back-link,.studio-sidebar').count(),0);
+ await page.locator('.editor-view > .page-heading[data-page-band-heading] h1').waitFor();assert.equal(await page.locator('.studio-sidebar').count(),0);
  await page.setViewportSize({width:1920,height:1000});
  assert.equal(await page.locator('.studio-properties,.studio-sidebar').count(),0);
  await gotoRendered('http://127.0.0.1:8765/#settings');await page.getByLabel('Text size',{exact:true}).selectOption('100');await gotoRendered('http://127.0.0.1:8765/#editor/l1');await page.locator('.studio-document').waitFor();
@@ -609,7 +610,7 @@ await page.getByLabel('Content language',{exact:true}).selectOption('it');await 
  await gotoRendered('http://127.0.0.1:8765/#lesson/l1');
  await page.getByRole('heading',{name:'Pilot theory'}).waitFor();
  const readerWidths=await page.locator('.reader-step').evaluate(panel=>{const before=panel.getBoundingClientRect().width,body=panel.querySelector('.reader-step-content'),saved=[...body.childNodes];const tiny=document.createElement('p');tiny.textContent='Short';body.replaceChildren(tiny);const after=panel.getBoundingClientRect().width;body.replaceChildren(...saved);return {before,after}});assert.ok(Math.abs(readerWidths.before-readerWidths.after)<1,'Reader width must not depend on step content');
- assert.equal(await page.locator('.reader-step-header #step-title').innerText(),'Pilot theory');assert.equal(await page.locator('.lesson-view>.page-heading h1').evaluate(e=>getComputedStyle(e).textAlign),'center');assert.equal(await page.locator('.reader-step-content #step-title').count(),0);
+ await page.locator('.lesson-view>.page-heading[data-page-band-heading]').waitFor();assert.equal(await page.locator('.reader-step-header #step-title').innerText(),'Pilot theory');assert.equal(await page.locator('.lesson-view>.page-heading h1').evaluate(e=>getComputedStyle(e).textAlign),'center');assert.equal(await page.locator('.reader-step-content #step-title').count(),0);
  const active=page.locator('.reader-step .active-block');assert.equal(await active.count(),4);assert.equal(await active.locator('.block-symbol svg').count(),4);assert.equal(await page.locator('.reader-step .reader-sequence .sequence-piece').count(),2);
  const blockStyles=await active.evaluateAll(els=>els.map(e=>{const s=getComputedStyle(e);return {background:s.backgroundImage,blur:s.backdropFilter,ink:s.getPropertyValue('--block-ink').trim()}}));assert.ok(blockStyles.every(s=>s.background.includes('linear-gradient')&&s.blur.includes('blur')));assert.ok(new Set(blockStyles.map(s=>s.ink)).size>=4);
  const symbols=await active.locator('.block-symbol').evaluateAll(els=>els.map(e=>{const s=getComputedStyle(e);return {color:s.color,bg:s.backgroundColor,radius:parseFloat(s.borderTopLeftRadius),width:e.offsetWidth,height:e.offsetHeight}}));assert.ok(symbols.every(s=>s.color==='rgb(255, 255, 255)'&&s.radius>=s.width/2&&s.width===s.height));assert.ok(new Set(symbols.map(s=>s.bg)).size>=4);

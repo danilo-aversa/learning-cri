@@ -15,16 +15,17 @@ function measure(slot){
  const btn=slot.firstElementChild,label=btn?.querySelector('.page-back-label');
  if(!label||!slot.getClientRects().length)return;
  const rect=slot.getBoundingClientRect(),rtl=getComputedStyle(slot).direction==='rtl';
- let edge=rtl?document.documentElement.clientWidth:0;
+ const end=slot.classList.contains('page-command-end'),expandRight=end!==rtl;
+ let edge=expandRight?document.documentElement.clientWidth:0;
  // Do not expand across a clipping or scrolling ancestor.
  for(let p=slot.parentElement;p&&p!==document.body;p=p.parentElement){
    if(/hidden|clip|auto|scroll/.test(getComputedStyle(p).overflowX)){
-     const bounds=p.getBoundingClientRect();edge=rtl?Math.min(edge,bounds.right):Math.max(edge,bounds.left);
+     const bounds=p.getBoundingClientRect();edge=expandRight?Math.min(edge,bounds.right):Math.max(edge,bounds.left);
    }
  }
  const font=parseFloat(getComputedStyle(btn).fontSize)||16;
  const required=Math.ceil(rect.width+label.scrollWidth+font*.85);
- const available=rtl?edge-rect.left-6:rect.right-edge-6;
+ const available=expandRight?edge-rect.left-6:rect.right-edge-6;
  slot.style.setProperty('--page-back-expanded',required+'px');
  slot.dataset.backCanExpand=String(available>=required);
  btn.title=label.textContent.trim();
@@ -38,7 +39,7 @@ function enhance(){
    const label=existing||document.createElement('span');
    if(!existing){label.textContent=name;for(const node of raw)node.remove();btn.append(label)}
    label.classList.add('page-back-label');
-   const slot=document.createElement('span');slot.className='page-back-slot screen-only';
+   const slot=document.createElement('span');slot.className='page-back-slot screen-only'+(btn.classList.contains('page-classroom-command')?' page-command-end':'');
    btn.before(slot);slot.append(btn);
    measure(slot);
  }
