@@ -1085,7 +1085,7 @@ function bootstrap({demo,validate,score,moveBlock,initialState,normalizeState,sh
      const [category,returnId=""]=galleryRoute.slice(galleryPrefix.length).split("~");
      if(returnId===galleryNavigation.returnId){
        for(const entry of [...conceptCards.values()])entry.close(false);
-       previousRoute=galleryRoute;galleryNavigation.navigate(category);return;
+       previousRoute=galleryRoute;galleryNavigation.navigate(category);root.dataset.renderedRoute=galleryRoute;return;
      }
    }
    if(galleryNavigation){galleryNavigation.dispose();galleryNavigation=null}
@@ -1157,6 +1157,7 @@ function bootstrap({demo,validate,score,moveBlock,initialState,normalizeState,sh
    const previousMain=root.querySelector(':scope > main'),previousFooter=root.querySelector(':scope > .footer');
    if(head.parentElement!==root)root.prepend(head);
    if(previousMain)previousMain.replaceWith(main);else root.append(main);
+   root.dataset.renderedRoute=route;
    if(previousFooter)previousFooter.replaceWith(footer);else root.append(footer);
    unmountSequences=mountSequences(root);
    progressNotice();updateIcons();if(navHold)checkNavHold(navHold.x,navHold.y);if(focus){window.scrollTo(0,0);(root.querySelector("h1")||root.querySelector("#studio-lesson-title")||main).focus({preventScroll:true})}
