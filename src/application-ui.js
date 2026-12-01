@@ -32,11 +32,11 @@ export function createApplicationUI({h=defaultH,icon=defaultIcon,t=key=>key,butt
   if(variant!=='standard')throw Error('unknown field variant');
   return h('label',{class:'field'},title,input);
  };
- const choice=(items,value)=>h('select',{},items.map(([id,text])=>h('option',{value:id,...(value===undefined?{}:{selected:id===value})},text)));
+ const choice=(items,value,attrs={})=>h('select',attrs,items.map(([id,text])=>h('option',{value:id,...(value===undefined?{}:{selected:id===value})},text)));
  const notice=(message,alert=false,scope=null)=>h('p',{class:'small muted',role:alert?'alert':'status','data-load-scope':alert?null:scope},message);
- const searchControl=(input,{submitLabel=null,onSubmit=null}={})=>{
+ const searchControl=(input,{submitLabel=null,onSubmit=null,className='search-box'}={})=>{
   const glyph=h('span',{class:'search-icon','aria-hidden':'true'},icon('search'));
-  return onSubmit?h('form',{class:'search-box',role:'search',onSubmit:e=>{e.preventDefault();onSubmit(input.value.trim())}},glyph,input,h('button',{type:'submit',class:'search-submit','aria-label':submitLabel,title:submitLabel},icon('arrow-right'))):h('div',{class:'search-box'},glyph,input);
+  return onSubmit?h('form',{class:className,role:'search',onSubmit:e=>{e.preventDefault();onSubmit(input.value.trim())}},glyph,input,h('button',{type:'submit',class:'search-submit','aria-label':submitLabel,title:submitLabel},icon('arrow-right'))):h('div',{class:className},glyph,input);
  };
  const catalogueRow=(symbol,title,meta,control,extra=null)=>h('article',{class:'personal-catalogue-row'},h('span',{class:'symbol','aria-hidden':'true'},icon(symbol)),h('div',{class:'personal-catalogue-copy'},h('h3',{},title),meta?h('p',{class:'small muted'},meta):null,extra),h('div',{class:'personal-catalogue-action'},control));
  const catalogueSection=(title,rows,tools=null)=>h('section',{class:'personal-catalogue-section'},h('div',{class:'personal-catalogue-heading'},h('h2',{},title),tools),h('div',{class:'personal-catalogue-list'},rows));

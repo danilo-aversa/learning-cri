@@ -1,15 +1,18 @@
+import {createApplicationUI} from './application-ui.js?v=6';
+import {commandLabel,updateCommandLabel} from './application-shell.js?v=1';
 import {buildWiki,wikiTopics,wikiTypes,wikiRelations,wikiArticleRoute,parseWikiRoute,normalizeWikiPreferences,boundedWikiQuery,WIKI_QUERY_LIMIT} from './wiki-core.js?v=wiki3';
 import {createWikiSearch,normalize,wikiExcerpt} from './wiki-search.js?v=wiki-intro1';
 import {renderWikiEditor} from './wiki-editor.js?v=wiki8';
 export function createWikiUI(ctx){
  const {h,icon,t,loc,heading,readerHeader,readerDocument,readerStage,searchBox,course,language,readPrefs,writePrefs,activeBlock,richSegment,source,createIcons,exportPackage,practice}=ctx;
+ const ui=createApplicationUI({h,icon});
  const tr=(it,en)=>language()==='en'?en:it;
  const base=ctx.routeBase||'library',articleRoute=id=>base+'/article/'+encodeURIComponent(id),canEdit=ctx.canEdit!==false,bookmarksEnabled=ctx.bookmarksEnabled!==false;
  const typeLabel=k=>({event:tr('Evento','Event'),equipment:tr('Attrezzatura','Equipment'),document:tr('Documento','Document')})[k]||t('term_'+k);
  // Reuse the Reader's semantic palette, including for Wiki-only entry types.
  const termClass=type=>'term-'+({event:'organization',equipment:'procedure-term',document:'legal'}[type]||type);
  const link=(route,...children)=>h('a',{href:'#'+route},children);
- const button=(label,ico,fn,attrs={})=>h('button',{type:'button',class:'btn wiki-action'+(attrs['data-label']?'':' atelier-icon-button'),title:label,'aria-label':label,onClick:fn,...attrs},icon(ico),attrs['data-label']?label:null);
+ const button=(label,ico,fn,attrs={})=>{const options={class:'btn wiki-action'+(attrs['data-label']?'':' atelier-icon-button'),...commandLabel(label),...attrs};return attrs['data-label']?ui.btn(label,fn,false,ico,options):ui.iconButton(label,ico,fn,options)};
  const articleLink=(a,label=loc(a.title))=>h('a',{class:'wiki-article-link',href:'#'+articleRoute(a.id)},label);
  let cache=null,lastIndex=base,observer=null;const positions=new Map();
  function getModel(){const c=course(),lang=language();if(cache?.course!==c||cache.lang!==lang){if(cache?.course!==c){lastIndex=base;positions.clear()}const model=buildWiki(c);ctx.decorateModel?.(model);cache={course:c,lang,model,search:createWikiSearch(model,lang)}}return cache}
@@ -24,8 +27,8 @@ export function createWikiUI(ctx){
   const list=h('div',{class:'wiki-results settings-group-rows'}),count=h('span',{class:'wiki-count',role:'status','aria-live':'polite'}),more=h('button',{type:'button',class:'btn wiki-more'},tr('Mostra altre voci','Show more entries'));
   let limit=60,results=[],last='';
   const q=h('input',{type:'search',class:'search-input',maxlength:WIKI_QUERY_LIMIT,placeholder:t('search'),'aria-label':t('search'),value:p.get('q')||''});
-  const form=h('form',{class:'search-box wiki-search',role:'search',onSubmit:e=>{e.preventDefault();update('q',q.value.trim())}},h('span',{class:'search-icon','aria-hidden':'true'},icon('search')),q,h('button',{type:'submit',class:'search-submit','aria-label':t('searchAction')},icon('arrow-right')));
-  const select=(key,label,options)=>{const s=h('select',{class:'settings-select','aria-label':label,onChange:e=>update(key,e.target.value)},options.map(([v,n])=>h('option',{value:v},n)));s.value=options.some(([v])=>v===p.get(key))?p.get(key):options[0][0];return s};
+  const form=ui.searchControl(q,{className:'search-box wiki-search',submitLabel:t('searchAction'),onSubmit:value=>update('q',value)});
+  const select=(key,label,options)=>{const s=ui.choice(options,undefined,{class:'settings-select','aria-label':label,onChange:e=>update(key,e.target.value)});s.value=options.some(([v])=>v===p.get(key))?p.get(key):options[0][0];return s};
   const all=tr('Tutti','All'),presentTypes=[...new Set(model.articles.map(a=>a.type))],presentTopics=Object.keys(wikiTopics).filter(k=>model.articles.some(a=>a.topics.includes(k)));
   if(p.get('topic')&&!presentTopics.includes(p.get('topic')))p.delete('topic');if(p.get('type')&&!presentTypes.includes(p.get('type')))p.delete('type');
   const topics=select('topic',tr('Argomento','Topic'),[['',all],...presentTopics.map(k=>[k,loc(wikiTopics[k])])]);
@@ -78,8 +81,8 @@ export function createWikiUI(ctx){
  function articleView(route){
   const {model}=getModel(),a=model.byId.get(route.id);if(!a)return missing();
   const prior=prefs(model);if(bookmarksEnabled&&prior.recent[0]!==a.id)writePrefs({...prior,recent:[a.id,...prior.recent.filter(x=>x!==a.id)].slice(0,50)});
-  const status=h('span',{class:'wiki-action-status',role:'status','aria-live':'polite'}),book=button(tr('Salva nei preferiti','Save bookmark'),'bookmark',async()=>{if(book.disabled)return;book.disabled=true;const p=prefs(model),has=p.bookmarks.includes(a.id);const next={...p,bookmarks:has?p.bookmarks.filter(x=>x!==a.id):[...p.bookmarks,a.id]};try{if(await writePrefs(next)){book.setAttribute('aria-pressed',String(!has));book.title=!has?tr('Rimuovi dai preferiti','Remove bookmark'):tr('Salva nei preferiti','Save bookmark');book.setAttribute('aria-label',book.title);status.textContent=!has?tr('Voce salvata','Entry saved'):tr('Voce rimossa','Entry removed')}else status.textContent=tr('Salvataggio non riuscito','Save failed')}catch{status.textContent=tr('Salvataggio non riuscito','Save failed')}finally{book.disabled=false}},{'aria-pressed':String(prior.bookmarks.includes(a.id))});
-  if(prior.bookmarks.includes(a.id)){book.title=tr('Rimuovi dai preferiti','Remove bookmark');book.setAttribute('aria-label',book.title)}
+  const status=h('span',{class:'wiki-action-status',role:'status','aria-live':'polite'}),book=button(tr('Salva nei preferiti','Save bookmark'),'bookmark',async()=>{if(book.disabled)return;book.disabled=true;const p=prefs(model),has=p.bookmarks.includes(a.id);const next={...p,bookmarks:has?p.bookmarks.filter(x=>x!==a.id):[...p.bookmarks,a.id]};try{if(await writePrefs(next)){book.setAttribute('aria-pressed',String(!has));updateCommandLabel(book,!has?tr('Rimuovi dai preferiti','Remove bookmark'):tr('Salva nei preferiti','Save bookmark'));status.textContent=!has?tr('Voce salvata','Entry saved'):tr('Voce rimossa','Entry removed')}else status.textContent=tr('Salvataggio non riuscito','Save failed')}catch{status.textContent=tr('Salvataggio non riuscito','Save failed')}finally{book.disabled=false}},{'aria-pressed':String(prior.bookmarks.includes(a.id))});
+  if(prior.bookmarks.includes(a.id))updateCommandLabel(book,tr('Rimuovi dai preferiti','Remove bookmark'));
   const copy=button(tr('Copia collegamento','Copy link'),'link',async()=>{try{await navigator.clipboard.writeText(location.href);status.textContent=tr('Collegamento copiato','Link copied')}catch{status.textContent=tr('Copia non disponibile: usa l’indirizzo del browser.','Copy unavailable: use the browser address.')}});
   const toc=[],section=(id,label)=>{toc.push([id,label]);return h('h2',{id,class:'reader-content-heading wiki-section-heading',tabindex:'-1'},label)};
   const inline=b=>h('p',{class:'reader-paragraph'},b.content[language()].map(s=>s.ref?(model.byId.has(s.ref)?articleLink(model.byId.get(s.ref),s.label):s.label):richSegment(s)));
