@@ -130,9 +130,11 @@ try{
      for(const show of [false,true]){const e=make(f,show);if(Number(e.dataset.fit)<MIN_CONTENT_SCALE||e.dataset.layoutInvalid)throw Error('bad stress fit '+key+'/'+theme+'/'+i+'/'+show+' '+e.dataset.fit+' '+e.dataset.layoutInvalid);auditedTextRects+=audit(e,'stress/'+key+'/'+theme+'/'+i+'/'+show);}
      if(language==='it'&&(i===0||i===frames.length-1))htmls[theme+'-stress-'+name+(i===0?'':'-last')]=sanitizeSlide(make(f,false).outerHTML);
     }
-    const payload=frames.flatMap(f=>f.block?.items||f.block?.rows||f.block?.zones||[]);
-    if(['bar-chart','table','timeline','site-plan'].includes(b.type)&&JSON.stringify(payload)!==JSON.stringify(b.items||b.rows||b.zones))throw Error('stress content lost '+key);
+    const itemKey=b.type==='site-plan'?'zones':b.type==='table'?'rows':'items',payload=frames.flatMap(f=>f.block?.[itemKey]||[]);
+    if(['bar-chart','table','timeline','site-plan'].includes(b.type)&&JSON.stringify(payload)!==JSON.stringify(b[itemKey]))throw Error('stress content lost '+key);
     if(['reference','warning'].includes(b.type)&&frames.map(f=>f.block.text[language]).join('')!==b.text[language])throw Error('stress prose lost '+key);
+    if(b.type==='hierarchy'){const nodes=frames.flatMap(f=>f.records||[]).filter(r=>r.node).map(r=>r.node.id),edges=frames.flatMap(f=>f.records||[]).filter(r=>r.edge);if(nodes.length!==13||edges.length!==12||new Set(nodes).size!==13)throw Error('graph detail topology lost '+key)}
+    if(b.type==='image'&&JSON.stringify(frames.flatMap(f=>f.block.hotspots))!==JSON.stringify(b.hotspots))throw Error('hotspot geometry lost '+key);
     if(b.type==='rich'&&frames.map(f=>f.block.content[language].map(s=>s.text||s.label).join('')).join('')!==b.content[language].map(s=>s.text||s.label).join(''))throw Error('stress rich lost '+key);
     stressStats.push({name,language,theme,pages:frames.length,diagnostics:frames.diagnostics.map(d=>d.code)});
    }
