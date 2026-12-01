@@ -175,7 +175,7 @@ try{
  assert.ok(await page.locator('.wiki-result').count()>0);
  assert.equal(await page.locator('.concept-card').count(),0);
  await page.locator('.wiki-result').first().click();
- await page.locator('.wiki-document h1').waitFor();
+ await page.locator('.wiki-article>.page-heading>h1').waitFor();
  assert.ok(page.url().includes('#library/article/'));
  await page.getByRole('button',{name:'Salva nei preferiti'}).click();
  assert.equal(await page.locator('.wiki-action[aria-pressed=true]').count(),1);
