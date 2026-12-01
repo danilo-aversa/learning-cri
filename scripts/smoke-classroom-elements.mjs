@@ -128,8 +128,12 @@ try{
     for(const [i,f] of frames.entries()){
      if(f.dense)throw Error('dense stress '+key+'/'+i);
      for(const show of [false,true]){const e=make(f,show);if(Number(e.dataset.fit)<MIN_CONTENT_SCALE||e.dataset.layoutInvalid)throw Error('bad stress fit '+key+'/'+theme+'/'+i+'/'+show+' '+e.dataset.fit+' '+e.dataset.layoutInvalid);auditedTextRects+=audit(e,'stress/'+key+'/'+theme+'/'+i+'/'+show);}
-     if(language==='it'&&i===0)htmls[theme+'-stress-'+name]=sanitizeSlide(make(f,false).outerHTML);
+     if(language==='it'&&(i===0||i===frames.length-1))htmls[theme+'-stress-'+name+(i===0?'':'-last')]=sanitizeSlide(make(f,false).outerHTML);
     }
+    const payload=frames.flatMap(f=>f.block?.items||f.block?.rows||f.block?.zones||[]);
+    if(['bar-chart','table','timeline','site-plan'].includes(b.type)&&JSON.stringify(payload)!==JSON.stringify(b.items||b.rows||b.zones))throw Error('stress content lost '+key);
+    if(['reference','warning'].includes(b.type)&&frames.map(f=>f.block.text[language]).join('')!==b.text[language])throw Error('stress prose lost '+key);
+    if(b.type==='rich'&&frames.map(f=>f.block.content[language].map(s=>s.text||s.label).join('')).join('')!==b.content[language].map(s=>s.text||s.label).join(''))throw Error('stress rich lost '+key);
     stressStats.push({name,language,theme,pages:frames.length,diagnostics:frames.diagnostics.map(d=>d.code)});
    }
    if(language==='it'){
@@ -180,9 +184,21 @@ try{
    if(id.endsWith('-prose-regression')){assert.ok(actual.prose.width<actual.body.width*.9,id+' controlled measure');assert.ok(actual.prose.y>actual.body.y+35,id+' short content breathing room')}
    console.log('CLASSROOM HYGIENE PASS',id,JSON.stringify({headerGap:actual.headerGap,bodyGap:actual.bodyGap,fit:actual.fit,axis:actual.axis}));
   }
+  if(id.includes('-stress-')){
+   const actual=await iframe.locator('.live-editorial').evaluate(el=>{
+    const issues=[],body=el.querySelector('.live-slide-body').getBoundingClientRect();
+    for(const svg of el.querySelectorAll('svg.live-e-chart-svg')){
+     const vb=svg.viewBox.baseVal;
+     for(const t of svg.querySelectorAll('text')){const b=t.getBBox();if(b.x<vb.x-1||b.y<vb.y-1||b.x+b.width>vb.x+vb.width+1||b.y+b.height>vb.y+vb.height+1)issues.push('svg text clipped: '+t.textContent)}
+    }
+    const inner=el.querySelector('.live-slide-inner').getBoundingClientRect();
+    if(inner.bottom>body.bottom+2)issues.push('iframe body overflow');
+    return issues;
+   });assert.deepEqual(actual,[],id);
+  }
   await page.screenshot({path:'qa/classroom-editorial/'+id+'.png'});
   // Small actual screenshot for visual review of regression cases in CI evidence.
-  if(id.startsWith('editorial-')&&['editorial-history-regression','editorial-quiz-regression','editorial-prose-regression'].includes(id)){
+  if(id.startsWith('editorial-')&&['editorial-history-regression','editorial-quiz-regression','editorial-prose-regression','editorial-stress-chart-line-16','editorial-stress-site-plan-24','editorial-stress-hierarchy-wide'].includes(id)){
    const host=page.locator('.live-preview');await host.evaluate(e=>{e.style.width='640px'});await page.waitForTimeout(100);
    const img=await host.screenshot({type:'jpeg',quality:55});console.log('CLASSROOM_VISUAL '+id+' '+img.toString('base64'));
   }

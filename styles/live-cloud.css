@@ -525,3 +525,10 @@ html.live-preview-document{font-size:100%!important;background:var(--white);colo
 .live-editorial .live-slide-kicker{padding-inline-end:100px}
 .live-e-zone[data-zone-active=false]{font-weight:600}
 .live-v2-reference p,.live-v2-callout p{overflow-wrap:break-word}
+
+/* Preserve source whitespace in data; hanging trailing spaces must not extend past
+the safe text area. Paragraphs use pre-line; rich inline formatting uses pre-wrap. */
+.live-v2-reference p,.live-v2-callout p{white-space:pre-line}
+.live-e-legend-index[data-series="11"]{color:#000}
+.live-e-legend-index[data-series="2"],.live-e-legend-index[data-series="6"],.live-e-legend-index[data-series="7"],.live-e-legend-index[data-series="9"],.live-e-legend-index[data-series="10"]{color:#10141a}
+.live-e-chart-split[data-chart-mode=line] .live-e-legend-index{color:#fff}
