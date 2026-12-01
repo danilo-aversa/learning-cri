@@ -21,10 +21,18 @@ export function createCalendar({h,btn,icon,heading,goto,course,language,refresh,
   const ticket=++epoch;if(cloudKey!==k){clearRemote();cloudKey=k}
   loading=true;cloudError='';
   try{const data=await cloud.read(course());if(ticket!==epoch||remoteKey()!==k)return;remote={...emptyRemote(),...data};if(remote.signedOut)leave();if(detail&&!remote.events.some(e=>e.id===detail.seriesId&&e.editionId===detail.editionId&&e.revision===detail.revision))detail=null;lastRead=Date.now()}
-  catch{if(ticket===epoch){clearRemote();cloudError=tr('Programma non disponibile. Riprova.','Schedule unavailable. Try again.');lastRead=Date.now()}}
+  catch{if(ticket===epoch&&remoteKey()===k){clearRemote();cloudError=tr('Programma non disponibile. Riprova.','Schedule unavailable. Try again.');lastRead=Date.now()}}
   finally{if(ticket===epoch){loading=false;refresh()}}
  }
- function invalidateCloud(identityChanged=false){if(!cloud)return;lastRead=0;if(!identityChanged&&(editor||editionEditor||rosterState||writing))return;if(identityChanged){epoch++;loading=false;cloudKey='';cloud.invalidate?.();clearRemote();refresh()}if(!writing)loadCloud(true)}
+ function invalidateCloud(identityChanged=false){
+  if(!cloud)return;lastRead=0;
+  if(!identityChanged&&(editor||editionEditor||writing))return;
+  // Roster data is privileged. Close the list before refreshing permissions rather
+  // than retaining it across focus/revalidation or leaving an orphaned pending read.
+  if(identityChanged){epoch++;loading=false;cloudKey='';cloud.invalidate?.();clearRemote();refresh()}
+  else if(rosterState){rosterState=null;refresh()}
+  if(!writing)loadCloud(true)
+ }
  async function changeCloud(action,onSuccess=()=>{}){if(writing)return;const k=remoteKey(),generation=epoch,view=viewEpoch;const sameScope=()=>k===remoteKey()&&generation===epoch;const current=()=>sameScope()&&view===viewEpoch;writing=true;error='';refresh();try{await action();if(current())onSuccess();if(sameScope())await loadCloud(true)}catch{if(current())error=tr('Salvataggio non riuscito. Verifica i dati o aggiorna il programma.','Save failed. Check the fields or refresh the schedule.')}finally{writing=false;refresh()}}
  const iconBtn=(name,action,ico,primary=false)=>h('button',{type:'button',class:'btn calendar-icon-button'+(primary?' calendar-primary-tool':''),'aria-label':name,title:name,disabled:writing,'data-calendar-focus':'icon-'+name,onClick:action},icon(ico));
  const action=(name,fn,ico,primary=false)=>btn(name,fn,primary,ico,{disabled:writing,'data-calendar-focus':'action-'+name});

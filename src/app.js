@@ -11,7 +11,7 @@ import {createHomeCarousel,homeTasks} from './home-dashboard.js?v=surface1';
 import {upcoming} from './calendar-core.js?v=homework2';
 import {createCategoryStepper} from './category-stepper.js?v=1';
 import {createCalendarCloud} from './calendar-cloud.js?v=consolidation5';
-import {createCalendar} from './calendar-ui.js?v=consolidation5';
+import {createCalendar} from './calendar-ui.js?v=consolidation8';
 import {createWikiUI} from './wiki-ui.js?v=pageback1';
 import {createWikiCloudUI} from './wiki-cloud-ui.js?v=loading1';
 import {wikiArticleRoute,boundedWikiQuery,WIKI_QUERY_LIMIT} from './wiki-core.js?v=wiki3';
@@ -51,7 +51,7 @@ function bootstrap({demo,validate,score,moveBlock,initialState,normalizeState,sh
  const root=document.getElementById("app"), publicDemo=demo, packageKey="learning-cri-local-course-v1";
  const demoKey="learning-cri-v01";
  let storage=demoKey,state,storageError=false,studioSandbox=null,lastSaved=null,saveReason=null;
- let cloudActive=null,cloudGeneration=0,cloudVerifying=false,cloudRouteEpoch=0;
+ let cloudActive=null,cloudGeneration=0,cloudVerifying=null,cloudRouteEpoch=0;
  const courseCloud=cloudAccountEnabled?createCourseCloud():null;
  const cloudStore=new Map();
  const progressNotice=()=>{const el=document.getElementById('cloud-progress-status'),retry=document.getElementById('cloud-progress-retry');if(el&&cloudActive){const s=cloudActive.sync.status();el.textContent=s.conflict?tr('Avanzamento modificato su un altro dispositivo. Le modifiche locali non sono sincronizzate.','Progress changed on another device. Local changes are not synced.'):s.failed==='progress-capacity'?tr('I dati superano il limite di salvataggio. Le modifiche non sono sincronizzate.','Data exceeds the save limit. Changes are not synced.'):s.failed?tr('Salvataggio cloud non riuscito: modifiche non sincronizzate.','Cloud save failed: unsynced changes.'):s.pending?tr('Salvataggio cloud in corso…','Saving to cloud…'):s.dirty?tr('Modifiche non sincronizzate.','Unsynced changes.'):tr('Avanzamento sincronizzato','Progress synced');if(retry)retry.hidden=!s.failed||s.conflict||s.failed==='progress-capacity'||s.pending;}};
@@ -240,7 +240,13 @@ function bootstrap({demo,validate,score,moveBlock,initialState,normalizeState,sh
    ++cloudGeneration;if(!cloudActive)return;
    const old=cloudActive.previous;cloudActive.sync.dispose();homeworkCloud.unmount();live.unmount();for(const entry of [...conceptCards.values()])entry.close(false);cloudActive=null;cloudStore.clear();demo=old.demo;state=old.state;storage=old.storage;lastSaved=old.lastSaved;storageError=old.storageError;saveReason=old.saveReason;studioSandbox=null;editorId=null;editorUndo=[];editorRedo=[];calendar.invalidateCloud();
  }
- async function verifyCloud(){if(!cloudActive||cloudVerifying||navigator.onLine===false)return;cloudVerifying=true;const active=cloudActive;try{const checked=await courseCloud.verify(active.version,active.user,active.edition);if(cloudActive===active&&(checked.status!==active.status||checked.staff!==active.staff||checked.owner!==active.owner||checked.archived!==active.archived))throw Error('course-changed')}catch(e){if(cloudActive===active&&e?.message!=='network-unavailable'&&navigator.onLine!==false){restoreCloud();goto('cloud-courses')}}finally{cloudVerifying=false}}
+ async function verifyCloud(){
+   const active=cloudActive;if(!active||cloudVerifying===active||navigator.onLine===false)return;
+   cloudVerifying=active;
+   try{const checked=await courseCloud.verify(active.version,active.user,active.edition);if(cloudActive===active&&['status','staff','owner','archived','course_uid','organization','edition'].some(k=>checked[k]!==active[k]))throw Error('course-changed')}
+   catch(e){if(cloudActive===active&&e?.message!=='network-unavailable'&&navigator.onLine!==false){restoreCloud();goto('cloud-courses')}}
+   finally{if(cloudVerifying===active)cloudVerifying=null}
+ }
 
  async function activateCloudCourse(row,edition,user,view=null,lessonId=null,destination=null){
    const selection=++cloudGeneration,sourceRoute=location.hash,routeEpoch=cloudRouteEpoch;

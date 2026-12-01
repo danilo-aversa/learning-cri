@@ -22,10 +22,10 @@ try{
  await search.press('Enter');assert.equal(await page.evaluate(()=>qa.picker.value),'opem');assert.deepEqual(await page.evaluate(()=>qa.changes),['opem']);
  await page.waitForFunction(()=>document.querySelectorAll('.cri-type-option').length===0);
  assert.match(await summary.getAttribute('aria-label'),/OPEM/);
- await summary.click();await search.waitFor();await search.fill('qa');await search.press('ArrowDown');await page.keyboard.press('End');
+ await summary.click();await page.waitForFunction(()=>document.querySelectorAll('.cri-type-option').length===302);await search.fill('qa');await search.press('ArrowDown');await page.keyboard.press('End');
  assert.ok(await options.last().evaluate(el=>document.activeElement===el));await page.keyboard.press('Home');assert.ok(await options.first().evaluate(el=>document.activeElement===el));
  await page.keyboard.press('Escape');assert.ok(await summary.evaluate(el=>document.activeElement===el));assert.equal(await page.evaluate(()=>qa.picker.value),'opem');
- await summary.click();await search.waitFor();await search.fill('no matching course');assert.equal(await options.count(),0);assert.ok(await page.locator('.cri-type-empty').isVisible());
+ await summary.click();await page.waitForFunction(()=>document.querySelectorAll('.cri-type-option').length===302);await search.fill('no matching course');assert.equal(await options.count(),0);assert.ok(await page.locator('.cri-type-empty').isVisible());
  await search.press('Tab');assert.ok(await page.locator('#outside').evaluate(el=>document.activeElement===el));assert.equal(await page.locator('.cri-type-picker').evaluate(el=>el.open),false);
  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=document.documentElement.clientWidth+2),'no mobile horizontal overflow');
  console.log('PASS shared searchable course picker: lazy DOM, accent search, single tab stop, keyboard selection and dismissal');

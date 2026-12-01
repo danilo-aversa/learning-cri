@@ -25,3 +25,9 @@ test('late roster rejection cannot replace a closed panel with an unrelated erro
 test('late roster data cannot survive course scope change',async()=>{
  const {calendar,ready,resolve,changeCourse}=raceSetup();await ready();button(calendar.render(),'Gestione corsi').attrs.onClick();const request=button(calendar.render(),'Iscrizioni · Edizione A').attrs.onClick();changeCourse();calendar.render();resolve([{display_name:'Private old roster'}]);await request;assert.ok(!text(calendar.render()).includes('Private old roster'));
 });
+
+test('permission revalidation closes privileged roster and discards its pending receipt',async()=>{
+ const {calendar,ready,resolve}=raceSetup();await ready();button(calendar.render(),'Gestione corsi').attrs.onClick();
+ const request=button(calendar.render(),'Iscrizioni · Edizione A').attrs.onClick();calendar.invalidateCloud();resolve([{display_name:'Private roster'}]);await request;await Promise.resolve();
+ assert.ok(!text(calendar.render()).includes('Private roster'));assert.ok(!text(calendar.render()).includes('Caricamento…'));
+});
