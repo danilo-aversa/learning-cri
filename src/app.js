@@ -1,3 +1,4 @@
+import {isManagementPage} from './management-ui.js?v=1';
 import {contentLanguage} from './course-info.js?v=1';
 import {createHomeworkCloud} from './homework-cloud.js?v=qb-direct1';
 import {createHomeworkCloudUI} from './homework-cloud-ui.js?v=qb-direct1';
@@ -11,7 +12,7 @@ import {createCalendar} from './calendar-ui.js?v=teacherpolish1';
 import {createWikiUI} from './wiki-ui.js?v=navpill1';
 import {createWikiCloudUI} from './wiki-cloud-ui.js?v=teacherpolish1';
 import {wikiArticleRoute,boundedWikiQuery,WIKI_QUERY_LIMIT} from './wiki-core.js?v=wiki3';
-import {createClassroom,privateClassroomEnabled} from "./classroom-ui.js?v=0.5.66";
+import {createClassroom,privateClassroomEnabled} from "./classroom-ui.js?v=management-fields1";
 import {createAssessment} from "./assessment-ui.js?v=qb5";
 import {renderComparison} from "./reader-comparison.js?v=0.5.66";
 import {renderSequence,mountSequences} from "./reader-sequence.js?v=0.5.69";
@@ -1069,6 +1070,7 @@ function bootstrap({demo,validate,score,moveBlock,initialState,normalizeState,sh
     const head=h("header",{class:"topbar screen-only"},h("div",{class:"top-inner flex items-center justify-between"},h("a",{href:"#home",class:"brand"},h("img",{class:"brand-mark",src:"./src/brand-emblem.svg?v=0.5.86",alt:"","aria-hidden":"true",width:48,height:48}),t("brand")),nav));
    const main=h("main",{id:"main",class:"shell",tabindex:"-1"},view,cloudActive?h('p',{id:'cloud-progress-status',class:'small muted',role:'status'}):null,h("div",{id:"status",role:"status","aria-live":"polite",class:"small muted"},storageError?t(saveReason==="conflict"?"studioConflict":"localFail"):""));
    root.dataset.page=sharedRoute(route)?'practice':assessmentPage||page==="classroom"||page==="live"&&cloudAccountEnabled?page:Object.hasOwn(routes,page)?page:"home";
+   document.body.dataset.managementUi=String(isManagementPage(root.dataset.page));
    unmountSequences();
    root.replaceChildren(head,main,h("footer",{class:"footer screen-only"},h("span",{class:"release-version",id:"release-version","aria-label":t("version")+" "+RELEASE},"v"+RELEASE)));
    unmountSequences=mountSequences(root);
