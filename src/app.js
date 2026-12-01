@@ -27,10 +27,10 @@ import {beginStudioDocument,createStudioDraftSession,previewStudioDocument} from
 import {pilotFor,compilePreview} from './studio-core.js?v=classroom2';
 import {writeSnapshot} from './storage.js?v=0.5.66';
 import {readPreferenceHandoff,clearPreferenceHandoff} from './supabase-preferences.js';
-import {createLiveCloud} from './live-cloud-ui.js?v=themes1';
-import {planLiveFrames,measureSlide,makePreviewFrame,PRESENTATION_ENGINE,MIN_CONTENT_SCALE} from './live-cloud-slides.js?v=themes1';
-import {renderPresentationSlide} from './presentation-renderer.js?v=themes1';
-import {createPresentationPreferences,createPresentationThemePicker,DEFAULT_PRESENTATION_THEME} from './presentation-themes.js?v=themes1';
+import {createLiveCloud} from './live-cloud-ui.js?v=hygiene2';
+import {planLiveFrames,measureSlide,makePreviewFrame,PRESENTATION_ENGINE,MIN_CONTENT_SCALE} from './live-cloud-slides.js?v=hygiene2';
+import {renderPresentationSlide} from './presentation-renderer.js?v=hygiene2';
+import {createPresentationPreferences,createPresentationThemePicker,DEFAULT_PRESENTATION_THEME} from './presentation-themes.js?v=hygiene2';
 import {loadLiveSdk} from './live-cloud-api.js?v=0.5.74';
 import {createPortalClient} from './supabase-auth-client.js';
 import {createAccountService} from './supabase-auth-service.js?v=0.5.79';
@@ -713,7 +713,7 @@ function bootstrap({demo,validate,score,moveBlock,initialState,normalizeState,sh
      }
    })};
    function presentationSample(b,g){
-     const frames=planLiveFrames({title:g.title,blocks:[]},{steps:[{title:b.title||g.title,blocks:[b]}]},()=>null,{language:state.language,fits:f=>{const el=projectionFrame([f],0,true,g.title);createIcons(el);measureSlide(el);return Number(el.dataset.fit??0)>=MIN_CONTENT_SCALE}});
+     const frames=planLiveFrames({title:g.title,blocks:[]},{steps:[{title:b.title||g.title,blocks:[b]}]},()=>null,{language:state.language,fits:f=>{const el=projectionFrame([f],0,true,g.title);createIcons(el);measureSlide(el);return Number(el.dataset.fit??0)>=MIN_CONTENT_SCALE&&!el.dataset.layoutInvalid}});
      return h("div",{class:"gallery-presentation-sample"},frames.map((f,index)=>{
        const host=h("div",{class:"live-preview gallery-presentation-frame",role:"img","aria-label":loc(b.title)+" · "+(index+1)+"/"+frames.length});
        pendingSlides.set(host,{frames,index,title:g.title});return host;
@@ -807,7 +807,7 @@ function bootstrap({demo,validate,score,moveBlock,initialState,normalizeState,sh
  const classroomPlans=new WeakMap();
  function classroomPlan(l){
    const id=l.id,cached=classroomPlans.get(l);const lang=state.language;
-   const frames=cached?.course===demo&&cached.language===lang?cached.frames:planLiveFrames(l,pilotFor(demo,id),qBy,{language:lang,cover:true,fits:f=>{const el=projectionFrame([f],0,true,l.title);createIcons(el);measureSlide(el);return Number(el.dataset.fit??0)>=MIN_CONTENT_SCALE}});
+   const frames=cached?.course===demo&&cached.language===lang?cached.frames:planLiveFrames(l,pilotFor(demo,id),qBy,{language:lang,cover:true,fits:f=>{const el=projectionFrame([f],0,true,l.title);createIcons(el);measureSlide(el);return Number(el.dataset.fit??0)>=MIN_CONTENT_SCALE&&!el.dataset.layoutInvalid}});
    classroomPlans.set(l,{course:demo,language:lang,frames});return frames;
  }
  function cloudLesson(id){

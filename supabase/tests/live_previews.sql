@@ -17,6 +17,7 @@ begin
  reset role;set local role authenticated;
  s:=public.cri_live_teacher('state',sid,'{}');s:=public.cri_live_teacher('approve',sid,jsonb_build_object('revision',s->>'revision'));rev:=(s->>'revision')::bigint;
  if public.cri_live_preview_write(sid,0,false,frames) is distinct from true then raise exception 'write';end if;
+ s:=public.cri_live_teacher('state',sid,'{}');if s->>'previewVersion' is null or (s->>'revision')::bigint<>rev then raise exception 'version or revision';end if;
  if public.cri_live_preview_write(sid,1,false,frames) is distinct from false then raise exception 'stale write';end if;
  begin perform public.cri_live_preview_write(sid,0,false,'{"current":"a","previous":null,"next":null,"secret":"no"}');raise exception 'extra fields';exception when invalid_parameter_value then null;end;
  reset role;
@@ -25,6 +26,7 @@ begin
  begin perform public.cri_live_preview_write(sid,0,false,frames);raise exception 'cross-owner write';exception when insufficient_privilege then null;end;
  begin perform * from cri_live_private.previews;raise exception 'direct read';exception when insufficient_privilege then null;end;
  reset role;set local role anon;
+ s:=public.cri_live_phone('state',phone,'{}');if s->>'previewVersion' is null then raise exception 'phone version';end if;
  got:=public.cri_live_preview_read(phone,0,false);if got is distinct from frames then raise exception 'read';end if;
  if public.cri_live_preview_read(phone,1,false) is not null then raise exception 'stale read';end if;
  begin perform public.cri_live_preview_read(pair,0,false);raise exception 'replayed pair';exception when insufficient_privilege then null;end;
@@ -36,6 +38,7 @@ begin
  s:=public.cri_live_teacher('next',sid,jsonb_build_object('revision',rev));rev:=(s->>'revision')::bigint;
  reset role;set local role anon;
  if public.cri_live_preview_read(phone,1,false) is not null then raise exception 'old frame leaked';end if;
+ s:=public.cri_live_phone('state',phone,'{}');if s->>'previewVersion' is not null then raise exception 'stale version';end if;
  reset role;set local role authenticated;
  if public.cri_live_preview_write(sid,1,false,frames) is distinct from true then raise exception 'new write';end if;
  s:=public.cri_live_teacher('revoke',sid,'{}');

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {planLiveFrames,previewKey,canvasPlacement,contentPlacement,LIVE_WIDTH,LIVE_HEIGHT} from '../src/live-cloud-slides.js';
+import {planLiveFrames,previewKey,phonePreviewKey,canvasPlacement,contentPlacement,LIVE_WIDTH,LIVE_HEIGHT} from '../src/live-cloud-slides.js';
 test('eleven long sequence steps paginate to three per slide without modifying source',()=>{
  const source={type:'sequence',items:Array.from({length:11},(_,i)=>'event '+i)};
  const lesson={title:'Lesson',blocks:[]},pilot={steps:[{title:'History',blocks:[source]}]};
@@ -35,3 +35,5 @@ test('slide content fits both dimensions and is centered without minimum-scale c
  assert.deepEqual(contentPlacement(1000,500,1000,200),{scale:1,x:0});
  const p=contentPlacement(1000,500,1000,10000);assert.equal(p.scale,.05);
 });
+
+test('Phone invalidates a same-frame preview only when its server version changes',()=>{const s={phone:'approved',index:2,revealed:true,previewVersion:'123'};assert.equal(phonePreviewKey(s),'2/true/123');assert.equal(phonePreviewKey({...s,revision:99}),phonePreviewKey(s));assert.notEqual(phonePreviewKey({...s,previewVersion:'124'}),phonePreviewKey(s));assert.equal(phonePreviewKey({...s,previewVersion:null}),null);assert.equal(previewKey({...s,previewVersion:'124'}),previewKey(s));assert.equal(phonePreviewKey({phone:'approved',index:2,revealed:true}),'2/true')});

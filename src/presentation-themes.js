@@ -2,7 +2,7 @@
 // metrics and semantic renderer: changing a theme never changes slide count.
 const theme=(id,it,en,descriptionIt,descriptionEn)=>Object.freeze({id,name:Object.freeze({it,en}),description:Object.freeze({it:descriptionIt,en:descriptionEn})});
 export const PRESENTATION_THEMES=Object.freeze([
- theme('editorial','Editoriale','Editorial','Bianco, rosso CRI e verifiche in grafite.','White, CRI red and graphite exercises.'),
+ theme('editorial','Editoriale','Editorial','Bianco, rosso CRI e verifiche coordinate.','White, CRI red and consistent exercises.'),
  theme('essential','Essenziale','Essential','Superfici chiare, linee sottili e accenti sobri.','Light surfaces, fine rules and restrained accents.'),
  theme('night','Notturno','Night','Fondo grafite, testo chiaro e contrasti luminosi.','Graphite canvas, light type and luminous accents.')
 ]);
