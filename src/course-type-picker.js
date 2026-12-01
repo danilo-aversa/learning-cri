@@ -4,23 +4,23 @@ export function matchingCourseTypes(types,query,label=t=>t.label){
  const words=normalizeCourseTypeSearch(query).split(' ').filter(Boolean);
  return types.filter(t=>{const haystack=normalizeCourseTypeSearch(t.code+' '+label(t));return words.every(word=>haystack.includes(word))});
 }
-export function createCourseTypePicker({h,icon,tr,types,value='',disabled=false,compact=false,onChange=()=>{}}){
+export function createCourseTypePicker({h,icon,tr,types,value='',disabled=false,compact=false,shortLabel=false,onChange=()=>{}}){
  const name=t=>t.code==='other'?tr('Corso non ufficiale','Unofficial course'):String(t.label||t.code);
  const all=(Array.isArray(types)?types:[]).filter(t=>t&&typeof t.code==='string').slice().sort((a,b)=>a.code===b.code?0:a.code==='other'?-1:b.code==='other'?1:name(a).localeCompare(name(b),'it'));
  let selected=all.some(t=>t.code===value)?value:'';
  const current=()=>all.find(t=>t.code===selected);
  const code=t=>t.code==='other'?name(t):t.code.toUpperCase();
- const display=()=>{const t=current();return t?(compact?code(t):name(t)):tr('Seleziona un corso CRI','Select a CRI course')};
+ const display=()=>{const t=current();return t?(compact||shortLabel?code(t):name(t)):(shortLabel?tr('Seleziona','Select'):tr('Seleziona un corso CRI','Select a CRI course'))};
  const label=tr('Corso di riferimento CRI','CRI reference course');
- if(disabled)return {node:h('div',{class:'cri-type-readonly'},compact?null:h('span',{class:'small muted'},label),h('span',{class:'personal-course-tag'},display())),get value(){return selected},focus(){}};
+ if(disabled)return {node:h('div',{class:'cri-type-readonly'},compact?null:h('span',{class:'small muted'},label),h('span',{class:'personal-course-tag',title:current()?name(current()):label},display())),get value(){return selected},focus(){}};
  const chosen=h('span',{class:'cri-type-current'},display());
  const summary=h('summary',{'aria-label':label},chosen,icon('chevron-down'));
  const search=h('input',{type:'search',placeholder:tr('Cerca sigla o nome…','Search code or name…'),'aria-label':tr('Cerca nel catalogo CRI','Search CRI catalogue'),autocomplete:'off'});
  const results=h('div',{class:'cri-type-options',role:'group','aria-label':tr('Corsi di riferimento','Reference courses')});
  const empty=h('p',{class:'small muted cri-type-empty',role:'status'},tr('Nessun corso corrispondente.','No matching courses.'));
  const panel=h('div',{class:'cri-type-panel'},h('div',{class:'cri-type-search'},icon('search'),search),results,empty);
- const details=h('details',{class:'cri-type-picker'+(compact?' cri-type-compact':'' )},summary,panel);
- const node=h('div',{class:'cri-type-field'+(compact?' cri-type-field-compact':'')},compact?null:h('span',{class:'cri-type-label'},label),details);
+ const details=h('details',{class:'cri-type-picker'+(compact?' cri-type-compact':shortLabel?' cri-type-short':'' )},summary,panel);
+ const node=h('div',{class:'cri-type-field'+(compact?' cri-type-field-compact':shortLabel?' cri-type-field-short':'')},compact?null:h('span',{class:'cri-type-label'},label),details);
  let matches=[];
  function choose(t){
   if(!t||!all.includes(t))return;

@@ -2232,3 +2232,41 @@ ol.content-list{list-style-type:decimal}
 .teacher-language-primary select{min-block-size:var(--target);max-inline-size:100%;border:var(--stroke) solid var(--control-border);border-radius:var(--br-standard);background:var(--surface);padding:var(--space-1) var(--space-2);font:inherit}
 .teacher-language-toggle input{inline-size:auto;margin:0}
 @media(max-width:30rem){.cri-type-editor-compact{max-inline-size:100%}.cri-type-option{grid-template-columns:minmax(3rem,auto) minmax(0,1fr) auto}.teacher-language-settings{gap:var(--space-2)}}
+
+/* Compact course editor: stable actions, dense metadata, one validation section. */
+.teacher-builder-bar{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:var(--space-2) var(--space-3);padding-block:var(--space-2)}
+.teacher-builder-heading{flex-wrap:nowrap;min-inline-size:0}
+.teacher-builder-heading>.btn{flex:none}
+.teacher-builder-heading-copy{gap:0;min-inline-size:0}
+.teacher-builder-heading-copy h2{overflow-wrap:anywhere;line-height:var(--leading-heading)}
+.teacher-builder-controls{inline-size:auto;flex-wrap:nowrap;justify-content:flex-end;align-self:start}
+.teacher-builder-controls>.btn{flex:none;white-space:nowrap}
+.teacher-builder-status{grid-column:1/-1}
+.teacher-builder-metadata{padding:var(--space-2);gap:var(--space-2);container-type:inline-size}
+.teacher-course-meta-grid{display:grid;grid-template-columns:minmax(11rem,15rem) minmax(0,1fr);align-items:start;gap:var(--space-2) var(--space-3);min-inline-size:0}
+.teacher-course-meta-grid>.teacher-course-description{grid-column:1/-1}
+.teacher-builder-classification{gap:var(--space-1)}
+.teacher-detail .teacher-builder-metadata .teacher-builder-field textarea{min-block-size:0;line-height:1.45;padding:var(--space-1) var(--space-2);resize:vertical}
+.teacher-detail .teacher-builder-metadata .teacher-builder-field input:not([type=checkbox]){padding:var(--space-1) var(--space-2)}
+.cri-type-short>summary{padding:var(--space-1) var(--space-2)}
+.cri-type-short[open] .cri-type-panel{position:absolute;inset-block-start:100%;inset-inline-start:0;z-index:3;inline-size:min(38rem,calc(100vw - 3rem));inline-size:min(38rem,100cqi);max-inline-size:none;box-shadow:var(--shadow)}
+.cri-type-short[open] .cri-type-options{max-block-size:min(18rem,40vh)}
+.teacher-extra-metadata>summary{--accordion-padding:var(--space-2) var(--space-3)}
+.teacher-extra-metadata>.accordion-content{padding:var(--space-2) var(--space-3);gap:var(--space-2)}
+.teacher-extra-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--space-2) var(--space-3);min-inline-size:0}
+.teacher-extra-grid>.teacher-duration-field{max-inline-size:15rem}
+.teacher-language-settings{gap:var(--space-2) var(--space-3);padding-block-end:var(--space-2)}
+.teacher-language-settings .teacher-builder-language{flex:0 1 auto;gap:var(--space-1)}
+.teacher-language-settings :is(.teacher-builder-language-select,.teacher-language-primary select){font-size:var(--font-small);padding:var(--space-1) var(--space-2)}
+.teacher-publication-body{border:var(--stroke) solid var(--border);border-radius:var(--br-standard);padding-inline:var(--space-2)}
+.teacher-publication-body>.teacher-publication-issue:last-child{border-block-end:0}
+.teacher-publication-copy{flex:1;min-inline-size:0;overflow-wrap:anywhere}
+.teacher-publication-copy ul{margin:var(--space-1) 0 0;padding-inline-start:var(--space-4);font-size:var(--font-small)}
+.teacher-publication-lesson{align-items:flex-start}
+.teacher-validation-count{font-size:var(--font-small);font-weight:var(--weight-normal)}
+.teacher-validation-ready{display:flex;align-items:center;gap:var(--space-2);padding:var(--space-2);margin:0}
+@media(max-width:40rem){.teacher-course-meta-grid{grid-template-columns:minmax(0,1fr)}.teacher-extra-grid{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:30rem){.teacher-builder-bar{grid-template-columns:minmax(0,1fr)}.teacher-builder-controls{justify-content:flex-end}.teacher-publication-copy{flex-basis:70%}}
+:root[data-large-text=true] .teacher-builder-bar{grid-template-columns:minmax(0,1fr)}
+
+.teacher-validation-details.wb-accordion{box-shadow:none;background:var(--surface)}.teacher-validation-details>.accordion-content{padding:0}.teacher-validation-details>summary{--accordion-padding:var(--space-2) var(--space-3)}.teacher-validation-details .teacher-publication-body{border:0}.teacher-validation-ready{border:var(--stroke) solid var(--border);border-radius:var(--br-standard)}

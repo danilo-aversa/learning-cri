@@ -1,0 +1,49 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {createCourseTypePicker,matchingCourseTypes} from '../src/course-type-picker.js';
+class Element{
+ constructor(tag,attrs={},children=[]){this.tag=tag;this.attrs=attrs;this.children=children.flat(Infinity).filter(x=>x!=null&&x!==false);this.handlers={};this.value='';this.open=false;this.hidden=!!attrs.hidden;this.textContent=this.children.filter(x=>typeof x==='string').join('')}
+ addEventListener(key,fn){this.handlers[key]=fn}
+ replaceChildren(...nodes){this.children=nodes}
+ focus(){this.focused=true}
+ querySelector(tag){return this.children.find(x=>x instanceof Element&&x.tag===tag)||this.children.filter(x=>x instanceof Element).map(x=>x.querySelector(tag)).find(Boolean)}
+ event(key,args={}){this.handlers[key]?.({preventDefault(){},stopPropagation(){},...args})}
+}
+const h=(tag,attrs,...children)=>new Element(tag,attrs,children),icon=n=>h('i',{},n),tr=(it,en)=>it;
+const types=[{code:'opem',label:'OPEM — Operatore emergenza'},{code:'tssa',label:'TSSA — Trasporto sanitario'},{code:'other',label:'Altro'}];
+const find=(node,cls)=>node?.attrs?.class?.split(' ').includes(cls)?node:node?.children?.filter(x=>x instanceof Element).map(x=>find(x,cls)).find(Boolean);
+test('Short catalogue selection keeps the visible field label and searchable full descriptions',()=>{
+ const changes=[];const x=createCourseTypePicker({h,icon,tr,types,value:'opem',shortLabel:true,onChange:v=>changes.push(v)});
+ const details=x.node.querySelector('details'),summary=details.querySelector('summary'),search=details.querySelector('input'),results=find(x.node,'cri-type-options');
+ assert.equal(find(x.node,'cri-type-label').textContent,'Corso di riferimento CRI');
+ assert.equal(summary.children[0].textContent,'OPEM');
+ assert.equal(summary.title,types[0].label);
+ assert.equal(results.children.length,3);
+ search.value='trasporto';search.event('input');
+ assert.equal(results.children.length,1);assert.equal(x.value,'opem');
+ assert.equal(find(results.children[0],'cri-type-option-name').textContent,'Trasporto sanitario');
+ search.event('keydown',{key:'Enter'});assert.equal(x.value,'tssa');assert.equal(summary.children[0].textContent,'TSSA');assert.deepEqual(changes,['tssa']);
+ assert.equal(details.open,false);assert.equal(summary.focused,true);
+ assert.equal(matchingCourseTypes(types,'emergenza opem').length,1);
+});
+test('Full creation picker and compact header tag retain their existing behaviour',()=>{
+ const full=createCourseTypePicker({h,icon,tr,types,value:'opem'});
+ assert.equal(find(full.node,'cri-type-current').textContent,types[0].label);
+ const compact=createCourseTypePicker({h,icon,tr,types,value:'opem',compact:true});
+ assert.equal(find(compact.node,'cri-type-current').textContent,'OPEM');assert.equal(find(compact.node,'cri-type-label'),undefined);
+ const unofficial=createCourseTypePicker({h,icon,tr,types,value:'other',shortLabel:true});
+ assert.equal(find(unofficial.node,'cri-type-current').textContent,'Corso non ufficiale');
+});
+test('Editor actions do not depend on languages; publication opens the single checklist',()=>{
+ const ui=readFileSync(new URL('../src/teacher-workspace-ui.js',import.meta.url),'utf8'),css=readFileSync(new URL('../styles/app.css',import.meta.url),'utf8');
+ assert.match(ui,/class:'teacher-builder-controls'\},publishDraft,save/);
+ assert.doesNotMatch(ui,/function paintLessons\(|class:'teacher-builder-pending'/);
+ assert.match(ui,/checkPublication\(true\)/);
+ assert.match(ui,/details.open=expand\|\|wasOpen/);
+ assert.match(ui,/isPending\?tool\(tr\('Elimina modifiche'/);
+ assert.match(ui,/multi,tr\('Multilingua','Multilingual'\)\),languageControl/);
+ assert.match(ui,/class:'teacher-course-meta-grid'\},classification,field\('title'/);
+ assert.match(css,/\.cri-type-short\[open\] \.cri-type-panel\{position:absolute/);
+ assert.match(css,/\.teacher-builder-bar\{display:grid;grid-template-columns:minmax\(0,1fr\) auto/);
+});

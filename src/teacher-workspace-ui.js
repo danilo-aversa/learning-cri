@@ -1,4 +1,4 @@
-import {createCourseTypePicker} from './course-type-picker.js?v=1';
+import {createCourseTypePicker} from './course-type-picker.js?v=compact-editor1';
 import {courseLanguages,contentLanguage,parseCourseInfo} from './course-info.js?v=1';
 import {diagnose,createDraft as lessonDraft} from './studio-core.js?v=teacherflow3';
 import {blankCourseDraft,appendCourseModule,renameCourseModule,moveCourseModule,moduleReferenced,removeCourseModule,validateCourseDraftMetadata,moveCourseLesson,renameCourseLesson,reorderCourseItem,courseModuleRecap} from './teacher-course-draft.js?v=teacherflow3';
@@ -92,12 +92,11 @@ export function createTeacherWorkspaceView({h,btn,heading,stack,actions,icon,ser
       const state=h('p',{role:'status','aria-live':'polite',class:'teacher-builder-status small'},takeStudioReceipt?.()||'');
       const metadata=h('div',{class:'teacher-builder-metadata'});const classification=h('div',{class:'teacher-builder-classification'});
       const modules=h('div',{class:'teacher-builder-modules'});
-      const lessons=h('div',{class:'teacher-builder-pending'});
       const collapsed=new Set((working.modules||[]).map(m=>m.id));
       const languageSelect=h('select',{id:'teacher-content-language',class:'teacher-builder-language-select',onChange:e=>{
         if(busy){e.target.value=contentLocale;return}
         if(!locales.some(([key])=>key===e.target.value))return;
-        contentLocale=e.target.value;paintMetadata();paintModules();paintLessons();
+        contentLocale=e.target.value;paintMetadata();paintModules();checkPublication();
       }},locales.map(([key,name])=>h('option',{value:key},name)));
       languageSelect.value=contentLocale;
       const languageControl=h('label',{class:'teacher-builder-language',for:'teacher-content-language'},h('span',{class:'small muted'},tr('Lingua del contenuto','Content language')),languageSelect);languageControl.hidden=locales.length===1;
@@ -105,23 +104,23 @@ export function createTeacherWorkspaceView({h,btn,heading,stack,actions,icon,ser
       const command=(label,glyph,fn,primary=false,extra={})=>btn(label,fn,primary,glyph,{class:'btn teacher-command'+(primary?' primary':''),...extra});
       const field=(key,label,multiline=false)=>{
         const id='teacher-'+key;
-        const input=h(multiline?'textarea':'input',{id,maxlength:12000,type:multiline?null:'text',rows:multiline?3:null,lang:contentLocale,'aria-required':'true',onInput:e=>{
-          working={...working,[key]:{...working[key],[contentLocale]:e.target.value}};dirty=true;
+        const input=h(multiline?'textarea':'input',{id,maxlength:12000,type:multiline?null:'text',rows:multiline?2:null,lang:contentLocale,'aria-required':'true',onInput:e=>{
+          working={...working,[key]:{...working[key],[contentLocale]:e.target.value}};markDirty();
         }});
         input.value=working[key]?.[contentLocale]||'';
-        return h('label',{class:'teacher-builder-field',for:id},h('span',{},label),input);
+        return h('label',{class:'teacher-builder-field'+(multiline?' teacher-course-description':''),for:id},h('span',{},label),input);
       };
       function paintMetadata(){
         const info=working.courseInfo||{languages:['it','en'],primaryLanguage:'it'};
-        const updateInfo=next=>{working={...working,courseInfo:parseCourseInfo(next)};dirty=true;locales=allLocales.filter(([key])=>next.languages.includes(key));contentLocale=contentLanguage(working,contentLocale);languageSelect.replaceChildren(...locales.map(([key,name])=>h('option',{value:key},name)));languageSelect.value=contentLocale;languageControl.hidden=locales.length===1;paintMetadata();paintModules();paintLessons()};
+        const updateInfo=next=>{working={...working,courseInfo:parseCourseInfo(next)};markDirty();locales=allLocales.filter(([key])=>next.languages.includes(key));contentLocale=contentLanguage(working,contentLocale);languageSelect.replaceChildren(...locales.map(([key,name])=>h('option',{value:key},name)));languageSelect.value=contentLocale;languageControl.hidden=locales.length===1;paintMetadata();paintModules();checkPublication()};
         const primary=h('select',{'aria-label':tr('Lingua principale','Primary language'),onChange:e=>{const key=e.target.value;const current=working.courseInfo||info;updateInfo({...current,primaryLanguage:key,languages:current.languages.length===1?[key]:['it','en']})}},allLocales.map(([key,name])=>h('option',{value:key},name)));primary.value=info.primaryLanguage;
         const multi=h('input',{type:'checkbox',onChange:e=>{const current=working.courseInfo||info;updateInfo({...current,languages:e.target.checked?['it','en']:[current.primaryLanguage]})}});multi.checked=info.languages.length>1;
-        const languageSettings=h('div',{class:'teacher-language-settings'},h('label',{class:'teacher-language-primary'},h('span',{},tr('Lingua principale','Primary language')),primary),h('label',{class:'teacher-language-toggle'},multi,tr('Multilingua','Multilingual')));
-        const infoField=(key,label)=>{const input=h('textarea',{rows:2,maxlength:12000,lang:contentLocale,'aria-label':label,onInput:e=>{const current=working.courseInfo||info;working={...working,courseInfo:{...current,[key]:{it:'',en:'',...current[key],[contentLocale]:e.target.value}}};dirty=true}});input.value=info[key]?.[contentLocale]||'';return h('label',{class:'teacher-builder-field'},label,input)};
-        const duration=h('input',{type:'number',min:0,max:60000,step:1,value:info.durationMinutes||'',onInput:e=>{const next={...(working.courseInfo||info)};if(e.target.value==='')delete next.durationMinutes;else if(Number.isSafeInteger(Number(e.target.value))&&Number(e.target.value)>=0&&Number(e.target.value)<=60000)next.durationMinutes=Number(e.target.value);else return;working={...working,courseInfo:next};dirty=true}});
+        const languageSettings=h('div',{class:'teacher-language-settings'},h('label',{class:'teacher-language-primary'},h('span',{},tr('Lingua principale','Primary language')),primary),h('label',{class:'teacher-language-toggle'},multi,tr('Multilingua','Multilingual')),languageControl);
+        const infoField=(key,label)=>{const input=h('textarea',{rows:2,maxlength:12000,lang:contentLocale,'aria-label':label,onInput:e=>{const current=working.courseInfo||info;working={...working,courseInfo:{...current,[key]:{it:'',en:'',...current[key],[contentLocale]:e.target.value}}};markDirty()}});input.value=info[key]?.[contentLocale]||'';return h('label',{class:'teacher-builder-field'},label,input)};
+        const duration=h('input',{type:'number',min:0,max:60000,step:1,value:info.durationMinutes||'',onInput:e=>{const next={...(working.courseInfo||info)};if(e.target.value==='')delete next.durationMinutes;else if(Number.isSafeInteger(Number(e.target.value))&&Number(e.target.value)>=0&&Number(e.target.value)<=60000)next.durationMinutes=Number(e.target.value);else return;working={...working,courseInfo:next};markDirty()}});
         const wasOpen=metadata.querySelector('.teacher-extra-metadata')?.open||false;
-        const extra=accordion(tr('Altri dati del corso','Additional course details'),languageSettings,infoField('audience',tr('Destinatari','Audience')),infoField('prerequisites',tr('Prerequisiti','Prerequisites')),infoField('objectives',tr('Obiettivi formativi','Learning objectives')),h('label',{class:'teacher-builder-field'},tr('Durata indicativa (minuti)','Estimated duration (minutes)'),duration),infoField('references',tr('Riferimenti documentali','References')));extra.classList.add('teacher-extra-metadata');extra.open=wasOpen;
-        redraw(metadata,classification,field('title',tr('Titolo del corso','Course title')),field('description',tr('Descrizione','Description'),true),extra);
+        const extra=accordion(tr('Altri dati del corso','Additional course details'),languageSettings,h('div',{class:'teacher-extra-grid'},infoField('audience',tr('Destinatari','Audience')),infoField('prerequisites',tr('Prerequisiti','Prerequisites')),infoField('objectives',tr('Obiettivi formativi','Learning objectives')),infoField('references',tr('Riferimenti documentali','References')),h('label',{class:'teacher-builder-field teacher-duration-field'},tr('Durata indicativa (minuti)','Estimated duration (minutes)'),duration)));extra.classList.add('teacher-extra-metadata');extra.open=wasOpen;
+        redraw(metadata,h('div',{class:'teacher-course-meta-grid'},classification,field('title',tr('Titolo del corso','Course title')),field('description',tr('Descrizione','Description'),true)),extra);
       }
       if(row&&loadCourseClassification){
         const loadingOrg=org,loadingUser=user,loadingRequest=request;
@@ -141,7 +140,7 @@ export function createTeacherWorkspaceView({h,btn,heading,stack,actions,icon,ser
               finally{if(live()){busy=false;picker.node.inert=false;saveTag.disabled=false;saveTag.hidden=picker.value===savedCode}}
             });
             saveTag.hidden=true;
-            const picker=createCourseTypePicker({h,icon,tr,types,value:savedCode,disabled:!course.owner,onChange:code=>{saveTag.hidden=code===savedCode;feedback.hidden=true}});
+            const picker=createCourseTypePicker({h,icon,tr,types,value:savedCode,shortLabel:true,disabled:!course.owner,onChange:code=>{saveTag.hidden=code===savedCode;feedback.hidden=true}});
             redraw(classification,picker.node,course.owner?saveTag:null,feedback);
           }catch{if(live())redraw(classification,notice(tr('Classificazione non disponibile.','Classification unavailable.'),true),command(tr('Riprova','Retry'),'refresh-cw',loadClassification))}
         }
@@ -173,7 +172,7 @@ export function createTeacherWorkspaceView({h,btn,heading,stack,actions,icon,ser
             const t=drag.moved?target(e):null;clear();
             if(handle.hasPointerCapture(e.pointerId))handle.releasePointerCapture(e.pointerId);
             if(!t||busy||!current())return;
-            try{const next=reorderCourseItem(working,kind,id,t.id,t.after);if(next!==working){working=next;dirty=true;paintModules();state.textContent=tr('Ordine aggiornato. Salva per confermare.','Order updated. Save to confirm.')}}catch(e){state.textContent=errors(e.code)}
+            try{const next=reorderCourseItem(working,kind,id,t.id,t.after);if(next!==working){working=next;markDirty();paintModules();state.textContent=tr('Ordine aggiornato. Salva per confermare.','Order updated. Save to confirm.')}}catch(e){state.textContent=errors(e.code)}
           },
           onPointerCancel:clear,onLostPointerCapture:clear},icon('grip-vertical'));
         return handle;
@@ -193,15 +192,15 @@ export function createTeacherWorkspaceView({h,btn,heading,stack,actions,icon,ser
       }
       function paintModules(focusId=null){
         if(!Array.isArray(working.modules)){redraw(modules,notice(errors('invalid-modules'),true));return}
-        const move=(id,delta)=>{if(busy)return;working=moveCourseModule(working,id,delta);dirty=true;paintModules(id)};
-        const remove=id=>{if(busy)return;try{working=removeCourseModule(working,id);collapsed.delete(id);dirty=true;paintModules()}catch(e){state.textContent=errors(e.code)}};
-        const add=()=>{if(busy)return;try{const id='module-'+globalThis.crypto.randomUUID();working=appendCourseModule(working,id);collapsed.delete(id);dirty=true;paintModules(id)}catch(e){state.textContent=errors(e.code)}};
+        const move=(id,delta)=>{if(busy)return;working=moveCourseModule(working,id,delta);markDirty();paintModules(id)};
+        const remove=id=>{if(busy)return;try{working=removeCourseModule(working,id);collapsed.delete(id);markDirty();paintModules()}catch(e){state.textContent=errors(e.code)}};
+        const add=()=>{if(busy)return;try{const id='module-'+globalThis.crypto.randomUUID();working=appendCourseModule(working,id);collapsed.delete(id);markDirty();paintModules(id)}catch(e){state.textContent=errors(e.code)}};
         const pending=studioDocuments(working);
         const lessonEditAllowed=!!row&&!!onEditLesson;
-        const moveLesson=(id,delta)=>{if(busy)return;try{working=moveCourseLesson(working,id,delta);dirty=true;paintModules();modules.querySelector('#teacher-lesson-'+id)?.focus()}catch(e){state.textContent=errors(e.code)}};
+        const moveLesson=(id,delta)=>{if(busy)return;try{working=moveCourseLesson(working,id,delta);markDirty();paintModules();modules.querySelector('#teacher-lesson-'+id)?.focus()}catch(e){state.textContent=errors(e.code)}};
         const cards=working.modules.map((m,i)=>{
           const list=working.lessons.filter(l=>l.moduleId===m.id),closed=collapsed.has(m.id);const drafts=pending.filter(d=>d.moduleId===m.id&&!list.some(l=>l.id===d.id));
-          const input=h('input',{id:'module-'+m.id+'-'+contentLocale,type:'text',maxlength:12000,lang:contentLocale,'aria-label':tr('Titolo modulo ','Module title ')+(i+1),'aria-required':'true',placeholder:tr('Titolo del modulo','Module title'),onInput:e=>{working=renameCourseModule(working,m.id,contentLocale,e.target.value);dirty=true}});
+          const input=h('input',{id:'module-'+m.id+'-'+contentLocale,type:'text',maxlength:12000,lang:contentLocale,'aria-label':tr('Titolo modulo ','Module title ')+(i+1),'aria-required':'true',placeholder:tr('Titolo del modulo','Module title'),onInput:e=>{working=renameCourseModule(working,m.id,contentLocale,e.target.value);markDirty()}});
           input.value=m.title?.[contentLocale]||'';
           const toggleLabel=closed?tr('Espandi lezioni','Expand lessons'):tr('Comprimi lezioni','Collapse lessons');
           return h('section',{class:'teacher-module'},
@@ -261,17 +260,53 @@ export function createTeacherWorkspaceView({h,btn,heading,stack,actions,icon,ser
       function pendingProblems(d){
         try{const {course}=splitStudioPayload(working);const problems=diagnose(course,d).filter(x=>x.severity==='error');return problems.map(p=>{const step=d.steps.find(s=>s.id===p.step);return [step?(step.title?.[contentLocale]||tr('Step','Step')+' '+(d.steps.indexOf(step)+1)):null,issueLabels[p.code]||p.code,p.path].filter(Boolean).join(' · ')})}catch{return [tr('Documento di lavoro non valido.','Invalid working document.')]}
       }
-      function paintLessons(){
-        const pending=studioDocuments(working);
-        redraw(lessons,pending.length?h('section',{class:'stack compact teacher-pending-list'},h('div',{class:'teacher-builder-section-head reader-step-header reader-step-header-content'},h('h3',{},icon('clipboard-check'),tr('Lezioni da completare','Lessons to complete')+' · '+pending.length)),pending.map(d=>{const problems=pendingProblems(d);return h('div',{class:'teacher-pending-row'},h('span',{class:'teacher-symbol'},icon('pencil')),h('div',{class:'teacher-course-copy'},h('strong',{lang:contentLocale},d.title?.[contentLocale]||tr('Lezione senza titolo','Untitled lesson')),h('p',{class:'small muted'},problems.length?problems.length+' '+tr('problemi da correggere','issues to resolve'):tr('Da salvare nel programma','Ready to save into programme'))),h('div',{class:'teacher-builder-tools'},command(tr('Completa lezione','Complete lesson'),'pencil',()=>editLesson(d.id,d.moduleId),true),tool(tr('Elimina modifiche','Discard changes'),'trash-2',()=>discardLesson(d.id))))})):null);
-      }
       function validateForSave(payload){try{if(payload.courseInfo)parseCourseInfo(payload.courseInfo);const valid=v=>v&&['it','en'].every(l=>typeof v[l]==='string'&&v[l].length<=12000);if(!valid(payload.title)||!valid(payload.description)||!Array.isArray(payload.modules)||payload.modules.some(m=>!valid(m.title)))throw Error('invalid-draft');return true}catch(e){state.textContent=errors(e.code||'invalid-draft');return false}}
       const save=command(tr('Salva','Save'),'save',()=>{},true,{type:'submit'});
       const cancel=tool(mode==='editor'?tr('Torna al corso','Back to course'):tr('Torna alle bozze','Back to drafts'),'arrow-left',()=>{if(!busy&&canLeave()){dirty=false;editing=null;if(mode==='editor'&&onBack){onBack();return}redraw(editor);tabButtons.drafts?.focus()}});
-      const publicationCheck=h('section',{class:'teacher-publication-check stack compact',hidden:true,'aria-live':'polite'});
-      function checkPublication(){const issues=[];let canonicalCourse=null;try{canonicalCourse=splitStudioPayload(working).course}catch{}const add=(label,fn=null)=>issues.push(h('div',{class:'teacher-publication-issue'},icon('circle-alert'),h('span',{},label),fn?command(tr('Correggi','Fix'),'pencil',fn):null));if(dirty)add(tr('Salva le modifiche del programma.','Save programme changes.'),()=>form.requestSubmit());for(const [locale] of locales){for(const key of ['title','description'])if(!working[key]?.[locale]?.trim())add((key==='title'?tr('Titolo','Title'):tr('Descrizione','Description'))+' · '+contentName(locale),()=>{contentLocale=locale;languageSelect.value=locale;paintMetadata();paintModules();metadata.querySelector('#teacher-'+key)?.focus()});for(const m of working.modules||[])if(!m.title?.[locale]?.trim())add(tr('Titolo modulo mancante: ','Missing module title: ')+m.id+' · '+contentName(locale),()=>{contentLocale=locale;languageSelect.value=locale;paintMetadata();paintModules(m.id)})}if(!working.modules?.length)add(tr('Aggiungi almeno un modulo.','Add at least one module.'));if(!working.lessons?.length)add(tr('Aggiungi almeno una lezione completa.','Add at least one complete lesson.'));for(const m of working.modules||[])if(!working.lessons.some(l=>l.moduleId===m.id))add(tr('Modulo senza lezioni: ','Module without lessons: ')+(loc(m.title)||m.id),()=>{collapsed.delete(m.id);paintModules(m.id)});for(const l of working.lessons||[])if(!working.readerLessons?.[l.id]&&!studioDocuments(working).some(d=>d.id===l.id))add(tr('Lezione senza Reader completo: ','Lesson without complete Reader: ')+(loc(l.title)||l.id),()=>editLesson(l.id,l.moduleId));for(const d of studioDocuments(working)){const problems=pendingProblems(d),title=loc(d.title)||d.id;for(const problem of problems.length?problems:[tr('Apri e salva la lezione nel programma.','Open and save the lesson into the programme.')])add(title+' — '+problem,()=>editLesson(d.id,d.moduleId));}for(const l of working.lessons||[]){if(studioDocuments(working).some(d=>d.id===l.id))continue;try{if(!canonicalCourse)throw Error('invalid-course');const course=canonicalCourse,d=lessonDraft(course,l,'blank');for(const issue of diagnose(course,d).filter(x=>x.severity==='error')){const step=d.steps.find(s=>s.id===issue.step);add((loc(l.title)||l.id)+' — '+[step?loc(step.title):null,issueLabels[issue.code]||issue.code,issue.path].filter(Boolean).join(' · '),()=>editLesson(l.id,l.moduleId))}}catch(e){add(tr('Verifica la lezione: ','Check lesson: ')+(loc(l.title)||l.id),()=>editLesson(l.id,l.moduleId))}}if(!issues.length){try{prepareCourseRelease(working,'practice-only')}catch(e){add(errors(e.code))}}publicationCheck.hidden=false;redraw(publicationCheck,h('div',{class:'teacher-builder-section-head reader-step-header reader-step-header-content'},h('h3',{},icon('clipboard-check'),tr('Verifica del programma','Programme validation'))),issues.length?issues:notice(tr('Il programma supera la verifica strutturale.','Programme passes structural validation.')));return !issues.length;}
+      const publicationCheck=h('section',{class:'teacher-publication-check teacher-builder-block'});
+      let validationTimer=null;
+      function markDirty(){dirty=true;if(validationTimer!==null)clearTimeout(validationTimer);validationTimer=setTimeout(()=>{validationTimer=null;if(current()&&editing===row&&publicationCheck.isConnected)checkPublication()},350);}
+      function checkPublication(expand=false){
+        if(validationTimer!==null){clearTimeout(validationTimer);validationTimer=null}
+        const issues=[];
+        let canonicalCourse=null,pending=[];
+        try{const split=splitStudioPayload(working);canonicalCourse=split.course;pending=split.documents}catch{}
+        const pendingIds=new Set(pending.map(d=>d.id));
+        const add=(label,fn=null)=>issues.push(h('div',{class:'teacher-publication-issue'},icon('circle-alert'),h('span',{},label),fn?command(tr('Correggi','Fix'),'pencil',fn):null));
+        const addLesson=(d,problems,isPending=false)=>issues.push(h('div',{class:'teacher-publication-issue teacher-publication-lesson'},icon('circle-alert'),h('div',{class:'teacher-publication-copy'},h('strong',{},loc(d.title)||d.id),h('ul',{},problems.map(problem=>h('li',{},problem)))),h('div',{class:'teacher-builder-tools'},command(tr('Correggi','Fix'),'pencil',()=>editLesson(d.id,d.moduleId)),isPending?tool(tr('Elimina modifiche','Discard changes'),'trash-2',()=>discardLesson(d.id)):null)));
+        if(dirty)add(tr('Salva le modifiche del programma.','Save programme changes.'),()=>form.requestSubmit());
+        for(const [locale] of locales){
+          for(const key of ['title','description'])if(!working[key]?.[locale]?.trim())add((key==='title'?tr('Titolo mancante','Missing title'):tr('Descrizione mancante','Missing description'))+' · '+contentName(locale),()=>{contentLocale=locale;languageSelect.value=locale;paintMetadata();paintModules();metadata.querySelector('#teacher-'+key)?.focus()});
+          for(const m of working.modules||[])if(!m.title?.[locale]?.trim())add(tr('Titolo modulo mancante: ','Missing module title: ')+(loc(m.title)||m.id)+' · '+contentName(locale),()=>{contentLocale=locale;languageSelect.value=locale;paintMetadata();paintModules(m.id)});
+        }
+        if(!working.modules?.length)add(tr('Aggiungi almeno un modulo.','Add at least one module.'));
+        if(!working.lessons?.length)add(tr('Aggiungi almeno una lezione completa.','Add at least one complete lesson.'));
+        for(const m of working.modules||[])if(!working.lessons.some(l=>l.moduleId===m.id)&&!pending.some(d=>d.moduleId===m.id))add(tr('Modulo senza lezioni: ','Module without lessons: ')+(loc(m.title)||m.id),()=>{collapsed.delete(m.id);paintModules(m.id)});
+        for(const d of pending){
+          const problems=pendingProblems(d);
+          addLesson(d,problems.length?problems:[tr('Apri e salva la lezione nel programma.','Open and save the lesson into the programme.')],true);
+        }
+        for(const l of working.lessons||[]){
+          if(pendingIds.has(l.id))continue;
+          if(!working.readerLessons?.[l.id]){addLesson(l,[tr('Lezione senza Reader completo.','Lesson without complete Reader.')]);continue}
+          try{
+            if(!canonicalCourse)throw Error('invalid-course');
+            const d=lessonDraft(canonicalCourse,l,'blank');
+            const problems=diagnose(canonicalCourse,d).filter(x=>x.severity==='error').map(issue=>{const step=d.steps.find(s=>s.id===issue.step);return [step?loc(step.title):null,issueLabels[issue.code]||issue.code,issue.path].filter(Boolean).join(' · ')});
+            if(problems.length)addLesson(l,problems);
+          }catch{addLesson(l,[tr('Verifica i contenuti della lezione.','Check lesson contents.')])}
+        }
+        if(!canonicalCourse)add(tr('Impossibile leggere il programma completo.','Unable to read the complete programme.'));
+        if(!issues.length){try{prepareCourseRelease(working,'practice-only')}catch(e){add(errors(e.code))}}
+        const wasOpen=publicationCheck.querySelector('.teacher-validation-details')?.open||false;
+        const summary=issues.length?issues.length+' '+tr(issues.length===1?'elemento da completare':'elementi da completare',issues.length===1?'item to complete':'items to complete'):tr('Nessun problema','No issues');
+        const details=issues.length?accordion(summary,h('div',{class:'teacher-publication-body'},issues)):null;
+        if(details){details.classList.add('teacher-validation-details');details.open=expand||wasOpen}
+        redraw(publicationCheck,h('div',{class:'teacher-builder-section-head reader-step-header reader-step-header-content'},h('h3',{},icon('clipboard-check'),tr('Verifica del programma','Programme validation'))),details||h('p',{class:'teacher-validation-ready',role:'status'},icon('check-circle'),tr('Il programma supera la verifica strutturale.','Programme passes structural validation.')));
+        return !issues.length;
+      }
       const publishDraft=row?command(tr('Pubblica','Publish'),'upload',async()=>{
-        if(busy||!current())return;if(!checkPublication()){publicationCheck.scrollIntoView({block:'nearest'});return}
+        if(busy||!current())return;if(!checkPublication(true)){publicationCheck.scrollIntoView({block:'nearest'});return}
         if(!globalThis.confirm(tr('Confermi che il materiale è autorizzato alla diffusione e che tutte le domande sono esercitazioni, senza risposte di esami riservati?','Confirm that distribution is authorized and all questions are practice questions, with no confidential examination answers.')))return;
         const id=org,token=request;busy=true;publishDraft.disabled=true;
         try{
@@ -299,11 +334,11 @@ export function createTeacherWorkspaceView({h,btn,heading,stack,actions,icon,ser
         finally{if(same(id,token)){busy=false;controls.forEach(([el,disabled])=>{el.disabled=disabled})}}
       }},h('div',{class:'teacher-builder-bar'},
         h('div',{class:'teacher-builder-heading'},cancel,h('div',{class:'teacher-builder-heading-copy'},h('h2',{},loc(working.title)||tr('Nuovo corso','New course')),h('span',{class:'small muted'},tr('Modifica programma','Edit programme')))),
-        h('div',{class:'teacher-builder-controls'},languageControl,row?command(tr('Verifica','Validate'),'clipboard-check',()=>{checkPublication();publicationCheck.scrollIntoView({block:'nearest'})}):null,publishDraft,save),
+        h('div',{class:'teacher-builder-controls'},publishDraft,save),
         state),
       h('section',{class:'teacher-builder-block','aria-label':tr('Dati del corso','Course details')},h('div',{class:'teacher-builder-section-head reader-step-header reader-step-header-content'},h('h3',{},icon('file-text'),tr('Dati del corso','Course details'))),metadata),
-      publicationCheck,lessons,modules);
-      try{paintMetadata();paintModules();paintLessons()}catch(e){save.disabled=true;state.textContent=errors(e.code)}
+      publicationCheck,modules);
+      try{paintMetadata();paintModules();checkPublication()}catch(e){save.disabled=true;state.textContent=errors(e.code)}
       redraw(editor,form);metadata.querySelector('#teacher-title')?.focus();
     }
     function listRow(label,meta,control){return h('div',{class:'list-row'},h('div',{class:'stack compact'},h('strong',{},label),h('span',{class:'small muted'},meta)),control)}
