@@ -8,7 +8,7 @@ test('Classroom phone has its own styling, loaded before specialised live contro
  assert.match(html,/class="live-phone-header"/);
  assert.doesNotMatch(html,/account\.css|class="account(?:\s|")/);
  const links=[...html.matchAll(/href="\.\/styles\/([^"?]+)/g)].map(m=>m[1]);
- assert.deepEqual(links,['tokens.css','live-phone.css','live-cloud.css']);
+ assert.deepEqual(links,['tokens.css','live-phone.css','live-cloud.css','text-entry.css']);
  assert.match(read('scripts/build-cloud.mjs'),/cp\('styles\/live-phone\.css','dist\/styles\/live-phone\.css'\)/);
 });
 test('Phone layout restores baseline, primary navigation, hidden states and body-level dialogs',()=>{

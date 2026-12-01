@@ -10,14 +10,18 @@ test('CRI catalogue contains 178 printed codes, two uncoded entries and unoffici
  assert.match(sql,/OPEM — Corso per Operatore CRI di attività di Emergenza/);
  assert.match(sql,/Corso non ufficiale/);
 });
-test('Teacher list has one toolbar, no status pills, persisted tags and accessible contextual actions',()=>{
- const ui=read('src/course-personal-ui.js'),css=read('styles/app.css');
- assert.doesNotMatch(ui,/teacher-course-filter-pills/);
- assert.match(ui,/class:'personal-course-toolbar'/);
- assert.match(ui,/input\),newCourse/);
- assert.match(ui,/required:true,'aria-label':tr\('Corso di riferimento CRI'/);
- assert.match(ui,/typeTag\(c.type_code\)/);
- assert.match(css,/\.personal-course-row:is\(:hover,:focus-within\)/);
- assert.match(css,/@media\(hover:hover\) and \(pointer:fine\)\{\.personal-course-row-action/);
+test('Shared catalogue separates studying and teaching, with a single contextual creation action',()=>{
+ const ui=read('src/course-personal-ui.js'),css=read('styles/app.css'),picker=read('src/course-type-picker.js');
+ assert.doesNotMatch(ui,/teacher-course-filter-pills|personal-course-toolbar/);
+ assert.match(ui,/function catalogueSection/);
+ assert.match(ui,/catalogueSection\(tr\('Corsi che frequento','Courses I attend'\)/);
+ assert.match(ui,/catalogueSection\(tr\('Corsi che gestisco','Courses I manage'\),\[\],actions\(newCourse,archiveControl\)\)/);
+ assert.match(ui,/if\(managed.length>5\)/);
+ assert.equal((ui.match(/btn\(tr\('Nuovo corso','New course'\)/g)||[]).length,1);
+ assert.match(ui,/if\(name&&!type.value\)\{type.focus\(\);return\}/);
+ assert.match(picker,/aria-label':label/);
+ assert.match(ui,/typePicker\(c.type_code/);
+ assert.match(css,/\.personal-catalogue-row:focus-within/);
+ assert.match(css,/@media\(hover:hover\) and \(pointer:fine\)\{\.personal-catalogue-row:hover/);
  assert.match(read('src/course-cloud.js'),/cri_personal_create_classified_draft/);
 });

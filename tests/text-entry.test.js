@@ -6,7 +6,7 @@ const read=p=>readFileSync(new URL('../'+p,import.meta.url),'utf8');
 test('Shared management field stylesheet loads last in all entry points',()=>{
  for(const page of ['index.html','account.html','live-phone.html','supabase-check.html']){
   const links=[...read(page).matchAll(/<link\b[^>]*rel="stylesheet"[^>]*>/g)].map(m=>m[0]);
-  assert.match(links.at(-1),/styles\/text-entry\.css\?v=management2/);
+  assert.match(links.at(-1),/href="\.\/styles\/text-entry\.css\?v=[^"]+"/);
  }
  assert.match(read('scripts/build.mjs'),/cp\('styles\/text-entry\.css','dist\/styles\/text-entry\.css'\)/);
  assert.match(read('supabase-check.html'),/<body data-management-ui="true">/);

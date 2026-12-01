@@ -38,11 +38,16 @@ try{
  assert.ok(await page.locator('.calendar-detail').getByText('Scarpe antinfortunistiche',{exact:true}).isVisible());
  assert.equal(await button('Modifica serie').count(),0,'global schedule is read-only');
  await page.evaluate(()=>location.hash='courses');
+ await button('Gestisci').waitFor();await button('Gestisci').click();
+ await page.locator('.teacher-area-stepper').waitFor();
  await button('Anteprima').waitFor();await button('Anteprima').click();
  await page.getByText('Lezione QA',{exact:true}).first().waitFor();
- await page.evaluate(()=>location.hash='home');
- await page.locator('.calendar-home .calendar-event-row').filter({hasText:'Evento ufficiale QA'}).waitFor();
- await page.locator('.calendar-home .calendar-event-row').filter({hasText:'Evento ufficiale QA'}).click();await page.locator('.calendar-detail').waitFor();
+ // Keep the course preview active: the global home/calendar is intentionally read-only.
+ await page.evaluate(()=>location.hash='calendar');
+ const scopedEvent=page.locator('.calendar-agenda .calendar-event-row').filter({hasText:'Evento ufficiale QA'});
+ await scopedEvent.or(button('Prossimo incontro')).first().waitFor();
+ if(await scopedEvent.isVisible())await scopedEvent.click();else await button('Prossimo incontro').click();
+ await page.locator('.calendar-detail').waitFor();
  assert.ok(await button('Modifica serie').isVisible());await button('Chiudi').click();
  await button('Gestione corsi').click();await button('Nuovo incontro · Edizione ufficiale QA').click();
  const form=page.locator('.calendar-editor form');await form.getByLabel('Titolo',{exact:true}).fill('Nuovo evento QA');
