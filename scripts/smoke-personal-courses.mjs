@@ -22,7 +22,7 @@ try{
   const ed={id:edition,organization_id:org,course_id:release.course_id,course_version:1,title:'Edizione QA Ravenna'};
   const invitation={id:inv,course_uid:course,edition_id:edition,kind:'learner',recipient_email:user.email,invited_by:teacher,course_label:'OPEM personale QA',edition_label:ed.title,organization_label:'Comitato QA',teacher_label:'Docente QA',status:'pending',expires_at:new Date(Date.now()+86400000).toISOString()};
   const assignment={id:recipient,editionId:edition,editionTitle:ed.title,title:'Compito privato QA',state:'ASSIGNED',dueAt:new Date(Date.now()+86400000).toISOString()};
-  const rows=t=>({cri_memberships:[{organization_id:org,user_id:student,role:'learner',active:true}],cri_organizations:[{id:org,name:'Comitato QA'}],cri_profiles:[{display_name:'QA'}],cri_course_types:[{code:'opem',label:'OPEM'}],cri_course_invitations:[{...invitation,status:enrolled?'accepted':'pending'}],cri_course_versions:enrolled?[release]:[],cri_course_editions:enrolled?[ed]:[],cri_course_units:enrolled?[unit]:[],cri_course_progress:[]}[t]||[]);
+  const rows=t=>({cri_memberships:[{organization_id:org,user_id:student,role:'learner',active:true}],cri_organizations:[{id:org,name:'Comitato QA'}],cri_profiles:[{display_name:'QA'}],cri_course_types:[{code:'opem',label:'OPEM'}],cri_course_invitations:[{...invitation,status:enrolled?'accepted':'pending'}],cri_course_versions:enrolled?[release]:[],cri_course_editions:enrolled?[ed]:[],cri_course_enrollments:enrolled?[{edition_id:edition,user_id:student}]:[],cri_course_units:enrolled?[unit]:[],cri_course_progress:[]}[t]||[]);
   const ok=data=>({data,error:null});
   const from=t=>{let filters=[],a=0,b=Infinity,single=false;const q={select(){return q},eq(k,v){filters.push(r=>r[k]===v);return q},is(k,v){filters.push(r=>(r[k]??null)===v);return q},in(k,vs){filters.push(r=>vs.includes(r[k]));return q},order(){return q},limit(n){b=n;return q},range(x,y){a=x;b=y+1;return q},maybeSingle(){single=true;return q},then(resolve,reject){const r=rows(t).filter(x=>filters.every(f=>f(x))).slice(a,b);return Promise.resolve(ok(single?r[0]||null:r)).then(resolve,reject)}};return q};
   const rpc=async(name,args)=>{calls.push({name,args});if(name==='cri_account_access')return ok(true);if(name==='cri_course_personal_catalog')return ok(enrolled?[catalogue]:[]);if(name==='cri_course_invite_accept'){if(args.p_invite!==inv)return {error:{code:'42501'}};enrolled=true;return ok(course)}if(name==='cri_course_access_scope')return ok(enrolled&&args.p_version===version&&args.p_edition===edition?{course_uid:course,organization:org,status:'published',staff:false,owner:false,archived:false,edition,edition_title:ed.title}:null);if(name==='cri_homework_learner_list')return ok(enrolled?[assignment]:[]);return ok(null)};
@@ -32,12 +32,17 @@ try{
  await page.goto(base+'/#courses');
  await page.getByRole('heading',{name:'I miei corsi',exact:true}).waitFor();
  await page.getByRole('button',{name:'Accetta',exact:true}).waitFor();
- assert.equal(await page.getByRole('button',{name:'Apri',exact:true}).count(),0,'no course before invitation acceptance');
+ assert.equal(await page.getByRole('button',{name:'Apri corso',exact:true}).count(),0,'no course before invitation acceptance');
  await page.getByRole('button',{name:'Accetta',exact:true}).click();
- await page.getByRole('button',{name:'Apri',exact:true}).waitFor();
+ await page.getByRole('button',{name:'Apri corso',exact:true}).waitFor();
  assert.equal(await page.getByRole('button',{name:'Accetta',exact:true}).count(),0);
  assert.equal(await page.getByRole('button',{name:'Gestisci',exact:true}).count(),0,'learner cannot manage');
- await page.getByRole('button',{name:'Apri',exact:true}).click();
+ assert.equal(await page.getByRole('heading',{name:'Corsi che frequento',exact:true}).count(),1);
+ assert.equal(await page.getByRole('heading',{name:'Corsi che gestisco',exact:true}).count(),0);
+ assert.equal(await page.getByRole('heading',{name:'Edizione QA Ravenna',exact:true}).count(),1);
+ for(const width of [1280,768,390,320]){await page.setViewportSize({width,height:800});assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=document.documentElement.clientWidth+2),'catalogue overflow '+width)}
+ await page.setViewportSize({width:1280,height:800});
+ await page.getByRole('button',{name:'Apri corso',exact:true}).click();
  await page.getByText('Lezione QA',{exact:true}).first().waitFor();
  assert.equal(await page.getByRole('button',{name:'Classroom',exact:true}).count(),0);
  await page.evaluate(()=>location.hash='homework-cloud');

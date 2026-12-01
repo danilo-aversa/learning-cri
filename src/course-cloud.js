@@ -25,6 +25,19 @@ export function personalRows(catalog,versions,editions,drafts=[]){
  for(const d of drafts){const c=byKey.get(keyOf(d));if(c?.staff)c.draft=d}
  return [...byKey.values()].filter(c=>c.staff||c.editions.length>0).map(c=>({...c,versions:c.versions.sort((a,b)=>b.course_version-a.course_version),editions:c.editions.sort((a,b)=>a.title.localeCompare(b.title))}));
 }
+// Staff visibility is not an enrollment. Match the exact edition and version.
+export function studyCatalogue(courses,enrollments,progress,user){
+ const enrolled=new Set(enrollments.filter(r=>r.user_id===user).map(r=>r.edition_id));
+ const saved=new Map((progress||[]).filter(r=>r.edition_id&&r.user_id===user).map(r=>[r.edition_id+'/'+r.version_id,r.completed]));
+ return courses.flatMap(course=>course.editions.filter(e=>enrolled.has(e.id)).flatMap(edition=>{
+  const version=course.versions.find(v=>v.course_version===edition.course_version&&v.status==='published');
+  if(!version)return [];
+  const completed=saved.get(edition.id+'/'+version.id);
+  const total=version.unit_count;
+  const count=progress===null||!Number.isInteger(total)||total<1?null:Math.min(total,new Set(Array.isArray(completed)?completed.filter(x=>typeof x==='string'&&x):[]).size);
+  return [{course,edition,version,completed:count}];
+ }));
+}
 export function createCourseCloud({clientFactory=async()=>createPortalClient(await loadLiveSdk())}={}){
  async function verified(c){const r=await c.auth.getUser();if(r.error||!r.data?.user||r.data.user.is_anonymous||!r.data.user.email_confirmed_at)throw Error('login-required');return r.data.user.id}
  async function use(fn){const c=await clientFactory();try{const user=await verified(c),value=await fn(c,user);if(await verified(c)!==user)throw Error('account-changed');return value}finally{await c.auth.stopAutoRefresh?.()}}
@@ -32,7 +45,7 @@ export function createCourseCloud({clientFactory=async()=>createPortalClient(awa
  async function scope(c,version,edition=null){if(!id(version)||edition!==null&&!id(edition))throw Error('invalid-scope');const s=result(await c.rpc('cri_course_access_scope',{p_version:version,p_edition:edition}));if(!s||s.edition!==edition||!id(s.course_uid)||typeof s.staff!=='boolean'||typeof s.owner!=='boolean')throw Error('course-unavailable');return s}
  const progressQuery=(query,edition)=>edition===null?query.is('edition_id',null):query.eq('edition_id',edition);
  async function list(){return use(async(c,user)=>{
-   const [catalog,versions,editions,drafts,invitations,collaborators,types,members,orgs]=await Promise.all([
+   const [catalog,versions,editions,drafts,invitations,collaborators,types,members,orgs,enrollments]=await Promise.all([
     c.rpc('cri_course_personal_catalog').then(result),paged(()=>c.from('cri_course_versions').select(columns).order('id')),
     paged(()=>c.from('cri_course_editions').select('id,organization_id,course_id,course_version,title').order('id')),
     paged(()=>c.from('cri_course_drafts').select('id,organization_id,course_id,title:payload->title').order('id')),
@@ -40,11 +53,15 @@ export function createCourseCloud({clientFactory=async()=>createPortalClient(awa
     paged(()=>c.from('cri_course_collaborators').select('course_uid,user_id').order('course_uid').order('user_id')),
     paged(()=>c.from('cri_course_types').select('code,label').order('code')),
     paged(()=>c.from('cri_memberships').select('organization_id,role').eq('user_id',user).eq('active',true).order('organization_id').order('role')),
-    paged(()=>c.from('cri_organizations').select('id,name').order('id'))
+    paged(()=>c.from('cri_organizations').select('id,name').order('id')),
+    paged(()=>c.from('cri_course_enrollments').select('edition_id,user_id').eq('user_id',user).order('edition_id'))
    ]);
    if(!Array.isArray(catalog)||catalog.length>10000)throw Error('catalog-capacity');
    const staffOrgs=orgs.filter(o=>members.some(m=>m.organization_id===o.id&&['teacher','admin'].includes(m.role)));
-   return {user,courses:personalRows(catalog,versions,editions,drafts),invitations,collaborators,types,staffOrgs};
+   const courses=personalRows(catalog,versions,editions,drafts);
+   let progress=[];
+   if(enrollments.length)try{progress=await paged(()=>c.from('cri_course_progress').select('edition_id,version_id,user_id,completed:payload->completed').eq('user_id',user).eq('kind','reader').order('version_id').order('edition_id'))}catch{progress=null}
+   return {user,courses,study:studyCatalogue(courses,enrollments,progress,user),invitations,collaborators,types,staffOrgs};
  })}
  async function unitsFor(c,v){const units=[];if(!Number.isInteger(v.unit_count)||v.unit_count<1||v.unit_count>500)throw Error('invalid-count');for(let start=0;start<v.unit_count;start+=50){const rows=result(await c.from('cri_course_units').select('version_id,position,lesson_id,lesson,reader,concepts,questions,sources').eq('version_id',v.id).order('position').range(start,Math.min(start+49,v.unit_count-1)));if(!Array.isArray(rows))throw Error('invalid-units');units.push(...rows)}return units}
  async function load(version,edition=null){return use(async(c,user)=>{const s=await scope(c,version,edition),v=await find(c,version),units=await unitsFor(c,v),checked=await find(c,version),after=await scope(c,version,edition);if(checked.status!==v.status||checked.unit_count!==v.unit_count||s.status!==after.status||s.staff!==after.staff||s.course_uid!==after.course_uid)throw Error('course-changed');

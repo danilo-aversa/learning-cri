@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {assembleCourse,createCourseCloud,personalRows} from '../src/course-cloud.js';
+import {assembleCourse,createCourseCloud,personalRows,studyCatalogue} from '../src/course-cloud.js';
 import {authoring} from '../scripts/course-unit-authoring.js';
 
 const {U,S,P,Q}=authoring('sample','Synthetic fixture');
@@ -57,3 +57,14 @@ test('progress writes require the current account and expected next revision',as
 
 test('exact edition scope is required and revalidated',async()=>{const ed='d3000000-0000-4000-8000-000000000001';const scoped={...access,edition:ed,staff:false,owner:false,status:'published'};const v={...version,status:'published'};const loaded=await fake({scopeRows:[scoped,scoped],versionRows:[v,v]}).cloud.load(id,ed);assert.equal(loaded.edition,ed);assert.equal(loaded.staff,false);await assert.rejects(fake({scopeRows:[scoped,null],versionRows:[v,v]}).cloud.load(id,ed));await assert.rejects(fake({scopeRows:[scoped]}).cloud.load(id));});
 test('personal rows separate identical course names and edition identities',()=>{const a={id:'a',organization_id:'one',course_id:'opem',staff:false},b={id:'b',organization_id:'two',course_id:'opem',staff:true};const releases=[{...a,course_version:1,status:'published'},{...b,course_version:1,status:'published'}];const eds=[{...a,id:'ed1',course_version:1,title:'A'},{...b,id:'ed2',course_version:1,title:'B'}];const rows=personalRows([a,b],releases,eds);assert.deepEqual(rows.map(c=>[c.id,c.editions[0].id]),[['a','ed1'],['b','ed2']]);assert.equal(personalRows([a],releases,[eds[1]]).length,0)});
+
+test('catalogue separates staff visibility from exact personal enrollments and progress',()=>{
+ const course={id:'c',staff:true,editions:[{id:'a',course_version:1},{id:'b',course_version:2},{id:'c',course_version:1}],versions:[{id:'v1',course_version:1,status:'published',unit_count:4},{id:'v2',course_version:2,status:'published',unit_count:5}]};
+ const enrollments=[{edition_id:'a',user_id:'me'},{edition_id:'b',user_id:'other'}];
+ const progress=[{edition_id:'a',version_id:'v1',user_id:'me',completed:['l1','l1','l2']},{edition_id:'a',version_id:'v2',user_id:'me',completed:['l1']},{edition_id:'a',version_id:'v1',user_id:'other',completed:['l1']}];
+ assert.deepEqual(studyCatalogue([course],enrollments,progress,'me').map(r=>[r.edition.id,r.completed]),[['a',2]]);
+ assert.equal(studyCatalogue([course],enrollments,null,'me')[0].completed,null);
+ assert.equal(studyCatalogue([course],enrollments,[],'me')[0].completed,0);
+ assert.deepEqual(studyCatalogue([course],[],progress,'me'),[]);
+ assert.deepEqual(studyCatalogue([course],[{edition_id:'missing',user_id:'me'}],progress,'me'),[]);
+});

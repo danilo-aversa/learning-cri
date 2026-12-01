@@ -2324,3 +2324,27 @@ ol.content-list{list-style-type:decimal}
 @media(prefers-reduced-motion:reduce){:root [data-loading-state=inline]::before,:root body[data-page-loading=true]::before,:root .page-enter{animation:none}}
 @media(forced-colors:active){:root [data-loading-state=inline]::before,:root body[data-page-loading=true]::before{border-color:GrayText;border-block-start-color:Highlight;border-inline-end-color:Highlight}}
 @media print{:root [data-loading-state],:root body[data-page-loading=true]::before{display:none!important}}
+
+/* Personal catalogue: one flat list per role, without nested catalogue cards. */
+.personal-catalogue>.stack{gap:var(--space-6)}
+.personal-catalogue>.stack>p[role=status]:empty{display:none}
+.personal-catalogue-section{display:grid;gap:var(--space-2);min-inline-size:0}
+.personal-catalogue-section>h2{margin:0;padding-block-end:var(--space-2);border-block-end:var(--stroke) solid var(--border)}
+.personal-catalogue-list{display:grid;min-inline-size:0}
+.personal-catalogue-row{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:var(--space-3);min-inline-size:0;padding:var(--space-3) var(--space-2);border-block-end:var(--stroke) solid var(--border)}
+.personal-catalogue-row:last-child{border-block-end:0}
+.personal-catalogue-row>.symbol{align-self:start;border-radius:var(--br-standard)}
+.personal-catalogue-copy{display:grid;gap:var(--space-1);min-inline-size:0;overflow-wrap:anywhere}
+.personal-catalogue-copy>h3,.personal-catalogue-copy>p{margin:0}
+.personal-catalogue-action{min-inline-size:0;justify-self:end}
+.personal-catalogue-action>.btn{white-space:normal}
+.personal-catalogue-progress{display:grid;gap:var(--space-1);max-inline-size:24rem;margin-block-start:var(--space-1)}
+.personal-catalogue-progress>.progress{block-size:.3rem;margin:0}
+.personal-catalogue-empty{display:flex;align-items:flex-start;gap:var(--space-3);padding-block:var(--space-3)}
+.personal-catalogue-empty h2,.personal-catalogue-empty p{margin:0}
+.personal-catalogue-empty p{margin-block-start:var(--space-1)}
+@media(max-width:36rem){
+ .personal-catalogue-row{grid-template-columns:auto minmax(0,1fr);gap:var(--space-2);padding-inline:0}
+ .personal-catalogue-action{grid-column:2;justify-self:start}
+ .personal-catalogue-progress{max-inline-size:none}
+}

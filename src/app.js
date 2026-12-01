@@ -3,8 +3,8 @@ import {contentLanguage} from './course-info.js?v=1';
 import {createHomeworkCloud} from './homework-cloud.js?v=qb-direct1';
 import {createHomeworkCloudUI} from './homework-cloud-ui.js?v=loading1';
 import {createHomework} from './homework-ui.js?v=qb7';
-import {createCourseCloud} from './course-cloud.js?v=teacherflow4';
-import {createPersonalCourseView} from './course-personal-ui.js?v=loading1';
+import {createCourseCloud} from './course-cloud.js?v=personal-catalogue1';
+import {createPersonalCourseView} from './course-personal-ui.js?v=personal-catalogue1';
 import {createTeacherOverview,createTeacherNavigation} from './teacher-area-ui.js?v=loading1';
 import {createCategoryStepper} from './category-stepper.js?v=1';
 import {createCalendarCloud} from './calendar-cloud.js?v=teacherarea2';
@@ -41,7 +41,7 @@ import {createTeacherWorkspace} from './teacher-workspace-service.js?v=teacherfl
 import {createTeacherWorkspaceView} from './teacher-workspace-ui.js?v=loading1';
 import {createSharedPracticeService,createSharedPracticeView} from './shared-practice.js?v=qb-workflow1';
 import {verifyClassroomQuestions} from './classroom-question-bank.js?v=qb4';
-const RELEASE = '0.5.122';
+const RELEASE = '0.5.123';
 const cloudAccountEnabled=document.querySelector('meta[name=cloud-auth]')?.content==='enabled';
 const homeworkCloudEnabled=cloudAccountEnabled&&document.querySelector('meta[name=homework-cloud]')?.content==='enabled';
 function bootstrap({demo,validate,score,moveBlock,initialState,normalizeState,shuffled,translate,direction}){

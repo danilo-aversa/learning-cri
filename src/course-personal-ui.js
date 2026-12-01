@@ -7,7 +7,7 @@ export function createPersonalCourseView({h,btn,stack,actions,heading,sectionHea
  const pageHead=heading(tr('I miei corsi','My courses'),teacherMode?'teacher':'home');const view=stack(pageHead);
  const notice=h('p',{class:'small muted',role:'status','data-load-scope':'page'},tr('Caricamento…','Loading…'));
  const teacherSection=(title,content,subtitle=null)=>readerDocument(readerHeader(title,subtitle),content,{class:'teacher-reader-section'});
- const body=stack(notice);view.append(body);
+ const body=stack(notice);view.append(body);if(!teacherMode)view.classList.add('personal-catalogue');
  let snapshot=null,busy=false,selected=initialCourseId,showArchived=false,create=false,loadGeneration=0,managedRoster=null,courseTab=initialTab||'program',search='',report=null,questionData=null,metricRows=null,detailTicket=0,createdCourse=null,selectedEdition=initialEdition;
  const alive=()=>current(view);
  const message=(it,en)=>{notice.textContent=tr(it,en);if(!notice.isConnected)body.prepend(notice)};
@@ -34,7 +34,7 @@ export function createPersonalCourseView({h,btn,stack,actions,heading,sectionHea
  const contents=rows.map(i=>h('div',{class:'list-row'},h('div',{class:'stack compact'},h('strong',{},i.course_label),h('span',{class:'small muted'},[i.organization_label,i.teacher_label,i.edition_label,i.kind==='collaborator'?tr('Collaborazione','Collaboration'):null].filter(Boolean).join(' · ')),h('span',{class:'small muted'},tr('Scadenza: ','Expires: ')+new Date(i.expires_at).toLocaleDateString(language()==='en'?'en-GB':'it-IT'))),actions(action(tr('Accetta','Accept'),()=>mutate(u=>service.accept(u,i.id)),true,'check'),action(tr('Rifiuta','Decline'),()=>mutate(u=>service.revoke(u,i.id)),false,'x'))));
  return teacherMode?teacherSection(tr('Inviti ricevuti','Received invitations'),contents):h('section',{class:'panel stack'},sectionHead(tr('Inviti ricevuti','Received invitations'),'mail'),contents);
  }
- function courseRow(c){const latest=c.versions[0],editable=c.staff&&!c.archived;
+ function courseRow(c){const latest=c.versions[0];
  if(teacherMode){
   const published=c.versions.some(v=>v.status==='published');
   const open=()=>{if(busy)return;selected=c.id;selectedEdition=null;courseTab='program';onCourseSelected?.(selected,courseTab);managedRoster=null;report=null;questionData=null;detailTicket++;render()};
@@ -44,10 +44,26 @@ export function createPersonalCourseView({h,btn,stack,actions,heading,sectionHea
     h('p',{class:'small muted'},[latest?latest.unit_count+' '+tr('lezioni','lessons'):null,c.editions.length+' '+tr('edizioni','editions')].filter(Boolean).join(' · '))),
    h('div',{class:'personal-course-row-action'},action(tr('Gestisci','Manage'),open,true,'arrow-right')));
  }
- const row=h('section',{class:'panel stack catalog-card'},sectionHead(label(c),'book-open'),h('div',{class:'personal-course-tags'},typeTag(c.type_code)),h('p',{class:'small muted'},[c.organization_name,c.teacher_name,c.owner?tr('Titolare','Owner'):c.staff?tr('Collaboratore','Collaborator'):null,c.archived?tr('Archiviato','Archived'):null].filter(Boolean).join(' · ')));
- for(const e of c.editions){const v=c.versions.find(v=>v.course_version===e.course_version);if(!v)continue;row.append(h('div',{class:'list-row'},h('div',{class:'stack compact'},h('strong',{},e.title),h('span',{class:'small muted'},'v'+v.course_version+' · '+v.unit_count+' '+tr('lezioni','lessons'))),action(tr('Apri','Open'),()=>onOpen(v,e.id,snapshot.user),true,'arrow-right')))}
- if(c.staff){row.append(actions(latest?action(tr('Anteprima','Preview'),()=>onOpen(latest,null,snapshot.user),!c.editions.length,'eye'):null,onGoTeacher?action(tr('Area docente','Teacher workspace'),()=>onGoTeacher(c),false,'graduation-cap'):null))}
- return row}
+ return managedRow(c)}
+ function catalogueRow(symbol,title,meta,command,extra=null){
+  return h('article',{class:'personal-catalogue-row'},h('span',{class:'symbol','aria-hidden':'true'},icon(symbol)),
+   h('div',{class:'personal-catalogue-copy'},h('h3',{},title),h('p',{class:'small muted'},meta),extra),
+   h('div',{class:'personal-catalogue-action'},command));
+ }
+ function studyRow({course:c,edition:e,version:v,completed}){
+  const count=v.unit_count,known=completed!==null&&Number.isInteger(count)&&count>0;
+  const meta=[Number.isInteger(count)?count+' '+(count===1?tr('lezione','lesson'):tr('lezioni','lessons')):null,c.teacher_name,c.organization_name].filter(Boolean).join(' · ');
+  const progress=known?h('div',{class:'personal-catalogue-progress'},h('progress',{class:'progress',max:count,value:completed,'aria-label':tr('Avanzamento del corso','Course progress')}),h('span',{class:'small muted'},tr(completed+' di '+count+' lezioni completate',completed+' of '+count+' lessons completed'))):null;
+  const title=e.title||loc(v.title)||label(c);
+  const command=action(known&&completed>0&&completed<count?tr('Continua','Continue'):tr('Apri corso','Open course'),()=>onOpen(v,e.id,snapshot.user),true,known&&completed>0&&completed<count?'arrow-right':'book-open');
+  return catalogueRow('book-open',title,meta,command,progress);
+ }
+ function managedRow(c){
+  const latest=c.versions[0],editions=c.editions.length;
+  const meta=[latest?latest.unit_count+' '+(latest.unit_count===1?tr('lezione','lesson'):tr('lezioni','lessons')):null,editions+' '+(editions===1?tr('edizione','edition'):tr('edizioni','editions')),c.owner?tr('Titolare','Owner'):tr('Collaboratore','Collaborator'),c.organization_name].filter(Boolean).join(' · ');
+  return catalogueRow('graduation-cap',label(c),meta,onGoTeacher?action(tr('Gestisci','Manage'),()=>onGoTeacher(c),false,'settings'):null);
+ }
+ function catalogueSection(title,rows){return h('section',{class:'personal-catalogue-section'},h('h2',{},title),h('div',{class:'personal-catalogue-list'},rows))}
  function createPanel(){const title=h('input',{type:'text',required:true,maxLength:160,placeholder:tr('Nome del corso','Course name')});const org=choice(snapshot.staffOrgs.map(o=>[o.id,o.name]),snapshot.staffOrgs[0]?.id);const type=typePicker();
  const content=[formRow([field(tr('Nome','Name'),title),type.node,snapshot.staffOrgs.length>1||!teacherMode?field(tr('Comitato','Committee'),org):null],tr('Crea corso','Create course'),()=>{const name=title.value.trim();if(name&&!type.value){type.focus();return}if(name&&snapshot.types.some(t=>t.code===type.value))mutate(u=>service.createDraft(u,org.value,name,type.value,null,language()),receipt=>{create=false;if(teacherMode)createdCourse=receipt?.course_id})}),actions(action(tr('Annulla','Cancel'),()=>{create=false;render()},false,'x'))];return teacherMode?teacherSection(tr('Nuovo corso personale','New personal course'),content):h('section',{class:'panel stack'},sectionHead(tr('Nuovo corso personale','New personal course'),'plus'),content)}
  async function openRoster(c,e){const ticket=++loadGeneration;managedRoster={edition:e.id,title:e.title,loading:true,rows:[]};render();try{const rows=await service.roster(snapshot.user,e.id);if(alive()&&ticket===loadGeneration&&selected===c.id){managedRoster={edition:e.id,title:e.title,rows,loading:false};render()}}catch{if(alive()&&selected===c.id){managedRoster=null;message('Iscritti non disponibili.','Enrollments unavailable.')}}}
@@ -112,9 +128,6 @@ export function createPersonalCourseView({h,btn,stack,actions,heading,sectionHea
  view.classList.toggle('personal-course-managed',!!(teacherMode&&c));pageHead.hidden=!!(teacherMode&&c);
  if(c){body.append(manage(c));refreshIcons(view);return}selected=null;
  const incoming=invitations();if(incoming)body.append(incoming);
- if(snapshot.staffOrgs.length&&!teacherMode)body.append(actions(onGoTeacher?action(tr('Area docente','Teacher workspace'),()=>onGoTeacher(null),true,'graduation-cap'):null));
- if(create&&!teacherMode)body.append(createPanel());
- const rows=snapshot.courses.filter(c=>!c.staff||!c.archived||showArchived);
  if(teacherMode){
   const input=h('input',{type:'search',class:'search-input',value:search,placeholder:tr('Cerca un corso…','Search a course…'),'aria-label':tr('Cerca un corso','Search a course')});
   const list=h('div',{class:'personal-course-list'});
@@ -126,8 +139,12 @@ export function createPersonalCourseView({h,btn,stack,actions,heading,sectionHea
   const toolbar=h('div',{class:'personal-course-toolbar'},h('div',{class:'search-box'},h('span',{class:'search-icon','aria-hidden':'true'},icon('search')),input),newCourse);
   body.append(teacherSection(tr('Corsi personali','Personal courses'),[toolbar,create?h('div',{class:'personal-course-create'},createPanel()):null,list]));draw();refreshIcons(view);return
  }
- if(!rows.length)body.append(h('p',{class:'muted'},tr('Non hai ancora corsi assegnati. Gli inviti del docente compariranno qui.','No assigned courses yet. Teacher invitations will appear here.')));
- else for(const row of rows)body.append(courseRow(row));
+ const compare=(a,b)=>a.localeCompare(b,language()==='en'?'en':'it');
+ const study=[...(snapshot.study||[])].sort((a,b)=>compare(a.edition.title,b.edition.title));
+ const managed=snapshot.courses.filter(c=>c.staff&&!c.archived).sort((a,b)=>compare(label(a),label(b)));
+ if(study.length)body.append(catalogueSection(tr('Corsi che frequento','Courses I attend'),study.map(studyRow)));
+ if(managed.length)body.append(catalogueSection(tr('Corsi che gestisco','Courses I manage'),managed.map(managedRow)));
+ if(!study.length&&!managed.length&&!incoming)body.append(h('div',{class:'personal-catalogue-empty'},h('span',{class:'symbol','aria-hidden':'true'},icon('book-open')),h('div',{},h('h2',{},tr('Nessun corso','No courses yet')),h('p',{class:'muted'},snapshot.staffOrgs.length?tr('Puoi creare o consultare i corsi dall’Area docente.','You can create or view courses in the teacher workspace.'):tr('Gli inviti del docente compariranno qui.','Invitations from your teacher will appear here.')))));
  refreshIcons(view)}
  void reload();return view
 }
