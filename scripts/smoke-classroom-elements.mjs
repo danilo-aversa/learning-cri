@@ -58,7 +58,7 @@ try{
      if(!rr.length)continue;
      const where=e.closest('.live-slide-body')?body:b;
      for(const r of rr){
-      if(r.left<where.left-2||r.right>where.right+2||r.top<where.top-3||r.bottom>where.bottom+3)errors.push('text outside '+e.tagName+'.'+e.className+': '+n.nodeValue.slice(0,45));
+      if(r.left<where.left-2||r.right>where.right+2||r.top<where.top-3||r.bottom>where.bottom+3)errors.push('text outside '+e.tagName+'.'+e.className+': '+n.nodeValue.slice(0,45)+' '+JSON.stringify([Math.round(r.left-where.left),Math.round(r.top-where.top),Math.round(where.right-r.right),Math.round(where.bottom-r.bottom)]));
       rects.push({r,e,txt:n.nodeValue.slice(0,45)});
      }
      const f=rgb(css.color),back=bg(e,rr[0]);if(f.length>=3&&back.length>=3){
@@ -81,12 +81,13 @@ try{
    for(const [sampleIndex,b] of samples.entries()){
     const sample=gallerySampleId(b);
     try{
-     const frames=planLiveFrames({title:bi('Lezione demo')},{steps:[{id:'s',title:bi('Argomento dimostrativo'),blocks:[b]}]},()=>null,{language,fits:f=>Number(make(f,true).dataset.fit)>=MIN_CONTENT_SCALE});
+     const frames=planLiveFrames({title:bi('Lezione demo')},{steps:[{id:'s',title:bi('Argomento dimostrativo'),blocks:[b]}]},()=>null,{language,fits:f=>(()=>{const e=make(f,true);return Number(e.dataset.fit)>=MIN_CONTENT_SCALE&&!e.dataset.layoutInvalid})()});
      if(!frames.length)throw Error('empty plan');
      const signature=JSON.stringify(frames),key=language+'/'+sampleIndex+'/'+sample;
      if(theme==='editorial')planSignatures.set(key,signature);else if(planSignatures.get(key)!==signature)throw Error('theme changed semantic plan');
      for(const f of frames){
       const el=make(f,false),revealed=make(f,true),sanitized=sanitizeSlide(el.outerHTML);
+      if(el.dataset.layoutInvalid)throw Error('invalid layout '+el.dataset.layoutInvalid);
       if(!sanitized.includes('data-projection-element="'+b.type+'"'))throw Error('missing projection element');
       if(!sanitized.includes('data-presentation-theme="'+theme+'"'))throw Error('theme not retained in preview');
       if(el.querySelector('.reader-visual,.active-block,button,input,select,textarea'))throw Error('Reader widget/control leaked');

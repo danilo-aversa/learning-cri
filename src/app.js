@@ -713,7 +713,7 @@ function bootstrap({demo,validate,score,moveBlock,initialState,normalizeState,sh
      }
    })};
    function presentationSample(b,g){
-     const frames=planLiveFrames({title:g.title,blocks:[]},{steps:[{title:b.title||g.title,blocks:[b]}]},()=>null,{language:state.language,fits:f=>{const el=projectionFrame([f],0,true,g.title);createIcons(el);measureSlide(el);return Number(el.dataset.fit??0)>=MIN_CONTENT_SCALE}});
+     const frames=planLiveFrames({title:g.title,blocks:[]},{steps:[{title:b.title||g.title,blocks:[b]}]},()=>null,{language:state.language,fits:f=>{const el=projectionFrame([f],0,true,g.title);createIcons(el);measureSlide(el);return Number(el.dataset.fit??0)>=MIN_CONTENT_SCALE&&!el.dataset.layoutInvalid}});
      return h("div",{class:"gallery-presentation-sample"},frames.map((f,index)=>{
        const host=h("div",{class:"live-preview gallery-presentation-frame",role:"img","aria-label":loc(b.title)+" · "+(index+1)+"/"+frames.length});
        pendingSlides.set(host,{frames,index,title:g.title});return host;
@@ -807,7 +807,7 @@ function bootstrap({demo,validate,score,moveBlock,initialState,normalizeState,sh
  const classroomPlans=new WeakMap();
  function classroomPlan(l){
    const id=l.id,cached=classroomPlans.get(l);const lang=state.language;
-   const frames=cached?.course===demo&&cached.language===lang?cached.frames:planLiveFrames(l,pilotFor(demo,id),qBy,{language:lang,cover:true,fits:f=>{const el=projectionFrame([f],0,true,l.title);createIcons(el);measureSlide(el);return Number(el.dataset.fit??0)>=MIN_CONTENT_SCALE}});
+   const frames=cached?.course===demo&&cached.language===lang?cached.frames:planLiveFrames(l,pilotFor(demo,id),qBy,{language:lang,cover:true,fits:f=>{const el=projectionFrame([f],0,true,l.title);createIcons(el);measureSlide(el);return Number(el.dataset.fit??0)>=MIN_CONTENT_SCALE&&!el.dataset.layoutInvalid}});
    classroomPlans.set(l,{course:demo,language:lang,frames});return frames;
  }
  function cloudLesson(id){

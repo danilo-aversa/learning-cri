@@ -17,13 +17,18 @@ export function measureSlide(el){
  const measure=doc.createElement('div');measure.className='live-slide-measure';measure.append(el);doc.body.append(measure);
  try{
   const body=el.querySelector('.live-slide-body'),inner=el.querySelector('.live-slide-inner');
+  delete el.dataset.bodyPlacement;delete el.dataset.layoutInvalid;delete el.dataset.headerDensity;
+  const heading=el.querySelector('.live-slide-heading h2');if(heading){if(heading.clientHeight>116)el.dataset.headerDensity='long';if(heading.clientHeight>116)el.dataset.headerDensity='extended'}
   if(body&&inner){
    inner.style.removeProperty('--live-fit');inner.style.removeProperty('--live-offset-x');inner.style.removeProperty('width');
    const w=Math.max(inner.clientWidth,inner.scrollWidth);
    if(w>inner.clientWidth)inner.style.width=w+'px';
    const fit=contentPlacement(body.clientWidth,body.clientHeight,Math.max(inner.clientWidth,inner.scrollWidth),Math.max(inner.clientHeight,inner.scrollHeight));
-   inner.style.setProperty('--live-fit',String(fit.scale||1));inner.style.setProperty('--live-offset-x',fit.x+'px');
-   el.dataset.fit=String(fit.scale);if(fit.scale<MIN_CONTENT_SCALE)el.dataset.dense='true';else delete el.dataset.dense;
+   inner.style.setProperty('--live-fit',String(fit.scale));inner.style.setProperty('--live-offset-x',fit.x+'px');
+   el.dataset.fit=String(fit.scale);
+   const markers=[...inner.querySelectorAll('.live-e-hotspot-marker')].map(e=>e.getBoundingClientRect());if(markers.some((a,i)=>markers.slice(i+1).some(b=>Math.min(a.right,b.right)-Math.max(a.left,b.left)>1&&Math.min(a.bottom,b.bottom)-Math.max(a.top,b.top)>1)))el.dataset.layoutInvalid='hotspot-overlap';
+   if(fit.scale===1&&el.dataset.tone==='lesson'&&['text','points','comparison','sequence','timeline','chart','formula','image','recap','diagram'].includes(el.dataset.layout)&&inner.clientHeight<body.clientHeight*.65)el.dataset.bodyPlacement='balanced';
+   if(fit.scale<MIN_CONTENT_SCALE||el.dataset.layoutInvalid)el.dataset.dense='true';else delete el.dataset.dense;
   }
  }finally{measure.remove()}
  return el;
@@ -153,7 +158,7 @@ export function planLiveFrames(lesson,pilot,questionBy,{language='it',fits=null,
 }
 // Preview markup is inert. Permit only structural text/graphics and local data images.
 // Both publisher and receiver sanitize, and the receiving iframe is sandboxed without scripts.
-const HTML=new Set('article header footer section div span p h1 h2 h3 h4 h5 h6 strong b em i u s small sup sub ol ul li dl dt dd table thead tbody tr th td figure figcaption img output br hr blockquote details summary'.split(' '));
+const HTML=new Set('article header footer section div span p h1 h2 h3 h4 h5 h6 strong b em i u s small sup sub ol ul li dl dt dd table colgroup col thead tbody tr th td figure figcaption img output br hr blockquote details summary'.split(' '));
 const SVG=new Set('svg g path rect circle ellipse line polyline polygon text tspan defs marker lineargradient radialgradient stop clippath title desc'.split(' '));
 const ATTR=new Set('class role title lang dir colspan rowspan start scope alt width height viewbox preserveaspectratio d x y x1 y1 x2 y2 cx cy r rx ry points transform fill stroke stroke-width stroke-linecap stroke-linejoin stroke-dasharray opacity text-anchor dominant-baseline font-size font-weight marker-end marker-start markerwidth markerheight markerunits refx refy orient offset stop-color stop-opacity clip-path id open'.split(' '));
 const STYLE=new Set('left top grid-column grid-row grid-template-columns grid-template-rows inline-size block-size width height max-width max-height min-width min-height font-size font-weight text-align transform transform-origin color background-color fill stroke stroke-width --live-fit --live-offset-x --diagram-paint'.split(' '));

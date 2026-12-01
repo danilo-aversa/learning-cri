@@ -1,3 +1,4 @@
+import {projectionImagePlacement} from './presentation-image-size.js?v=hygiene2';
 import {normalizePresentationTheme} from './presentation-themes.js?v=hygiene2';
 import {GRAPHIC_TYPES,renderProjectionGraphic} from './presentation-graphics.js?v=hygiene2';
 // Explicit, testable coverage of the authoring registry, plus historical compatibility.
@@ -14,7 +15,7 @@ export function renderPresentationSlide(frames,index,revealed,lessonTitle,ctx){
   const photo=h('img',{src:b.src,alt:L(b.alt),loading:'eager'});
   const caption=L(b.caption)?h('figcaption',{},L(b.caption)):null;
   if(!b.hotspots?.length)return h('figure',{class:'live-v2-image live-e-photo'},photo,caption,source(b.source));
-  const map=h('div',{class:'live-e-hotspot-map'},photo,b.hotspots.map((p,i)=>{const n=h('span',{class:'live-e-hotspot-marker','aria-label':L(p.title)},offset+i+1);n.style.left=p.x*100+'%';n.style.top=p.y*100+'%';return n}));
+  const d=projectionImagePlacement(b.src),map=d?h('div',{class:'live-e-hotspot-map',style:'width:'+d.width+'px;height:'+d.height+'px'},photo,b.hotspots.map((p,i)=>h('span',{class:'live-e-hotspot-marker','aria-label':L(p.title),style:'left:'+(p.x*100)+'%;top:'+(p.y*100)+'%'},offset+i+1))):h('div',{class:'live-e-hotspot-map','data-image-unavailable':'true',style:'width:100%;height:240px'},tr('Posizioni non disponibili: immagine non decodificabile','Positions unavailable: image cannot be decoded'));
   return h('figure',{class:'live-e-hotspot-figure'},h('div',{class:'live-e-hotspot-photo'},map,caption,source(b.source)),h('ol',{class:'live-e-hotspot-legend',start:offset+1},b.hotspots.map((p,i)=>h('li',{},h('span',{class:'live-e-index'},offset+i+1),h('div',{},h('strong',{},L(p.title)),h('p',{},L(p.text)),p.fields?.length?h('dl',{},p.fields.flatMap(f=>[h('dt',{},L(f.label)),h('dd',{},L(f.value))])):null)))));
  };
  const points=(b,offset=0)=>{
@@ -47,8 +48,9 @@ export function renderPresentationSlide(frames,index,revealed,lessonTitle,ctx){
     return h('section',{class:'live-v2-callout','data-kind':b.type},h('h3',{class:'live-v2-component-title'},iconFor(b.type==='warning'?'triangle-alert':'lightbulb'),label(b.type)),h('p',{},L(b.text)));
    case 'reference':
     return h('section',{class:'live-v2-reference'},title(b.title),h('p',{},L(b.text)),source(b.source));
-   case 'table':
-    return h('table',{class:'live-v2-table','data-columns':b.columns.length},h('thead',{},h('tr',{},b.columns.map(x=>h('th',{scope:'col'},L(x))))),h('tbody',{},b.rows.map(row=>h('tr',{},row.map(x=>h('td',{},L(x)))))));
+   case 'table':{
+    const original=frame.original?.rows||b.rows,weights=b.columns.map((x,i)=>Math.min(3,Math.max(1,Math.sqrt(Math.max(L(x).length,...original.map(row=>L(row[i]).length)))/4))),sum=weights.reduce((a,b)=>a+b,0);
+    return h('table',{class:'live-v2-table','data-columns':b.columns.length},h('colgroup',{},weights.map(w=>h('col',{width:(100*w/sum).toFixed(3)+'%'}))),h('thead',{},h('tr',{},b.columns.map(x=>h('th',{scope:'col'},L(x))))),h('tbody',{},b.rows.map(row=>h('tr',{},row.map(x=>h('td',{},L(x)))))))}
    case 'sequence':return stepCards(frame.legacy?(b.refs||[]).map(id=>L(concept(id)?.title)):b.items.map(L),offset,'sequence',frame.variant);
    case 'image':return figure(b,offset);
    case 'gallery':return h('section',{class:'live-v2-gallery'},title(b.title),h('div',{class:'live-e-gallery-grid','data-count':b.items.length},b.items.map(x=>figure(x))));
