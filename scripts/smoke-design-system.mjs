@@ -3,11 +3,11 @@ import {chromium} from 'playwright';
 import {spawn} from 'node:child_process';
 import {mkdir} from 'node:fs/promises';
 import {galleryComponents} from '../src/application-ui-registry.js';
-const base='http://127.0.0.1:8779/',server=spawn('python3',['-m','http.server','8779','--bind','127.0.0.1','--directory','dist'],{stdio:'ignore'});let browser;
+const base='http://127.0.0.1:8779/',server=spawn('python3',['-m','http.server','8779','--bind','127.0.0.1','--directory','dist'],{stdio:'ignore'});let browser,page;
 try{
  for(let i=0;i<60;i++){try{if((await fetch(base+'design-system.html')).ok)break}catch{}await new Promise(r=>setTimeout(r,150))}
  await mkdir('qa/design-system',{recursive:true});browser=await chromium.launch();
- const page=await browser.newPage({viewport:{width:1440,height:900}}),errors=[],external=[];
+ page=await browser.newPage({viewport:{width:1440,height:900}});const errors=[],external=[];
  page.on('pageerror',e=>errors.push(String(e)));await page.route(url=>url.origin!==new URL(base).origin,r=>{external.push(r.request().url());return r.abort()});
  await page.goto(base+'design-system.html');await page.locator('.ui-gallery-specimen').first().waitFor();
  const ids=await page.locator('[data-ui-specimen]').evaluateAll(nodes=>nodes.map(n=>n.dataset.uiSpecimen));assert.deepEqual(ids,galleryComponents.map(c=>c.id));
@@ -18,7 +18,7 @@ try{
  assert.ok(await sample('commands').getByRole('button',{name:'Pubblica',exact:true}).isDisabled());
  const forward=sample('commands').getByRole('button',{name:'Continua',exact:true});assert.equal(await forward.getAttribute('data-command-icon-side'),'end');assert.equal(await forward.locator('svg').evaluate(e=>getComputedStyle(e).order),'1');
  const search=sample('search').getByRole('searchbox',{name:'Cerca esempio',exact:true});await search.fill('  Test  ');await search.press('Enter');assert.equal(await page.locator('#qa-action-result').textContent(),'Test');
- const picker=sample('course-picker').locator('.cri-type-picker').first();await picker.locator('summary').click();await picker.getByRole('searchbox').fill('tssa');await picker.getByRole('searchbox').press('Enter');await page.waitForFunction(()=>document.querySelector('[data-ui-specimen="course-picker"] summary').getAttribute('aria-label').includes('TSSA'));assert.equal(await picker.locator('.cri-type-option').count(),0);
+ const picker=sample('course-picker').locator('.cri-type-picker').first();await picker.locator('summary').click();await page.waitForFunction(()=>document.querySelector('[data-ui-specimen="course-picker"] .cri-type-picker').querySelectorAll('.cri-type-option').length===3);await picker.getByRole('searchbox').fill('tssa');await picker.getByRole('searchbox').press('Enter');await page.waitForFunction(()=>document.querySelector('[data-ui-specimen="course-picker"] summary').getAttribute('aria-label').includes('TSSA'));await picker.locator('.cri-type-option').first().waitFor({state:'detached'});assert.equal(await picker.locator('.cri-type-option').count(),0);
  const step=sample('stepper').getByRole('button',{name:'Edizioni',exact:true});await step.click();assert.equal(await step.getAttribute('aria-current'),'page');assert.ok(await sample('stepper').getByRole('button',{name:'Impostazioni',exact:true}).isDisabled());
  const disclosure=sample('accordion').locator('summary').first();await disclosure.focus();await page.keyboard.press('Enter');assert.equal(await disclosure.locator('..').getAttribute('open'),'');
  const multiline=sample('fields').getByRole('textbox',{name:'Descrizione multilinea',exact:true}),short=sample('fields').getByRole('textbox',{name:'Descrizione breve',exact:true});
@@ -32,4 +32,4 @@ try{
  await pref('motion').check();await sample('feedback').getByRole('button',{name:'Inline loading',exact:true}).click();await sample('feedback').locator('[data-loading-state=inline]').waitFor();assert.equal(await sample('feedback').locator('[data-loading-state=inline]').evaluate(e=>getComputedStyle(e,'::before').animationName),'none');
  assert.deepEqual(errors,[]);assert.deepEqual(external,[]);assert.equal(await page.evaluate(()=>localStorage.length+sessionStorage.length),0);
  console.log('PASS application UI: '+ids.length+' shared specimens, real CSS and modules, keyboard/native semantics, explicit feedback, didactic exclusion, themes/languages/contrast and 320px/200%');
-}finally{await browser?.close();server.kill()}
+}catch(e){if(page){console.error('UI gallery failure at',page.url());console.error(await page.evaluate(()=>({width:innerWidth,client:document.documentElement.clientWidth,scroll:document.documentElement.scrollWidth,scale:document.documentElement.style.getPropertyValue('--scale'),fields:[...document.querySelectorAll('textarea')].map(e=>({label:e.getAttribute('aria-label'),single:e.dataset.controlSingleLine,height:e.clientHeight,scroll:e.scrollHeight,line:getComputedStyle(e).lineHeight})),overflow:[...document.querySelectorAll('#main *')].filter(e=>e.getBoundingClientRect().right>document.documentElement.clientWidth+2).slice(0,15).map(e=>[e.tagName,e.className,e.getBoundingClientRect().right])})).catch(()=>null));await page.screenshot({path:'qa/design-system/failure.png',fullPage:true}).catch(()=>{})}throw e}finally{await browser?.close();server.kill()}
