@@ -10,3 +10,18 @@ function setup(role='learner'){let route=null;let data={signedOut:false,staff:ro
 test('offline calendar cannot create or display personal events',()=>{const {calendar}=setup('offline');const page=calendar.render();assert.ok(!button(page,'Gestione corsi'));assert.ok(!find(page,n=>n.attrs?.class==='calendar-filter'));assert.ok(!find(page,n=>n.attrs?.class==='calendar-editor'));assert.ok(text(page).includes('Programma disponibile con account CRI'))});
 test('learner sees only official course programme with schedule, venue and equipment',async()=>{const {calendar,ready,route}=setup();await ready();const page=calendar.render();assert.ok(text(page).includes('Teoria OPEM'));assert.ok(text(page).includes('Sede Ravenna'));assert.ok(text(page).includes('Scarpe antinfortunistiche'));assert.ok(!text(page).includes('Privato'));assert.ok(!button(page,'Gestione corsi'));find(page,n=>n.tag==='button'&&n.attrs?.class?.includes('calendar-event-row')).attrs.onClick();assert.equal(route(),'calendar');const detail=calendar.render();assert.ok(find(detail,n=>n.attrs?.href==='#lesson/l1'));assert.ok(!button(detail,'Modifica serie'));assert.ok(text(detail).includes('Arrivare prima'))});
 test('staff controls are separated from programme and can open a course-session editor',async()=>{const {calendar,ready}=setup('admin');await ready();button(calendar.render(),'Gestione corsi').attrs.onClick();const manage=calendar.render();assert.ok(!find(manage,n=>n.attrs?.class==='calendar-grid'));button(manage,'Nuovo incontro · Edizione A').attrs.onClick();const form=calendar.render();assert.ok(find(form,n=>n.tag==='form'));assert.ok(text(form).includes('Materiale e attrezzatura da portare'));assert.ok(text(form).includes('Modalità'));assert.ok(!find(form,n=>n.tag==='option'&&n.attrs?.value==='personal'))});
+
+function raceSetup(){
+ let resolve,reject;const pending=new Promise((a,b)=>{resolve=a;reject=b});let currentCourse=course;
+ const data={signedOut:false,staff:[{id:'org',name:'Org'}],editions:[{id:'ed',title:'Edizione A',staff:true,admin:true}],events:[event]};
+ const cloud={read:async()=>data,invalidate(){},roster:()=>pending};
+ const calendar=createCalendar({h,btn:(label,fn,primary,ico,attrs)=>h('button',{onClick:fn,...attrs},label),icon:x=>h('i',{},x),heading:x=>h('h1',{},x),goto(){},course:()=>currentCourse,language:()=>'it',refresh(){},cloud});
+ return {calendar,resolve,reject,changeCourse(){currentCourse={...course,id:'other'}},ready:async()=>{calendar.render();await Promise.resolve();await Promise.resolve()}};
+}
+test('late roster rejection cannot replace a closed panel with an unrelated error',async()=>{
+ const {calendar,ready,reject}=raceSetup();await ready();button(calendar.render(),'Gestione corsi').attrs.onClick();const request=button(calendar.render(),'Iscrizioni · Edizione A').attrs.onClick();button(calendar.render(),'Chiudi').attrs.onClick();reject(Error('late'));await request;
+ assert.ok(!text(calendar.render()).includes('Iscrizioni non disponibili.'));
+});
+test('late roster data cannot survive course scope change',async()=>{
+ const {calendar,ready,resolve,changeCourse}=raceSetup();await ready();button(calendar.render(),'Gestione corsi').attrs.onClick();const request=button(calendar.render(),'Iscrizioni · Edizione A').attrs.onClick();changeCourse();calendar.render();resolve([{display_name:'Private old roster'}]);await request;assert.ok(!text(calendar.render()).includes('Private old roster'));
+});

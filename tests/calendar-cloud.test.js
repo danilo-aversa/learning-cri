@@ -10,3 +10,15 @@ test('an account change between read and mutation is refused before database wri
 test('range pagination retains more than one page of official events',async()=>{const seed=records.cri_calendar_events[0],many=Array.from({length:205},(_,i)=>({...seed,id:'e'+i}));const calls=[];function builder(table){let rows=table==='cri_calendar_events'?many:records[table];const b={};for(const n of ['select','eq','in','order'])b[n]=()=>b;b.range=(a,z)=>{calls.push([table,a,z]);rows=rows.slice(a,z+1);return b};b.then=(resolve,reject)=>Promise.resolve({data:rows,error:null}).then(resolve,reject);return b}const service=createCalendarCloud({clientFactory:async()=>({auth:{getUser:async()=>({data:{user:{id:'u',email_confirmed_at:'yes'}}}),stopAutoRefresh:async()=>{}},from:builder,rpc:async()=>({data:catalog})})});const r=await service.read(course);assert.equal(r.events.length,205);assert.ok(calls.some(([t,a])=>t==='cri_calendar_events'&&a===200))});
 
 test('calendar cannot self-enroll and global mode has no staff edit controls',async()=>{const {service}=setup();const r=await service.read({...course,cloudAll:true});assert.equal(r.editions[0].staff,false);assert.equal(r.staff.length,0);await assert.rejects(service.enroll('ed','student',true))});
+
+test('discard calendar data if identity changes while a read is in flight',async()=>{
+ let user={id:'u',email_confirmed_at:'yes'},release;const gate=new Promise(r=>release=r);
+ const service=createCalendarCloud({clientFactory:async()=>({auth:{getUser:async()=>({data:{user}}),stopAutoRefresh:async()=>{}},rpc:async()=>{await gate;return {data:[]}},from:()=>{const q={select:()=>q,order:()=>q,then:r=>r({data:[]})};return q}})});
+ const read=service.read({...course,cloudAll:true});await Promise.resolve();await Promise.resolve();user={id:'another',email_confirmed_at:'yes'};release();
+ await assert.rejects(read,/account-changed/);await assert.rejects(service.roster('ed'),/login/);
+});
+test('invalidation during roster request suppresses its late response',async()=>{
+ let release;const gate=new Promise(r=>release=r);
+ const service=createCalendarCloud({clientFactory:async()=>({auth:{getUser:async()=>({data:{user:{id:'u',email_confirmed_at:'yes'}}}),stopAutoRefresh:async()=>{}},rpc:async(name)=>{if(name==='cri_course_personal_catalog')return {data:catalog};await gate;return {data:[{display_name:'Private'}]}},from:table=>{const q={select:()=>q,eq:()=>q,in:()=>q,order:()=>q,then:r=>r({data:records[table]})};return q}})});
+ await service.read(course);const roster=service.roster('ed');await Promise.resolve();await Promise.resolve();service.invalidate();release();await assert.rejects(roster,/stale-operation|account-changed/);
+});

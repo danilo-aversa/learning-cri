@@ -7,7 +7,8 @@ async function paged(query){const out=[];for(let start=0;start<10000;start+=200)
 
 export function createCalendarCloud({clientFactory=async()=>createPortalClient(await loadLiveSdk()),homeworkEnabled=false}={}){
  let account=null,readGeneration=0;function invalidate(){account=null;readGeneration++}
- async function use(fn){const c=await clientFactory();try{const r=await c.auth.getUser();if(r.error?.name==='AuthSessionMissingError'||(!r.error&&!r.data?.user))return {signedOut:true};if(r.error||!r.data?.user||r.data.user.is_anonymous||!r.data.user.email_confirmed_at)throw Error('login');return await fn(c,r.data.user.id)}finally{await c.auth.stopAutoRefresh?.()}}
+ async function identity(c){const r=await c.auth.getUser();if(r.error?.name==='AuthSessionMissingError'||(!r.error&&!r.data?.user))return null;if(r.error||!r.data?.user||r.data.user.is_anonymous||!r.data.user.email_confirmed_at)throw Error('login');return r.data.user.id}
+ async function use(fn){const c=await clientFactory();try{const id=await identity(c);if(!id)return {signedOut:true};const value=await fn(c,id);if(await identity(c)!==id)throw Error('account-changed');return value}finally{await c.auth.stopAutoRefresh?.()}}
  async function read(course){const generation=++readGeneration;account=null;const snapshot=await use(async(c,id)=>{
   const catalog=result(await c.rpc('cri_course_personal_catalog'));if(!Array.isArray(catalog))throw Error('catalog');
   const matching=entry=>entry.course_id===course.id&&(!course.cloudOrganization||entry.organization_id===course.cloudOrganization);
@@ -35,7 +36,7 @@ export function createCalendarCloud({clientFactory=async()=>createPortalClient(a
   }
   return {signedOut:false,staff,editions,events,homeworkError,userId:id};
  });if(generation!==readGeneration)throw Error('stale-read');account=snapshot.signedOut?null:snapshot.userId;return snapshot}
- async function mutate(fn){const expected=account,generation=readGeneration;if(!expected)throw Error('login');const r=await use((c,id)=>{if(id!==expected||generation!==readGeneration||account!==expected)throw Error('account-changed');return fn(c,id)});if(r?.signedOut)throw Error('login');return r}
+ async function mutate(fn){const expected=account,generation=readGeneration;if(!expected)throw Error('login');const r=await use((c,id)=>{if(id!==expected||generation!==readGeneration||account!==expected)throw Error('account-changed');return fn(c,id)});if(r?.signedOut)throw Error('login');if(generation!==readGeneration||account!==expected)throw Error('stale-operation');return r}
  const createEdition=(course,organization,title)=>mutate(async c=>{result(await c.from('cri_course_editions').insert({organization_id:organization,course_id:course.id,course_version:course.version,title:title.trim()}));return true});
  const renameEdition=(id,title)=>mutate(async c=>{const rows=result(await c.from('cri_course_editions').update({title:title.trim()}).eq('id',id).select('id'));if(rows?.length!==1)throw Error('conflict');return true});
  const saveEvent=(event,edition,revision=null)=>mutate(async c=>{const e=validateCourseEvent(event,{legacy:revision!==null&&event.type==='deadline'});if(e.mode==='unspecified')throw Error('invalid-delivery');const row={type:e.type,title:e.title,event_date:e.date,start_time:e.start,end_time:e.end,place:e.place,notes:e.notes,lesson_ids:e.lessons,repeat_count:e.repeat,delivery_mode:e.mode,meeting_url:e.meetingUrl,equipment:e.equipment};if(revision===null){result(await c.from('cri_calendar_events').insert({...row,edition_id:edition}));return true}const rows=result(await c.from('cri_calendar_events').update(row).eq('id',e.id).eq('edition_id',edition).eq('revision',revision).select('id'));if(rows?.length!==1)throw Error('conflict');return true});
