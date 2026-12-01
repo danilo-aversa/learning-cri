@@ -22,6 +22,10 @@ jobs:
       - run: npx playwright install --with-deps chromium
       - run: npm run smoke:wiki
       - run: npm run smoke
+      - name: Homework offline browser smoke
+        run: node scripts/smoke-homework.mjs
+      - name: Shared management controls (production CSS)
+        run: node scripts/smoke-management-controls.mjs
   cloud-browser:
     runs-on: ubuntu-24.04
     timeout-minutes: 15
@@ -51,3 +55,6 @@ jobs:
       - name: Question Bank authoring, adoption and shared practice (mock service)
         if: success() || failure()
         run: node scripts/smoke-question-bank.mjs
+      - name: Live phone companion
+        if: success() || failure()
+        run: node scripts/smoke-live-phone.mjs
