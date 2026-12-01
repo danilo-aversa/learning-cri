@@ -1,3 +1,4 @@
+import {commandLabel,updateCommandLabel} from './application-shell.js?v=1';
 import {withBreakClock,breakText,BREAK_PRESETS} from './live-cloud-break.js?v=commandpill2';
 import {projectionWindowFeatures,attachProjectionFullscreen} from './live-cloud-projection.js?v=0.5.77';
 import {paintInk} from './live-cloud-ink.js?v=0.5.80';
@@ -12,7 +13,7 @@ export function createLiveCloud({h,btn,stack,actions,heading,goto,language,lesso
  const confirm=platform.confirm.bind(platform),setTimeout=platform.setTimeout.bind(platform),clearTimeout=platform.clearTimeout.bind(platform),setInterval=platform.setInterval.bind(platform),clearInterval=platform.clearInterval.bind(platform);
  const tr=(it,en)=>language()==='en'?en:it;let ctx=null,screen=null;
  function icon(name){return h('i',{'data-lucide':name,'aria-hidden':'true',class:'icon'})}
- function iconButton(name,label,fn,cls=''){return h('button',{type:'button',class:'btn live-icon-button '+cls,title:label,'aria-label':label,onClick:fn},icon(name))}
+ function iconButton(name,label,fn,cls=''){return h('button',{type:'button',class:'btn live-icon-button '+cls,...commandLabel(label),onClick:fn},icon(name))}
  function openScreen(){
   if(screen&&!screen.closed){screen.focus();return screen}
   try{
@@ -92,8 +93,7 @@ export function createLiveCloud({h,btn,stack,actions,heading,goto,language,lesso
   c.breakEnd.hidden=!paused;
   const label=paused?tr('Termina pausa','End break')+' · '+breakText(s):tr('Pausa','Break')+' · '+(s?.pauseMinutes||5)+' min';
   if(c.breakLabel.textContent!==label)c.breakLabel.textContent=label;
-  c.breakButton.title=label;
-  c.breakButton.setAttribute('aria-label',label);
+  updateCommandLabel(c.breakButton,label);
  }
  function setToolActive(button,active){
   button.setAttribute('aria-pressed',String(active));
@@ -107,8 +107,8 @@ export function createLiveCloud({h,btn,stack,actions,heading,goto,language,lesso
    const key=c.theme+'/'+s.index+'/'+s.revealed;
    if(c.previewKey!==key){c.previewCleanup?.();const a=slides.makePreviewFrame(c.current,slide(c,s.index,s.revealed),location.href),b=slides.makePreviewFrame(c.next,slide(c,s.index+1,false),location.href);c.previewCleanup=()=>{a();b()};c.previewKey=key}
    setToolActive(c.blank,c.blankDesired??!!s.blank);setToolActive(c.revealButton,!!s.revealed);
-   const revealLabel=s.revealed?tr('Nascondi elementi mostrati','Hide revealed elements'):tr('Mostra elementi nascosti','Show hidden elements');if(c.revealLabel.textContent!==revealLabel)c.revealLabel.textContent=revealLabel;c.revealButton.title=revealLabel;c.revealButton.setAttribute('aria-label',revealLabel);
-   c.phoneButton.dataset.connected=String(s.phone==='approved');c.phoneButton.title=s.phone==='approved'?tr('Revoca smartphone','Revoke phone'):tr('Collega smartphone','Connect phone');c.phoneButton.setAttribute('aria-label',c.phoneButton.title);
+   const revealLabel=s.revealed?tr('Nascondi elementi mostrati','Hide revealed elements'):tr('Mostra elementi nascosti','Show hidden elements');if(c.revealLabel.textContent!==revealLabel)c.revealLabel.textContent=revealLabel;updateCommandLabel(c.revealButton,revealLabel);
+   c.phoneButton.dataset.connected=String(s.phone==='approved');updateCommandLabel(c.phoneButton,s.phone==='approved'?tr('Revoca smartphone','Revoke phone'):tr('Collega smartphone','Connect phone'));
    c.phoneStatus.textContent=s.phone==='pending'?tr('Richiesta ricevuta. Approva il dispositivo.','Request received. Approve the device.'):s.phone==='approved'?tr('Smartphone collegato','Phone connected'):tr('Scansiona il QR con lo smartphone.','Scan the QR with your phone.');
    c.approve.hidden=s.phone!=='pending';c.qr.hidden=s.phone==='pending'||s.phone==='approved';
    if(s.phone==='approved'){c.pairUrl=null;c.qr.replaceChildren();closeModal(c)}
@@ -208,7 +208,7 @@ export function createLiveCloud({h,btn,stack,actions,heading,goto,language,lesso
   const tool=(name,label,fn,cls='',active=false)=>{
    const text=h('span',{},label);
    const animatedLabel=h('span',{class:'reader-nav-label live-desktop-tool-label','aria-hidden':'true'},text);
-   const button=h('button',{type:'button',class:'reader-nav-button '+(active?'nav-next':'nav-prev')+' live-desktop-tool '+cls,'aria-label':label,title:label,onClick:fn},animatedLabel,icon(name));
+   const button=h('button',{type:'button',class:'reader-nav-button '+(active?'nav-next':'nav-prev')+' live-desktop-tool '+cls,...commandLabel(label),onClick:fn},animatedLabel,icon(name));
    return {button,text};
   };
   const reveal=tool('eye',tr('Mostra elementi nascosti','Show hidden elements'),()=>act(c,'reveal'));c.revealButton=reveal.button;c.revealLabel=reveal.text;c.commands.push(c.revealButton);

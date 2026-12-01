@@ -1,14 +1,15 @@
+import {commandLabel,updateCommandLabel,createPortalHeader} from './application-shell.js?v=1';
 import {createCommandPopover,bindModalDialog} from './application-overlays.js?v=1';
 import {createSectionSelection} from './application-selection.js?v=1';
 import {createReorderGrip} from './reorder-grip.js?v=1';
 // Technical gallery: no authentication, external calls, storage or real learner/course data.
-import {createApplicationUI} from './application-ui.js?v=4';
+import {createApplicationUI} from './application-ui.js?v=5';
 import {createReaderFrame} from './reader-frame.js?v=1';
 import {createCourseTypePicker} from './course-type-picker.js?v=consolidation7';
 import {createCategoryStepper} from './category-stepper.js?v=1';
 import {createTeacherNavigation} from './teacher-area-ui.js?v=1';
 import {createIcons} from './icons.js?v=teacherpolish1';
-import {applicationUIRegistry,galleryComponents} from './application-ui-registry.js?v=3';
+import {galleryComponents,specializedExceptions} from './application-ui-registry.js?v=4';
 const root=document.querySelector('#app'),html=document.documentElement;
 const state={language:'it',theme:'light',scale:'100',contrast:false,motion:false,category:'all'};
 const tr=(it,en)=>state.language==='en'?en:it;
@@ -32,7 +33,7 @@ function specimens(){
  const openDisclosure=ui.accordion(tr('Sezione aperta','Open section'),h('p',{},tr('Contenuto visibile.','Visible content.')));openDisclosure.open=true;
  const statusHost=h('div',{class:'stack compact'});
  let loading=false;const toggleLoading=scope=>{loading=!loading;statusHost.replaceChildren(loading?notice(tr('Caricamento…','Loading…'),false,scope):notice(tr('Caricamento completato','Loading complete')))};
- const fields=pair(field(tr('Nome','Name'),textInput(tr('Nome','Name'),'OPEM')),h('div',{class:'teacher-detail'},h('div',{class:'teacher-builder-metadata'},field(tr('Descrizione breve','Short description'),h('textarea',{rows:1,'aria-label':tr('Descrizione breve','Short description')},tr('Una riga','One line')),{variant:'builder'}))),field(tr('Descrizione multilinea','Multiline description'),h('textarea',{rows:2,'aria-label':tr('Descrizione multilinea','Multiline description')},'Prima riga / First line\nSeconda riga / Second line'),{variant:'builder',multiline:true}),field(tr('Valore non valido','Invalid value'),textInput(tr('Valore non valido','Invalid value'),'!',{'aria-invalid':'true'})),field(tr('Campo disabilitato','Disabled field'),textInput(tr('Campo disabilitato','Disabled field'),'OPEM',{disabled:true})),field(tr('Campo collegato','Linked field'),textInput(tr('Campo collegato','Linked field')),{variant:'linked',id:'qa-linked'}),field(tr('Campo Compiti','Homework field'),textInput(tr('Campo Compiti','Homework field')),{variant:'homework'}),field(tr('Campo compatto','Compact field'),textInput(tr('Campo compatto','Compact field')),{variant:'builder-plain'}),field(tr('Etichetta avvolta','Wrapped label'),textInput(tr('Etichetta avvolta','Wrapped label')),{variant:'wrapped'}));
+ const fields=pair(field(tr('Nome','Name'),textInput(tr('Nome','Name'),'OPEM')),h('div',{class:'teacher-detail'},h('div',{class:'teacher-builder-metadata'},field(tr('Descrizione breve','Short description'),h('textarea',{rows:1,'aria-label':tr('Descrizione breve','Short description')},tr('Una riga','One line')),{variant:'builder'}))),field(tr('Descrizione multilinea','Multiline description'),h('textarea',{rows:2,'aria-label':tr('Descrizione multilinea','Multiline description')},tr('Prima riga\nSeconda riga','First line\nSecond line')),{variant:'builder',multiline:true}),field(tr('Valore non valido','Invalid value'),textInput(tr('Valore non valido','Invalid value'),'!',{'aria-invalid':'true'})),field(tr('Campo disabilitato','Disabled field'),textInput(tr('Campo disabilitato','Disabled field'),'OPEM',{disabled:true})),field(tr('Campo collegato','Linked field'),textInput(tr('Campo collegato','Linked field'),tr('Valore di esempio','Example value')),{variant:'linked',id:'qa-linked'}),field(tr('Campo Compiti','Homework field'),textInput(tr('Campo Compiti','Homework field'),tr('Compito di esempio','Example homework')),{variant:'homework'}),field(tr('Campo compatto','Compact field'),textInput(tr('Campo compatto','Compact field'),tr('Valore breve','Short value')),{variant:'builder-plain'}),field(tr('Etichetta avvolta','Wrapped label'),textInput(tr('Etichetta avvolta','Wrapped label'),'',{placeholder:tr('Inserisci un valore','Enter a value')}),{variant:'wrapped'}));
  const native=pair(field(tr('Selezione','Select'),choice([['it','Italiano'],['en','English']],'it')),h('label',{class:'field'},h('input',{type:'checkbox',checked:true}),tr('Opzione selezionata','Checked option')),h('label',{class:'field'},h('input',{type:'radio',name:'qa-radio',checked:true}),tr('Scelta singola','Single choice')),field(tr('Selezione multipla','Multiple select'),h('select',{multiple:true,'aria-label':tr('Selezione multipla','Multiple select')},h('option',{selected:true},'A'),h('option',{},'B'))));
  const topbarControls=h('nav',{class:'header-actions','aria-label':tr('Strumenti di esempio','Example tools')},h('button',{type:'button',class:'header-button','aria-label':tr('Area personale','Account'),onClick:act('Account')},icon('user-round'),h('span',{},tr('Area personale','Account'))),h('button',{type:'button',class:'header-button header-button-icon','aria-label':tr('Impostazioni','Settings'),onClick:act('Settings')},icon('settings')));
  const course=()=>catalogueRow('book-open',tr('Corso di esempio','Example course'),tr('12 lezioni','12 lessons'),btn(tr('Continua','Continue'),act('Continue'),true,'arrow-right'));
@@ -52,6 +53,11 @@ function specimens(){
  const panels={first:h('section',{id:'qa-tab-first'},tr('Contenuto A','Content A')),second:h('section',{id:'qa-tab-second'},tr('Contenuto B','Content B')),third:h('section',{id:'qa-tab-third'},tr('Contenuto C','Content C'))};
  const selection=createSectionSelection({button:btn,sections:panels,onSelect:key=>selection.select(key)});
  const nav=h('nav',{class:'teacher-tabs','aria-label':tr('Schede di esempio','Example tabs')},selection.control('first',tr('Prima','First'),'book-open'),selection.control('second',tr('Seconda','Second'),'users'),selection.control('third',tr('Terza','Third'),'settings',{disabled:true}));selection.select('first');
+ const hintButton=iconButton(tr('Riprova','Retry'),'refresh-cw',act('Retry'));
+ const hintToggle=btn(tr('Aggiorna suggerimento','Update hint'),()=>updateCommandLabel(hintButton,tr('Ricarica','Reload')),false,'pencil');
+ const accountControl=iconButton(tr('Salva profilo','Save profile'),'save',act('Profile'),{class:'btn atelier-icon-button account-icon-only primary'});
+ const phoneControl=h('button',{type:'button',class:'btn live-round-control',...commandLabel(tr('Connessione','Connection')),onClick:act('Connection')},icon('smartphone'));
+ const standaloneHeader=createPortalHeader(h,{brandLabel:tr('Formazione','Learning'),brandHref:'#home',brandId:'qa-portal-link',brandLabelAttrs:{'data-qa-brand':'true'},nav:h('nav',{class:'header-actions','aria-label':tr('Account','Account')},h('span',{},tr('Account','Account')))});
  const content={
   commands:()=>stack(actions(btn(tr('Salva','Save'),act('Save'),true,'save'),btn(tr('Modifica','Edit'),act('Edit'),false,'pencil'),btn(tr('Continua','Continue'),act('Continue'),true,'arrow-right'),command(tr('Pubblica','Publish'),act('Publish'),true,'upload',{disabled:true}),iconButton(tr('Impostazioni','Settings'),'settings',act('Settings')))),
   fields:()=>stack(fields,h('div',{class:'ui-gallery-scope-probe','data-didactic-surface':'true'},h('p',{class:'small muted'},tr('Controllo didattico escluso','Excluded didactic control')),field(tr('Risposta','Answer'),h('textarea',{rows:1,id:'qa-didactic','aria-label':tr('Risposta','Answer')},'Test')))),
@@ -69,6 +75,8 @@ function specimens(){
   'context-menu':()=>actions(menuTrigger,menu),
   dialogs:()=>actions(btn(tr('Apri dialogo','Open dialog'),modalController.open,false,'plus'),modal),
   tabs:()=>h('div',{class:'teacher-workspace stack compact'},nav,Object.values(panels)),
+  tooltips:()=>stack(h('p',{class:'small muted'},tr('Il suggerimento nativo integra il nome accessibile, non lo sostituisce.','Native hints supplement the accessible name, not replace it.')),actions(hintButton,hintToggle)),
+  'account-shell':()=>stack(standaloneHeader,actions(accountControl,h('div',{class:'live-phone'},phoneControl)),h('p',{class:'small muted'},tr('Struttura e nomi comuni; dimensioni e gesti del telefono restano specifici.','Shared structure and names; phone sizing and gestures remain specific.'))),
   topbar:()=>h('p',{class:'muted'},tr('La barra in alto è il componente reale.','The toolbar above is the actual component.'))
  };
  return {content,topbarControls,result};
@@ -81,7 +89,7 @@ function render(){
  const toolbar=h('div',{class:'ui-gallery-toolbar'},select(tr('Lingua','Language'),'language',[['it','Italiano'],['en','English']]),select(tr('Tema','Theme'),'theme',[['light',tr('Chiaro','Light')],['dark',tr('Scuro','Dark')]]),select(tr('Dimensione testo','Text size'),'scale',[['100','100%'],['150','150%'],['200','200%']]),select(tr('Componente','Component'),'category',[['all',tr('Tutti','All')],...galleryComponents.map(c=>[c.id,tr(c.it,c.en)])]),toggle(tr('Contrasto elevato','High contrast'),'contrast'),toggle(tr('Riduci animazioni','Reduce motion'),'motion'));
  const head=ui.heading(tr('Libreria UI — QA','UI library — QA'),'home');head.dataset.pageBandHeading='true';
  const list=h('div',{class:'ui-gallery-specimens'},galleryComponents.filter(c=>state.category==='all'||state.category===c.id).map(c=>h('section',{class:'ui-gallery-specimen','data-ui-specimen':c.id},h('h2',{},tr(c.it,c.en)),h('p',{class:'small muted'},c.status+' · ',h('code',{},c.source)),h('div',{class:'ui-gallery-demo'},content[c.id]()))));
- const pending=h('details',{class:'wb-accordion ui-gallery-pending'},h('summary',{},tr('Componenti specialistici da consolidare','Specialized components to consolidate')),h('ul',{},applicationUIRegistry.filter(c=>c.status==='specialized').map(c=>h('li',{},tr(c.it,c.en),' — ',h('code',{},c.source)))));
+ const pending=h('details',{class:'wb-accordion ui-gallery-pending'},h('summary',{},tr('Eccezioni specialistiche mantenute','Retained specialized exceptions')),h('ul',{},specializedExceptions.map(c=>h('li',{},tr(c.it,c.en),' — ',h('code',{},c.source)))));
  root.replaceChildren(ui.header(tr('Formazione','Learning'),topbarControls),h('main',{id:'main',class:'shell',tabindex:'-1'},h('div',{class:'ui-gallery stack'},head,h('p',{id:'home',class:'small muted'},tr('Pagina tecnica, nessun dato reale. I campioni usano gli stessi moduli e CSS del sito.','Technical page, no real data. Specimens use the same site modules and CSS.')),toolbar,result,list,pending)));createIcons(root);
 }
 render();

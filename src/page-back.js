@@ -27,6 +27,8 @@ function measure(slot){
  const required=Math.ceil(rect.width+label.scrollWidth+font*.85);
  const available=expandRight?edge-rect.left-6:rect.right-edge-6;
  slot.style.setProperty('--page-back-expanded',required+'px');
+ // Clamp immediately on viewport resize, including while inline-size is animating.
+ slot.style.setProperty('--page-back-available',Math.max(rect.width,available)+'px');
  slot.dataset.backCanExpand=String(available>=required);
  btn.title=label.textContent.trim();
 }

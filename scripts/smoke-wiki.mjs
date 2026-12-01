@@ -27,8 +27,8 @@ try{
  const errors=[];page.on('pageerror',e=>errors.push(String(e)));
  await mkdir('qa',{recursive:true});
  // Compare actual browser geometry and visual properties against the existing Gallery.
- const measure=async selector=>page.locator(selector).evaluate(el=>{const s=getComputedStyle(el),b=el.querySelector('.reader-step-content'),h=el.querySelector('.reader-step-header'),bs=getComputedStyle(b),hs=getComputedStyle(h);return {width:el.getBoundingClientRect().width,background:s.backgroundColor,radius:s.borderTopLeftRadius,border:s.borderTopWidth,shadow:s.boxShadow,headerGradient:hs.backgroundImage,headerColor:hs.color,headerRadius:hs.borderTopLeftRadius,paddingLeft:bs.paddingLeft,paddingRight:bs.paddingRight,fontSize:bs.fontSize,lineHeight:bs.lineHeight}});
- const sameFrame=(actual,expected,width)=>{assert.ok(Math.abs(actual.width-expected.width)<1,'Wiki/Reader frame width differs at '+width);for(const k of Object.keys(expected).filter(k=>k!=='width'))assert.equal(actual[k],expected[k],'Wiki/Reader '+k+' differs at '+width)};
+ const measure=async selector=>page.locator(selector).evaluate(el=>{const s=getComputedStyle(el),b=el.querySelector('.reader-step-content'),h=el.querySelector('.reader-step-header'),bs=getComputedStyle(b),hs=h?getComputedStyle(h):null;return {width:el.getBoundingClientRect().width,background:s.backgroundColor,radius:s.borderTopLeftRadius,border:s.borderTopWidth,shadow:s.boxShadow,headerGradient:hs?.backgroundImage??null,headerColor:hs?.color??null,headerRadius:hs?.borderTopLeftRadius??null,paddingLeft:bs.paddingLeft,paddingRight:bs.paddingRight,fontSize:bs.fontSize,lineHeight:bs.lineHeight}});
+ const sameFrame=(actual,expected,width,{header=true}={})=>{assert.ok(Math.abs(actual.width-expected.width)<1,'Wiki/Reader frame width differs at '+width);for(const k of Object.keys(expected).filter(k=>k!=='width')){const value=!header&&k.startsWith('header')?null:expected[k];assert.equal(actual[k],value,'Wiki/Reader '+k+' differs at '+width)}};
  const tileStyle=async selector=>page.locator(selector).evaluate(el=>{const s=getComputedStyle(el);return [s.backgroundColor,s.color,s.borderRadius,s.width,s.height]});
  for(const width of [1920,1280,768,390,320]){
   await page.setViewportSize({width,height:800});
@@ -43,9 +43,11 @@ try{
   assert.equal(await page.locator('.wiki-index .lesson-document').count(),1);
   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=document.documentElement.clientWidth+1),'Wiki index must reflow at '+width);
   await page.screenshot({path:'qa/wiki-atelier-catalogue-'+width+'.png',fullPage:true});
-  await page.goto(origin+'#library/article/prevent');await page.locator('.wiki-document h1').waitFor();
-  sameFrame(await measure('.wiki-document'),expected,width);
-  assert.ok(await page.locator('.wiki-section-heading').first().evaluate(el=>parseFloat(getComputedStyle(el).fontSize)<parseFloat(getComputedStyle(el.closest('.reader-step').querySelector('.reader-step-header h1')).fontSize)+1),'Section headings must not exceed the entry heading');
+  await page.goto(origin+'#library/article/prevent');await page.locator('.wiki-article>.page-heading>h1').waitFor();
+  sameFrame(await measure('.wiki-document'),expected,width,{header:false});
+  assert.equal(await page.locator('.wiki-article>.page-heading h1').count(),1,'one shared page title');
+  assert.equal(await page.locator('.wiki-document .reader-step-header').count(),0,'no duplicate article title band');
+  assert.ok(await page.locator('.wiki-section-heading').first().evaluate(el=>parseFloat(getComputedStyle(el).fontSize)<parseFloat(getComputedStyle(el.closest('.wiki-article').querySelector(':scope>.page-heading>h1')).fontSize)+1),'Section headings must not exceed the entry heading');
   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=document.documentElement.clientWidth+1),'Wiki article must reflow at '+width);
   await page.screenshot({path:'qa/wiki-atelier-article-'+width+'.png',fullPage:true});
  }
@@ -59,8 +61,8 @@ try{
  await search().fill('prevenzone');assert.equal(await page.locator('.wiki-result').first().getAttribute('data-wiki-id'),'prevent');
  await search().fill('Prevenzione');
  await page.locator('[data-wiki-id="prevent"]').click();
- await page.locator('.wiki-document h1').waitFor();
- assert.equal(await page.locator('.wiki-document h1').textContent(),'Prevenzione');
+ await page.locator('.wiki-article>.page-heading>h1').waitFor();
+ assert.equal(await page.locator('.wiki-article>.page-heading>h1').textContent(),'Prevenzione');
  await page.getByRole('button',{name:'Cerca nell’enciclopedia',exact:true}).click();await page.locator('#wiki-article-search input').waitFor({state:'visible'});await page.locator('#wiki-article-search input').press('Escape');assert.equal(await page.locator('#wiki-article-search').isVisible(),false);
  await page.getByRole('button',{name:'Salva nei preferiti',exact:true}).click();
  assert.equal(await page.locator('.wiki-action[aria-pressed=true]').count(),1);
@@ -98,7 +100,7 @@ try{
  await page.getByLabel('Modulo',{exact:true}).selectOption('m1');assert.equal(await page.locator('.wiki-result').count(),1);
  await page.screenshot({path:'qa/wiki-catalogue-desktop.png',fullPage:true});
  await page.locator('[data-wiki-id="prevent"]').click();
- await page.locator('.wiki-document h1').waitFor();
+ await page.locator('.wiki-article>.page-heading>h1').waitFor();
  assert.equal(await page.locator('.wiki-infobox dd').textContent(),'Esempio');
  assert.equal(await page.locator('.wiki-document .reader-paragraph strong').textContent(),'Vulnerabilità e mitigazione. ');
  assert.equal(await page.locator('.wiki-document .reader-paragraph a').getAttribute('href'),'#library/article/forecast');
@@ -108,7 +110,7 @@ try{
  await page.locator('.wiki-toc summary').click();await page.locator('.wiki-toc a').first().click();assert.ok(page.url().includes('section=wiki-block-heading-one'));
  await page.screenshot({path:'qa/wiki-article-desktop.png',fullPage:true});
  await page.locator('.wiki-document .reader-paragraph a').click();
- await page.getByRole('heading',{name:'Previsione',exact:true,level:1}).waitFor();assert.equal(await page.locator('.wiki-document h1').textContent(),'Previsione');
+ await page.getByRole('heading',{name:'Previsione',exact:true,level:1}).waitFor();assert.equal(await page.locator('.wiki-article>.page-heading>h1').textContent(),'Previsione');
  assert.ok((await page.locator('.wiki-links-section').textContent()).includes('Prevenzione'));
  console.log('PASS authored metadata, combined filters, accented full-text search, structured blocks, citations, backlinks, TOC');
  await page.goto(origin+'#library/article/prevent');

@@ -1,4 +1,5 @@
-import {createApplicationUI} from './application-ui.js?v=4';
+import {updateCommandLabel} from './application-shell.js?v=1';
+import {createApplicationUI} from './application-ui.js?v=5';
 import {createIcons} from './icons.js?v=teacherpolish1';
 const ui=createApplicationUI();
 import {createPortalClient} from './supabase-auth-client.js';
@@ -37,9 +38,9 @@ const toggle=(id,visible)=>{$(id).hidden=!visible};
 function message(key,error=false,focus=false){statusKey=key;statusError=error;if(key==='loading'&&!error)$('status').dataset.loadScope=['login-view','recovery-view','account-view'].every(id=>$(id).hidden)?'page':'inline';else delete $('status').dataset.loadScope;$('status').textContent=t(key);$('status').dataset.error=String(error);if(focus)$('status').focus()}
 function translate(){
  document.documentElement.lang=language;document.title=t('brand')+' — '+t('title');for(const el of document.querySelectorAll('[data-label]'))el.textContent=t(el.dataset.label);
- $('header-settings').title=t('settings');updateGreeting();
- for(const [id,key] of [['logout','logout'],['retry','retry']])$(id).title=t(key);
- const saveProfile=$('profile-form').querySelector('button[type=submit]');saveProfile.title=t('saveProfile');message(statusKey,statusError);
+ updateCommandLabel($('header-settings'),t('settings'));updateGreeting();
+ for(const [id,key] of [['logout','logout'],['retry','retry']])updateCommandLabel($(id),t(key));
+ const saveProfile=$('profile-form').querySelector('button[type=submit]');updateCommandLabel(saveProfile,t('saveProfile'));message(statusKey,statusError);
  if(state.status==='active')drawRoles();drawInvitations();
 }
 function updateGreeting(){

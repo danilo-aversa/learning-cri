@@ -1701,7 +1701,8 @@ ol.content-list{list-style-type:decimal}
 /* Full-width bands paint to the available viewport edges. Only their content
    and the main/footer frames retain a symmetric scrollbar reserve. */
 @media screen{
- html[data-scrollbar-frame] #app :is(.top-inner,.shell,.footer){
+ html[data-scrollbar-frame] #app>:is(.shell,.footer),
+ html[data-scrollbar-frame] #app>.topbar>.top-inner{
   --page-frame-max:var(--max-width);
   inline-size:min(var(--page-frame-max),var(--page-frame-width));
   margin-left:max(var(--page-scrollbar-size),calc((100vw - var(--page-frame-max))/2));
@@ -2277,7 +2278,7 @@ ol.content-list{list-style-type:decimal}
    It shares the Reader tokens without affecting its step controls or projection. */
 :root{--page-back-size:2.35rem;--page-back-gap:var(--space-4)}
 .page-back-slot{position:relative;display:block;flex:0 0 var(--page-back-size);inline-size:var(--page-back-size);block-size:var(--page-back-size);min-inline-size:var(--page-back-size);align-self:center;overflow:visible}
-.page-back-slot>.btn.back-link{position:absolute;inset-block-start:0;top:2px;inset-inline-end:0;inline-size:var(--page-back-size);min-inline-size:var(--page-back-size);max-inline-size:none;block-size:var(--page-back-size);min-block-size:var(--page-back-size);padding:0;gap:0;justify-content:flex-end;align-items:center;white-space:nowrap;overflow:hidden;font-size:var(--font-small);box-shadow:var(--reader-nav-shadow);transition:inline-size var(--motion) var(--motion-ease),background var(--motion),border-color var(--motion),box-shadow var(--motion)}
+.page-back-slot>.btn.back-link{position:absolute;inset-block-start:0;top:2px;inset-inline-end:0;inline-size:var(--page-back-size);min-inline-size:var(--page-back-size);max-inline-size:var(--page-back-available,none);block-size:var(--page-back-size);min-block-size:var(--page-back-size);padding:0;gap:0;justify-content:flex-end;align-items:center;white-space:nowrap;overflow:hidden;font-size:var(--font-small);box-shadow:var(--reader-nav-shadow);transition:inline-size var(--motion) var(--motion-ease),background var(--motion),border-color var(--motion),box-shadow var(--motion)}
 .page-back-slot>.back-link>.icon{flex:none;margin-inline:calc((var(--page-back-size) - var(--icon-size) - 2 * var(--stroke))/2)}
 .page-back-slot>.back-link>.page-back-label{order:1;min-inline-size:0;max-inline-size:0;opacity:0;white-space:nowrap;overflow:hidden;transition:max-inline-size var(--motion) var(--motion-ease),opacity var(--motion);text-align:start}
 .page-back-slot:is(:hover,:focus-within){z-index:var(--reader-nav-z)}
@@ -2472,4 +2473,28 @@ ol.content-list{list-style-type:decimal}
 @media screen and (max-width:48rem){
  #app[data-heading-band] .page-heading:has(>.page-heading-actions>.page-command-end){gap:var(--space-2);padding-inline:var(--space-2)}
  #app[data-heading-band] [data-page-band-heading].personal-course-detail-heading:has(>.page-back-slot),#app[data-heading-band] [data-page-band-heading].teacher-builder-heading{gap:var(--space-2)}
+}
+
+/* Enlarged text must not be squeezed between symmetric command slots.
+   Keep the same native commands and full-width title in a separate row.
+   The normal-density header and didactic step headings are unchanged. */
+@media screen and (max-width:48rem){
+ :root[data-large-text=true] #app .page-heading:has(>.page-heading-actions>.page-back-slot),
+ :root[data-large-text=true] #app .personal-course-detail-heading:has(>.page-back-slot),
+ :root[data-large-text=true] #app [data-page-band-heading].teacher-builder-heading,
+ :root[data-large-text=true] #app [data-page-band-heading] .account-title{
+  display:grid;grid-template-columns:var(--page-back-size) minmax(0,1fr);gap:var(--space-2);
+ }
+ :root[data-large-text=true] #app .page-heading:has(>.page-heading-actions>.page-back-slot)>h1,
+ :root[data-large-text=true] #app .personal-course-detail-heading:has(>.page-back-slot)>h1,
+ :root[data-large-text=true] #app [data-page-band-heading].teacher-builder-heading>.teacher-builder-heading-copy,
+ :root[data-large-text=true] #app [data-page-band-heading] .account-title>h1{
+  grid-column:1/-1;grid-row:2;min-inline-size:0;text-align:center;
+ }
+ :root[data-large-text=true] #app .page-heading:has(>.page-heading-actions>.page-back-slot)>.page-heading-actions>:not(.page-back-slot),
+ :root[data-large-text=true] #app .page-heading:has(>.page-heading-actions>.page-command-end)>.page-heading-actions>.page-command-end,
+ :root[data-large-text=true] #app [data-page-band-heading] .account-title>.account-symbol{
+  grid-column:2;grid-row:1;justify-self:end;min-inline-size:0;
+ }
+ :root[data-large-text=true] #app .personal-course-detail-heading:has(>.page-back-slot)>:not(h1,.page-back-slot){grid-column:1/-1;text-align:center}
 }

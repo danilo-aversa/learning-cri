@@ -1,3 +1,4 @@
+import {updateCommandLabel} from './application-shell.js?v=1';
 import {createReaderFrame} from './reader-frame.js?v=1';
 import {isManagementPage} from './management-ui.js?v=1';
 import {PAGE_EXIT_MS,PAGE_ENTER_MS,markPageTransition,clearPageTransition} from './page-transition.js?v=1';
@@ -27,14 +28,14 @@ import {readerGalleryGroups,gallerySampleId} from "./reader-visual-demo.js?v=0.5
 import {demo} from './demo.js?v=0.5.66';import {validate,score,moveBlock,initialState,normalizeState,shuffled,stableOrder} from './core.js?v=motion-bool1';import {translate,direction} from './i18n.js?v=0.5.81';
 import {parseCoursePackage,questionOrder} from './course-package.js?v=teacherflow4';
 import {createIcons} from './icons.js?v=teacherpolish1';
-import {createApplicationUI} from './application-ui.js?v=4';
+import {createApplicationUI} from './application-ui.js?v=5';
 import {stepTypes,termTypes,newSession,sessionFor,canVisit,answer,advance,finalScore} from './reader.js?v=teacherflow4';
 import {createStudio} from './studio.js?v=header-all1';
 import {beginStudioDocument,createStudioDraftSession,previewStudioDocument,applyStudioDocument} from './teacher-studio-session.js?v=teacherflow4';
 import {pilotFor,compilePreview} from './studio-core.js?v=teacherflow4';
 import {writeSnapshot} from './storage.js?v=0.5.66';
 import {readPreferenceHandoff,clearPreferenceHandoff} from './supabase-preferences.js';
-import {createLiveCloud} from './live-cloud-ui.js?v=qb-direct2';
+import {createLiveCloud} from './live-cloud-ui.js?v=application-shell1';
 import {planLiveFrames,presentationFrameFits,measureSlide,makePreviewFrame,PRESENTATION_ENGINE,MIN_CONTENT_SCALE} from './live-cloud-slides.js?v=hygiene3';
 import {renderPresentationSlide} from './presentation-renderer.js?v=hygiene3';
 import {createPresentationPreferences,createPresentationThemePicker,DEFAULT_PRESENTATION_THEME} from './presentation-themes.js?v=hygiene3';
@@ -1045,7 +1046,7 @@ function bootstrap({demo,validate,score,moveBlock,initialState,normalizeState,sh
    if(!nav)return;const existing=nav.querySelector('#teacher-workspace-link');
    if(!teacherAllowed){existing?.remove();return}
    const label=tr('Area docente','Teacher workspace');
-   if(existing){existing.setAttribute('aria-label',label);existing.title=label;return}
+   if(existing){updateCommandLabel(existing,label);return}
    nav.prepend(iconButton(label,'graduation-cap',()=>{if(canCloseCloud()){restoreCloud();teacherTrail='courses';teacherCatalogueRoute='teacher/courses';goto('teacher/courses')}},{id:'teacher-workspace-link',class:'header-button header-button-icon'}));createIcons(nav);
  }
  function updateInvitationBadge(nav=root.querySelector('.header-actions')){
@@ -1155,7 +1156,7 @@ function bootstrap({demo,validate,score,moveBlock,initialState,normalizeState,sh
    nav.setAttribute('aria-label',t('home'));
    const brandLabel=head.querySelector('#header-brand-label');if(brandLabel&&brandLabel.textContent!==t('brand'))brandLabel.textContent=t('brand');
    const profileLabel=head.querySelector('#header-profile-label');if(profileLabel&&profileLabel.textContent!==profileTitle())profileLabel.textContent=profileTitle();
-   const settingsControl=head.querySelector('#header-settings');if(settingsControl){settingsControl.title=t('settings');settingsControl.setAttribute('aria-label',t('settings'))}
+   const settingsControl=head.querySelector('#header-settings');if(settingsControl)updateCommandLabel(settingsControl,t('settings'));
    updateTeacherButton(nav);updateInvitationBadge(nav);
    // The connected heading helper selects the visible page title on every portal route.
    const main=h("main",{id:"main",class:"shell",tabindex:"-1"},view,cloudActive&&!cloudActive.previewOnly?h('div',{class:'actions screen-only'},h('p',{id:'cloud-progress-status',class:'small muted',role:'status'}),btn(tr('Riprova salvataggio','Retry save'),()=>void cloudActive?.sync.retry(),false,'refresh-cw',{id:'cloud-progress-retry',hidden:true})):null,h("div",{id:"status",role:"status","aria-live":"polite",class:"small muted"},storageError?t(saveReason==="conflict"?"studioConflict":"localFail"):""));
