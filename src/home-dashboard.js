@@ -10,7 +10,7 @@ export function createHomeCarousel({h,icon,tr,refreshIcons,reduceMotion=()=>fals
  const toggle=control(tr('Pausa rotazione','Pause rotation'),'pause',()=>{paused=!paused;paint();schedule()});
  function paint(){
   slides.forEach((s,i)=>{const active=i===index;s.classList.toggle('home-slide-active',active);s.inert=!active;s.setAttribute('aria-hidden',String(!active))});
-  controls.hidden=slides.length<2;
+  controls.hidden=slides.length<2;toggle.hidden=reduceMotion();
   for(const [i,dot] of [...controls.querySelectorAll('.home-carousel-dot')].entries()){dot.setAttribute('aria-current',i===index?'true':'false');dot.classList.toggle('active',i===index)}
   toggle.setAttribute('aria-label',paused?tr('Riprendi rotazione','Resume rotation'):tr('Pausa rotazione','Pause rotation'));toggle.title=toggle.getAttribute('aria-label');toggle.replaceChildren(icon(paused?'play':'pause'));refreshIcons(toggle);
  }

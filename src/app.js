@@ -158,14 +158,14 @@ function bootstrap({demo,validate,score,moveBlock,initialState,normalizeState,sh
      const slides=[];
      for(const a of data.assignments.slice(0,3))slides.push(card({chip:tr('Compito','Homework'),title:a.title,detail:a.dueAt?tr('Scadenza: ','Due: ')+new Date(a.dueAt).toLocaleDateString(state.language==='en'?'en-GB':'it-IT'):a.editionTitle,action:a.state==='IN_PROGRESS'?tr('Continua','Continue'):tr('Apri compito','Open homework'),run:()=>goto('homework-cloud-run/'+a.id),glyph:'clipboard-list'}));
      const next=upcoming(data.events,new Date(),1)[0];
-     if(next)slides.push(card({chip:tr('Didattica','Teaching'),title:next.title,detail:next.editionTitle+' · '+next.date+' · '+next.start,action:tr('Apri lezione','Open lesson'),run:()=>openCalendarEdition(next.editionId,next.lessons?.length===1?next.lessons[0]:null),glyph:'calendar-days'}));
+     if(next)slides.push(card({chip:tr('Didattica','Teaching'),title:next.title,detail:next.editionTitle+' · '+next.date+' · '+next.start,action:tr('Apri appuntamento','Open appointment'),run:()=>openCalendarEdition(next.editionId,next.lessons?.length===1?next.lessons[0]:null,next.lessons?.length===1?null:'calendar'),glyph:'calendar-days'}));
      if(data.waiting>0)slides.push(card({chip:tr('Didattica','Teaching'),title:data.waiting+' '+tr('consegne da correggere','submissions to grade'),action:tr('Apri compiti','Open homework'),run:()=>teacherNavigate('homework'),glyph:'clipboard-check'}));
      for(const r of [...data.study].sort((a,b)=>Number((b.completed||0)>0)-Number((a.completed||0)>0)).slice(0,5)){
       const complete=r.completed!==null&&r.completed>=r.version.unit_count;
       slides.push(card({chip:r.edition.title,title:complete?tr('Verifica la tua preparazione','Test your preparation'):r.completed>0?tr('Riprendi lo studio','Resume studying'):tr('Inizia il corso','Start course'),action:complete?tr('Avvia simulazione','Start simulation'):r.completed>0?tr('Continua','Continue'):tr('Apri corso','Open course'),completed:r.completed,total:r.version.unit_count,run:()=>activateCloudCourse(r.version,r.edition.id,snapshot.user,view,null,complete?'practice-level/exam':'home-resume'),glyph:complete?'clipboard-check':'book-open'}));
      }
      if(!slides.length&&data.drafts.length)slides.push(card({chip:tr('Didattica','Teaching'),title:tr('Programmi in preparazione','Programmes in preparation'),action:tr('I miei corsi','My courses'),run:()=>goto('courses'),glyph:'pencil'}));
-     carousel.set(slides.length?slides:[fallback()]);
+     carousel.set(slides.length?slides.slice(0,6):[fallback()]);
      const taskRow=(glyph,title,action,run)=>h('div',{class:'personal-catalogue-row'},h('span',{class:'symbol','aria-hidden':'true'},icon(glyph)),h('div',{class:'personal-catalogue-copy'},h('h3',{},title)),btn(action,run,false,'arrow-right'));
      const rows=[];
      if(data.waiting>0)rows.push(taskRow('clipboard-check',data.waiting+' '+tr('consegne da correggere','submissions to grade'),tr('Correggi','Grade'),()=>teacherNavigate('homework')));
