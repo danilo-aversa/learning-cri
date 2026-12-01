@@ -14,7 +14,7 @@ export async function testScrollbarFrame(chromium){
    await page.addScriptTag({content:source});
    const read=()=>page.evaluate(()=>{
     const rect=s=>{const r=document.querySelector(s).getBoundingClientRect();return [r.left,r.width]};
-    return {viewport:innerWidth,client:document.documentElement.clientWidth,scroll:document.documentElement.scrollWidth,reserve:parseFloat(document.documentElement.style.getPropertyValue('--page-scrollbar-size')),bands:['.topbar','.live-desktop-nav'].map(rect),frames:['.top-inner','.shell','.footer','.live-desktop-nav-inner'].map(rect)};
+    return {viewport:innerWidth,client:document.documentElement.clientWidth,scroll:document.documentElement.scrollWidth,reserve:parseFloat(document.documentElement.style.getPropertyValue('--page-scrollbar-size')),bands:['.topbar','.live-desktop-nav'].map(rect),toolbar:rect('.top-inner'),wideToolbar:matchMedia('(min-width:48.001rem)').matches,frames:['.shell','.footer','.live-desktop-nav-inner'].map(rect)};
    });
    const short=await read();
    assert.ok(short.reserve>0,'classic scrollbar required for this regression');
@@ -25,7 +25,10 @@ export async function testScrollbarFrame(chromium){
    await page.locator('#height').evaluate(e=>e.style.height='40px');
    const shortAgain=await read();
    for(const state of [short,tall,shortAgain]){
-    assert.deepEqual(state.frames,short.frames,'inner frame must never shift or resize');
+    assert.deepEqual(state.frames,short.frames,'content frame must never shift or resize');
+    // The global desktop toolbar intentionally follows the full available band.
+    if(state.wideToolbar)assert.ok(Math.abs(state.toolbar[0])<1&&Math.abs(state.toolbar[1]-state.client)<1,'desktop toolbar fills band without overflow');
+    else assert.deepEqual(state.toolbar,short.toolbar,'narrow toolbar keeps stable inner frame');
     assert.equal(state.scroll,state.client,'no horizontal overflow');
     assert.ok(state.bands.every(([left,w])=>left===0&&w===state.client),'bands must fill available width');
    }
