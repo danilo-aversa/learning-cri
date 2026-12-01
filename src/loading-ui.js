@@ -11,17 +11,17 @@ const entered=new WeakSet();
 // Page chrome is already available; never animate it or any ancestor that contains it.
 const stableChrome='.topbar,.page-heading,.home-title,.personal-course-detail-heading,.personal-course-learner-heading,.teacher-builder-heading,.studio-toolbar-title,.wiki-article .reader-step-heading,.teacher-parent-navigation,.teacher-area-stepper,.step-strip,.page-back-slot,.back-link,h1';
 const noFade=stableChrome+',[data-loading-state],'+didactic;
-const fixedSurfaces='.panel,.reader-step,.reader-step-header,.home-carousel-stage';
+const fixedSurfaces='.reader-step,.reader-step-header,.home-carousel-stage';
 const visible=el=>!el.closest('[hidden],[inert],'+didactic)&&el.getClientRects().length>0&&getComputedStyle(el).visibility!=='hidden';
 const running=new WeakMap();
 const main=()=>document.querySelector('#main,#account-main');
-function fade(el,duration=260){
+function fade(el,duration=360){
  if(!el?.isConnected||!visible(el)||typeof el.animate!=='function'||document.documentElement.dataset.motion==='reduce'||matchMedia('(prefers-reduced-motion: reduce)').matches)return;
  if(el.matches(noFade))return;
- // Never fade a card/reader surface or an ancestor containing protected chrome.
+ // Never fade the carousel backing, reader surface or an ancestor containing protected chrome.
  if(el.matches(fixedSurfaces)||el.querySelector(noFade+','+fixedSurfaces)){for(const child of el.children)fade(child,duration);return}
  if(running.has(el))return;
- const animation=el.animate([{opacity:.25},{opacity:1}],{duration,easing:'ease-out'});
+ const animation=el.animate([{opacity:0},{opacity:1}],{duration,easing:'ease-out',fill:'none'});
  running.set(el,animation);
  const release=()=>{if(running.get(el)===animation)running.delete(el)};
  animation.finished.then(release,release);
@@ -45,7 +45,9 @@ function refresh(){
  if(nextPage)document.body.dataset.pageLoading='true';
  const entering=!!root&&root.classList.contains('page-enter')&&!entered.has(root);
  if(entering)entered.add(root);
- if(!nextPage&&(pagePending||entering)&&root)for(const child of root.children)fade(child);
+ // Explicit entry runs in the same task as the DOM swap, before the next paint.
+ // Page requests keep chrome/spinners visible; resolved content gets its own entrance.
+ if((entering||!nextPage&&pagePending)&&root)for(const child of root.children)fade(child);
  if(!nextPage&&!pagePending&&!entering){
   const doneParents=new Set();
   for(const [el,info] of active){
@@ -62,6 +64,7 @@ function refresh(){
 }
 let queued=false;
 function schedule(){if(!queued){queued=true;queueMicrotask(()=>{queued=false;refresh()})}}
+document.addEventListener('cri:page-enter',refresh);
 new MutationObserver(schedule).observe(document.body,{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:['hidden','data-load-scope','data-error','role']});
 refresh();
 })();

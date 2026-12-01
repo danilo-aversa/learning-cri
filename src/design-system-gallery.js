@@ -1,5 +1,5 @@
 // Technical gallery: no authentication, external calls, storage or real learner/course data.
-import {createApplicationUI} from './application-ui.js?v=2';
+import {createApplicationUI} from './application-ui.js?v=3';
 import {createReaderFrame} from './reader-frame.js?v=1';
 import {createCourseTypePicker} from './course-type-picker.js?v=consolidation7';
 import {createCategoryStepper} from './category-stepper.js?v=1';

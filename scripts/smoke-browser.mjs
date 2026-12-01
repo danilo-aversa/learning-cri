@@ -16,12 +16,16 @@ try{
  await mkdir('qa',{recursive:true});await page.goto('http://127.0.0.1:8765/');
  const button=name=>page.getByRole('button',{name,exact:true});
  await page.getByRole('heading',{name:'Il tuo percorso'}).waitFor();
- // Inspect actual Web Animations calls rather than timing-sensitive screenshots.
- await page.evaluate(()=>{window.__routeFades=[];const original=Element.prototype.animate;Element.prototype.animate=function(frames,options){if(Array.isArray(frames)&&options?.duration===260)window.__routeFades.push({frames,protected:this.matches('.topbar,.page-heading,.panel,.reader-step,.reader-step-header,.home-carousel-stage,h1')||!!this.querySelector('.page-heading,.panel,.reader-step,.reader-step-header,.home-carousel-stage,h1'),duration:options.duration});return original.call(this,frames,options)}});
- await page.locator('.topbar').getByRole('button',{name:'Impostazioni',exact:true}).click();
- await page.waitForFunction(()=>window.__routeFades.length>0);
- const routeFades=await page.evaluate(()=>window.__routeFades);assert.ok(routeFades.every(f=>!f.protected&&f.frames.every(k=>Object.keys(k).every(p=>p==='opacity'))),'route transitions fade content only');
- await page.evaluate(()=>{window.__routeFades=[]});await page.locator('.topbar .brand').click();await page.getByRole('heading',{name:'Il tuo percorso'}).waitFor();await page.waitForFunction(()=>window.__routeFades.length>0);
+ // Home ↔ courses: real route clicks, persistent bar/controls, identical gradient and geometry.
+ await page.evaluate(()=>{window.__routeFades=[];window.__bar=document.querySelector('.topbar');window.__brand=__bar.querySelector('.brand');window.__nav=__bar.querySelector('.header-actions');window.__chrome=()=>{const bar=document.querySelector('.topbar'),style=getComputedStyle(bar),rect=e=>{const r=e.getBoundingClientRect();return [r.x,r.y,r.width,r.height]};return {same:bar===__bar&&bar.querySelector('.brand')===__brand&&bar.querySelector('.header-actions')===__nav,gradient:style.backgroundImage,size:style.backgroundSize,position:style.backgroundPosition,barHeight:bar.getBoundingClientRect().height,brand:rect(__brand),nav:rect(__nav),opacity:style.opacity}};window.__initialChrome=__chrome();const original=Element.prototype.animate;Element.prototype.animate=function(frames,options){if(Array.isArray(frames)&&options?.duration===360)window.__routeFades.push({frames,protected:this.matches('.topbar,.page-heading,.reader-step,.reader-step-header,.home-carousel-stage,h1')||!!this.querySelector('.page-heading,.reader-step,.reader-step-header,.home-carousel-stage,h1')});return original.call(this,frames,options)}});
+ for(const route of ['courses','home']){
+   await page.evaluate(()=>{window.__routeFades=[]});
+   if(route==='courses')await page.locator('.home-courses .home-tile').click();else await page.locator('.topbar .brand').click();
+   await page.waitForURL(new RegExp('#'+route+'$'));await page.waitForFunction(()=>window.__routeFades.length>0);
+   const transition=await page.evaluate(()=>({fades:__routeFades,chrome:__chrome(),initial:__initialChrome}));
+   assert.deepEqual(transition.chrome,transition.initial,'global chrome remains mounted and visually identical');
+   assert.ok(transition.fades.every(f=>!f.protected&&f.frames.length===2&&f.frames[0].opacity===0&&f.frames[1].opacity===1&&f.frames.every(k=>Object.keys(k).every(p=>p==='opacity'))),'route transitions fade content only');
+ }
  assert.equal(await page.locator('#release-version').textContent(),'v'+releaseVersion);
  assert.ok(await page.evaluate(()=>!CSS.supports('scrollbar-color','red white')||getComputedStyle(document.documentElement).scrollbarColor.startsWith('rgb(181, 29, 53)')),'native CRI scrollbar color');
  assert.ok(await page.evaluate(()=>getComputedStyle(document.documentElement).scrollbarWidth==='auto'),'native scrollbar sizing retained');

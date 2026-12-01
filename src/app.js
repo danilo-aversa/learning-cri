@@ -26,7 +26,7 @@ import {readerGalleryGroups,gallerySampleId} from "./reader-visual-demo.js?v=0.5
 import {demo} from './demo.js?v=0.5.66';import {validate,score,moveBlock,initialState,normalizeState,shuffled,stableOrder} from './core.js?v=0.5.66';import {translate,direction} from './i18n.js?v=0.5.81';
 import {parseCoursePackage,questionOrder} from './course-package.js?v=teacherflow4';
 import {createIcons} from './icons.js?v=teacherpolish1';
-import {createApplicationUI} from './application-ui.js?v=2';
+import {createApplicationUI} from './application-ui.js?v=3';
 import {stepTypes,termTypes,newSession,sessionFor,canVisit,answer,advance,finalScore} from './reader.js?v=teacherflow4';
 import {createStudio} from './studio.js?v=teacherflow4';
 import {beginStudioDocument,createStudioDraftSession,previewStudioDocument,applyStudioDocument} from './teacher-studio-session.js?v=teacherflow4';
@@ -45,7 +45,7 @@ import {createTeacherWorkspace} from './teacher-workspace-service.js?v=teacherfl
 import {createTeacherWorkspaceView} from './teacher-workspace-ui.js?v=application-ui2';
 import {createSharedPracticeService,createSharedPracticeView} from './shared-practice.js?v=qb-workflow1';
 import {verifyClassroomQuestions} from './classroom-question-bank.js?v=qb4';
-const RELEASE = '0.5.136';
+const RELEASE = '0.6.0';
 const cloudAccountEnabled=document.querySelector('meta[name=cloud-auth]')?.content==='enabled';
 const homeworkCloudEnabled=cloudAccountEnabled&&document.querySelector('meta[name=homework-cloud]')?.content==='enabled';
 function bootstrap({demo,validate,score,moveBlock,initialState,normalizeState,shuffled,translate,direction}){
@@ -121,11 +121,11 @@ function bootstrap({demo,validate,score,moveBlock,initialState,normalizeState,sh
    const carousel=createHomeCarousel({h,icon,tr,refreshIcons:createIcons,reduceMotion:()=>state.motion||matchMedia('(prefers-reduced-motion: reduce)').matches});
    homeCarouselDispose=carousel.dispose;carousel.set(nodes);return carousel;
  }
- function homeTile(name,ico,detail,run){return h('section',{class:'panel resource-card home-nav-card'},h('button',{type:'button',class:'resource-heading home-tile',onClick:run},h('span',{class:'symbol'},icon(ico)),h('span',{class:'home-tile-copy'},h('span',{class:'resource-name'},name),h('span',{class:'home-tile-detail muted'},detail)),h('span',{class:'resource-arrow'},icon('chevron-right'))))}
+ function homeTile(name,ico,detail,run,key=''){return h('section',{class:'panel resource-card home-nav-card'+(key?' home-'+key:'')},h('button',{type:'button',class:'resource-heading home-tile',onClick:run},h('span',{class:'symbol'},icon(ico)),h('span',{class:'home-tile-copy'},h('span',{class:'resource-name'},name),h('span',{class:'home-tile-detail muted'},detail)),h('span',{class:'resource-arrow'},icon('chevron-right'))))}
  function cloudHome(){
    const fallback=()=>homeCard({chip:tr('I miei corsi','My courses'),title:tr('Il tuo percorso formativo','Your learning path'),action:tr('I miei corsi','My courses'),run:()=>goto('courses')});
    const carousel=homeCarousel([fallback()]);const extra=h('section',{class:'home-teaching-tasks stack',hidden:true});
-   const resources=h('div',{class:'resource-stack'},homeTile(tr('I miei corsi','My courses'),'book-open',tr('Lezioni e programmi','Lessons and programmes'),()=>goto('courses')),homeTile(t('practice'),'clipboard-check',tr('Quiz e simulazioni','Quizzes and simulations'),()=>goto('practice')),homeTile(t('library'),'library-big',tr('Consulta gli argomenti','Explore topics'),()=>goto('wiki-cloud')));
+   const resources=h('div',{class:'resource-stack'},homeTile(tr('I miei corsi','My courses'),'book-open',tr('Lezioni e programmi','Lessons and programmes'),()=>goto('courses'),'courses'),homeTile(t('practice'),'clipboard-check',tr('Quiz e simulazioni','Quizzes and simulations'),()=>goto('practice')),homeTile(t('library'),'library-big',tr('Consulta gli argomenti','Explore topics'),()=>goto('wiki-cloud')));
    const view=h('div',{class:'home-view stack'},h('h1',{tabindex:'-1',class:'home-title'},tr('Il tuo percorso','Your learning path')),h('div',{class:'home-layout'},carousel.view,resources),calendar.home(),extra);
    const generation=cloudGeneration;
    const alive=()=>view.isConnected&&generation===cloudGeneration&&['','#home'].includes(location.hash);
@@ -1011,8 +1011,10 @@ function bootstrap({demo,validate,score,moveBlock,initialState,normalizeState,sh
    return stack(heading(tr('Sezione non disponibile','Section unavailable'),'teacher'));
  }
  function updateTeacherButton(nav=root.querySelector('.header-actions')){
-   if(!nav)return;nav.querySelector('#teacher-workspace-link')?.remove();if(!teacherAllowed)return;
+   if(!nav)return;const existing=nav.querySelector('#teacher-workspace-link');
+   if(!teacherAllowed){existing?.remove();return}
    const label=tr('Area docente','Teacher workspace');
+   if(existing){existing.setAttribute('aria-label',label);existing.title=label;return}
    nav.prepend(h('button',{id:'teacher-workspace-link',type:'button',class:'header-button header-button-icon','aria-label':label,title:label,onClick:()=>{if(canCloseCloud()){restoreCloud();teacherTrail='courses';teacherCatalogueRoute='teacher/courses';goto('teacher/courses')}}},icon('graduation-cap')));createIcons(nav);
  }
  function updateInvitationBadge(nav=root.querySelector('.header-actions')){
@@ -1111,24 +1113,37 @@ function bootstrap({demo,validate,score,moveBlock,initialState,normalizeState,sh
      if(cloudAccountEnabled&&cloudLesson(id)){const classroomButton=btn("Classroom",()=>live.launch(id),true,"presentation",{class:"btn primary teacher-command"});view.querySelector(".page-heading-actions")?.append(classroomButton)}
      view.append(actions(btn(state.language==="en"?"Practice this lesson":"Esercitati su questa lezione",()=>goto("practice-level/training~"+id),false,"clipboard-check")));
    }
-   const nav=h("nav",{class:"header-actions","aria-label":t("home")},h("button",{type:"button",class:"header-button",onClick:()=>{if(invitationCount){if(canCloseCloud())location.href='./account.html#invitations';return}goto("profile");refreshProfileGreeting()}},icon("user-round"),h("span",{id:"header-profile-label"},profileTitle()),h('span',{id:'account-invitation-count',class:'account-invitation-count',hidden:true})),h("button",{type:"button",class:"header-button header-button-icon","aria-label":t("settings"),title:t("settings"),onClick:()=>goto("settings")},icon("settings")));
+   // Keep the actual navigation nodes mounted between hash routes and data refreshes.
+   let head=root.querySelector(':scope > .topbar');
+   let nav=head?.querySelector('.header-actions');
+   if(!head||!nav){
+   nav=h("nav",{class:"header-actions","aria-label":t("home")},h("button",{type:"button",class:"header-button",onClick:()=>{if(invitationCount){if(canCloseCloud())location.href='./account.html#invitations';return}goto("profile");refreshProfileGreeting()}},icon("user-round"),h("span",{id:"header-profile-label"},profileTitle()),h('span',{id:'account-invitation-count',class:'account-invitation-count',hidden:true})),h("button",{type:"button",id:"header-settings",class:"header-button header-button-icon","aria-label":t("settings"),title:t("settings"),onClick:()=>goto("settings")},icon("settings")));
+    head=portalHeader(t('brand'),nav);
+   }
+   nav.setAttribute('aria-label',t('home'));
+   const brandLabel=head.querySelector('#header-brand-label');if(brandLabel&&brandLabel.textContent!==t('brand'))brandLabel.textContent=t('brand');
+   const profileLabel=head.querySelector('#header-profile-label');if(profileLabel&&profileLabel.textContent!==profileTitle())profileLabel.textContent=profileTitle();
+   const settingsControl=head.querySelector('#header-settings');if(settingsControl){settingsControl.title=t('settings');settingsControl.setAttribute('aria-label',t('settings'))}
    updateTeacherButton(nav);updateInvitationBadge(nav);
    // Only primary pages use the connected heading; never readers, exercises or editors.
    const primaryHeadingRoute=['courses','course','calendar','practice','profile','settings','homework-cloud','homework-cloud-studio'].includes(page)||page==='teacher'&&['courses','calendar'].includes(id)||page==='library'&&!id||page==='wiki-cloud'&&(!route.split('/')[2]||route.split('/')[2]==='manage'&&!route.split('/')[3]);
    if(primaryHeadingRoute){const pageHeading=view.querySelector(':scope > .page-heading');if(pageHeading)pageHeading.dataset.pageBandHeading='true'}
-    const head=portalHeader(t('brand'),nav);
    const main=h("main",{id:"main",class:"shell",tabindex:"-1"},view,cloudActive&&!cloudActive.previewOnly?h('div',{class:'actions screen-only'},h('p',{id:'cloud-progress-status',class:'small muted',role:'status'}),btn(tr('Riprova salvataggio','Retry save'),()=>void cloudActive?.sync.retry(),false,'refresh-cw',{id:'cloud-progress-retry',hidden:true})):null,h("div",{id:"status",role:"status","aria-live":"polite",class:"small muted"},storageError?t(saveReason==="conflict"?"studioConflict":"localFail"):""));
    root.dataset.page=sharedRoute(route)?'practice':assessmentPage||page==="classroom"||page==="live"&&cloudAccountEnabled?page:Object.hasOwn(routes,page)?page:"home";
    document.body.dataset.managementUi=String(isManagementPage(root.dataset.page));
    unmountSequences();
-   root.replaceChildren(head,main,h("footer",{class:"footer screen-only"},h("span",{class:"release-version",id:"release-version","aria-label":t("version")+" "+RELEASE},"v"+RELEASE)));
+   const footer=h("footer",{class:"footer screen-only"},h("span",{class:"release-version",id:"release-version","aria-label":t("version")+" "+RELEASE},"v"+RELEASE));
+   const previousMain=root.querySelector(':scope > main'),previousFooter=root.querySelector(':scope > .footer');
+   if(head.parentElement!==root)root.prepend(head);
+   if(previousMain)previousMain.replaceWith(main);else root.append(main);
+   if(previousFooter)previousFooter.replaceWith(footer);else root.append(footer);
    unmountSequences=mountSequences(root);
    progressNotice();updateIcons();if(navHold)checkNavHold(navHold.x,navHold.y);if(focus){window.scrollTo(0,0);(root.querySelector("h1")||root.querySelector("#studio-lesson-title")||main).focus({preventScroll:true})}
    else if(quizViewport)window.scrollTo({...quizViewport,behavior:"instant"});
    const newStep=root.querySelector(".reader-step"),stepChanged=sameRoute&&oldStep&&newStep&&oldStep!==newStep.dataset.readerStep;
    const motion=!state.motion&&!matchMedia("(prefers-reduced-motion: reduce)").matches;
    const duration=timeToken("--reader-transition");
-   if(motion&&duration&&(routeChanged||!sameRoute))main.classList.add("page-enter");else if(motion&&newStep&&(stepChanged||fadeReader)){newStep.querySelector(".reader-step-content")?.classList.add("step-enter");const header=newStep.querySelector(".reader-step-header-content");if(header&&oldHeaderText!==header.textContent)header.classList.add("step-enter")}
+   if(motion&&(routeChanged||!sameRoute)){main.classList.add("page-enter");document.dispatchEvent(new Event('cri:page-enter'))}else if(motion&&newStep&&(stepChanged||fadeReader)){newStep.querySelector(".reader-step-content")?.classList.add("step-enter");const header=newStep.querySelector(".reader-step-header-content");if(header&&oldHeaderText!==header.textContent)header.classList.add("step-enter")}
    if(motion&&duration&&stepChanged){
      const stepDuration=timeToken("--step-selected-duration");
      root.querySelectorAll(".step-tile").forEach((el,i)=>{

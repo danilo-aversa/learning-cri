@@ -35,10 +35,11 @@ input[type=radio],input[type=checkbox]{accent-color:var(--accent);inline-size:va
 
 /* Glass × Atelier — shared visual language, adaptive composition, no free colour/radius literals. */
 #app{position:relative;isolation:isolate;min-block-size:100vh}
-#app[data-page="home"]::before{content:"";position:absolute;z-index:-1;inset:0 0 auto;block-size:var(--home-band);background:radial-gradient(ellipse at 87% 0%,var(--header-glow),transparent 55%),linear-gradient(var(--gradient-angle),var(--header-start),var(--header-end));pointer-events:none}
-#app[data-page="home"]::after{content:"";position:absolute;z-index:-1;inset-block-start:var(--halo-offset);inset-inline-end:0;inline-size:var(--halo-size);block-size:var(--halo-size);max-inline-size:100%;border:var(--stroke) solid var(--header-ring);border-radius:var(--br-pill);pointer-events:none;clip-path:inset(0)}
-.topbar{background:linear-gradient(var(--gradient-angle),var(--header-start),var(--header-end));box-shadow:none}
-[data-page="home"] .topbar{background:transparent}
+/* The same gradient coordinate system is used by the bar, Home band and title extension.
+   The opaque bar is never faded and never depends on the presence of the extension. */
+#app{--header-gradient-height:var(--home-band)}
+#app[data-page="home"]::before{content:"";position:absolute;z-index:-1;inset:0 0 auto;block-size:var(--home-band);background:linear-gradient(var(--gradient-angle),var(--header-start),var(--header-end)) 0 0 / 100vw var(--header-gradient-height) no-repeat var(--header-end);pointer-events:none}
+.topbar{background:linear-gradient(var(--gradient-angle),var(--header-start),var(--header-end)) 0 0 / 100vw var(--header-gradient-height,var(--home-band)) no-repeat var(--header-end);box-shadow:none}
 .top-inner{padding-block:var(--space-4);gap:var(--space-4)}
 .brand{font-weight:var(--weight-display);letter-spacing:var(--tracking-normal)}
 .symbol{display:grid;place-items:center;inline-size:var(--symbol-size);block-size:var(--symbol-size);flex:none;border-radius:var(--br-standard)}
@@ -165,6 +166,7 @@ h3{letter-spacing:var(--tracking-normal)}
 /* Extreme text enlargement: retain readable words, reduce decorative space, keep all actions. */
 :root[data-contrast=high] .panel{backdrop-filter:none}
 @media(max-width:48rem){
+ #app{--header-gradient-height:var(--home-band-mobile)}
  #app[data-page="home"]::before{block-size:var(--home-band-mobile)}
  .study-card{gap:var(--mobile-study-gap)}
  .home-title{font-size:var(--title-narrow)}
@@ -2400,8 +2402,7 @@ ol.content-list{list-style-type:decimal}
 
 /* Page heading extension: one continuous gradient, no animated surface. */
 @media screen and (forced-colors:none){
- #app[data-heading-band]::before{content:"";position:absolute;z-index:-1;inset:0 0 auto;block-size:var(--heading-band-height);background:linear-gradient(var(--gradient-angle),var(--header-start),var(--header-end));clip-path:var(--heading-band-path);pointer-events:none}
- #app[data-heading-band]>.topbar{background:none;box-shadow:none}
+ #app[data-heading-band]::before{content:"";position:absolute;z-index:-1;inset:0 0 auto;block-size:var(--heading-band-height);background:linear-gradient(var(--gradient-angle),var(--header-start),var(--header-end)) 0 0 / 100vw var(--header-gradient-height) no-repeat var(--header-end);clip-path:var(--heading-band-path);pointer-events:none}
  #app[data-heading-band]>.shell{padding-block-start:0}
  #app[data-heading-band] [data-page-band-heading]{padding:var(--space-2) var(--space-6) var(--space-3);border-radius:0 0 var(--space-12) var(--space-12);color:var(--header-text);--heading-side:var(--page-back-size)}
  #app[data-heading-band] [data-page-band-heading] h1{text-align:center;text-wrap:balance;min-inline-size:0;overflow-wrap:anywhere}
@@ -2420,10 +2421,10 @@ ol.content-list{list-style-type:decimal}
 
 /* Let global navigation use the available desktop width independently of the content frame. */
 @media screen and (min-width:48.001rem){
- #app>.topbar>.top-inner,html[data-scrollbar-frame] #app>.topbar>.top-inner{max-inline-size:none;inline-size:100%;margin-inline:0;padding-inline:var(--space-5)}
+ #app>.topbar>.top-inner,html[data-scrollbar-frame] #app>.topbar>.top-inner{max-inline-size:none;inline-size:min(100%,calc(100vw - var(--page-scrollbar-size)));margin-inline:0;padding-inline:var(--space-5)}
 }
 @media screen and (forced-colors:none) and (min-width:64rem){
- #app[data-heading-band]>.topbar>.top-inner{padding-block:var(--space-2)}
+ #app>.topbar>.top-inner{padding-block:var(--space-2)}
  #app[data-heading-band][data-heading-band-compact] [data-page-band-heading]{
   inline-size:min(100%,var(--heading-band-center-width));margin-inline:auto;margin-block-start:calc(-1 * var(--space-6));
   padding-block:var(--space-1) var(--space-3);

@@ -35,6 +35,6 @@ export function createApplicationUI({h=defaultH,icon=defaultIcon,t=key=>key,butt
  const teacherRow=(glyph,title,description,control)=>h('div',{class:'list-row teacher-action-row'},h('span',{class:'symbol'},icon(glyph)),h('div',{class:'stack compact teacher-overview-copy'},h('strong',{},title),description?h('small',{class:'muted'},description):null),control);
  // Management sections reuse the Reader's established visual frame, not its didactic content.
  const teacherSection=(readerHeader,readerDocument,title,content,subtitle=null)=>readerDocument(subtitle===null?readerHeader(title):readerHeader(title,subtitle),content,{class:'teacher-reader-section'});
- const header=(brandLabel,nav)=>h('header',{class:'topbar screen-only'},h('div',{class:'top-inner flex items-center justify-between'},h('a',{href:'#home',class:'brand'},h('img',{class:'brand-mark',src:'./src/brand-emblem.svg?v=0.5.86',alt:'','aria-hidden':'true',width:48,height:48}),brandLabel),nav));
+ const header=(brandLabel,nav)=>h('header',{class:'topbar screen-only'},h('div',{class:'top-inner flex items-center justify-between'},h('a',{href:'#home',class:'brand'},h('img',{class:'brand-mark',src:'./src/brand-emblem.svg?v=0.5.86',alt:'','aria-hidden':'true',width:48,height:48}),h('span',{id:'header-brand-label'},brandLabel)),nav));
  return Object.freeze({h,icon,btn,link,stack,panel,actions,accordion,heading,sectionHead,command,field,choice,notice,searchControl,catalogueRow,catalogueSection,teacherRow,teacherSection,header});
 }
