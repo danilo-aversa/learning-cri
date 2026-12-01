@@ -1,5 +1,9 @@
 # Question Bank — TW-06
 
+## Current operational contract — MAIN 0.5.132
+
+PR #84 was merged on 2026-12-01; direct sharing under DEC-023, cross-course equivalence and everyday search/history workflows are integrated. The private bank stores immutable revisions and segregated solutions. Lesson checkpoints and finals use the teacher's pinned course questions; autonomous practice/simulations use only explicitly shared compatible revisions; static Homework uses pinned selections, never random extraction. Sharing is a deliberate action by the authorised teacher, not a reviewer queue. Exact hashes and explicitly linked equivalences govern deduplication; lexical similarity is a suggestion, not automatic merging. At the audit snapshot DEV had 164 private legacy-single questions, 82 objectives, no difficulty classification, 0 shares, 0 topic links and 0 autonomous shared attempts. Six formats are implemented for autonomous practice and typed Homework; full typed Reader/Classroom adoption and hosted acceptance remain separate gates. Existing historical receipts below do not describe the current editorial approval workflow.
+
 ## Scope and compatibility
 
 The central bank is stored in the private Supabase schema `cri_question_private`. Question identities are scoped to the owning course, with immutable revisions, separate answer keys, objectives, equivalence groups, explicit sharing receipts and course-release pins. Existing course JSON remains authoritative for legacy lesson delivery during the transition. No legacy data is removed.

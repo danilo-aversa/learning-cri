@@ -1,11 +1,21 @@
-# Learning CRI — MVP 0.1
+# Learning CRI
 
-Unofficial prototype. No certification or institutional approval. No personal data collection, internal slides or AI.
+Unofficial training support prototype; no certification or institutional approval. Use synthetic or expressly authorised training content and accounts. No patient data. No dependency on AI for normal use.
 
-## Preview
+## Current baseline — 2026-12-01
+
+MAIN 0.5.132 (`3a07c0db78dd508f617a9ac21396751fbdafac37`) integrates the cloud teacher workspace, personal courses and editions, Reader, Wiki, question bank, static Homework and Classroom. Supabase DEV is the shared authority. Course materials are practice-only; published course versions are pinned by editions, and the authorised teacher can publish directly. Legacy independent editorial review steps are historical. The public Pages deployment is a development preview, not acceptance for real students. UI languages IT/EN; additional locales are not implemented. Do not upload restricted course material to the public repository.
+
+The audit consolidation candidate is isolated from MAIN. See [Consolidation and QA](docs/CONSOLIDATION.md) for changes, evidence, limitations and the local release gate. It is not a new release. Older sections below describe historical milestones and do not override the current contract.
+
+## Local verification without GitHub Actions
+
+Install pinned direct dependencies with `npm install --no-audit --no-fund`; install Chromium using `npx playwright install chromium` (Linux may require system libraries). Run `npm run test:consolidation` for focused regressions, `npm run check` for all JavaScript source/test syntax, or `npm run qa:local` for the native suite, both builds and browser fixtures. The real authenticated local Supabase stack has a separate harness. Never point that harness at the hosted project. No GitHub Actions dispatch is required for local QA.
+
+## Preview (historical MVP context)
 GitHub Pages: Settings → Pages → Deploy from a branch → main / (root). Root preview uses Tailwind Play CDN (development only) and Lucide UMD with local CSS fallback. Local: `python -m http.server 8080`. Production candidate: `npm install`, `npm run check`, `npm test`, `npm run build`; serve dist/ via HTTP. Dependency installation, unit tests and static Tailwind build verified in GitHub Actions. Generate and commit a lockfile before release.
 
-## Scope
+## Historical MVP scope
 Italian/English UI and sample content; Arabic RTL metadata ready, Arabic translation not implemented. Adjustable text size, contrast, theme, reduced motion; keyboard-native controls. Demo storage local only; no real authentication. Public-source sample civil protection content, unreviewed. WCAG compliance not claimed. A4 uses browser print. Editor is a limited draft editor, not full rich text. First prototype uses native JS modules; TypeScript core and full tests remain planned.
 
 ## Architecture
