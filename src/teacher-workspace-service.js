@@ -175,6 +175,23 @@ export function createTeacherWorkspace({clientFactory}){
       return response.data.releaseId;
     });
   }
+  function publishDraft(org,id,revision,confirmPracticeRights){
+    if(!uuid(id)||!validRev(revision)||confirmPracticeRights!==true)fail('invalid-review');
+    return scoped(org,async(c,user,role)=>{
+      if(!['teacher','admin'].includes(role))fail('forbidden');
+      const draft=result(await c.from('cri_course_drafts').select(columns).eq('organization_id',org).eq('id',id).maybeSingle());
+      if(!draft||draft.revision!==revision)fail('revision-conflict');
+      prepareCourseRelease(draft.payload,'practice-only');
+      const response=await c.functions.invoke('course-publish',{body:{draftId:id,revision,confirmPracticeRights:true}});
+      if(response.error){
+        const body=await response.error.context?.json?.().catch(()=>null);
+        const code=body?.code;
+        fail(['forbidden','review-conflict','publisher-unavailable','publication-unconfirmed','invalid-course','missing-reader','noncanonical-course','unit-capacity'].includes(code)?code:'publication-unconfirmed');
+      }
+      if(!uuid(response.data?.releaseId))fail('publication-unconfirmed');
+      return response.data.releaseId;
+    });
+  }
   function adoptVersion(org,versionId){
     if(!uuid(versionId))fail('invalid-version');
     return scoped(org,async(c,user,role)=>{
@@ -201,5 +218,5 @@ export function createTeacherWorkspace({clientFactory}){
     if(snapshot.draft_id!==draftId||snapshot.status!=='published')fail('invalid-review');
     return saveDraft(org,draftId,snapshot.course_id,expected,snapshot.payload);
   }
-  return Object.freeze({access,invalidate,listVersions,listDrafts,loadDraft,createDraft,saveDraft,listReviews,loadReview,submitReview,decideReview,publishReview,adoptVersion,restoreReview});
+  return Object.freeze({access,invalidate,listVersions,listDrafts,loadDraft,createDraft,saveDraft,listReviews,loadReview,submitReview,decideReview,publishReview,publishDraft,adoptVersion,restoreReview});
 }
