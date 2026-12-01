@@ -31,3 +31,10 @@ test('permission revalidation closes privileged roster and discards its pending 
  const request=button(calendar.render(),'Iscrizioni · Edizione A').attrs.onClick();calendar.invalidateCloud();resolve([{display_name:'Private roster'}]);await request;await Promise.resolve();
  assert.ok(!text(calendar.render()).includes('Private roster'));assert.ok(!text(calendar.render()).includes('Caricamento…'));
 });
+
+test('refresh starts one calendar read even when the view immediately renders again',async()=>{
+ let reads=0,calendar;const cloud={read:async()=>{reads++;return {signedOut:false,staff:[],editions:[],events:[]}},invalidate(){}};
+ calendar=createCalendar({h,btn:(label,fn,primary,ico,attrs)=>h('button',{onClick:fn,...attrs},label),icon:x=>h('i',{},x),heading:x=>h('h1',{},x),goto(){},course:()=>course,language:()=>'it',refresh:()=>calendar.render(),cloud});
+ calendar.render();await Promise.resolve();await Promise.resolve();assert.equal(reads,1);
+ calendar.invalidateCloud(true);await Promise.resolve();await Promise.resolve();assert.equal(reads,2);
+});

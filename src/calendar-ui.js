@@ -29,9 +29,11 @@ export function createCalendar({h,btn,icon,heading,goto,course,language,refresh,
   if(!identityChanged&&(editor||editionEditor||writing))return;
   // Roster data is privileged. Close the list before refreshing permissions rather
   // than retaining it across focus/revalidation or leaving an orphaned pending read.
-  if(identityChanged){epoch++;loading=false;cloudKey='';cloud.invalidate?.();clearRemote();refresh()}
-  else if(rosterState){rosterState=null;refresh()}
-  if(!writing)loadCloud(true)
+  if(identityChanged){epoch++;loading=false;cloudKey='';cloud.invalidate?.();clearRemote()}
+  else if(rosterState)rosterState=null;
+  // Start the read before rendering, so render() does not initiate a second read.
+  if(!writing)void loadCloud(true);
+  refresh()
  }
  async function changeCloud(action,onSuccess=()=>{}){if(writing)return;const k=remoteKey(),generation=epoch,view=viewEpoch;const sameScope=()=>k===remoteKey()&&generation===epoch;const current=()=>sameScope()&&view===viewEpoch;writing=true;error='';refresh();try{await action();if(current())onSuccess();if(sameScope())await loadCloud(true)}catch{if(current())error=tr('Salvataggio non riuscito. Verifica i dati o aggiorna il programma.','Save failed. Check the fields or refresh the schedule.')}finally{writing=false;refresh()}}
  const iconBtn=(name,action,ico,primary=false)=>h('button',{type:'button',class:'btn calendar-icon-button'+(primary?' calendar-primary-tool':''),'aria-label':name,title:name,disabled:writing,'data-calendar-focus':'icon-'+name,onClick:action},icon(ico));
