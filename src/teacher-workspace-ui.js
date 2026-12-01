@@ -1,5 +1,5 @@
 import {blankCourseDraft,appendCourseModule,renameCourseModule,moveCourseModule,moduleReferenced,removeCourseModule,validateCourseDraftMetadata,moveCourseLesson,renameCourseLesson,reorderCourseItem,courseModuleRecap} from './teacher-course-draft.js?v=builder3';
-import {createQuestionBankPanel} from './question-bank-view.js?v=qb-direct2';
+import {createQuestionBankPanel} from './question-bank-view.js?v=qb-workflow1';
 import {discardStudioDocument} from './teacher-studio-session.js?v=tw3';
 import {prepareCourseRelease} from './course-release.js?v=tw1';
 // The workspace consumes the same portal DOM helpers; no separate UI framework.

@@ -226,11 +226,12 @@ export function createTeacherWorkspace({clientFactory}){
       return rows.filter(x=>x.organization_id===org&&x.staff===true&&x.archived!==true&&uuid(x.id)&&courseKey(x.course_id)).map(x=>({id:x.id,courseId:x.course_id,type:x.type_code,owner:x.owner===true}));
     });
   }
-  function questionBank(org,course,after=null){
-    if(!uuid(course)||after!==null&&!uuid(after))fail('invalid-page');
+  function questionBank(org,course,after=null,query=''){
+    if(!uuid(course)||after!==null&&!uuid(after)||typeof query!=='string'||query.length>200)fail('invalid-page');
+    query=query.trim();
     return scoped(org,async(c,user,role)=>{
       if(role==='reviewer')fail('forbidden');
-      const rows=result(await c.rpc('cri_qb_course_bank',{p_course:course,p_after:after,p_limit:50}));
+      const rows=result(await c.rpc(query?'cri_qb_search_course_bank':'cri_qb_course_bank',{p_course:course,p_after:after,p_limit:50,...(query?{p_query:query}:{})}));
       return pageRows(rows,50);
     });
   }

@@ -3,16 +3,16 @@ export function createQuestionBankPanel({h,btn,icon,actions,language,service,org
  const tr=(it,en)=>language()==='en'?en:it,loc=v=>typeof v==='string'?v:v?.[language()]||v?.it||'';
  const types=['single','multiple','boolean','matching','ordering','completion'];
  const typeLabel=type=>({single:tr('Scelta singola','Single choice'),multiple:tr('Scelta multipla','Multiple choice'),boolean:tr('Vero / falso','True / false'),matching:tr('Associazioni','Matching'),ordering:tr('Ordinamento','Ordering'),completion:tr('Completamento','Completion')})[type];
- const root=h('div',{class:'stack compact'}),courses=h('div',{class:'stack compact'}),list=h('div',{class:'teacher-list'}),queue=h('div',{class:'teacher-list'});
- let selected=null,request=0,reviewRequest=0,locked=false,cursors=[null],reviewCursors=[null],metadata=null,formDirty=false;
+ const root=h('div',{class:'stack compact'}),courses=h('div',{class:'stack compact'}),list=h('div',{class:'teacher-list'});
+ let selected=null,request=0,locked=false,cursors=[null],metadata=null,formDirty=false,bankQuery='';
  const editor=h('div',{class:'stack compact'});
  const markDirty=value=>{formDirty=value;setDirty(value)};
  const discard=()=>!formDirty||confirm(tr('Abbandonare le modifiche della domanda?','Discard question edits?'));
  function closeEditor(){if(!locked&&discard()){markDirty(false);replace(editor)}}
  const notice=(v,error=false)=>h('p',{class:'small muted',role:error?'alert':'status'},v);
  const error=e=>e?.code==='forbidden'?tr('Accesso non autorizzato.','Access denied.'):e?.code==='revision-conflict'?tr('La revisione è cambiata. Ricarica la banca.','The revision changed. Reload the bank.'):tr('Operazione non riuscita. Riprova.','Operation failed. Retry.');
- const replace=(el,...nodes)=>{if(current()){el.replaceChildren(...nodes.flat(Infinity).filter(x=>x!=null&&x!==false));refreshIcons(root)}};
- const editable=!reviewOnly&&(role==='admin'||role==='teacher'),reviewer=false;
+ const replace=(el,...nodes)=>{if(current()){el.replaceChildren(...nodes.flat(Infinity).filter(x=>x!=null&&x!==false));if(el===editor){const editing=!!editor.childElementCount;list.hidden=editing;courses.hidden=editing}refreshIcons(root)}};
+ const editable=!reviewOnly&&(role==='admin'||role==='teacher');
  const textFor=row=>loc(row.payload?.prompt)||tr('Domanda senza titolo','Untitled question');
  function questionDetails(row){
   const payload=row.payload||{},options=Array.isArray(payload.options)?payload.options:[];
@@ -36,19 +36,26 @@ export function createQuestionBankPanel({h,btn,icon,actions,language,service,org
    rows.length===50?btn(tr('Avanti','Next'),()=>{if(!locked&&discard()){markDirty(false);replace(editor);history.push(rows.at(-1).id);load()}},false,'chevron-right'):null);
  }
  function card(row){
-  const feedback=h('div',{role:'status'}),visibility=row.visibility==='reserved'?tr('Riservata','Reserved'):row.sharedRevisionId?tr('Condivisa','Shared'):row.pendingRequestId?tr('Bozza precedente','Legacy draft'):tr('Privata','Private');
-  const reload=()=>loadQuestions(),control=row.canAuthorize?(row.sharedRevisionId?btn(tr('Revoca condivisione','Revoke sharing'),()=>{if(confirm(tr('Escludere questa revisione dai nuovi quiz condivisi?','Exclude this revision from new shared quizzes?')))mutate(()=>service.revokeQuestionShare(org,row.id,row.sharedRevisionId),reload,feedback)},false,'lock'):
-    ['legacy-single','assessment-v1'].includes(row.format)?btn(tr('Condividi','Share'),()=>{if(confirm(tr('Confermi di avere il diritto di condividere questa domanda e che è materiale di esercitazione, non una domanda riservata?','Confirm that you have permission to share this practice question and that it is not confidential assessment material.')))mutate(()=>service.shareQuestionDirect(org,row.id,row.revisionId,true),reload,feedback)},false,'globe'):null):null;
-  return h('details',{class:'panel stack compact'},h('summary',{},h('strong',{},textFor(row)),h('span',{class:'small muted'},' · '+visibility+' · '+tr('Rev. ','Rev. ')+row.revision)),questionDetails(row),
-    row.sharedRevisionId&&row.sharedRevisionId!==row.revisionId?notice(tr('È condivisa una revisione precedente.','An older revision is shared.')):null,
-    actions(['legacy-single','assessment-v1'].includes(row.format)&&row.visibility!=='reserved'?btn(tr('Modifica','Edit'),()=>openEditor(row),false,'pencil',{disabled:!!row.pendingRequestId}):null,selected?.owner&&row.visibility!=='reserved'?btn(tr('Equivalenza','Equivalence'),()=>openGroup(row),false,'git-merge'):null,selected?.owner&&row.visibility!=='reserved'?btn(tr('Equivalenze tra corsi','Cross-course equivalences'),()=>openEquivalences(row),false,'link'):null,control,row.pendingRequestId?btn(tr('Annulla richiesta precedente','Cancel legacy request'),()=>{if(confirm(tr('Annullare la precedente richiesta?','Cancel the legacy request?')))mutate(()=>service.decideQuestionShare(org,row.pendingRequestId,'withdrawn'),reload,feedback)},false,'x'):null),feedback);
+  const feedback=h('div',{role:'status'}),outdated=!!row.sharedRevisionId&&row.sharedRevisionId!==row.revisionId;
+  const visibility=row.visibility==='reserved'?tr('Riservata','Reserved'):outdated?tr('Condivisione da aggiornare','Share needs updating'):row.sharedRevisionId?tr('Condivisa','Shared'):tr('Privata','Private');
+  const reload=()=>loadQuestions(),canEdit=['legacy-single','assessment-v1'].includes(row.format)&&row.visibility!=='reserved';
+  const share=row.canAuthorize&&canEdit&&(!row.sharedRevisionId||outdated)?btn(outdated?tr('Aggiorna condivisione','Update sharing'):tr('Condividi','Share'),()=>{if(confirm(outdated?tr('Condividere questa versione al posto di quella precedente? I quiz già avviati non cambieranno.','Share this version instead of the previous one? Existing attempts will not change.'):tr('Confermi di avere il diritto di condividere questa domanda come materiale di esercitazione?','Confirm that you have permission to share this practice question?')))mutate(()=>service.shareQuestionDirect(org,row.id,row.revisionId,true),reload,feedback)},false,'globe'):null;
+  const revoke=row.canAuthorize&&row.sharedRevisionId?btn(tr('Revoca condivisione','Revoke sharing'),()=>{if(confirm(tr('Escludere questa domanda dai nuovi quiz condivisi?','Exclude this question from new shared quizzes?')))mutate(()=>service.revokeQuestionShare(org,row.id,row.sharedRevisionId),reload,feedback)},false,'lock'):null;
+  const extra=[selected?.owner&&row.visibility!=='reserved'?btn(tr('Equivalenza','Equivalence'),()=>openGroup(row),false,'git-merge'):null,selected?.owner&&row.visibility!=='reserved'?btn(tr('Equivalenze tra corsi','Cross-course equivalences'),()=>openEquivalences(row),false,'link'):null,revoke,row.pendingRequestId?btn(tr('Annulla richiesta precedente','Cancel legacy request'),()=>{if(confirm(tr('Annullare la precedente richiesta?','Cancel the legacy request?')))mutate(()=>service.decideQuestionShare(org,row.pendingRequestId,'withdrawn'),reload,feedback)},false,'x'):null].filter(Boolean);
+  const more=h('div',{class:'stack compact',hidden:true},actions(extra));
+  const toggle=extra.length?btn(tr('Altre azioni','More actions'),()=>{more.hidden=!more.hidden;toggle.setAttribute('aria-expanded',String(!more.hidden))},false,'more-horizontal',{'aria-expanded':'false'}):null;
+  return h('details',{class:'panel stack compact qb-question-card'},h('summary',{},h('strong',{},textFor(row)),h('span',{class:'small muted'},' · '+visibility)),questionDetails(row),
+    actions(canEdit?btn(tr('Modifica','Edit'),()=>openEditor(row),true,'pencil',{disabled:!!row.pendingRequestId}):null,share,toggle),extra.length?more:null,feedback);
  }
  function openEditor(row=null){
   if(locked||!current()||!metadata||!selected||!discard())return;
   markDirty(false);
-  const existing=row?.payload||{};let kind=existing.type||'single';const feedback=h('div',{role:'status'}),suggestions=h('div',{class:'stack compact'}),optionArea=h('div',{class:'stack compact'});
+  const existing=row?.payload||{};let kind=existing.type||'single',editLang=language()==='en'?'en':'it';const feedback=h('div',{role:'status'}),suggestions=h('div',{class:'stack compact'}),optionArea=h('div',{class:'stack compact'});
   const field=(label,value='',max=4000,multiline=false)=>{const input=h(multiline?'textarea':'input',{maxlength:max,rows:multiline?3:null,type:multiline?null:'text',onInput:()=>{markDirty(true);replace(suggestions)}});input.value=value;return {input,node:h('label',{class:'field'},h('span',{},label),input)}};
-  const bilingual=(label,value={},max=4000,multiline=true)=>{const it=field(label+' (IT)',value?.it||'',max,multiline),en=field(label+' (EN)',value?.en||'',max,multiline);return {nodes:[it.node,en.node],read:()=>({it:it.input.value.trim(),en:en.input.value.trim()})}};
+  const languageNode=(node,lang)=>{node.setAttribute('data-qb-language',lang);node.hidden=lang!==editLang;return node};
+  const languageSelect=h('select',{'aria-label':tr('Lingua del contenuto','Content language'),onChange:e=>setLanguage(e.target.value)},h('option',{value:'it',selected:editLang==='it'},'Italiano'),h('option',{value:'en',selected:editLang==='en'},'English'));
+  function setLanguage(lang){editLang=lang;languageSelect.value=lang;editor.querySelectorAll('[data-qb-language]').forEach(node=>{node.hidden=node.getAttribute('data-qb-language')!==lang})}
+  const bilingual=(label,value={},max=4000,multiline=true)=>{const it=field(label+' (IT)',value?.it||'',max,multiline),en=field(label+' (EN)',value?.en||'',max,multiline);return {nodes:[languageNode(it.node,'it'),languageNode(en.node,'en')],read:()=>({it:it.input.value.trim(),en:en.input.value.trim()})}};
   const prompt=bilingual(tr('Domanda','Question'),existing.prompt),explanation=bilingual(tr('Spiegazione','Explanation'),existing.explanation,8000);
   const source=field(tr('Riferimento alla fonte','Source reference'),row?.source?.reference||'',2000,false);
   const objective=h('select',{'aria-label':tr('Obiettivo didattico','Learning objective'),onChange:()=>{markDirty(true);objectiveNew.hidden=objective.value!=='new'}},h('option',{value:'new'},tr('Nuovo obiettivo','New objective')),metadata.objectives.map(o=>h('option',{value:o.id},loc(o.title))));
@@ -66,7 +73,7 @@ export function createQuestionBankPanel({h,btn,icon,actions,language,service,org
   const topicTitle=id=>existingTags.find(t=>t.id===id)?.title||(row?.topics||[]).find(t=>t.id===id)?.title;
   function drawTags(){
    const needle=tagSearch.value.trim().toLocaleLowerCase();
-   const matches=existingTags.filter(t=>!topicIds.has(t.id)&&(!needle||loc(t.title).toLocaleLowerCase().includes(needle)));
+   const matches=needle?existingTags.filter(t=>!topicIds.has(t.id)&&loc(t.title).toLocaleLowerCase().includes(needle)):[];
    replace(tagSelected,[...topicIds].map(id=>btn(loc(topicTitle(id))+' ×',()=>{topicIds.delete(id);markDirty(true);drawTags()},false,'x',{'aria-label':tr('Rimuovi argomento ','Remove topic ')+loc(topicTitle(id))})),newTopics.map((t,i)=>btn(loc(t)+' ×',()=>{newTopics.splice(i,1);markDirty(true);drawTags()},false,'x')));
    replace(tagMatches,matches.slice(0,20).map(t=>btn(loc(t.title),()=>{if(topicIds.size+newTopics.length>=20){tagProblem.textContent=tr('Massimo 20 argomenti.','Maximum 20 topics.');return}topicIds.add(t.id);markDirty(true);drawTags()},false,'plus')),matches.length>20?notice(tr('Affina la ricerca per altre voci.','Refine search for more entries.')):null);
   }
@@ -76,7 +83,7 @@ export function createQuestionBankPanel({h,btn,icon,actions,language,service,org
    if(newTopics.some(t=>t.it.toLocaleLowerCase()===it.toLocaleLowerCase()&&t.en.toLocaleLowerCase()===en.toLocaleLowerCase()))return;
    newTopics.push({it,en});newTagIt.value='';newTagEn.value='';tagProblem.textContent='';markDirty(true);drawTags();
   }
-  topicsArea.append(h('h3',{},tr('Argomenti','Topics')),notice(tr('Puoi riutilizzare argomenti del tuo corso o già approvati nella banca condivisa. I nuovi argomenti restano privati finché non condividi la revisione.','Reuse topics from your course or already approved in the shared bank. New topics remain private until you share the revision.')),tagSelected,tagSearch,tagMatches,h('div',{class:'two-grid'},h('label',{class:'field'},tr('Nuovo argomento (IT)','New topic (IT)'),newTagIt),h('label',{class:'field'},tr('Nuovo argomento (EN)','New topic (EN)'),newTagEn)),btn(tr('Aggiungi argomento','Add topic'),addTag,false,'plus'),tagProblem);
+  topicsArea.append(h('h3',{},tr('Argomenti','Topics')),tagSelected,tagSearch,tagMatches,h('details',{class:'stack compact'},h('summary',{},tr('Nuovo argomento','New topic')),h('div',{class:'two-grid'},h('label',{class:'field'},tr('Nuovo argomento (IT)','New topic (IT)'),newTagIt),h('label',{class:'field'},tr('Nuovo argomento (EN)','New topic (EN)'),newTagEn)),btn(tr('Aggiungi argomento','Add topic'),addTag,false,'plus'),tagProblem));
   drawTags();
   const blank=()=>({it:'',en:''});
   let options=Array.isArray(existing.options)&&existing.options.length>=2?existing.options.map(o=>({it:o.it,en:o.en})):[blank(),blank()];
@@ -97,7 +104,7 @@ export function createQuestionBankPanel({h,btn,icon,actions,language,service,org
     const variants=acceptedFields?{it:acceptedFields.it.value,en:acceptedFields.en.value}:{it:kind===existing.type?(existing.accepted?.it||[]).join('\n'):'',en:kind===existing.type?(existing.accepted?.en||[]).join('\n'):''};
     const fieldFor=(lang,label)=>h('textarea',{rows:4,maxlength:5500,'aria-label':label,value:variants[lang],onInput:()=>markDirty(true)});
     acceptedFields={it:fieldFor('it',tr('Varianti accettate (IT)','Accepted variants (IT)')),en:fieldFor('en',tr('Varianti accettate (EN)','Accepted variants (EN)'))};
-    replace(optionArea,notice(tr('Una risposta testuale. Inserisci una variante accettata per riga in ciascuna lingua. Maiuscole e spazi non influiscono; accenti e punteggiatura sì.','One text answer. Enter an accepted variant per line in each language. Case and whitespace are ignored; accents and punctuation matter.')),h('label',{class:'field'},tr('Varianti accettate (IT)','Accepted variants (IT)'),acceptedFields.it),h('label',{class:'field'},tr('Varianti accettate (EN)','Accepted variants (EN)'),acceptedFields.en));return;
+    replace(optionArea,notice(tr('Una risposta testuale. Inserisci una variante accettata per riga in ciascuna lingua. Maiuscole e spazi non influiscono; accenti e punteggiatura sì.','One text answer. Enter an accepted variant per line in each language. Case and whitespace are ignored; accents and punctuation matter.')),languageNode(h('label',{class:'field'},tr('Varianti accettate (IT)','Accepted variants (IT)'),acceptedFields.it),'it'),languageNode(h('label',{class:'field'},tr('Varianti accettate (EN)','Accepted variants (EN)'),acceptedFields.en),'en'));return;
    }
    if(kind==='boolean'){
     replace(optionArea,[tr('Vero','True'),tr('Falso','False')].map((label,i)=>h('label',{class:'choice'},h('input',{type:'radio',name:'qb-correct',checked:correct===i,onChange:()=>{correct=i;markDirty(true)}}),label)));return;
@@ -140,11 +147,16 @@ export function createQuestionBankPanel({h,btn,icon,actions,language,service,org
   }
   async function save(){
    const payload=readPayload(),obj=objective.value==='new'?null:objective.value,objTitle=obj?null:objectiveTitle.read();
-   if(!validBi(payload.prompt)||!validBi(payload.explanation)||!validFormat(payload)||!obj&&!validBi(objTitle)||!row&&!source.input.value.trim()){replace(feedback,notice(tr('Completa domanda, risposte, spiegazione, obiettivo e fonte.','Complete the question, options, explanation, objective and source.'),true));return}
+   if(!validBi(payload.prompt)||!validBi(payload.explanation)||!validFormat(payload)||!obj&&!validBi(objTitle)||!row&&!source.input.value.trim()){
+    const translated=[payload.prompt,payload.explanation,...(payload.options||[]),...(payload.left||[]),...(!obj?[objTitle]:[])];
+    const missing=['it','en'].find(lang=>translated.some(v=>!v?.[lang])||kind==='completion'&&!payload.accepted[lang].length);
+    if(missing)setLanguage(missing);
+    replace(feedback,notice(tr('Completa domanda, risposte, spiegazione, obiettivo e fonte.','Complete the question, options, explanation, objective and source.'),true));return
+   }
    const value={question:row?.id||null,expected:row?.revisionId||null,payload,objective:obj,objectiveTitle:objTitle,source:source.input.value.trim()||null,difficulty:difficulty.value?Number(difficulty.value):null,topics:[...topicIds],newTopics:[...newTopics]};
    await mutate(()=>service.saveQuestion(org,selected.id,value),async()=>{markDirty(false);replace(editor);cursors=[null];await loadQuestions()},feedback);
   }
-  replace(editor,h('section',{class:'panel stack'},h('h3',{},row?tr('Nuova revisione della domanda','New question revision'):tr('Nuova domanda','New question')),row?notice(tr('Le revisioni pubblicate non saranno modificate.','Published revisions will not change.')):null,h('label',{class:'field'},tr('Tipo di domanda','Question type'),choice),prompt.nodes,btn(tr('Verifica duplicati','Check duplicates'),checkDuplicates,false,'search'),suggestions,optionArea,explanation.nodes,h('label',{class:'field'},tr('Obiettivo didattico','Learning objective'),objective),objectiveNew,h('label',{class:'field'},tr('Difficoltà','Difficulty'),difficulty),topicsArea,source.node,row?.source&&!row.source.reference?notice(tr('Lascia vuoto per mantenere la fonte originale.','Leave blank to retain the original source.')):null,feedback,actions(btn(tr('Salva revisione','Save revision'),save,true,'save'),btn(tr('Annulla','Cancel'),closeEditor,false,'x'))));
+  replace(editor,h('section',{class:'panel stack'},h('h3',{},row?tr('Modifica domanda','Edit question'):tr('Nuova domanda','New question')),h('label',{class:'field'},tr('Lingua del contenuto','Content language'),languageSelect),h('label',{class:'field'},tr('Tipo di domanda','Question type'),choice),prompt.nodes,optionArea,explanation.nodes,h('label',{class:'field'},tr('Obiettivo didattico','Learning objective'),objective),objectiveNew,source.node,row?.source&&!row.source.reference?notice(tr('Lascia vuoto per mantenere la fonte originale.','Leave blank to retain the original source.')):null,h('details',{class:'panel stack compact'},h('summary',{},tr('Opzioni avanzate','Advanced options')),h('label',{class:'field'},tr('Difficoltà','Difficulty'),difficulty),topicsArea,btn(tr('Verifica duplicati','Check duplicates'),checkDuplicates,false,'search'),suggestions),feedback,actions(btn(tr('Salva domanda','Save question'),save,true,'save'),btn(tr('Annulla','Cancel'),closeEditor,false,'x'))));
  }
  function openGroup(row){
   if(locked||!current()||!metadata||!selected?.owner||!discard())return;
@@ -178,9 +190,10 @@ export function createQuestionBankPanel({h,btn,icon,actions,language,service,org
   if(!selected||!current())return;const token=++request,course=selected;
   replace(list,notice(tr('Caricamento domande…','Loading questions…')));
   try{
-   const [rows,meta]=await Promise.all([service.questionBank(org,course.id,cursors.at(-1)),service.bankMetadata(org,course.id)]);if(!current()||request!==token||selected!==course)return;metadata=meta;
-   const cards=rows.map(card),search=h('input',{type:'search',class:'search-input',placeholder:tr('Cerca in questa pagina','Search this page'),'aria-label':tr('Cerca in questa pagina','Search this page'),onInput:e=>{const value=e.target.value.trim().toLocaleLowerCase();cards.forEach((card,i)=>{card.hidden=!textFor(rows[i]).toLocaleLowerCase().includes(value)})}});
-   replace(list,h('h3',{},course.label),actions(btn(tr('Nuova domanda','New question'),()=>openEditor(),true,'plus')),rows.length?search:null,rows.length?cards:notice(tr('Nessuna domanda in questa pagina.','No questions on this page.')),pageButtons(rows,cursors,loadQuestions));
+   const [rows,meta]=await Promise.all([service.questionBank(org,course.id,cursors.at(-1),bankQuery),service.bankMetadata(org,course.id)]);if(!current()||request!==token||selected!==course)return;metadata=meta;
+   const cards=rows.map(card),search=h('input',{type:'search',class:'search-input',maxlength:200,value:bankQuery,placeholder:tr('Cerca domanda…','Search questions…'),'aria-label':tr('Cerca nella banca domande','Search question bank')});
+   const runSearch=()=>{if(locked||!current())return;bankQuery=search.value.trim();cursors=[null];loadQuestions()};
+   replace(list,h('h3',{},course.label),actions(btn(tr('Nuova domanda','New question'),()=>openEditor(),true,'plus')),h('form',{class:'actions',onSubmit:e=>{e.preventDefault();runSearch()}},search,btn(tr('Cerca','Search'),runSearch,false,'search')),rows.length?cards:notice(bankQuery?tr('Nessuna domanda trovata.','No matching questions.'):tr('Nessuna domanda nel corso.','No questions in this course.')),pageButtons(rows,cursors,loadQuestions));
   }catch(e){if(current()&&request===token)replace(list,notice(error(e),true),btn(tr('Riprova','Retry'),loadQuestions))}
  }
  async function loadCourses(){
@@ -191,7 +204,7 @@ export function createQuestionBankPanel({h,btn,icon,actions,language,service,org
    const drafts=await service.listDrafts(org,0).catch(()=>[]);if(!current())return;
    const names=new Map();for(const v of versions)if(!names.has(v.course_id))names.set(v.course_id,loc(v.title));for(const d of drafts)if(!names.has(d.course_id))names.set(d.course_id,loc(d.title));
    const records=rows.filter(c=>courseUid===null||c.id===courseUid).map(c=>({...c,label:names.get(c.courseId)||c.courseId}));
-   const buttons=records.map(c=>btn(c.label+' · '+c.type,()=>{if(locked||!current()||!discard())return;markDirty(false);replace(editor);selected=c;metadata=null;cursors=[null];loadQuestions()},false,'book-open'));
+   const buttons=records.map(c=>btn(c.label+' · '+c.type,()=>{if(locked||!current()||!discard())return;markDirty(false);replace(editor);selected=c;metadata=null;bankQuery='';cursors=[null];loadQuestions()},false,'book-open'));
    const search=h('input',{type:'search',class:'search-input',placeholder:tr('Cerca un corso','Search a course'),'aria-label':tr('Cerca un corso','Search a course'),onInput:e=>{const v=e.target.value.trim().toLocaleLowerCase();buttons.forEach((b,i)=>b.hidden=!(records[i].label+' '+records[i].type).toLocaleLowerCase().includes(v))}});
    replace(courses,records.length&&!courseUid?search:null,records.length?courseUid?null:h('div',{class:'actions flex flex-wrap'},buttons):notice(tr('Nessun corso personale attivo.','No active personal courses.')));
    if(records.length===1){selected=records[0];cursors=[null];loadQuestions()}
