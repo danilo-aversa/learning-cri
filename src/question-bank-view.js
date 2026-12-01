@@ -12,7 +12,7 @@ export function createQuestionBankPanel({h,btn,icon,actions,language,service,org
  const notice=(v,error=false)=>h('p',{class:'small muted',role:error?'alert':'status'},v);
  const error=e=>e?.code==='forbidden'?tr('Accesso non autorizzato.','Access denied.'):e?.code==='revision-conflict'?tr('La revisione è cambiata. Ricarica la banca.','The revision changed. Reload the bank.'):tr('Operazione non riuscita. Riprova.','Operation failed. Retry.');
  const replace=(el,...nodes)=>{if(current()){el.replaceChildren(...nodes.flat(Infinity).filter(x=>x!=null&&x!==false));refreshIcons(root)}};
- const editable=!reviewOnly&&(role==='admin'||role==='teacher'),reviewer=showReviewQueue&&(role==='admin'||role==='reviewer');
+ const editable=!reviewOnly&&(role==='admin'||role==='teacher'),reviewer=false;
  const textFor=row=>loc(row.payload?.prompt)||tr('Domanda senza titolo','Untitled question');
  function questionDetails(row){
   const payload=row.payload||{},options=Array.isArray(payload.options)?payload.options:[];
@@ -36,13 +36,12 @@ export function createQuestionBankPanel({h,btn,icon,actions,language,service,org
    rows.length===50?btn(tr('Avanti','Next'),()=>{if(!locked&&discard()){markDirty(false);replace(editor);history.push(rows.at(-1).id);load()}},false,'chevron-right'):null);
  }
  function card(row){
-  const feedback=h('div',{role:'status'}),visibility=row.visibility==='reserved'?tr('Riservata','Reserved'):row.sharedRevisionId?tr('Condivisa','Shared'):row.pendingRequestId?tr('In revisione','In review'):tr('Privata','Private');
-  const reload=()=>loadQuestions(),control=row.canAuthorize?(row.pendingRequestId?btn(tr('Ritira richiesta','Withdraw request'),()=>{if(confirm(tr('Ritirare la richiesta di condivisione?','Withdraw this sharing request?')))mutate(()=>service.decideQuestionShare(org,row.pendingRequestId,'withdrawn'),reload,feedback)},false,'x'):
-    row.sharedRevisionId?btn(tr('Revoca condivisione','Revoke sharing'),()=>{if(confirm(tr('Escludere questa revisione dai nuovi quiz condivisi?','Exclude this revision from new shared quizzes?')))mutate(()=>service.revokeQuestionShare(org,row.id,row.sharedRevisionId),reload,feedback)},false,'lock'):
-    ['legacy-single','assessment-v1'].includes(row.format)?btn(tr('Proponi condivisione','Propose sharing'),()=>{if(confirm(tr('Confermi di avere il diritto di condividere questa domanda e che è materiale di esercitazione, non una domanda riservata?','Confirm that you have permission to share this practice question and that it is not confidential assessment material.')))mutate(()=>service.requestQuestionShare(org,row.id,row.revisionId,true),reload,feedback)},false,'globe'):null):null;
+  const feedback=h('div',{role:'status'}),visibility=row.visibility==='reserved'?tr('Riservata','Reserved'):row.sharedRevisionId?tr('Condivisa','Shared'):row.pendingRequestId?tr('Bozza precedente','Legacy draft'):tr('Privata','Private');
+  const reload=()=>loadQuestions(),control=row.canAuthorize?(row.sharedRevisionId?btn(tr('Revoca condivisione','Revoke sharing'),()=>{if(confirm(tr('Escludere questa revisione dai nuovi quiz condivisi?','Exclude this revision from new shared quizzes?')))mutate(()=>service.revokeQuestionShare(org,row.id,row.sharedRevisionId),reload,feedback)},false,'lock'):
+    ['legacy-single','assessment-v1'].includes(row.format)?btn(tr('Condividi','Share'),()=>{if(confirm(tr('Confermi di avere il diritto di condividere questa domanda e che è materiale di esercitazione, non una domanda riservata?','Confirm that you have permission to share this practice question and that it is not confidential assessment material.')))mutate(()=>service.shareQuestionDirect(org,row.id,row.revisionId,true),reload,feedback)},false,'globe'):null):null;
   return h('details',{class:'panel stack compact'},h('summary',{},h('strong',{},textFor(row)),h('span',{class:'small muted'},' · '+visibility+' · '+tr('Rev. ','Rev. ')+row.revision)),questionDetails(row),
     row.sharedRevisionId&&row.sharedRevisionId!==row.revisionId?notice(tr('È condivisa una revisione precedente.','An older revision is shared.')):null,
-    actions(['legacy-single','assessment-v1'].includes(row.format)&&row.visibility!=='reserved'?btn(tr('Modifica','Edit'),()=>openEditor(row),false,'pencil',{disabled:!!row.pendingRequestId}):null,selected?.owner&&row.visibility!=='reserved'?btn(tr('Equivalenza','Equivalence'),()=>openGroup(row),false,'git-merge'):null,control),feedback);
+    actions(['legacy-single','assessment-v1'].includes(row.format)&&row.visibility!=='reserved'?btn(tr('Modifica','Edit'),()=>openEditor(row),false,'pencil',{disabled:!!row.pendingRequestId}):null,selected?.owner&&row.visibility!=='reserved'?btn(tr('Equivalenza','Equivalence'),()=>openGroup(row),false,'git-merge'):null,control,row.pendingRequestId?btn(tr('Annulla richiesta precedente','Cancel legacy request'),()=>{if(confirm(tr('Annullare la precedente richiesta?','Cancel the legacy request?')))mutate(()=>service.decideQuestionShare(org,row.pendingRequestId,'withdrawn'),reload,feedback)},false,'x'):null),feedback);
  }
  function openEditor(row=null){
   if(locked||!current()||!metadata||!selected||!discard())return;
@@ -77,7 +76,7 @@ export function createQuestionBankPanel({h,btn,icon,actions,language,service,org
    if(newTopics.some(t=>t.it.toLocaleLowerCase()===it.toLocaleLowerCase()&&t.en.toLocaleLowerCase()===en.toLocaleLowerCase()))return;
    newTopics.push({it,en});newTagIt.value='';newTagEn.value='';tagProblem.textContent='';markDirty(true);drawTags();
   }
-  topicsArea.append(h('h3',{},tr('Argomenti','Topics')),notice(tr('Puoi riutilizzare argomenti del tuo corso o già approvati nella banca condivisa. I nuovi argomenti restano privati fino all’approvazione della revisione.','Reuse topics from your course or already approved in the shared bank. New topics remain private until the revision is approved.')),tagSelected,tagSearch,tagMatches,h('div',{class:'two-grid'},h('label',{class:'field'},tr('Nuovo argomento (IT)','New topic (IT)'),newTagIt),h('label',{class:'field'},tr('Nuovo argomento (EN)','New topic (EN)'),newTagEn)),btn(tr('Aggiungi argomento','Add topic'),addTag,false,'plus'),tagProblem);
+  topicsArea.append(h('h3',{},tr('Argomenti','Topics')),notice(tr('Puoi riutilizzare argomenti del tuo corso o già approvati nella banca condivisa. I nuovi argomenti restano privati finché non condividi la revisione.','Reuse topics from your course or already approved in the shared bank. New topics remain private until you share the revision.')),tagSelected,tagSearch,tagMatches,h('div',{class:'two-grid'},h('label',{class:'field'},tr('Nuovo argomento (IT)','New topic (IT)'),newTagIt),h('label',{class:'field'},tr('Nuovo argomento (EN)','New topic (EN)'),newTagEn)),btn(tr('Aggiungi argomento','Add topic'),addTag,false,'plus'),tagProblem);
   drawTags();
   const blank=()=>({it:'',en:''});
   let options=Array.isArray(existing.options)&&existing.options.length>=2?existing.options.map(o=>({it:o.it,en:o.en})):[blank(),blank()];
@@ -179,18 +178,7 @@ export function createQuestionBankPanel({h,btn,icon,actions,language,service,org
    if(records.length===1){selected=records[0];cursors=[null];loadQuestions()}
   }catch(e){if(current())replace(courses,notice(error(e),true),btn(tr('Riprova','Retry'),loadCourses))}
  }
- function reviewCard(row){
-  const feedback=h('div',{role:'status'}),note=h('textarea',{maxlength:2000,rows:2,'aria-label':tr('Nota di revisione','Review note')});
-  return h('details',{class:'panel stack compact'},h('summary',{},h('strong',{},textFor(row)),h('span',{class:'small muted'},' · '+row.courseType+' · '+tr('Rev. ','Rev. ')+row.revision)),questionDetails(row),
-   row.canDecide?h('label',{class:'field'},tr('Nota di revisione','Review note'),note):null,
-   row.canDecide?actions(btn(tr('Approva condivisione','Approve sharing'),()=>{if(confirm(tr('Approvare la diffusione di questa revisione come materiale di esercitazione condiviso?','Approve this revision for shared practice?')))mutate(()=>service.decideQuestionShare(org,row.id,'approved',note.value),loadQueue,feedback)},true,'check'),btn(tr('Rifiuta','Reject'),()=>mutate(()=>service.decideQuestionShare(org,row.id,'rejected',note.value),loadQueue,feedback),false,'x')):notice(tr('Serve un revisore indipendente.','An independent reviewer is required.')),feedback);
- }
- async function loadQueue(){
-  if(!current())return;const token=++reviewRequest;replace(queue,notice(tr('Caricamento richieste…','Loading requests…')));
-  try{const rows=await service.questionShareQueue(org,reviewCursors.at(-1));if(current()&&token===reviewRequest)replace(queue,rows.length?rows.map(reviewCard):notice(tr('Nessuna richiesta da revisionare.','No requests to review.')),pageButtons(rows,reviewCursors,loadQueue))}
-  catch(e){if(current()&&token===reviewRequest)replace(queue,notice(error(e),true),btn(tr('Riprova','Retry'),loadQueue))}
- }
  root.append(...[editable?h('section',{class:'stack compact'},h('h3',{},tr('Le domande dei miei corsi','Questions from my courses')),notice(courseUid?tr('Revisioni e soluzioni del corso personale, custodite nell’archivio cloud.','Personal course revisions and solutions held in the cloud archive.'):tr('Seleziona un corso. Le revisioni e le soluzioni sono custodite nell’archivio cloud.','Select a course. Revisions and solutions are held in the cloud archive.')),courses,editor,list):null,
-  reviewer?h('section',{class:'stack compact'},h('h3',{},tr('Richieste di condivisione','Sharing requests')),queue):null].filter(Boolean));
- if(editable)loadCourses();if(reviewer)loadQueue();return root;
+  null].filter(Boolean));
+ if(editable)loadCourses();return root;
 }
