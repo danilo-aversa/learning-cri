@@ -1,8 +1,8 @@
-import {createApplicationUI} from './application-ui.js?v=6';
+import {createApplicationUI} from './application-ui.js?v=7';
 import {commandLabel,updateCommandLabel} from './application-shell.js?v=1';
 import {buildWiki,wikiTopics,wikiTypes,wikiRelations,wikiArticleRoute,parseWikiRoute,normalizeWikiPreferences,boundedWikiQuery,WIKI_QUERY_LIMIT} from './wiki-core.js?v=wiki3';
 import {createWikiSearch,normalize,wikiExcerpt} from './wiki-search.js?v=wiki-intro1';
-import {renderWikiEditor} from './wiki-editor.js?v=wiki8';
+import {renderWikiEditor} from './wiki-editor.js?v=application-ui7';
 export function createWikiUI(ctx){
  const {h,icon,t,loc,heading,readerHeader,readerDocument,readerStage,searchBox,course,language,readPrefs,writePrefs,activeBlock,richSegment,source,createIcons,exportPackage,practice}=ctx;
  const ui=createApplicationUI({h,icon});
@@ -36,7 +36,7 @@ export function createWikiUI(ctx){
   const modules=select('module',tr('Modulo','Module'),[['',all],...(model.course.modules||[]).map(m=>[m.id,loc(m.title)])]);
   const sources=select('source',tr('Fonte','Source'),[['',all],...Object.entries(model.course.sources||{}).map(([k,s])=>[k,loc(s.title)])]);
   const sort=select('sort',tr('Ordinamento','Sort'),[['',tr('Automatico','Automatic')],['az','A–Z'],['za','Z–A'],['relevance',tr('Rilevanza','Relevance')],['updated',tr('Aggiornamento','Updated')],...(view==='recent'?[['recent',tr('Consultazione recente','Recently viewed')]]:[])]);
-  const field=(label,el)=>h('label',{class:'settings-row wiki-filter-field'},h('span',{class:'settings-label'},label),el);
+  const field=(label,el)=>ui.settingRow(label,el,{filter:true});
   const filters=h('details',{class:'wiki-filter-details wb-accordion'},h('summary',{},h('span',{class:'wiki-filter-label'},tr('Filtri','Filters'),h('span',{class:'wiki-filter-count'})),icon('chevron-down')),h('div',{class:'wiki-filters accordion-content'},field(tr('Argomento','Topic'),topics),field(tr('Tipologia','Type'),types),field(tr('Modulo','Module'),modules),field(tr('Fonte','Source'),sources),field(tr('Ordina','Sort'),sort)));
   if(['topic','type','module','source'].some(k=>p.get(k)))filters.open=true;
   const views=[['index',tr('Tutte le voci','All entries'),'library-big'],['bookmarks',tr('Preferiti','Bookmarks'),'bookmark'],['recent',tr('Recenti','Recent'),'history']].filter(v=>bookmarksEnabled||v[0]==='index');

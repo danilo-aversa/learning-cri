@@ -1,7 +1,7 @@
-import {createApplicationUI} from './application-ui.js?v=4';
+import {createApplicationUI} from './application-ui.js?v=7';
 import {createWikiCloud,makeWikiPayload,normalizeCloudPayload} from './wiki-cloud.js?v=3';
-import {createWikiUI} from './wiki-ui.js?v=application-ui6';
-import {renderWikiEditor} from './wiki-editor.js?v=wiki8';
+import {createWikiUI} from './wiki-ui.js?v=application-ui7';
+import {renderWikiEditor} from './wiki-editor.js?v=application-ui7';
 import {buildWiki} from './wiki-core.js?v=wiki3';
 const uuid=x=>typeof x==='string'&&/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(x);
 const keyOK=x=>typeof x==='string'&&/^[a-zA-Z0-9][a-zA-Z0-9_-]{0,80}$/.test(x)&&!Object.hasOwn(Object.prototype,x)&&x!=='prototype';

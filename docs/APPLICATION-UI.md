@@ -45,3 +45,7 @@ At narrow viewports with the application's enlarged text preference, page titles
 ## Active view adoption (phase four)
 
 Studio field wrappers and native selects, Wiki native filters/search/commands, and shared practice status messages consume the shared constructors. The choice constructor accepts native attributes/events; domain values and mutation policy remain in the caller. Contextual search retains its existing class variant without duplicating markup. No exercise renderer, grading, diagram gesture, Reader content, or retired offline Homework route is migrated. The inventory includes retained domain exceptions separately from the family backlog to avoid implying every occurrence is unified.
+
+## Settings and Wiki editing (phase five)
+
+The settings rows, their native checkbox tracks and Wiki filters share the `settingRow` / `settingToggle` constructors with existing CSS and accessible labels. The Wiki editor uses the same standard wrapped field, native choice and command constructors as the other management views; content editors, domain confirmation, persistence and source/tag selection policy remain local. The gallery exercises settings choice and checkbox events with no actual preference persistence. Preserve the existing didactic boundary; do not migrate quiz response controls or retired sandbox routes for the sake of coverage.
