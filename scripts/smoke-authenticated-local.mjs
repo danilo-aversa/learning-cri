@@ -109,7 +109,10 @@ try{
  await page.goto(portal+'/#home');
  await page.getByRole('button',{name:'Area docente',exact:true}).waitFor();
  await page.getByRole('button',{name:'Area docente',exact:true}).click();
- const menu=page.getByRole('navigation',{name:'Strumenti del docente',exact:true});await menu.waitFor();
+ const menu=page.getByRole('navigation',{name:'Sezioni dell’Area docente',exact:true});await menu.waitFor();
+ assert.equal(await menu.locator('.step-track .step-slot .step-tile').count(),4);
+ assert.equal(await menu.locator('.step-tile.current').count(),0);
+ assert.equal(await page.locator('.teacher-tool-menu,.teacher-tool-menu .resource-card').count(),0);
  assert.equal(new URL(page.url()).hash,'#teacher');
  for(const name of ['Corsi','Compiti','Calendario','Enciclopedia'])assert.equal(await menu.getByRole('button',{name,exact:true}).count(),1);
  assert.equal(await page.getByRole('button',{name:'Panoramica',exact:true}).count(),0);

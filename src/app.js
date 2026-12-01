@@ -5,7 +5,7 @@ import {createHomeworkCloudUI} from './homework-cloud-ui.js?v=loading1';
 import {createHomework} from './homework-ui.js?v=qb7';
 import {createCourseCloud} from './course-cloud.js?v=home-dashboard1';
 import {createPersonalCourseView} from './course-personal-ui.js?v=home-dashboard1';
-import {createTeacherNavigation,createTeacherMenu} from './teacher-area-ui.js?v=teacher-entry1';
+import {createTeacherNavigation} from './teacher-area-ui.js?v=teacher-entry2';
 import {createHomeCarousel,homeTasks} from './home-dashboard.js?v=surface1';
 import {upcoming} from './calendar-core.js?v=homework2';
 import {createCategoryStepper} from './category-stepper.js?v=1';
@@ -43,7 +43,7 @@ import {createTeacherWorkspace} from './teacher-workspace-service.js?v=teacherfl
 import {createTeacherWorkspaceView} from './teacher-workspace-ui.js?v=unified-courses1';
 import {createSharedPracticeService,createSharedPracticeView} from './shared-practice.js?v=qb-workflow1';
 import {verifyClassroomQuestions} from './classroom-question-bank.js?v=qb4';
-const RELEASE = '0.5.130';
+const RELEASE = '0.5.131';
 const cloudAccountEnabled=document.querySelector('meta[name=cloud-auth]')?.content==='enabled';
 const homeworkCloudEnabled=cloudAccountEnabled&&document.querySelector('meta[name=homework-cloud]')?.content==='enabled';
 function bootstrap({demo,validate,score,moveBlock,initialState,normalizeState,shuffled,translate,direction}){
@@ -1021,7 +1021,7 @@ function bootstrap({demo,validate,score,moveBlock,initialState,normalizeState,sh
    if(!cloudAccountEnabled)return stack(heading(tr('Area docente','Teacher workspace'),'home'),h('p',{class:'muted'},tr('L’Area docente richiede un account cloud.','The teacher workspace requires a cloud account.')));
    teacherTrail=section==='calendar'?'calendar':section==='reviews'?'overview':'courses';
    if(!teacherAllowed)return stack(heading(tr('Area docente','Teacher workspace'),'home'),h('p',{role:'status',class:'muted','data-load-scope':teacherAccessKnown?null:'page'},teacherAccessKnown?tr('Accedi con un account docente autorizzato.','Sign in with an authorized teacher account.'):tr('Verifica accesso…','Checking access…')),teacherAccessKnown?h('a',{href:'./account.html',class:'btn'},tr('Account','Account')):null);
-   if(!section||section==='overview')return stack(heading(tr('Area docente','Teacher workspace'),'home'),createTeacherMenu({h,icon,language:()=>state.language,onNavigate:teacherNavigate,homeworkEnabled:homeworkCloudEnabled}));
+   if(!section||section==='overview')return stack(heading(tr('Area docente','Teacher workspace'),'home'),createTeacherNavigation({h,icon,language:()=>state.language,selected:null,onNavigate:teacherNavigate,homeworkEnabled:homeworkCloudEnabled}));
    if(section==='course'){
      const courseId=location.hash.slice(1).split('/')[2];
      if(!courseId||! /^[a-zA-Z0-9_-]+$/.test(courseId))return stack(heading(tr('Corso non disponibile','Course unavailable'),'courses'));

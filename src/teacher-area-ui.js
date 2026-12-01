@@ -19,9 +19,3 @@ export function createTeacherNavigation({h,icon,language,selected,onNavigate,rev
  const en=language()==='en';
  return createCategoryStepper({h,icon,label:en?'Teacher workspace sections':'Sezioni dell’Area docente',className:'teacher-area-stepper',dataAttribute:'data-teacher-section',items:teacherSections.filter(s=>!reviewerOnly||s[0]==='wiki').filter(s=>homeworkEnabled||s[0]!=='homework').map(([id,it,eng,glyph])=>({id,label:en?eng:it,icon:glyph})),selected,onSelect:key=>{if(key!==selected)onNavigate(key)}});
 }
-
-// A tool directory only. Home owns all dashboard and activity summaries.
-export function createTeacherMenu({h,icon,language,onNavigate,homeworkEnabled=true}){
- const en=language()==='en';
- return h('nav',{class:'resource-stack teacher-tool-menu','aria-label':en?'Teacher tools':'Strumenti del docente'},teacherSections.filter(s=>homeworkEnabled||s[0]!=='homework').map(([key,it,eng,glyph])=>h('section',{class:'panel resource-card home-nav-card'},h('button',{type:'button',class:'resource-heading home-tile',onClick:()=>onNavigate(key)},h('span',{class:'symbol','aria-hidden':'true'},icon(glyph)),h('span',{class:'home-tile-copy'},h('span',{class:'resource-name'},en?eng:it)),h('span',{class:'resource-arrow','aria-hidden':'true'},icon('chevron-right'))))));
-}
