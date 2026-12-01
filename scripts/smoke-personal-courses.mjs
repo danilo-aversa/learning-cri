@@ -64,10 +64,12 @@ try{
  const expanded=await geometry();
  assert.ok(expanded.right.w>initial.right.w+12&&Math.abs(expanded.right.x-initial.right.x)<1&&Math.abs(expanded.right.y-initial.right.y)<1&&Math.abs(expanded.title.x-initial.title.x)<1&&Math.abs(expanded.title.y-initial.title.y)<1,'Classroom opens outward without title movement');
  await page.mouse.move(0,0);
+ // Check the stable collapsed state before comparing static responsive geometry.
+ await page.waitForFunction(()=>{const e=document.querySelector('.page-command-end>.back-link');const r=e?.getBoundingClientRect();return r&&r.width<=r.height+1});
  for(const width of [768,390,320]){
   await page.setViewportSize({width,height:800});await page.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));
   const q=await geometry();
-  assert.ok(q.right.right<=width+1&&q.left.x>=0&&q.right.x>=q.title.right&&Math.abs(q.title.x+q.title.w/2-q.header.x-q.header.w/2)<1,'responsive symmetric lesson header '+width);
+  assert.ok(q.right.right<=width+1&&q.left.x>=0&&q.right.x>=q.title.right&&Math.abs(q.title.x+q.title.w/2-q.header.x-q.header.w/2)<1,'responsive symmetric lesson header '+width+' '+JSON.stringify(q));
  }
  await page.setViewportSize({width:1280,height:800});
  console.log('PASS lesson header: same circular actions, Classroom expands right with fixed title, narrow responsive layout');

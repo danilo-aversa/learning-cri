@@ -8,12 +8,16 @@ test('Page back and primary actions share a single rounded command style',()=>{
  assert.match(css,/\.btn\.back-link\{background:var\(--surface\);background-image:none/);
  assert.match(css,/\.page-heading-actions\{display:flex;align-items:center;flex-wrap:wrap/);
  assert.match(css,/\.teacher-workspace \.teacher-command:not\(\.primary\):not\(\.back-link\)/);
- for(const p of ['src/app.js','account.html','src/wiki-ui.js'])assert.match(read(p),/btn teacher-command back-link/);
+ for(const p of ['src/app.js','account.html','src/application-ui.js'])assert.match(read(p),/btn teacher-command back-link/);
+ // Wiki delegates to the canonical heading passed by the application, not duplicated markup.
+ const wiki=read('src/wiki-ui.js');assert.match(wiki,/const pageHeading=heading\(t\('library'\)/);assert.match(wiki,/const articleHeading=heading\(/);
+ assert.match(css,/max-inline-size:var\(--page-back-available,none\)/);assert.match(read('src/page-back.js'),/--page-back-available/);
 });
 test('Lesson Classroom belongs to the heading actions rather than a separate block',()=>{
  const app=read('src/app.js');
  assert.match(read('src/application-ui.js'),/class:"page-heading-actions screen-only"/);
- assert.match(app,/class:"btn primary teacher-command"\}\);view\.querySelector\("\.page-heading-actions"\)\?\.append\(classroomButton\)/);
+ assert.match(app,/class:"btn teacher-command back-link page-classroom-command","aria-label":"Classroom",title:"Classroom"\}\);view\.querySelector\("\.page-heading-actions"\)\?\.append\(classroomButton\)/);
+ assert.match(read("src/page-back.js"),/btn\.classList\.contains\('page-classroom-command'\)\?' page-command-end'/);
  assert.doesNotMatch(app,/view\.prepend\(actions\(btn\("Classroom"/);
  assert.match(read('src/calendar-ui.js'),/action\('Classroom',\(\)=>launchClassroom\(e\.lessons\[0\]\),'presentation',true\)/);
 });
