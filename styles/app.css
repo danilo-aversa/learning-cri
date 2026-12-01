@@ -2362,11 +2362,14 @@ ol.content-list{list-style-type:decimal}
 
 /* Home activity carousel, same footprint for every slide. */
 .home-carousel{display:grid;grid-template-rows:minmax(0,1fr) auto;min-inline-size:0;gap:var(--space-2)}
+/* One permanent card surface; slides contain only transparent content. */
 .home-carousel-stage{display:grid;min-inline-size:0;min-block-size:0;isolation:isolate}
+.home-carousel-stage>.home-slide-content{display:flex;flex-direction:column;justify-content:flex-start;gap:var(--space-5);min-inline-size:0;min-block-size:0;background:none;border:0;box-shadow:none;padding:0;backdrop-filter:none}
+@media(max-width:48rem){.home-carousel-stage>.home-slide-content{gap:var(--space-4)}}
 .home-carousel-stage>.home-carousel-slide{grid-area:1/1;min-inline-size:0;visibility:hidden;pointer-events:none;opacity:0;z-index:0}
 .home-carousel-stage>.home-carousel-slide.home-slide-active{visibility:visible;pointer-events:auto;opacity:1;z-index:1}
-/* Keep the outgoing slide visible until its opacity transition completes.
-   Both slides remain in the same grid cell, so no layout shifts occur. */
+/* Crossfade only transparent content layers; never the card surface.
+   Both layers retain their grid footprint throughout the transition. */
 @media(prefers-reduced-motion:no-preference){
  :root:not([data-motion=reduce]) .home-carousel-stage.home-carousel-transitioning>.home-carousel-slide{
   transition:opacity 420ms ease,visibility 0s linear 420ms;

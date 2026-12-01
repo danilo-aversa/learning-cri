@@ -1,7 +1,7 @@
 // The carousel owns its timer; no timer survives navigation. All slides keep the same layout footprint.
 export function createHomeCarousel({h,icon,tr,refreshIcons,reduceMotion=()=>false,interval=10000}){
  let slides=[],index=0,timer=null,paused=false,hover=false,focus=false,disposed=false;
- const stage=h('div',{class:'home-carousel-stage'});
+ const stage=h('div',{class:'panel study-card home-carousel-stage'});
  const controls=h('div',{class:'home-carousel-controls',hidden:true});
  const view=h('section',{class:'home-carousel','aria-label':tr('Attività suggerite','Suggested activities'),'aria-roledescription':tr('carosello','carousel')},stage,controls);
  const stop=()=>{if(timer!==null){clearTimeout(timer);timer=null}};

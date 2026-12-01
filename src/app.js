@@ -6,7 +6,7 @@ import {createHomework} from './homework-ui.js?v=qb7';
 import {createCourseCloud} from './course-cloud.js?v=home-dashboard1';
 import {createPersonalCourseView} from './course-personal-ui.js?v=home-dashboard1';
 import {createTeacherNavigation} from './teacher-area-ui.js?v=home-dashboard1';
-import {createHomeCarousel,homeTasks} from './home-dashboard.js?v=crossfade1';
+import {createHomeCarousel,homeTasks} from './home-dashboard.js?v=surface1';
 import {upcoming} from './calendar-core.js?v=homework2';
 import {createCategoryStepper} from './category-stepper.js?v=1';
 import {createCalendarCloud} from './calendar-cloud.js?v=teacherarea2';
@@ -43,7 +43,7 @@ import {createTeacherWorkspace} from './teacher-workspace-service.js?v=teacherfl
 import {createTeacherWorkspaceView} from './teacher-workspace-ui.js?v=unified-courses1';
 import {createSharedPracticeService,createSharedPracticeView} from './shared-practice.js?v=qb-workflow1';
 import {verifyClassroomQuestions} from './classroom-question-bank.js?v=qb4';
-const RELEASE = '0.5.128';
+const RELEASE = '0.5.129';
 const cloudAccountEnabled=document.querySelector('meta[name=cloud-auth]')?.content==='enabled';
 const homeworkCloudEnabled=cloudAccountEnabled&&document.querySelector('meta[name=homework-cloud]')?.content==='enabled';
 function bootstrap({demo,validate,score,moveBlock,initialState,normalizeState,shuffled,translate,direction}){
@@ -133,7 +133,7 @@ function bootstrap({demo,validate,score,moveBlock,initialState,normalizeState,sh
  }
  let homeCarouselDispose=()=>{},invitationCount=0,invitationTicket=0;
  function homeCard({chip,title,detail,action,run,glyph='book-open',completed=null,total=null}){
-   return h('section',{class:'panel study-card stack'},h('div',{class:'study-top'},h('span',{class:'course-chip'},chip),h('span',{class:'study-mark','aria-hidden':'true'},icon(glyph))),h('div',{class:'study-copy'},h('h2',{},title),detail?h('p',{class:'muted small'},detail):null),Number.isInteger(completed)&&Number.isInteger(total)&&total>0?h('div',{class:'study-progress'},h('div',{class:'home-progress-main'},h('progress',{class:'progress',max:total,value:completed,'aria-label':t('progress')}),h('span',{class:'muted small'},completed+' / '+total+' '+t('lessonsMany'))),h('strong',{class:'home-progress-value'},percent(completed,total)+'%')):null,btn(action,run,true,'arrow-right',{class:'btn primary study-cta'}));
+   return h('section',{class:'home-slide-content stack'},h('div',{class:'study-top'},h('span',{class:'course-chip'},chip),h('span',{class:'study-mark','aria-hidden':'true'},icon(glyph))),h('div',{class:'study-copy'},h('h2',{},title),detail?h('p',{class:'muted small'},detail):null),Number.isInteger(completed)&&Number.isInteger(total)&&total>0?h('div',{class:'study-progress'},h('div',{class:'home-progress-main'},h('progress',{class:'progress',max:total,value:completed,'aria-label':t('progress')}),h('span',{class:'muted small'},completed+' / '+total+' '+t('lessonsMany'))),h('strong',{class:'home-progress-value'},percent(completed,total)+'%')):null,btn(action,run,true,'arrow-right',{class:'btn primary study-cta'}));
  }
  function homeCarousel(nodes){
    const carousel=createHomeCarousel({h,icon,tr,refreshIcons:createIcons,reduceMotion:()=>state.motion||matchMedia('(prefers-reduced-motion: reduce)').matches});
@@ -184,7 +184,7 @@ function bootstrap({demo,validate,score,moveBlock,initialState,normalizeState,sh
    const fullTitle=courseTitle(),shortTitle=fullTitle.match(/^([A-Z][A-Z0-9]{1,15})\s+[—–-]\s+/)?.[1]||fullTitle;
    const primaryLabel=allDone?tr("Avvia simulazione","Start simulation"):last||done?t("continue"):t("start");
    const pilot=l?pilotFor(demo,l.id):null;
-   const resume=h("section",{class:"panel study-card stack","aria-labelledby":"home-study-title"},
+   const resume=h("section",{class:"home-slide-content stack","aria-labelledby":"home-study-title"},
      h("div",{class:"study-top"},h("span",{class:"course-chip",title:fullTitle},shortTitle),h("span",{class:"study-mark","aria-hidden":"true"},icon(allDone?"clipboard-check":"book-open"))),
      h("div",{class:"study-copy"},h("h2",{id:"home-study-title"},allDone?tr("Verifica la tua preparazione","Test your preparation"):l?loc(l.title):t("courses"))),
      h("div",{class:"study-progress"},h("div",{class:"home-progress-main"},progress(),h("span",{class:"muted small"},done+" / "+total+" "+t("lessonsMany"))),h("strong",{class:"home-progress-value"},percent(done,total)+"%")),
