@@ -89,21 +89,23 @@ try{
  await page.waitForTimeout(300);
  assert.equal(errors.filter(e=>/already been declared|Identifier .* has already been declared/i.test(e)).length,0,'deferred UI helpers must not collide in the global lexical environment');
  const loadingChecks=await page.evaluate(async()=>{
-  const root=document.querySelector('main'),fixture=document.createElement('div'),loading=document.createElement('p');
-  loading.setAttribute('role','status');loading.dataset.loadScope='page';loading.textContent='Caricamento…';fixture.append(loading);root.append(fixture);
+  const root=document.querySelector('main'),fixture=document.createElement('div'),loading=document.createElement('p'),chrome=document.createElement('div'),body=document.createElement('div');
+  chrome.className='page-heading';const title=document.createElement('h1'),back=document.createElement('button');title.textContent='QA page heading';back.className='btn back-link';back.textContent='Indietro';chrome.append(back,title);fixture.append(chrome,body);
+  loading.setAttribute('role','status');loading.dataset.loadScope='page';loading.textContent='Caricamento…';body.append(loading);root.append(fixture);
   const settle=()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));
   try{
    await settle();const pseudo=getComputedStyle(document.body,'::before');
    const marked=loading.dataset.loadingState==='page'&&document.body.dataset.pageLoading==='true',spins=pseudo.animationName==='loading-spin',centered=pseudo.position==='fixed'&&Math.abs(parseFloat(pseudo.top)-innerHeight/2)<2&&Math.abs(parseFloat(pseudo.left)-innerWidth/2)<20;
-   const content=document.createElement('p');content.textContent='Contenuto disponibile';fixture.replaceChildren(content);
-   await settle();const fade=root.getAnimations().some(a=>a.effect.getKeyframes().some(k=>k.opacity<1));
-   const inline=document.createElement('p');inline.setAttribute('role','status');inline.textContent='Loading questions…';fixture.replaceChildren(inline);await settle();
+   const content=document.createElement('p');content.textContent='Contenuto disponibile';body.replaceChildren(content);
+   await settle();const fade=body.getAnimations().some(a=>a.effect.getKeyframes().some(k=>k.opacity<1));
+   const headerStable=[title,back,chrome,fixture,root].every(e=>e.getAnimations().length===0&&getComputedStyle(e).opacity==='1');
+   const inline=document.createElement('p');inline.setAttribute('role','status');inline.textContent='Loading questions…';body.replaceChildren(inline);await settle();
    const local=inline.dataset.loadingState==='inline'&&!document.body.hasAttribute('data-page-loading')&&getComputedStyle(inline,'::before').animationName==='loading-spin'&&getComputedStyle(inline,'::before').position!=='fixed';
    inline.textContent='Access unavailable.';await settle();const restored=!inline.hasAttribute('data-loading-state');
-   return {marked,spins,centered,fade,local,restored};
+   return {marked,spins,centered,fade,headerStable,local,restored};
   }finally{fixture.remove()}
  });
- assert.deepEqual(loadingChecks,{marked:true,spins:true,centered:true,fade:true,local:true,restored:true});
+ assert.deepEqual(loadingChecks,{marked:true,spins:true,centered:true,fade:true,headerStable:true,local:true,restored:true});
  // Exercise the common native details rule, without a component-specific wrapper.
  const accordionMotion=await page.evaluate(async()=>{
   const supported=CSS.supports('selector(details::details-content)')&&CSS.supports('interpolate-size:allow-keywords')&&CSS.supports('transition-behavior:allow-discrete');

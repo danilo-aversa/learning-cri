@@ -291,11 +291,10 @@ h3{letter-spacing:var(--tracking-normal)}
 .step-tile .icon{transition:inline-size var(--step-selected-duration) var(--motion-ease),block-size var(--step-selected-duration) var(--motion-ease)}
 
 
-.page-enter{animation:portal-page-enter 180ms ease-out}
+/* .page-enter is a route-entry marker; loading-ui animates content only, never the main wrapper. */
 .step-enter{animation:reader-fade-in var(--reader-fade-duration) var(--motion-ease)}
 @keyframes reader-fade-in{from{opacity:0}to{opacity:1}}
 @keyframes reader-page-enter{from{opacity:.55;translate:0 var(--reader-enter-offset)}to{opacity:1;translate:0 0}}
-@keyframes portal-page-enter{from{opacity:.15}to{opacity:1}}
 
 .wb-accordion{inline-size:100%;align-self:center;transition:border-color var(--motion),background var(--motion)}
 .wb-accordion>summary{transition:background var(--motion),color var(--motion)}

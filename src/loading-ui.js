@@ -8,11 +8,16 @@ const statusSelector='[role="status"],[data-load-scope]';
 const didactic='.live-slide,.live-slide-measure,.live-preview,.live-screen-body,[data-didactic-surface]';
 const active=new Map();
 let pagePending=false;
+const entered=new WeakSet();
+// Page chrome is already available; never animate it or any ancestor that contains it.
+const stableChrome='.page-heading,.personal-course-detail-heading,.personal-course-learner-heading,.teacher-builder-heading,.studio-toolbar-title,.wiki-article .reader-step-heading,.teacher-parent-navigation,.teacher-area-stepper,.page-back-slot,.back-link,h1';
+const noFade=stableChrome+',[data-loading-state]';
 const visible=el=>!el.closest('[hidden],'+didactic)&&el.getClientRects().length>0;
 const main=()=>document.querySelector('#main,#account-main');
 function fade(el){
  if(!el?.isConnected||!visible(el)||typeof el.animate!=='function'||document.documentElement.dataset.motion==='reduce'||matchMedia('(prefers-reduced-motion: reduce)').matches)return;
- if(el.classList.contains('page-enter')&&el.getAnimations().some(a=>a.playState==='running'))return;
+ if(el.matches(noFade))return;
+ if(el.querySelector(noFade)){for(const child of el.children)fade(child);return}
  el.animate([{opacity:0.15},{opacity:1}],{duration:180,easing:'ease-out'});
 }
 function refresh(){
@@ -32,7 +37,9 @@ function refresh(){
  const nextPage=[...pending.values()].some(x=>x.scope==='page');
  document.body.toggleAttribute('data-page-loading',nextPage);
  if(nextPage)document.body.dataset.pageLoading='true';
- if(pagePending&&!nextPage)fade(root);
+ const entering=!!root&&root.classList.contains('page-enter')&&!entered.has(root);
+ if(entering)entered.add(root);
+ if(!nextPage&&(pagePending||entering)&&root)for(const child of root.children)fade(child);
  if(!nextPage&&!pagePending){
   const doneParents=new Set();
   for(const [el,info] of active){
