@@ -14,22 +14,22 @@ export function createHomeworkCloudUI(ctx){
  const choice=(items)=>h('select',{},items.map(([v,t])=>h('option',{value:v},t)));
  const stateName=x=>({ASSIGNED:tr('Da svolgere','To do'),IN_PROGRESS:tr('In corso','In progress'),SUBMITTED:tr('Consegnato','Submitted'),IN_REVIEW:tr('In correzione','In review'),GRADED:tr('Valutato','Graded'),RETURNED_FOR_REVISION:tr('Da rivedere','Returned'),CANCELLED:tr('Annullato','Cancelled'),WITHDRAWN:tr('Ritirato','Withdrawn'),REVOKED:tr('Revocato','Revoked')})[x]||x;
  const errorText=e=>({login:tr('Accedi con un account confermato.','Sign in with a confirmed account.'),'account-changed':tr('Account cambiato. Ricarica la pagina.','Account changed. Reload the page.'),'40001':tr('Conflitto di revisione. Ricarica prima di modificare.','Revision conflict. Reload before editing.'),'42501':tr('Accesso non autorizzato.','Not authorized.'),'22023':tr('Operazione non valida o non disponibile.','Invalid or unavailable operation.')})[e?.message]||tr('Richiesta non riuscita. Nessun salvataggio confermato.','Request failed. No save confirmed.');
- let route='',generation=0,model=null,user=null,error=null,busy=false,workspace=null,step=0,reviewDraft=null,assignmentRequest=null,verifying=false,serverOffset=0,author=null,activeFetch=null;
- function clear(){generation++;workspace?.dispose();workspace=null;route='';model=null;user=null;error=null;busy=false;reviewDraft=null;assignmentRequest=null;step=0;verifying=false;serverOffset=0;author=null;activeFetch=null}
- const pending=()=>!!(busy||workspace&&(workspace.state().dirty||workspace.state().pending)||reviewDraft?.dirty||assignmentRequest||author?.dirty||author?.pending);
+ let route='',generation=0,model=null,user=null,error=null,busy=false,reading=false,workspace=null,step=0,reviewDraft=null,assignmentRequest=null,verifying=false,serverOffset=0,author=null,activeFetch=null;
+ function clear(){generation++;workspace?.dispose();workspace=null;route='';model=null;user=null;error=null;busy=false;reading=false;reviewDraft=null;assignmentRequest=null;step=0;verifying=false;serverOffset=0;author=null;activeFetch=null}
+ const pending=()=>!!((busy&&!reading)||workspace&&(workspace.state().dirty||workspace.state().pending)||reviewDraft?.dirty||assignmentRequest||author?.dirty||author?.pending);
  const canLeave=target=>target===route||!pending()||ctx.confirm(tr('Uscire senza confermare le modifiche?','Leave without confirming changes?'));
  async function revalidate(){if(!route||!enabled())return;if(!user){verifying=false;refresh();return}const token=generation,key=route,expected=user;verifying=true;refresh();try{const identity=await api.identity();if(!valid(token,key))return;if(identity.userId!==expected)throw Error('account-changed');if(activeFetch)await activeFetch(expected);if(!valid(token,key))return;verifying=false;refresh()}catch(e){if(valid(token,key)){workspace?.dispose();workspace=null;model=null;reviewDraft=null;assignmentRequest=null;author=null;user=null;error=e;verifying=false;refresh()}}}
  function conceal(){if(route){verifying=true;refresh()}}
  function valid(token,key){return token===generation&&route===key&&enabled()}
  async function load(key,fetch){
-  const token=++generation;activeFetch=fetch;busy=true;error=null;model=null;user=null;
+  const token=++generation;activeFetch=fetch;busy=true;reading=true;error=null;model=null;user=null;
   try{
    const identity=await api.identity();if(!valid(token,key))return;
    const data=await fetch(identity.userId);if(!valid(token,key))return;
    user=identity.userId;model=data;
    if(key.startsWith('homework-cloud-run/')&&data.detail?.document){workspace=createCloudWorkspace(api,data.detail,user);serverOffset=Number.isFinite(Date.parse(data.detail.serverNow))?Date.parse(data.detail.serverNow)-Date.now():0}
   }catch(e){if(valid(token,key))error=e}
-  finally{if(valid(token,key)){busy=false;refresh()}}
+  finally{if(valid(token,key)){busy=false;reading=false;refresh()}}
  }
  function enter(key,fetch){if(route!==key){clear();route=key;void load(key,fetch)}}
  function reload(fetch){const key=route;if(pending()&&!ctx.confirm(tr('Ricaricare? Le modifiche non confermate saranno perse.','Reload? Unconfirmed changes will be lost.')))return;workspace?.dispose();workspace=null;reviewDraft=null;assignmentRequest=null;author=null;void load(key,fetch);refresh()}

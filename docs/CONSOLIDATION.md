@@ -55,3 +55,7 @@ Evidence for this pass:
 ## Hosted CI consolidation — first full verification
 
 Owner authorized standard GitHub-hosted Actions on this public repository. Draft PR [#100](https://github.com/danilo-aversa/learning-cri/pull/100), no deployment or hosted DB mutation. Baseline candidate f10c9f7: native suite 472/473, only obsolete compact-picker fixture (now lazy options); calendar native suite and cloud-browser job passed. Calendar browser failed on invalid mock UUIDs; authenticated local stack booted and real Auth, JWT Classroom, publication, invitation and logout passed, then obsolete seven-tab course-detail assertion stopped the run. The fixes exercise the current four-tab detail and edition-scoped results, settings version history and actual editor route. The next candidate additionally exercises real browser progress retry and lost acknowledgements on the disposable Supabase stack. Keep failed receipts; do not weaken behavior assertions or mark the candidate accepted until checks finish.
+
+### CI-discovered navigation defect
+
+The Homework studio previously treated a read-only initial fetch as an unsaved mutation. The hash guard asked for discard confirmation and blocked ordinary navigation. Separate read loading from protected writes; retain dirty/pending workspace protections and generation-based stale-response suppression. Unit tests cover leaving a pending read and refusing to leave unsaved edits; the real authenticated Chromium test holds a Homework RPC during navigation.
