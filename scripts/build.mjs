@@ -10,3 +10,6 @@ await cp('styles/presentation-themes.css','dist/styles/presentation-themes.css')
 
 // Shared field treatment also applies to standalone pages in the cloud build.
 await cp('styles/text-entry.css','dist/styles/text-entry.css');
+
+// Technical UI gallery: standalone, unlinked, synthetic-only; same compiled styles.
+let gallery=await readFile('design-system.html','utf8');gallery=gallery.replace('styles/tailwind-preview.css','styles/tailwind.css');await writeFile('dist/design-system.html',gallery);await cp('styles/design-system-gallery.css','dist/styles/design-system-gallery.css');

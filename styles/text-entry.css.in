@@ -1,0 +1,112 @@
+/* Management UI only. Positive route allowlist: new learning routes do not
+   accidentally inherit these rules. Native controls remain native.
+   Embedded didactic previews are excluded, even inside management routes. */
+:root @MANAGEMENT_SCOPE@ :is(input:not([type]),input:is([type=text],[type=search],[type=email],[type=password],[type=url],[type=tel],[type=number]),textarea,[contenteditable=true],[contenteditable=plaintext-only],select:not([multiple]):not([size]:not([size='1']))):not(:where(.search-box input,.cri-type-search input,.calendar-source-select select,.studio-step-title-input,.diagram-inline-text,.diagram-edge-input))@DIDACTIC_EXCLUSION@,
+:root @MANAGEMENT_SCOPE@ :is(.search-box,.cri-type-search):has(input):not([hidden])@DIDACTIC_EXCLUSION@,
+:root @MANAGEMENT_SCOPE@ .calendar-source-select:has(select)@DIDACTIC_EXCLUSION@,
+:root @MANAGEMENT_SCOPE@ .cri-type-picker>summary@DIDACTIC_EXCLUSION@{
+  border:var(--stroke) solid var(--control-border);
+  background-color:transparent;
+  min-inline-size:0;
+  max-inline-size:100%;
+}
+:root @MANAGEMENT_SCOPE@ select:not([multiple]):not([size]:not([size='1'])):not(:where(.calendar-source-select select))@DIDACTIC_EXCLUSION@{
+  border-radius:var(--br-standard);
+  color:var(--text);
+  appearance:auto;
+  min-block-size:var(--target);
+  cursor:pointer;
+}
+:root @MANAGEMENT_SCOPE@ select:not([multiple]):not([size]:not([size='1'])):disabled@DIDACTIC_EXCLUSION@{
+  cursor:default;
+}
+:root @MANAGEMENT_SCOPE@ select:not([multiple]):not([size]:not([size='1'])) option@DIDACTIC_EXCLUSION@,
+:root @MANAGEMENT_SCOPE@ select:not([multiple]):not([size]:not([size='1'])) optgroup@DIDACTIC_EXCLUSION@{
+  background-color:var(--surface);
+  color:var(--text);
+}
+:root @MANAGEMENT_SCOPE@ :is(.search-box,.cri-type-search) input@DIDACTIC_EXCLUSION@,
+:root @MANAGEMENT_SCOPE@ .calendar-source-select select@DIDACTIC_EXCLUSION@{
+  border:0;
+  background-color:transparent;
+}
+:root @MANAGEMENT_SCOPE@ :is(.studio-step-title-input,.diagram-inline-text,.diagram-edge-input)@DIDACTIC_EXCLUSION@:not(:focus){
+  outline:var(--stroke) solid var(--control-border);
+  outline-offset:calc(-1 * var(--stroke));
+}
+/* Keep dimensions and the native or explicit chevron unchanged on hover. */
+@media (hover:hover) and (pointer:fine) and (forced-colors:none){
+  :root:not([data-contrast=high]) @MANAGEMENT_SCOPE@ :is(input:not([type]),input:is([type=text],[type=search],[type=email],[type=password],[type=url],[type=tel],[type=number]),textarea,[contenteditable=true],[contenteditable=plaintext-only],select:not([multiple]):not([size]:not([size='1']))):not(:where(.search-box input,.cri-type-search input,.calendar-source-select select,.studio-step-title-input,.diagram-inline-text,.diagram-edge-input))@DIDACTIC_EXCLUSION@:not(:is(:hover,:focus,:open,[aria-invalid=true],:user-invalid)),
+  :root:not([data-contrast=high]) @MANAGEMENT_SCOPE@ :is(.search-box,.cri-type-search):has(input):not([hidden])@DIDACTIC_EXCLUSION@:not(:is(:hover,:focus-within,:has(input[aria-invalid=true],input:user-invalid))),
+  :root:not([data-contrast=high]) @MANAGEMENT_SCOPE@ .calendar-source-select:has(select)@DIDACTIC_EXCLUSION@:not(:is(:hover,:focus-within,:has(select:is(:open,[aria-invalid=true],:user-invalid)))),
+  :root:not([data-contrast=high]) @MANAGEMENT_SCOPE@ .cri-type-picker>summary@DIDACTIC_EXCLUSION@:not(:is(:hover,:focus,details[open]>summary,[aria-invalid=true])){
+    border-color:transparent;
+  }
+  :root:not([data-contrast=high]) @MANAGEMENT_SCOPE@ :is(.studio-step-title-input,.diagram-inline-text,.diagram-edge-input)@DIDACTIC_EXCLUSION@:not(:is(:hover,:focus,:open,[aria-invalid=true],:user-invalid)){
+    outline-color:transparent;
+  }
+}
+:root @MANAGEMENT_SCOPE@ :is(input:not([type]),input:is([type=text],[type=search],[type=email],[type=password],[type=url],[type=tel],[type=number]),textarea,[contenteditable=true],[contenteditable=plaintext-only],select:not([multiple]):not([size]:not([size='1']))):not(:where(.search-box input,.cri-type-search input,.calendar-source-select select,.studio-step-title-input,.diagram-inline-text,.diagram-edge-input))@DIDACTIC_EXCLUSION@:focus{
+  border-color:var(--control-border);
+}
+:root @MANAGEMENT_SCOPE@ :is(.search-box,.cri-type-search):has(input):not([hidden])@DIDACTIC_EXCLUSION@:focus-within,
+:root @MANAGEMENT_SCOPE@ .calendar-source-select:has(select)@DIDACTIC_EXCLUSION@:focus-within,
+:root @MANAGEMENT_SCOPE@ .cri-type-picker>summary@DIDACTIC_EXCLUSION@:is(:focus,details[open]>summary){
+  border-color:var(--accent);
+}
+:root @MANAGEMENT_SCOPE@ :is(.search-box,.cri-type-search):has(input):not([hidden])@DIDACTIC_EXCLUSION@:has(input:focus-visible),
+:root @MANAGEMENT_SCOPE@ .calendar-source-select:has(select)@DIDACTIC_EXCLUSION@:has(select:focus-visible){
+  outline:var(--focus-width) solid var(--focus-ring);
+  outline-offset:var(--focus-offset);
+}
+:root @MANAGEMENT_SCOPE@ :is(.search-box,.cri-type-search) input@DIDACTIC_EXCLUSION@:focus-visible,
+:root @MANAGEMENT_SCOPE@ .calendar-source-select select@DIDACTIC_EXCLUSION@:focus-visible{
+  outline:none;
+  box-shadow:none;
+}
+/* Validation and keyboard access take precedence over minimalism. */
+:root @MANAGEMENT_SCOPE@ :is(input:not([type]),input:is([type=text],[type=search],[type=email],[type=password],[type=url],[type=tel],[type=number]),textarea,[contenteditable=true],[contenteditable=plaintext-only],select:not([multiple]):not([size]:not([size='1']))):not(:where(.search-box input,.cri-type-search input,.calendar-source-select select,.studio-step-title-input,.diagram-inline-text,.diagram-edge-input))@DIDACTIC_EXCLUSION@:is([aria-invalid=true],:user-invalid),
+:root @MANAGEMENT_SCOPE@ :is(.search-box,.cri-type-search):has(input):not([hidden])@DIDACTIC_EXCLUSION@:has(input:is([aria-invalid=true],:user-invalid)),
+:root @MANAGEMENT_SCOPE@ .calendar-source-select:has(select)@DIDACTIC_EXCLUSION@:has(select:is([aria-invalid=true],:user-invalid)),
+:root @MANAGEMENT_SCOPE@ .cri-type-picker>summary@DIDACTIC_EXCLUSION@[aria-invalid=true]{
+  border-color:var(--error);
+}
+:root @MANAGEMENT_SCOPE@ :is(.studio-step-title-input,.diagram-inline-text,.diagram-edge-input)@DIDACTIC_EXCLUSION@:is([aria-invalid=true],:user-invalid){
+  outline:var(--stroke) solid var(--error);
+  outline-offset:calc(-1 * var(--stroke));
+}
+@media (forced-colors:active){
+  :root @MANAGEMENT_SCOPE@ :is(input:not([type]),input:is([type=text],[type=search],[type=email],[type=password],[type=url],[type=tel],[type=number]),textarea,[contenteditable=true],[contenteditable=plaintext-only],select:not([multiple]):not([size]:not([size='1']))):not(:where(.search-box input,.cri-type-search input,.calendar-source-select select,.studio-step-title-input,.diagram-inline-text,.diagram-edge-input))@DIDACTIC_EXCLUSION@,
+  :root @MANAGEMENT_SCOPE@ :is(.search-box,.cri-type-search):has(input):not([hidden])@DIDACTIC_EXCLUSION@,
+  :root @MANAGEMENT_SCOPE@ .calendar-source-select:has(select)@DIDACTIC_EXCLUSION@,
+  :root @MANAGEMENT_SCOPE@ .cri-type-picker>summary@DIDACTIC_EXCLUSION@{
+    border-color:ButtonText;
+  }
+  :root @MANAGEMENT_SCOPE@ :is(.studio-step-title-input,.diagram-inline-text,.diagram-edge-input)@DIDACTIC_EXCLUSION@:not(:focus){
+    outline-color:ButtonText;
+  }
+  :root @MANAGEMENT_SCOPE@ :is(.search-box,.cri-type-search):has(input):not([hidden])@DIDACTIC_EXCLUSION@:has(input:focus-visible),
+  :root @MANAGEMENT_SCOPE@ .calendar-source-select:has(select)@DIDACTIC_EXCLUSION@:has(select:focus-visible){
+    outline-color:Highlight;
+  }
+}
+
+/* Single-line management fields use the shared pill token. Keep multi-row editors and
+   dropdown panels square; the shape never changes border visibility or dimensions. */
+:root @MANAGEMENT_SCOPE@ :is(input:not([type]),input:is([type=text],[type=search],[type=email],[type=password],[type=url],[type=tel],[type=number]),select:not([multiple]):not([size]:not([size='1']))):not(:where(.search-box input,.cri-type-search input,.calendar-source-select select,.studio-step-title-input,.diagram-inline-text,.diagram-edge-input))@DIDACTIC_EXCLUSION@,
+:root @MANAGEMENT_SCOPE@ :is(.search-box,.cri-type-search):has(input):not([hidden])@DIDACTIC_EXCLUSION@,
+:root @MANAGEMENT_SCOPE@ .calendar-source-select:has(select)@DIDACTIC_EXCLUSION@,
+:root @MANAGEMENT_SCOPE@ :is(textarea[rows='1'],[contenteditable=true],[contenteditable=plaintext-only])[data-control-single-line=true]:not(:where(.search-box input,.cri-type-search input,.calendar-source-select select,.studio-step-title-input,.diagram-inline-text,.diagram-edge-input))@DIDACTIC_EXCLUSION@,
+:root @MANAGEMENT_SCOPE@ .cri-type-picker>summary@DIDACTIC_EXCLUSION@[data-control-single-line=true]{
+  border-radius:var(--br-pill);
+}
+:root @MANAGEMENT_SCOPE@ .cri-type-picker>summary@DIDACTIC_EXCLUSION@:not([data-control-single-line=true]){
+  border-radius:var(--br-standard);
+}
+
+/* Fail closed: multi-row text editors retain standard corners, even before JS runs,
+   during focus, or if an outdated line classification is still present. */
+:root @MANAGEMENT_SCOPE@ :is(textarea,[contenteditable=true],[contenteditable=plaintext-only]):not(:where(.search-box input,.cri-type-search input,.calendar-source-select select,.studio-step-title-input,.diagram-inline-text,.diagram-edge-input))@DIDACTIC_EXCLUSION@:not([data-control-single-line=true]),
+:root @MANAGEMENT_SCOPE@ textarea:not([rows='1']):not(:where(.search-box input,.cri-type-search input,.calendar-source-select select,.studio-step-title-input,.diagram-inline-text,.diagram-edge-input))@DIDACTIC_EXCLUSION@{
+  border-radius:var(--br-standard);
+}

@@ -1,3 +1,5 @@
+import {createReorderGrip} from './reorder-grip.js?v=1';
+import {createApplicationUI} from './application-ui.js?v=4';
 import {courseLanguages,contentLanguage} from './course-info.js?v=1';
 import {normalizedPoint,positionMarker} from "./image-hotspots.js?v=0.5.87";
 import {renderSequence} from "./reader-sequence.js?v=0.5.69";
@@ -14,6 +16,7 @@ import {createDraft,createStep,createBlock,blockTypes,clone,uid,bi,resourceIndex
 import {stepTypes,termTypes} from './reader.js?v=teacherflow3';
 export function createStudio(ctx){
  const {h,icon,btn,heading,stack,actions,loc,t,goto,save,render,getState,getCourse}=ctx;
+ const appUI=createApplicationUI({h,icon});
  const views=new Map();let menuSerial=0;
  const tr=(it,en)=>getState().language==='en'?en:it;
  const label=(k)=>t(k);
@@ -28,7 +31,7 @@ export function createStudio(ctx){
  function download(name,data){const blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=h('a',{href:url,download:name});document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000)}
  const button=(it,en,fn,ico=null,attrs={})=>btn(tr(it,en),ico==="trash-2"?guardDelete(fn,tr):fn,false,ico,attrs);
  const small=(it,en,fn,ico=null,attrs={})=>button(it,en,fn,ico,{...attrs,class:'btn studio-tool'});
- const iconButton=(it,en,ico,fn,attrs={})=>h('button',{type:'button',class:'btn studio-icon-button','aria-label':tr(it,en),title:tr(it,en),onClick:ico==='trash-2'?guardDelete(fn,tr):fn,...attrs},icon(ico));
+ const iconButton=(it,en,ico,fn,attrs={})=>appUI.iconButton(tr(it,en),ico,ico==='trash-2'?guardDelete(fn,tr):fn,{class:'btn studio-icon-button',...attrs});
  // Native popovers escape scrolling containers and close on outside click/Escape.
  function dropdown(trigger,groups,name){
    const menu=h('div',{id:'studio-dropdown-'+(++menuSerial),class:'studio-dropdown',popover:'auto','aria-label':name},groups.filter(g=>g.length).map(g=>h('div',{class:'studio-menu-group'},g.map(([label,ico,fn,disabled])=>{
@@ -169,14 +172,12 @@ export function createStudio(ctx){
     return [trigger,menu];
    }
    const editCell=(item,k)=>{
-    let pointerDrag=null;
     const findTarget=e=>{const target=document.elementFromPoint(e.clientX,e.clientY)?.closest('.studio-comparison-cell');return target&&target.closest('.studio-comparison-editor')===grip.closest('.studio-comparison-editor')?target:null};
-    const clearDrag=()=>{const editor=grip.closest('.studio-comparison-editor');editor?.querySelectorAll('.studio-dragging,.studio-drop-target').forEach(el=>el.classList.remove('studio-dragging','studio-drop-target'));pointerDrag=null};
-    const grip=h('span',{class:'studio-grip studio-comparison-grip',title:tr('Trascina per riordinare','Drag to reorder'),'aria-hidden':'true',
-     onPointerDown:e=>{if(!e.isPrimary||e.button!==0)return;e.preventDefault();e.stopPropagation();pointerDrag={id:e.pointerId,x:e.clientX,y:e.clientY,moved:false};grip.setPointerCapture(e.pointerId)},
-     onPointerMove:e=>{if(pointerDrag?.id!==e.pointerId)return;if(!pointerDrag.moved&&Math.hypot(e.clientX-pointerDrag.x,e.clientY-pointerDrag.y)<5)return;pointerDrag.moved=true;grip.closest('.studio-comparison-cell')?.classList.add('studio-dragging');const target=findTarget(e),editor=grip.closest('.studio-comparison-editor');editor?.querySelectorAll('.studio-drop-target').forEach(el=>el.classList.remove('studio-drop-target'));if(target&&Number(target.dataset.comparisonIndex)!==k)target.classList.add('studio-drop-target')},
-     onPointerUp:e=>{if(pointerDrag?.id!==e.pointerId)return;const target=pointerDrag.moved?findTarget(e):null,to=target?Number(target.dataset.comparisonIndex):-1;clearDrag();if(grip.hasPointerCapture(e.pointerId))grip.releasePointerCapture(e.pointerId);if(Number.isInteger(to)&&to>=0)reorderItem(k,to)},
-     onPointerCancel:clearDrag,onLostPointerCapture:clearDrag},icon('grip-vertical'));
+    const clearDrag=()=>{const editor=grip.closest('.studio-comparison-editor');editor?.querySelectorAll('.studio-dragging,.studio-drop-target').forEach(el=>el.classList.remove('studio-dragging','studio-drop-target'))};
+    const grip=createReorderGrip({h,icon,label:tr('Trascina per riordinare','Drag to reorder'),className:'studio-comparison-grip',findTarget,onClear:clearDrag,
+     onMove:e=>{grip.closest('.studio-comparison-cell')?.classList.add('studio-dragging');const target=findTarget(e),editor=grip.closest('.studio-comparison-editor');editor?.querySelectorAll('.studio-drop-target').forEach(el=>el.classList.remove('studio-drop-target'));if(target&&Number(target.dataset.comparisonIndex)!==k)target.classList.add('studio-drop-target')},
+     onDrop:target=>{const to=Number(target.dataset.comparisonIndex);if(Number.isInteger(to)&&to>=0)reorderItem(k,to)}
+    });
     const controls=h('div',{class:'studio-comparison-tools',role:'group','aria-label':tr('Comandi voce','Item controls')+' '+(k+1)},grip,
      iconButton('Sposta a sinistra','Move left','arrow-left',()=>reorderItem(k,k-1,'.studio-comparison-icon'),{disabled:k===0}),
      iconButton('Sposta a destra','Move right','arrow-right',()=>reorderItem(k,k+1,'.studio-comparison-icon'),{disabled:k===b.items.length-1}),

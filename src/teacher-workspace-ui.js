@@ -1,8 +1,10 @@
+import {createReorderGrip} from './reorder-grip.js?v=1';
+import {createApplicationUI} from './application-ui.js?v=4';
 import {createCourseTypePicker} from './course-type-picker.js?v=consolidation7';
 import {courseLanguages,contentLanguage,parseCourseInfo} from './course-info.js?v=1';
 import {diagnose,createDraft as lessonDraft} from './studio-core.js?v=teacherflow3';
 import {blankCourseDraft,appendCourseModule,renameCourseModule,moveCourseModule,moduleReferenced,removeCourseModule,validateCourseDraftMetadata,moveCourseLesson,renameCourseLesson,reorderCourseItem,courseModuleRecap} from './teacher-course-draft.js?v=teacherflow3';
-import {createQuestionBankPanel} from './question-bank-view.js?v=loading2';
+import {createQuestionBankPanel} from './question-bank-view.js?v=application-ui3';
 import {discardStudioDocument,applyStudioDocument,splitStudioPayload,studioDocuments} from './teacher-studio-session.js?v=teacherflow3';
 import {prepareCourseRelease} from './course-release.js?v=teacherflow3';
 // The workspace consumes the same portal DOM helpers; no separate UI framework.
@@ -10,7 +12,8 @@ export function createTeacherWorkspaceView({h,btn,heading,stack,actions,icon,ser
   let generation=0,active=null,dirty=false;
   const tr=(it,en)=>language()==='en'?en:it;
   const loc=x=>typeof x==='string'?x:x?.[language()]||x?.it||x?.en||'';
-  const notice=(message,alert=false,scope=null)=>h('p',{class:'small muted',role:alert?'alert':'status','data-load-scope':alert?null:scope},message);
+  const ui=createApplicationUI({h,icon,buttonFactory:btn});
+  const {notice}=ui;
   const errors=code=>({
     'signed-out':tr('Accedi con il tuo account docente.','Sign in with your teacher account.'),
     'forbidden':tr('Non disponi delle autorizzazioni richieste.','You do not have the required permissions.'),
@@ -100,15 +103,15 @@ export function createTeacherWorkspaceView({h,btn,heading,stack,actions,icon,ser
       }},locales.map(([key,name])=>h('option',{value:key},name)));
       languageSelect.value=contentLocale;
       const languageControl=h('label',{class:'teacher-builder-language',for:'teacher-content-language'},h('span',{class:'small muted'},tr('Lingua del contenuto','Content language')),languageSelect);languageControl.hidden=locales.length===1;
-      const tool=(label,glyph,fn,disabled=false,extra={})=>btn('',fn,false,glyph,{class:'btn atelier-icon-button teacher-builder-tool',disabled,'aria-label':label,title:label,...extra});
-      const command=(label,glyph,fn,primary=false,extra={})=>btn(label,fn,primary,glyph,{class:'btn teacher-command'+(primary?' primary':''),...extra});
+      const tool=(label,glyph,fn,disabled=false,extra={})=>ui.iconButton(label,glyph,fn,{class:'btn atelier-icon-button teacher-builder-tool',disabled,...extra});
+      const command=(label,glyph,fn,primary=false,extra={})=>ui.command(label,fn,primary,glyph,extra);
       const field=(key,label,multiline=false)=>{
         const id='teacher-'+key;
         const input=h(multiline?'textarea':'input',{id,maxlength:12000,type:multiline?null:'text',rows:multiline?2:null,lang:contentLocale,'aria-required':'true',onInput:e=>{
           working={...working,[key]:{...working[key],[contentLocale]:e.target.value}};markDirty();
         }});
         input.value=working[key]?.[contentLocale]||'';
-        return h('label',{class:'teacher-builder-field'+(multiline?' teacher-course-description':''),for:id},h('span',{},label),input);
+        return ui.field(label,input,{variant:'builder',id,multiline});
       };
       function paintMetadata(){
         const info=working.courseInfo||{languages:['it','en'],primaryLanguage:'it'};
@@ -116,7 +119,7 @@ export function createTeacherWorkspaceView({h,btn,heading,stack,actions,icon,ser
         const primary=h('select',{'aria-label':tr('Lingua principale','Primary language'),onChange:e=>{const key=e.target.value;const current=working.courseInfo||info;updateInfo({...current,primaryLanguage:key,languages:current.languages.length===1?[key]:['it','en']})}},allLocales.map(([key,name])=>h('option',{value:key},name)));primary.value=info.primaryLanguage;
         const multi=h('input',{type:'checkbox',onChange:e=>{const current=working.courseInfo||info;updateInfo({...current,languages:e.target.checked?['it','en']:[current.primaryLanguage]})}});multi.checked=info.languages.length>1;
         const languageSettings=h('div',{class:'teacher-language-settings'},h('label',{class:'teacher-language-primary'},h('span',{},tr('Lingua principale','Primary language')),primary),h('label',{class:'teacher-language-toggle'},multi,tr('Multilingua','Multilingual')),languageControl);
-        const infoField=(key,label)=>{const input=h('textarea',{rows:2,maxlength:12000,lang:contentLocale,'aria-label':label,onInput:e=>{const current=working.courseInfo||info;working={...working,courseInfo:{...current,[key]:{it:'',en:'',...current[key],[contentLocale]:e.target.value}}};markDirty()}});input.value=info[key]?.[contentLocale]||'';return h('label',{class:'teacher-builder-field'},label,input)};
+        const infoField=(key,label)=>{const input=h('textarea',{rows:2,maxlength:12000,lang:contentLocale,'aria-label':label,onInput:e=>{const current=working.courseInfo||info;working={...working,courseInfo:{...current,[key]:{it:'',en:'',...current[key],[contentLocale]:e.target.value}}};markDirty()}});input.value=info[key]?.[contentLocale]||'';return ui.field(label,input,{variant:'builder-plain'})};
         const duration=h('input',{type:'number',min:0,max:60000,step:1,value:info.durationMinutes||'',onInput:e=>{const next={...(working.courseInfo||info)};if(e.target.value==='')delete next.durationMinutes;else if(Number.isSafeInteger(Number(e.target.value))&&Number(e.target.value)>=0&&Number(e.target.value)<=60000)next.durationMinutes=Number(e.target.value);else return;working={...working,courseInfo:next};markDirty()}});
         const wasOpen=metadata.querySelector('.teacher-extra-metadata')?.open||false;
         const extra=accordion(tr('Altri dati del corso','Additional course details'),languageSettings,h('div',{class:'teacher-extra-grid'},infoField('audience',tr('Destinatari','Audience')),infoField('prerequisites',tr('Prerequisiti','Prerequisites')),infoField('objectives',tr('Obiettivi formativi','Learning objectives')),infoField('references',tr('Riferimenti documentali','References')),h('label',{class:'teacher-builder-field teacher-duration-field'},tr('Durata indicativa (minuti)','Estimated duration (minutes)'),duration)));extra.classList.add('teacher-extra-metadata');extra.open=wasOpen;
@@ -147,7 +150,6 @@ export function createTeacherWorkspaceView({h,btn,heading,stack,actions,icon,ser
         void loadClassification();
       }
       function dragHandle(kind,id,moduleId=null){
-        let drag=null;
         const rowSelector=kind==='module'?'.teacher-module-head':'.teacher-lesson-row';
         const scope=()=>handle.closest('.teacher-builder-modules');
         const target=e=>{
@@ -156,25 +158,14 @@ export function createTeacherWorkspaceView({h,btn,heading,stack,actions,icon,ser
           return {el,id:el.dataset.teacherItem,after:e.clientY>=el.getBoundingClientRect().top+el.getBoundingClientRect().height/2};
         };
         const clearMarks=()=>scope()?.querySelectorAll('[data-teacher-drop],[data-teacher-dragging]').forEach(el=>{delete el.dataset.teacherDrop;delete el.dataset.teacherDragging});
-        const clear=()=>{clearMarks();drag=null};
-        const handle=h('span',{class:'studio-grip teacher-builder-grip',title:tr('Trascina per riordinare','Drag to reorder'),'aria-hidden':'true',
-          onPointerDown:e=>{if(busy||!current()||!e.isPrimary||e.button!==0)return;e.preventDefault();e.stopPropagation();drag={pointer:e.pointerId,x:e.clientX,y:e.clientY,moved:false};handle.setPointerCapture(e.pointerId)},
-          onPointerMove:e=>{
-            if(drag?.pointer!==e.pointerId)return;
-            if(!drag.moved&&Math.hypot(e.clientX-drag.x,e.clientY-drag.y)<5)return;
-            drag.moved=true;clearMarks();
-            handle.closest(rowSelector).dataset.teacherDragging='true';
+        const handle=createReorderGrip({h,icon,label:tr('Trascina per riordinare','Drag to reorder'),className:'teacher-builder-grip',enabled:()=>!busy&&current(),findTarget:target,onClear:clearMarks,
+          onMove:e=>{
+            clearMarks();handle.closest(rowSelector).dataset.teacherDragging='true';
             if(e.clientY<48)window.scrollBy(0,-18);else if(e.clientY>window.innerHeight-48)window.scrollBy(0,18);
             const t=target(e);if(t)t.el.dataset.teacherDrop=t.after?'after':'before';
           },
-          onPointerUp:e=>{
-            if(drag?.pointer!==e.pointerId)return;
-            const t=drag.moved?target(e):null;clear();
-            if(handle.hasPointerCapture(e.pointerId))handle.releasePointerCapture(e.pointerId);
-            if(!t||busy||!current())return;
-            try{const next=reorderCourseItem(working,kind,id,t.id,t.after);if(next!==working){working=next;markDirty();paintModules();state.textContent=tr('Ordine aggiornato. Salva per confermare.','Order updated. Save to confirm.')}}catch(e){state.textContent=errors(e.code)}
-          },
-          onPointerCancel:clear,onLostPointerCapture:clear},icon('grip-vertical'));
+          onDrop:t=>{try{const next=reorderCourseItem(working,kind,id,t.id,t.after);if(next!==working){working=next;markDirty();paintModules();state.textContent=tr('Ordine aggiornato. Salva per confermare.','Order updated. Save to confirm.')}}catch(e){state.textContent=errors(e.code)}}
+        });
         return handle;
       }
       function recap(m){

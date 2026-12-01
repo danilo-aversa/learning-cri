@@ -12,7 +12,7 @@ test('Page back and primary actions share a single rounded command style',()=>{
 });
 test('Lesson Classroom belongs to the heading actions rather than a separate block',()=>{
  const app=read('src/app.js');
- assert.match(app,/class:"page-heading-actions screen-only"/);
+ assert.match(read('src/application-ui.js'),/class:"page-heading-actions screen-only"/);
  assert.match(app,/class:"btn primary teacher-command"\}\);view\.querySelector\("\.page-heading-actions"\)\?\.append\(classroomButton\)/);
  assert.doesNotMatch(app,/view\.prepend\(actions\(btn\("Classroom"/);
  assert.match(read('src/calendar-ui.js'),/action\('Classroom',\(\)=>launchClassroom\(e\.lessons\[0\]\),'presentation',true\)/);

@@ -13,7 +13,9 @@ try{
  await testScrollbarFrame(chromium);
  browser=await chromium.launch({headless:true});await testClassroomLayout(browser);await testPhoneToolbar(browser);const page=await browser.newPage({viewport:{width:1280,height:800}});
  const errors=[];page.on('pageerror',e=>errors.push(String(e)));
- await mkdir('qa',{recursive:true});await page.goto('http://127.0.0.1:8765/');
+ const waitRendered=()=>page.waitForFunction(()=>document.querySelector('#app')?.dataset.renderedRoute===(location.hash.slice(1)||'home')&&!document.querySelector('#main[data-page-leaving]'));
+ const gotoRendered=async url=>{await page.goto(url);await waitRendered()};
+ await mkdir('qa',{recursive:true});await gotoRendered('http://127.0.0.1:8765/');
  const button=name=>page.getByRole('button',{name,exact:true});
  await page.getByRole('heading',{name:'Il tuo percorso'}).waitFor();
  // Assert the actual CSS animation and stable global chrome on both directions.
@@ -55,7 +57,7 @@ try{
 
  // Page back commands reserve only a circle; expanding never moves the title.
  await page.setViewportSize({width:1920,height:900});
- await page.goto('http://127.0.0.1:8765/#settings');
+ await gotoRendered('http://127.0.0.1:8765/#settings');
  const pageBack=page.locator('.page-heading .page-back-slot>.back-link').first();
  // Management field radius follows rendered rows, including a focused two-row description.
  const radiusResults=await page.evaluate(async()=>{
@@ -74,7 +76,7 @@ try{
    return {short,input,description,wrapped,cleared,standard:parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--br-standard'))*parseFloat(getComputedStyle(document.documentElement).fontSize)};
   }finally{fixture.remove()}
  });
- assert.ok(radiusResults.short>100&&radiusResults.input>100&&radiusResults.cleared>100,'single-line fields use pill radius');
+ assert.ok(radiusResults.short>100&&radiusResults.input>100&&radiusResults.cleared>100,'single-line fields use pill radius: '+JSON.stringify(radiusResults));
  assert.ok(Math.abs(radiusResults.description-radiusResults.standard)<1&&Math.abs(radiusResults.wrapped-radiusResults.standard)<1,'multiline fields keep standard radius including focus');
 
  await pageBack.waitFor({state:'visible'});
@@ -85,23 +87,24 @@ try{
  await page.waitForFunction(()=>window.scrollY===0);
  const headerTitle=page.locator('.page-heading h1').first();
  const documentBox=locator=>locator.evaluate(el=>{const r=el.getBoundingClientRect();return {x:r.x+scrollX,y:r.y+scrollY,width:r.width,height:r.height}});
- const beforeBack=await documentBox(pageBack),beforeTitle=await documentBox(headerTitle);
+ const titleTextBox=locator=>locator.evaluate(el=>{const range=document.createRange();range.selectNodeContents(el);const r=range.getBoundingClientRect();return {x:r.x+scrollX,y:r.y+scrollY,width:r.width,height:r.height}});
+ const beforeBack=await documentBox(pageBack),beforeTitle=await documentBox(headerTitle),beforeText=await titleTextBox(headerTitle);
  assert.ok(Math.abs(beforeBack.width-beforeBack.height)<2,'resting back control is circular');
  assert.ok(await pageBack.evaluate(e=>Math.abs(e.getBoundingClientRect().height-2.35*parseFloat(getComputedStyle(document.documentElement).fontSize))<1),'page back uses 2.35rem diameter');
- assert.ok(beforeTitle.x-(beforeBack.x+beforeBack.width)>=15,'page back has increased title clearance');
+ assert.ok(beforeText.x-(beforeBack.x+beforeBack.width)>=15,'back has clearance from the rendered centered title: '+JSON.stringify({beforeBack,beforeTitle,beforeText}));
  await pageBack.hover();
  await page.waitForFunction(()=>{const b=document.querySelector('.page-back-slot>.back-link');return b&&b.getBoundingClientRect().width>b.getBoundingClientRect().height+12});
  await page.waitForTimeout(220);
- const afterBack=await documentBox(pageBack),afterTitle=await documentBox(headerTitle);
+ const afterBack=await documentBox(pageBack),afterTitle=await documentBox(headerTitle),afterText=await titleTextBox(headerTitle);
  assert.ok(afterBack.x<beforeBack.x&&Math.abs(afterBack.x+afterBack.width-beforeBack.x-beforeBack.width)<2,'back expands outward only');
- assert.ok(Math.abs(afterTitle.x-beforeTitle.x)<1&&Math.abs(afterTitle.y-beforeTitle.y)<1,'title remains stationary: '+JSON.stringify({beforeTitle,afterTitle}));
+ assert.ok(Math.abs(afterTitle.x-beforeTitle.x)<1&&Math.abs(afterTitle.y-beforeTitle.y)<1&&Math.abs(afterText.x-beforeText.x)<1&&Math.abs(afterText.y-beforeText.y)<1,'title box and glyphs remain stationary: '+JSON.stringify({beforeTitle,afterTitle,beforeText,afterText}));
  assert.ok(await pageBack.evaluate(e=>e.querySelector('.icon').getBoundingClientRect().right<=e.querySelector('.page-back-label').getBoundingClientRect().left+1),'expanded back icon precedes its label');
  await page.mouse.move(0,0);
  await page.setViewportSize({width:390,height:844});
  await page.waitForTimeout(250);
  assert.ok(await pageBack.evaluate(e=>{const b=e.getBoundingClientRect();return b.left>=0&&b.right<=document.documentElement.clientWidth&&Math.abs(b.width-b.height)<2}),'narrow view keeps back on-screen');
  await page.setViewportSize({width:1280,height:800});
- await page.goto('http://127.0.0.1:8765/');
+ await gotoRendered('http://127.0.0.1:8765/');
  await page.getByRole('heading',{name:'Il tuo percorso'}).waitFor();
 
  // Loading is accessible, centred, animated and replaced by an opacity-only entrance.
@@ -176,40 +179,40 @@ try{
  assert.ok(page.url().includes('#library/article/'));
  await page.getByRole('button',{name:'Salva nei preferiti'}).click();
  assert.equal(await page.locator('.wiki-action[aria-pressed=true]').count(),1);
- await page.goBack();
+ await page.goBack();await waitRendered();
  await page.locator('.wiki-result').first().waitFor();
  assert.equal(await page.getByRole('searchbox',{name:'Cerca un concetto'}).inputValue(),'Prevenzione');
- await page.goto('http://127.0.0.1:8765/#library/bookmarks');
+ await gotoRendered('http://127.0.0.1:8765/#library/bookmarks');
  await page.locator('.wiki-result').first().waitFor();
  assert.equal(await page.locator('.wiki-result').count(),1);
- await page.goto('http://127.0.0.1:8765/#library/recent');
+ await gotoRendered('http://127.0.0.1:8765/#library/recent');
  await page.locator('.wiki-result').first().waitFor();
  assert.ok(await page.locator('.wiki-result').count()>0);
- await page.goto('http://127.0.0.1:8765/#library');
+ await gotoRendered('http://127.0.0.1:8765/#library');
  await page.getByRole('heading',{name:'Enciclopedia'}).waitFor();
  await page.getByRole('searchbox',{name:'Cerca un concetto'}).fill('prevenzone');
  assert.ok(await page.locator('.wiki-result').count()>0);
- await page.goto('http://127.0.0.1:8765/#library');
+ await gotoRendered('http://127.0.0.1:8765/#library');
  await page.locator('.wiki-filter-details summary').click();
  await page.getByLabel('Argomento',{exact:true}).selectOption('civil-protection');
  assert.ok(await page.locator('.wiki-result').count()>0);
  await page.getByRole('link',{name:'Nuova voce'}).click();
  await page.getByRole('heading',{name:'Nuova voce'}).waitFor();
  assert.ok(await page.getByRole('button',{name:'Esporta pacchetto validato'}).isVisible());
- await page.goto('http://127.0.0.1:8765/#home');
+ await gotoRendered('http://127.0.0.1:8765/#home');
  // The offline build must never offer personal appointment creation.
  await page.locator('.calendar-home .resource-heading').click();
  await page.getByRole('heading',{name:'Calendario corsi',exact:true}).waitFor();
  assert.equal(await page.locator('.calendar-editor,.calendar-filter').count(),0);
  assert.equal(await page.locator('.calendar-event-row').count(),0);
- await page.goto('http://127.0.0.1:8765/#home');
+ await gotoRendered('http://127.0.0.1:8765/#home');
  await button('Corsi').click();await button('Apri').click();await button('Apri').first().click();
  const firstDemoQ=demo.questions.find(q=>q.id===demo.lessons[0].blocks.find(b=>b.type==='question').ref);
  await page.locator('.quiz-options').first().locator('input[type=radio][value="'+((firstDemoQ.correct+1)%firstDemoQ.options.length)+'"]').check();await button('Verifica').click();
  await page.locator('.answer-outcome.failure').waitFor();await button('Riprova').click();
  await page.locator('.quiz-options').first().locator('input[type=radio][value="'+firstDemoQ.correct+'"]').check();await button('Verifica').click();await page.locator('.answer-outcome.success').waitFor();
  await button('Completa lezione').click();await page.getByRole('heading',{name:'Le attività di protezione civile'}).waitFor();
- await page.goto('http://127.0.0.1:8765/#practice');
+ await gotoRendered('http://127.0.0.1:8765/#practice');
  assert.equal(await page.locator('.guided-practice-modes .mode-card').count(),2);
  assert.equal(await page.getByText('Motore quiz e test',{exact:true}).count(),0);
  await button('Inizia').last().click();
@@ -219,8 +222,8 @@ try{
  await page.screenshot({path:'qa/guided-levels.png',fullPage:true});
  await button('Personalizza').click();
  await page.getByRole('heading',{name:'Configurazione',exact:true}).waitFor();
- await page.goto('http://127.0.0.1:8765/#practice-level/training');
- await button('Facile').click();await page.waitForURL('**/#assessment-run');
+ await gotoRendered('http://127.0.0.1:8765/#practice-level/training');
+ await button('Facile').click();await page.waitForURL('**/#assessment-run');await waitRendered();
  await page.locator('.quiz-segment.is-current').waitFor({state:'visible'});
  assert.equal(await page.locator('.quiz-clock').count(),0);
  assert.equal(await page.locator('.quiz-segment').count(),6);
@@ -311,7 +314,7 @@ try{
  await page.locator('.quiz-result-actions').getByRole('button',{name:'Analisi dettagliata',exact:true}).click();
  await page.getByRole('heading',{name:'Analisi dettagliata',exact:true}).waitFor();
  assert.equal(await page.locator('.quiz-report-metrics').count(),1);
- await page.goBack();await page.getByRole('heading',{name:'Risultato test',exact:true}).waitFor();
+ await page.goBack();await waitRendered();await page.getByRole('heading',{name:'Risultato test',exact:true}).waitFor();
  assert.equal(await page.locator('.quiz-result-page').getAttribute('data-result-phase'),'complete','reopened results must not replay');
 
  const answerReview=page.locator('#quiz-answer-review');
@@ -372,12 +375,12 @@ try{
  assert.ok(await answerReview.locator('.quiz-answer-review-link').count()>0);
  assert.equal(await answerReview.locator('.quiz-answer-body .feedback-status').count(),0);
  await page.screenshot({path:'qa/compact-answer-review.png',fullPage:true});
- await page.goto('http://127.0.0.1:8765/#practice-level/exam');
+ await gotoRendered('http://127.0.0.1:8765/#practice-level/exam');
  await button('Facile').click();
- await page.waitForURL('**/#assessment-run');
+ await page.waitForURL('**/#assessment-run');await waitRendered();
  for(let i=0;i<6;i++){await page.getByRole('radio').first().check();await button('Conferma').click();if(i<5){assert.equal(await page.locator('.quiz-segment.is-correct,.quiz-segment.is-incorrect').count(),0);assert.equal(await page.locator('.quiz-segment.is-recorded').count(),i+1)}}
  await page.getByRole('heading',{name:'Risultato test',exact:true}).waitFor();
- await page.goto('http://127.0.0.1:8765/#settings');
+ await gotoRendered('http://127.0.0.1:8765/#settings');
  const settingsPage=page.locator('.settings-page');
  await settingsPage.waitFor();
  assert.equal(await settingsPage.locator('.settings-group').count(),4);
@@ -401,10 +404,10 @@ try{
  await page.getByLabel('Reduce motion',{exact:true}).check();
  await page.getByLabel('Theme',{exact:true}).selectOption('dark');
  assert.equal(await page.locator('html').getAttribute('data-theme'),'dark');
- await page.goto('http://127.0.0.1:8765/#home');
+ await gotoRendered('http://127.0.0.1:8765/#home');
  await page.screenshot({path:'qa/home-dark.png',fullPage:true});
  await page.setViewportSize({width:320,height:800});
- await page.goto('http://127.0.0.1:8765/#home');
+ await gotoRendered('http://127.0.0.1:8765/#home');
  await page.getByRole('heading',{name:'Your learning path',exact:true}).waitFor();
  assert.equal(await page.locator('html').getAttribute('lang'),'en');
  assert.equal(await page.locator('html').getAttribute('data-contrast'),'high');
@@ -419,18 +422,18 @@ try{
  await page.screenshot({path:'qa/home-mobile-resource.png'});
 
  for(const route of ['courses','course','lesson/l1','practice','library','profile','settings','editor/l1','manual','present/l1']){
-   await page.goto('http://127.0.0.1:8765/#'+route);
+   await gotoRendered('http://127.0.0.1:8765/#'+route);
    await page.locator(route.startsWith('editor/')?'#studio-lesson-title':'main h1').waitFor();
    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth+1),route+' 320px / 200% must reflow');
  }
- await page.goto('http://127.0.0.1:8765/#home');
+ await gotoRendered('http://127.0.0.1:8765/#home');
  await page.reload();assert.equal(await page.locator('html').getAttribute('lang'),'en');
  await page.setViewportSize({width:1280,height:800});
- await page.goto('http://127.0.0.1:8765/#editor/l1');await page.locator('.studio-workspace').waitFor();
+ await gotoRendered('http://127.0.0.1:8765/#editor/l1');await page.locator('.studio-workspace').waitFor();
  assert.equal(await page.locator('.editor-view h1,.editor-view .back-link,.studio-sidebar').count(),0);
  await page.setViewportSize({width:1920,height:1000});
  assert.equal(await page.locator('.studio-properties,.studio-sidebar').count(),0);
- await page.goto('http://127.0.0.1:8765/#settings');await page.getByLabel('Text size',{exact:true}).selectOption('100');await page.goto('http://127.0.0.1:8765/#editor/l1');await page.locator('.studio-document').waitFor();
+ await gotoRendered('http://127.0.0.1:8765/#settings');await page.getByLabel('Text size',{exact:true}).selectOption('100');await gotoRendered('http://127.0.0.1:8765/#editor/l1');await page.locator('.studio-document').waitFor();
  assert.equal(await page.locator('.studio-stepper-row .studio-stepper').count(),1);assert.equal(await page.locator('.studio-block-body[hidden]').count(),0);assert.ok(await page.locator('.studio-block-body').count()>0);
  await button('Actions').click();await page.locator('.studio-dropdown:popover-open').getByRole('button',{name:'Change step type',exact:true}).click();
  await page.locator('.studio-step-type-dialog[open]').waitFor();await page.locator('.studio-step-type-dialog').getByRole('button',{name:'Cancel',exact:true}).click();
@@ -491,7 +494,7 @@ try{
  await button('Continue').click();await page.locator('.reader-step .quiz-options').waitFor();assert.equal(await page.evaluate(()=>localStorage.getItem('learning-cri-v01')),beforePreview);
  await button('Back to editor').click();await page.locator('.studio-workspace').waitFor();assert.equal(await page.locator('.studio-question-option input:checked').count(),3);
  await page.reload();await page.locator('.studio-step-row').last().click();assert.equal(await page.locator('.studio-question-option input:checked').count(),3);
- await page.goto('http://127.0.0.1:8765/#studio');await page.getByRole('heading',{name:'Teaching Studio',exact:true}).waitFor();assert.ok(await page.locator('.studio-draft-row').count()>0);
+ await gotoRendered('http://127.0.0.1:8765/#studio');await page.getByRole('heading',{name:'Teaching Studio',exact:true}).waitFor();assert.ok(await page.locator('.studio-draft-row').count()>0);
  await page.locator('.studio-hub-grid button').nth(1).click();await page.locator('.studio-workspace').waitFor();assert.equal(await page.locator('.studio-step-strip .step-tile').count(),1);assert.equal(await page.locator('.studio-step-strip .step-link').count(),0);
  await button('Add step').click();await page.locator('.studio-dropdown:popover-open').waitFor();await page.keyboard.press('Escape');await page.locator('.studio-dropdown:popover-open').waitFor({state:'hidden'});await button('Add step').click();await page.locator('.studio-dropdown:popover-open').getByRole('button',{name:'Theory',exact:true}).click();
  assert.equal(await page.locator('.studio-step-strip .step-tile').count(),2);assert.equal(await page.locator('.studio-step-strip .step-link').count(),0);
@@ -546,8 +549,8 @@ try{
 await button('Actions').click();await button('Back to drafts').click();await page.locator('.studio-hub-grid').waitFor();
 
  // Exercise a new guided draft, backup/recovery, and author a new resource pair.
- await page.goto('http://127.0.0.1:8765/#settings');await page.getByLabel('Text size',{exact:true}).selectOption('100');await page.getByLabel('High contrast',{exact:true}).uncheck();await page.getByLabel('Theme',{exact:true}).selectOption('light');await page.getByLabel('Reduce motion',{exact:true}).uncheck();
- await page.goto('http://127.0.0.1:8765/#studio');await page.locator('.studio-hub-grid button').first().click();await page.locator('.studio-wizard').waitFor();
+ await gotoRendered('http://127.0.0.1:8765/#settings');await page.getByLabel('Text size',{exact:true}).selectOption('100');await page.getByLabel('High contrast',{exact:true}).uncheck();await page.getByLabel('Theme',{exact:true}).selectOption('light');await page.getByLabel('Reduce motion',{exact:true}).uncheck();
+ await gotoRendered('http://127.0.0.1:8765/#studio');await page.locator('.studio-hub-grid button').first().click();await page.locator('.studio-wizard').waitFor();
  await page.getByLabel('Lesson title',{exact:true}).fill('Authoring test');await page.getByLabel('Content language',{exact:true}).selectOption('it');await page.getByLabel('Lesson title',{exact:true}).fill('Prova editor');await page.getByLabel('Content language',{exact:true}).selectOption('en');
  await button('Actions').click();await button('Knowledge base').click();await button('New concept').click();await page.getByLabel('Concept title',{exact:true}).fill('Synthetic concept');await page.getByLabel('Definition',{exact:true}).fill('Synthetic definition.');await page.getByLabel('Source',{exact:true}).selectOption('system');await page.getByLabel('Content language',{exact:true}).selectOption('it');await page.getByLabel('Concept title',{exact:true}).fill('Concetto sintetico');await page.getByLabel('Definition',{exact:true}).fill('Definizione sintetica.');await page.getByLabel('Content language',{exact:true}).selectOption('en');
  await button('Actions').click();await button('Question bank').click();await button('New question').click();await page.getByLabel('Question',{exact:true}).fill('Synthetic question?');await page.getByLabel('Assessed concept',{exact:true}).selectOption({label:'Synthetic concept'});await page.getByLabel('Option 1',{exact:true}).fill('Option one');await page.getByLabel('Option 2',{exact:true}).fill('Option two');await page.getByLabel('Answer explanation',{exact:true}).fill('Synthetic feedback.');await page.getByLabel('Content language',{exact:true}).selectOption('it');await page.getByLabel('Question',{exact:true}).fill('Domanda sintetica?');await page.getByLabel('Option 1',{exact:true}).fill('Opzione uno');await page.getByLabel('Option 2',{exact:true}).fill('Opzione due');await page.getByLabel('Answer explanation',{exact:true}).fill('Spiegazione sintetica.');await page.getByLabel('Content language',{exact:true}).selectOption('en');
@@ -560,7 +563,7 @@ await button('Actions').click();await button('Back to drafts').click();await pag
 await page.getByLabel('Content language',{exact:true}).selectOption('it');await page.getByLabel('Step title',{exact:true}).fill('Teoria');await page.getByRole('textbox',{name:'Text',exact:true}).fill('Contenuto sintetico');await page.getByLabel('Content language',{exact:true}).selectOption('en');
  await page.screenshot({path:'qa/studio-desktop.png',fullPage:true});
  const draftId=await page.evaluate(()=>location.hash.split('/')[1]);await page.reload();await page.locator('.studio-workspace').waitFor();const backed=await page.evaluate(id=>JSON.parse(localStorage.getItem('learning-cri-v01')).studioDrafts[id],draftId);assert.equal(backed.questions.length,1);assert.equal(backed.concepts.length,1);assert.equal(backed.title.it,'Prova editor');
- await page.goto('http://127.0.0.1:8765/#studio');await page.locator('input[accept*=".json"]').setInputFiles({name:'incomplete-draft.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify({...backed,id:'restored-fixture',lessonId:null}))});await page.locator('.studio-workspace').waitFor();assert.ok((await page.evaluate(()=>location.hash)).includes('restored-fixture'));
+ await gotoRendered('http://127.0.0.1:8765/#studio');await page.locator('input[accept*=".json"]').setInputFiles({name:'incomplete-draft.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify({...backed,id:'restored-fixture',lessonId:null}))});await page.locator('.studio-workspace').waitFor();assert.ok((await page.evaluate(()=>location.hash)).includes('restored-fixture'));
  // Fail a local save deliberately. The warning survives a language redraw and recovers on retry.
  await page.evaluate(()=>{window.originalSetItem=Storage.prototype.setItem;Storage.prototype.setItem=function(k,v){if(k==='learning-cri-v01')throw new DOMException('test quota','QuotaExceededError');return window.originalSetItem.call(this,k,v)}});
  await page.getByLabel('Lesson title',{exact:true}).fill('Unsaved change');assert.equal(await page.locator('#studio-save-state').getAttribute('data-error'),'true');await page.getByLabel('Content language',{exact:true}).selectOption('it');assert.equal(await page.locator('#studio-save-state').getAttribute('data-error'),'true');
@@ -571,9 +574,9 @@ await page.getByLabel('Content language',{exact:true}).selectOption('it');await 
 
 
  await page.setViewportSize({width:1280,height:800});
- await page.goto('http://127.0.0.1:8765/#manual');await page.getByRole('heading',{name:'Demo handbook'}).waitFor();
+ await gotoRendered('http://127.0.0.1:8765/#manual');await page.getByRole('heading',{name:'Demo handbook'}).waitFor();
  await page.pdf({path:'qa/manual-a4.pdf',format:'A4',preferCSSPageSize:true});
- await page.goto('http://127.0.0.1:8765/#present/l1');
+ await gotoRendered('http://127.0.0.1:8765/#present/l1');
  const presentationCounter=page.locator('.presentation > p.muted');
  await presentationCounter.waitFor();
  const beforeSlide=(await presentationCounter.textContent()).match(/^(\d+) \/ (\d+) · Classroom (.+)$/);
@@ -584,13 +587,13 @@ await page.getByLabel('Content language',{exact:true}).selectOption('it');await 
  await page.locator('.local-presentation-frame iframe').waitFor();
  await button('Back').click();
  await page.waitForFunction(total=>document.querySelector('.presentation > p.muted')?.textContent?.startsWith('1 / '+total+' · Classroom '),totalSlides);
- await page.goto('http://127.0.0.1:8765/#import');
+ await gotoRendered('http://127.0.0.1:8765/#import');
  const sample=structuredClone(demo);sample.id='local-test';sample.title={it:'Corso locale di prova',en:'Local test course'};sample.description=sample.title;sample.modules=[{id:'m1',title:{it:'Modulo di prova',en:'Test module'}}];sample.lessons.forEach(l=>l.moduleId='m1');sample.questions.forEach(q=>q.moduleId='m1');sample.sources=Object.fromEntries(Object.entries(sample.sources).map(([k,v])=>[k,{...v,file:'fixture.pdf',pages:'1'}]));
  await page.getByLabel('Course file (.json)',{exact:true}).setInputFiles({name:'fixture.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(sample))});
  await button('Load course').click();await page.locator('.course-chip').filter({hasText:'Local test course'}).waitFor();
  await page.reload();await page.locator('.course-chip').filter({hasText:'Local test course'}).waitFor();
- await page.goto('http://127.0.0.1:8765/#course');await page.getByRole('heading',{name:'Test module',exact:true}).waitFor();
- await page.goto('http://127.0.0.1:8765/#import');page.once('dialog',d=>d.accept());await button('Remove local course').click();await page.waitForURL('**/#home');await page.getByRole('heading',{name:'Your learning path',exact:true}).waitFor();
+ await gotoRendered('http://127.0.0.1:8765/#course');await page.getByRole('heading',{name:'Test module',exact:true}).waitFor();
+ await gotoRendered('http://127.0.0.1:8765/#import');page.once('dialog',d=>d.accept());await button('Remove local course').click();await page.waitForURL('**/#home');await waitRendered();await page.getByRole('heading',{name:'Your learning path',exact:true}).waitFor();
  assert.equal(await page.evaluate(()=>localStorage.getItem('learning-cri-local-course-v1')),null);
  // Exercise the Reader 2.0 using synthetic/public fixture only.
  sample.readerPilot={schemaVersion:2,lessonId:'l1',terms:{system:{category:'concept',fields:[]},[sample.concepts[1].id]:{category:'concept',fields:[]}},steps:[
@@ -598,12 +601,12 @@ await page.getByLabel('Content language',{exact:true}).selectOption('it');await 
  {id:'checkpoint',type:'checkpoint',title:{it:'Verifica',en:'Pilot checkpoint'},question:'q1',recovery:{text:{it:'Rivedi il concetto',en:'Review this concept'},question:'q2'}},
  {id:'recap',type:'recap',title:{it:'Riepilogo',en:'Pilot recap'},blocks:[{type:'recap',items:[{it:'Riepilogo',en:'Recap'}]}]},
  {id:'final',type:'final',title:{it:'Test finale',en:'Final check'},questions:['q3','q4','q5']}]};
- await page.goto('http://127.0.0.1:8765/#import');
+ await gotoRendered('http://127.0.0.1:8765/#import');
  await page.getByLabel('Course file (.json)',{exact:true}).setInputFiles({name:'pilot-fixture.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(sample))});
  await button('Load course').click();await page.locator('.course-chip').filter({hasText:'Local test course'}).waitFor();
- await page.goto('http://127.0.0.1:8765/#settings');await page.getByLabel('Text size',{exact:true}).selectOption('100');
+ await gotoRendered('http://127.0.0.1:8765/#settings');await page.getByLabel('Text size',{exact:true}).selectOption('100');
  await page.getByLabel('High contrast',{exact:true}).uncheck();await page.getByLabel('Theme',{exact:true}).selectOption('light');await page.getByLabel('Reduce motion',{exact:true}).uncheck();
- await page.goto('http://127.0.0.1:8765/#lesson/l1');
+ await gotoRendered('http://127.0.0.1:8765/#lesson/l1');
  await page.getByRole('heading',{name:'Pilot theory'}).waitFor();
  const readerWidths=await page.locator('.reader-step').evaluate(panel=>{const before=panel.getBoundingClientRect().width,body=panel.querySelector('.reader-step-content'),saved=[...body.childNodes];const tiny=document.createElement('p');tiny.textContent='Short';body.replaceChildren(tiny);const after=panel.getBoundingClientRect().width;body.replaceChildren(...saved);return {before,after}});assert.ok(Math.abs(readerWidths.before-readerWidths.after)<1,'Reader width must not depend on step content');
  assert.equal(await page.locator('.reader-step-header #step-title').innerText(),'Pilot theory');assert.equal(await page.locator('.lesson-view>.page-heading h1').evaluate(e=>getComputedStyle(e).textAlign),'center');assert.equal(await page.locator('.reader-step-content #step-title').count(),0);
@@ -612,11 +615,11 @@ await page.getByLabel('Content language',{exact:true}).selectOption('it');await 
  const symbols=await active.locator('.block-symbol').evaluateAll(els=>els.map(e=>{const s=getComputedStyle(e);return {color:s.color,bg:s.backgroundColor,radius:parseFloat(s.borderTopLeftRadius),width:e.offsetWidth,height:e.offsetHeight}}));assert.ok(symbols.every(s=>s.color==='rgb(255, 255, 255)'&&s.radius>=s.width/2&&s.width===s.height));assert.ok(new Set(symbols.map(s=>s.bg)).size>=4);
  await page.screenshot({path:'qa/reader-atelier.png',fullPage:true});
  const progressBeforePrint=await page.evaluate(()=>localStorage.getItem('learning-cri-course-state/local-test/1'));
- await page.goto('http://127.0.0.1:8765/#course');await button('Print lesson').first().click();await page.locator('.lesson-print-preview').waitFor();
+ await gotoRendered('http://127.0.0.1:8765/#course');await button('Print lesson').first().click();await page.locator('.lesson-print-preview').waitFor();
  assert.equal(await page.locator('[data-print-step]').count(),4);assert.ok(await page.getByText('Review this concept',{exact:true}).isVisible());assert.equal(await page.locator('.step-strip').count(),0);assert.equal(await page.locator('.term-pill').first().count(),0);
  await page.pdf({path:'qa/lesson-complete-a4.pdf',format:'A4',preferCSSPageSize:true});
  assert.equal(await page.evaluate(()=>localStorage.getItem('learning-cri-course-state/local-test/1')),progressBeforePrint);
- await page.goto('http://127.0.0.1:8765/#lesson/l1');await page.getByRole('heading',{name:'Pilot theory'}).waitFor();
+ await gotoRendered('http://127.0.0.1:8765/#lesson/l1');await page.getByRole('heading',{name:'Pilot theory'}).waitFor();
  assert.ok(await page.locator('.step-track').evaluate(el=>{const a=el.getBoundingClientRect(),b=el.parentElement.getBoundingClientRect();return Math.abs(a.x+a.width/2-b.x-b.width/2)<2}),'stepper centred');
  assert.equal(await page.locator('.step-link').count(),3);assert.equal(await page.locator('.step-meta').count(),0);assert.ok(await page.locator('.step-tile.current').evaluate(e=>e.offsetWidth>document.querySelector('.step-tile:not(.current)').offsetWidth));
  assert.equal(await page.locator('.term-pill').first().evaluate(e=>getComputedStyle(e).borderTopWidth),'0px');
@@ -737,13 +740,13 @@ await page.getByLabel('Content language',{exact:true}).selectOption('it');await 
  return e.getBoundingClientRect().width>=88&&clearance>=8;
  }),'100% fits inside score ring with at least 8px side clearance');await page.screenshot({path:'qa/reader-result-compact.png',fullPage:true});
  await page.reload();await page.getByRole('heading',{name:'Lesson result'}).waitFor();assert.equal(await page.locator('.review-score-count').innerText(),'2 / 3');assert.equal(await page.locator('.review-card').count(),3);
- await page.goto('http://127.0.0.1:8765/#settings');
+ await gotoRendered('http://127.0.0.1:8765/#settings');
  await page.getByLabel('Show term backgrounds',{exact:true}).check();await page.getByLabel('Show term borders',{exact:true}).check();await page.reload();
  assert.ok(await page.getByLabel('Show term backgrounds',{exact:true}).isChecked());assert.ok(await page.getByLabel('Show term borders',{exact:true}).isChecked());
- await page.goto('http://127.0.0.1:8765/#lesson/l1');await page.locator('.step-tile').first().click();
+ await gotoRendered('http://127.0.0.1:8765/#lesson/l1');await page.locator('.step-tile').first().click();
  assert.notEqual(await page.locator('.term-pill').first().evaluate(e=>getComputedStyle(e).backgroundColor),'rgba(0, 0, 0, 0)');assert.notEqual(await page.locator('.term-pill').first().evaluate(e=>getComputedStyle(e).borderTopWidth),'0px');
- await page.goto('http://127.0.0.1:8765/#settings');await page.getByLabel('Show term backgrounds',{exact:true}).uncheck();await page.getByLabel('Show term borders',{exact:true}).uncheck();await page.getByLabel('Reduce motion',{exact:true}).check();await page.getByLabel('Text size',{exact:true}).selectOption('200');await page.getByLabel('High contrast',{exact:true}).check();await page.getByLabel('Theme',{exact:true}).selectOption('dark');
- await page.goto('http://127.0.0.1:8765/#lesson/l1');await page.locator('.step-tile').first().click();
+ await gotoRendered('http://127.0.0.1:8765/#settings');await page.getByLabel('Show term backgrounds',{exact:true}).uncheck();await page.getByLabel('Show term borders',{exact:true}).uncheck();await page.getByLabel('Reduce motion',{exact:true}).check();await page.getByLabel('Text size',{exact:true}).selectOption('200');await page.getByLabel('High contrast',{exact:true}).check();await page.getByLabel('Theme',{exact:true}).selectOption('dark');
+ await gotoRendered('http://127.0.0.1:8765/#lesson/l1');await page.locator('.step-tile').first().click();
  await page.setViewportSize({width:320,height:800});
  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth+1),'reader reflows at 320px/200%');
  await page.locator('.term-pill').first().click();await page.getByRole('dialog').waitFor();
@@ -753,14 +756,14 @@ await page.getByLabel('Content language',{exact:true}).selectOption('it');await 
 
  // Visual gallery uses the same validated components as imported lessons.
  await page.setViewportSize({width:1280,height:800});
- await page.goto('http://127.0.0.1:8765/#settings');
+ await gotoRendered('http://127.0.0.1:8765/#settings');
  await page.getByLabel('Text size',{exact:true}).selectOption('100');
  await page.getByLabel('High contrast',{exact:true}).uncheck();
  await page.getByLabel('Theme',{exact:true}).selectOption('light');
  await page.getByLabel('Reduce motion',{exact:true}).uncheck();
- await page.goto('http://127.0.0.1:8765/#home');
+ await gotoRendered('http://127.0.0.1:8765/#home');
  assert.equal(await page.getByRole('link',{name:'Reader gallery',exact:true}).count(),0);
- await page.goto('http://127.0.0.1:8765/#studio');
+ await gotoRendered('http://127.0.0.1:8765/#studio');
  await page.getByRole('button',{name:'Component gallery',exact:true}).click();
  await page.getByRole('heading',{name:'Component gallery',exact:true}).waitFor();
  const gallery=page.locator('.reader-gallery-page .gallery-catalog.screen-only');
@@ -797,10 +800,10 @@ await page.getByLabel('Content language',{exact:true}).selectOption('it');await 
  };
  const checkGalleryGeometry=async(width)=>{
   await page.setViewportSize({width,height:800});
-  await page.goto('http://127.0.0.1:8765/#lesson/l1');
+  await gotoRendered('http://127.0.0.1:8765/#lesson/l1');
   await page.locator('.reader-stage>.reader-step').waitFor();
   const actual=await measureReader();
-  await page.goto('http://127.0.0.1:8765/#studio-gallery/content');
+  await gotoRendered('http://127.0.0.1:8765/#studio-gallery/content');
   await gallery.locator('[data-gallery-group="content"]').waitFor();
   const {geometry,widths}=await measureGallery();
   for(const key of ['panel','body','content'])assert.ok(Math.abs(actual[key]-geometry[key])<1,'Reader/gallery '+key+' mismatch at '+width+': '+actual[key]+' vs '+geometry[key]);
@@ -1058,18 +1061,18 @@ await page.getByLabel('Content language',{exact:true}).selectOption('it');await 
  // The regular Gallery has no preview toolbar; QA may explicitly select a mode in the URL.
  assert.equal(await page.locator('.gallery-view-modes').count(),0);
  await page.setViewportSize({width:1280,height:900});
- await page.goto('http://127.0.0.1:8765/?gallery-preview=mobile#studio-gallery/practice');
+ await gotoRendered('http://127.0.0.1:8765/?gallery-preview=mobile#studio-gallery/practice');
  await page.waitForFunction(()=>document.querySelector('.reader-gallery-page')?.dataset.previewMode==='mobile');
  assert.ok(await gallery.locator('.reader-step').evaluate(el=>el.getBoundingClientRect().width<=390.5));
  assert.equal(await gallery.locator('[data-visual="matching"] .visual-match-row').first().evaluate(el=>getComputedStyle(el).gridTemplateColumns.split(' ').length),1);
  await page.screenshot({path:'qa/gallery-mobile-preview.png',fullPage:true});
- await page.goto('http://127.0.0.1:8765/?gallery-preview=presentation#studio-gallery/practice');
+ await gotoRendered('http://127.0.0.1:8765/?gallery-preview=presentation#studio-gallery/practice');
  const slideHost=gallery.locator('.gallery-presentation-frame').first();
  await slideHost.locator('iframe').waitFor();
  assert.ok(await slideHost.evaluate(el=>Math.abs(el.clientWidth/el.clientHeight-16/9)<.02));
  assert.deepEqual(await slideHost.locator('iframe').evaluate(el=>[el.offsetWidth,el.offsetHeight]),[1280,720]);
  await page.screenshot({path:'qa/gallery-presentation-preview.png',fullPage:true});
- await page.goto('http://127.0.0.1:8765/#studio-gallery/practice');
+ await gotoRendered('http://127.0.0.1:8765/#studio-gallery/practice');
  await gallery.locator('[data-visual="matching"]').waitFor();
  assert.equal(await gallery.locator('iframe').count(),0);
  assert.equal(await page.locator('.gallery-view-modes').count(),0);
@@ -1087,13 +1090,13 @@ await page.getByLabel('Content language',{exact:true}).selectOption('it');await 
  assert.ok(await page.locator('.reader-gallery-page .print-only .visual-solutions').first().isVisible());
  await page.pdf({path:'qa/reader-components.pdf',format:'A4',printBackground:true});
  await page.emulateMedia({media:'screen'});
- await page.goto('http://127.0.0.1:8765/#settings');
+ await gotoRendered('http://127.0.0.1:8765/#settings');
  await page.getByLabel('Text size',{exact:true}).selectOption('200');
  await page.getByLabel('High contrast',{exact:true}).check();
  await page.getByLabel('Theme',{exact:true}).selectOption('dark');
  await checkGalleryGeometry(320);
  await checkGalleryGeometry(1280);
- await page.goto('http://127.0.0.1:8765/#studio-gallery/structure');
+ await gotoRendered('http://127.0.0.1:8765/#studio-gallery/structure');
  await page.setViewportSize({width:320,height:800});
  await page.waitForFunction(()=>document.querySelector('.gallery-catalog.screen-only .reader-sequence')?.dataset.columns==='1');
  assert.equal(await gallery.locator('.reader-sequence [data-outlet="bottom"]').count(),6);
@@ -1105,11 +1108,11 @@ await page.getByLabel('Content language',{exact:true}).selectOption('it');await 
 
  // Isolated end-of-run Diagram Studio authoring exercise.
  await page.setViewportSize({width:1280,height:900});
- await page.goto('http://127.0.0.1:8765/#settings');
+ await gotoRendered('http://127.0.0.1:8765/#settings');
  await page.getByLabel('Text size',{exact:true}).selectOption('100');
  await page.getByLabel('High contrast',{exact:true}).uncheck();
  await page.getByLabel('Theme',{exact:true}).selectOption('light');
- await page.goto('http://127.0.0.1:8765/#editor/l1');
+ await gotoRendered('http://127.0.0.1:8765/#editor/l1');
  await page.locator('.studio-workspace').waitFor();
  await page.locator('.studio-step-row').first().click();
  await page.locator('.studio-add').filter({hasText:'Add block'}).locator('summary').click();

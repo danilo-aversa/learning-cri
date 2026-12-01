@@ -28,6 +28,18 @@ jobs:
       - name: Shared management controls (production CSS)
         if: success() || failure()
         run: node scripts/smoke-management-controls.mjs
+      - name: Application UI gallery and responsive contract
+        if: success() || failure()
+        run: npm run smoke:ui
+      - name: Application UI inventory
+        if: always()
+        run: npm run ui:inventory
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: application-ui-qa
+          path: qa/design-system/
+          if-no-files-found: warn
   cloud-browser:
     runs-on: ubuntu-24.04
     timeout-minutes: 15

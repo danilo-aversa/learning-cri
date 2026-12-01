@@ -1,3 +1,4 @@
+import {createApplicationUI} from './application-ui.js?v=4';
 // Course-owned cloud Homework; no persistent browser cache or fallback.
 import {createCloudWorkspace} from './homework-cloud.js?v=qb7';
 import {exercises,missing,parseDocument,parseDraft,createDocument,learnerDocument,clone} from './homework-core.js?v=homework-dev4';
@@ -5,13 +6,13 @@ export function createHomeworkCloudUI(ctx){
  const {h,btn,stack,panel,actions,heading,goto,icon,readerHeader,readerDocument,readerStage,readerNavButton,course,language,refresh,api,controls,enabled}=ctx;
  const tr=(it,en)=>language()==='en'?en:it;
  const row=(...c)=>h('div',{class:'list-row homework-row'},c);
- const teacherSection=(title,...content)=>readerDocument(readerHeader(title),content,{class:'teacher-reader-section'});
- const teacherRow=(glyph,title,description,control)=>h('div',{class:'list-row teacher-action-row'},h('span',{class:'symbol'},icon(glyph)),h('div',{class:'stack compact teacher-overview-copy'},h('strong',{},title),description?h('small',{class:'muted'},description):null),control);
+ const ui=createApplicationUI({h,icon});
+ const teacherSection=(title,...content)=>ui.teacherSection(readerHeader,readerDocument,title,content);
+ const {teacherRow,choice}=ui;
  const date=x=>x?new Intl.DateTimeFormat(language()==='en'?'en-GB':'it-IT',{dateStyle:'medium',timeStyle:'short',timeZone:'Europe/Rome'}).format(new Date(x))+' (Roma)':tr('Nessuna scadenza','No deadline');
- const field=(title,el)=>h('label',{class:'homework-field'},h('span',{class:'small'},title),el);
+ const field=(title,el)=>ui.field(title,el,{variant:'homework'});
  const input=(attrs={})=>h('input',{type:'text',...attrs});
  const area=(v='',attrs={})=>{const el=h('textarea',{rows:3,...attrs});el.value=v;return el};
- const choice=(items)=>h('select',{},items.map(([v,t])=>h('option',{value:v},t)));
  const stateName=x=>({ASSIGNED:tr('Da svolgere','To do'),IN_PROGRESS:tr('In corso','In progress'),SUBMITTED:tr('Consegnato','Submitted'),IN_REVIEW:tr('In correzione','In review'),GRADED:tr('Valutato','Graded'),RETURNED_FOR_REVISION:tr('Da rivedere','Returned'),CANCELLED:tr('Annullato','Cancelled'),WITHDRAWN:tr('Ritirato','Withdrawn'),REVOKED:tr('Revocato','Revoked')})[x]||x;
  const errorText=e=>({login:tr('Accedi con un account confermato.','Sign in with a confirmed account.'),'account-changed':tr('Account cambiato. Ricarica la pagina.','Account changed. Reload the page.'),'40001':tr('Conflitto di revisione. Ricarica prima di modificare.','Revision conflict. Reload before editing.'),'42501':tr('Accesso non autorizzato.','Not authorized.'),'22023':tr('Operazione non valida o non disponibile.','Invalid or unavailable operation.')})[e?.message]||tr('Richiesta non riuscita. Nessun salvataggio confermato.','Request failed. No save confirmed.');
  let route='',generation=0,model=null,user=null,error=null,busy=false,reading=false,workspace=null,step=0,reviewDraft=null,assignmentRequest=null,verifying=false,serverOffset=0,author=null,activeFetch=null;
