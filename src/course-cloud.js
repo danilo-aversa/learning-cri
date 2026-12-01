@@ -69,10 +69,8 @@ export function createCourseCloud({clientFactory=async()=>createPortalClient(awa
    const courseId='course-'+globalThis.crypto.randomUUID();let payload;
    if(sourceVersion){const access=await scope(c,sourceVersion);if(!access.owner||!access.staff||access.organization!==organization)throw Error('course-forbidden');const v=await find(c,sourceVersion);payload={...assembleCourse(v,await unitsFor(c,v)),id:courseId,version:1,title:{it:title,en:title}}}
    else payload={schemaVersion:1,id:courseId,version:1,title:{it:title,en:title},description:{it:'',en:''},modules:[],sources:{},concepts:[],questions:[],lessons:[]};
-   const rows=result(await c.rpc('cri_teacher_create_draft',{p_expected_user:current,p_org:organization,p_course_id:courseId,p_base_version:null,p_payload:payload}));
-   if(rows?.length!==1)throw Error('draft-conflict');
-   const registry=result(await c.from('cri_courses').select('id').eq('organization_id',organization).eq('course_id',courseId).maybeSingle());
-   if(registry&&type!=='other')result(await c.rpc('cri_course_set_type',{p_course:registry.id,p_type:type}));return rows[0];
+   const rows=result(await c.rpc('cri_personal_create_classified_draft',{p_expected_user:current,p_org:organization,p_course_id:courseId,p_payload:payload,p_type:type}));
+   if(rows?.length!==1)throw Error('draft-conflict');return rows[0];
  })}
  return {list,load,verify,saveProgress,invite,accept,revoke,removeCollaborator,setType,archive,roster,editionMetrics,editionResults,removeEnrollment,createEdition,createDraft};
 }
