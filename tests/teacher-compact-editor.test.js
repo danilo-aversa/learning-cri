@@ -7,6 +7,7 @@ class Element{
  addEventListener(key,fn){this.handlers[key]=fn}
  replaceChildren(...nodes){this.children=nodes}
  focus(){this.focused=true}
+ setAttribute(k,v){this.attrs[k]=String(v)}
  querySelector(tag){return this.children.find(x=>x instanceof Element&&x.tag===tag)||this.children.filter(x=>x instanceof Element).map(x=>x.querySelector(tag)).find(Boolean)}
  event(key,args={}){this.handlers[key]?.({preventDefault(){},stopPropagation(){},...args})}
 }
@@ -19,12 +20,15 @@ test('Short catalogue selection keeps the visible field label and searchable ful
  assert.equal(find(x.node,'cri-type-label').textContent,'Corso di riferimento CRI');
  assert.equal(summary.children[0].textContent,'OPEM');
  assert.equal(summary.title,types[0].label);
- assert.equal(results.children.length,3);
+ assert.equal(results.children.length,0,'closed picker must not render options');
+ details.open=true;details.event('toggle');assert.equal(results.children.length,3);
+ assert.equal(results.children.filter(b=>b.tabIndex===0).length,1);
  search.value='trasporto';search.event('input');
  assert.equal(results.children.length,1);assert.equal(x.value,'opem');
  assert.equal(find(results.children[0],'cri-type-option-name').textContent,'Trasporto sanitario');
  search.event('keydown',{key:'Enter'});assert.equal(x.value,'tssa');assert.equal(summary.children[0].textContent,'TSSA');assert.deepEqual(changes,['tssa']);
  assert.equal(details.open,false);assert.equal(summary.focused,true);
+ details.event('toggle');assert.equal(results.children.length,0);assert.match(summary.attrs['aria-label'],/TSSA/);
  assert.equal(matchingCourseTypes(types,'emergenza opem').length,1);
 });
 test('Full creation picker and compact header tag retain their existing behaviour',()=>{

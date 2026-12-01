@@ -1,5 +1,9 @@
 # Course content in Supabase
 
+## Current operational contract — MAIN 0.5.132 and audit candidate
+
+The authorised course owner/collaborator prepares a canonical draft, validates and publishes directly through the JWT-protected publisher (DEC-023). Editions pin immutable versions. Learner progress is scoped to the verified account, exact version and edition; it is self-reported formative evidence, not an examination result. In the audit branch, teacher-only preview without an edition starts with disposable in-memory progress, does not read or write legacy preview progress, and preserves the actual enrolled learner's records. The candidate adds explicit retry and compare-and-swap readback for an ambiguous save acknowledgement. The candidate has not been merged or deployed. Earlier descriptions of privileged ingestion and independent review below document the original transition, not the current authoring path.
+
 This change introduces versioned, organisation-scoped content, independent of course editions and enrolments.
 
 - `cri_course_versions`: immutable-by-ingestion-convention identity, catalogue metadata, expected unit count, lifecycle status (draft/published/archived).

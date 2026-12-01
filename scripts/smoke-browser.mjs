@@ -4,7 +4,8 @@ import assert from 'node:assert/strict';
 import {chromium} from 'playwright';
 import {demo} from '../src/demo.js';
 import {spawn} from 'node:child_process';
-import {mkdir} from 'node:fs/promises';
+import {mkdir,readFile} from 'node:fs/promises';
+const {version:releaseVersion}=JSON.parse(await readFile(new URL('../package.json',import.meta.url),'utf8'));
 const server=spawn('python3',['-m','http.server','8765','--directory','dist'],{stdio:'ignore'});
 let browser;
 try{
@@ -15,10 +16,10 @@ try{
  await mkdir('qa',{recursive:true});await page.goto('http://127.0.0.1:8765/');
  const button=name=>page.getByRole('button',{name,exact:true});
  await page.getByRole('heading',{name:'Il tuo percorso'}).waitFor();
- assert.equal(await page.locator('#release-version').textContent(),'v0.5.122');
+ assert.equal(await page.locator('#release-version').textContent(),'v'+releaseVersion);
  assert.ok(await page.evaluate(()=>!CSS.supports('scrollbar-color','red white')||getComputedStyle(document.documentElement).scrollbarColor.startsWith('rgb(181, 29, 53)')),'native CRI scrollbar color');
  assert.ok(await page.evaluate(()=>getComputedStyle(document.documentElement).scrollbarWidth==='auto'),'native scrollbar sizing retained');
- assert.equal(await page.locator('meta[name=application-version]').getAttribute('content'),'0.5.122');
+ assert.equal(await page.locator('meta[name=application-version]').getAttribute('content'),releaseVersion);
  // Cache-busting revision is independent of the semantic application version checked above.
  const entrySrc=await page.locator('script[type=module]').getAttribute('src');
  const entryUrl=new URL(entrySrc,page.url());
@@ -46,7 +47,7 @@ try{
  const pageBack=page.locator('.page-heading .page-back-slot>.back-link').first();
  // Management field radius follows rendered rows, including a focused two-row description.
  const radiusResults=await page.evaluate(async()=>{
-  const fixture=document.createElement('div');fixture.className='teacher-detail';
+  const fixture=document.createElement('div');fixture.className='teacher-detail';fixture.dataset.managementUi='true';
   fixture.innerHTML='<div class="teacher-builder-metadata"><label class="teacher-builder-field"><textarea rows="2" id="qa-description">One line\\nSecond line</textarea></label><label class="teacher-builder-field"><textarea rows="1" id="qa-wrap"></textarea></label><label class="teacher-builder-field"><input type="text" id="qa-single" value="OPEM"></label></div>';
   const main=document.querySelector('main');main.append(fixture);
   fixture.style.width='240px';
@@ -65,17 +66,23 @@ try{
  assert.ok(Math.abs(radiusResults.description-radiusResults.standard)<1&&Math.abs(radiusResults.wrapped-radiusResults.standard)<1,'multiline fields keep standard radius including focus');
 
  await pageBack.waitFor({state:'visible'});
+ // Focusing the temporary textarea fixture may have scrolled the viewport.
+ // Compare document coordinates after settling scroll, not viewport positions across auto-scroll.
+ await pageBack.scrollIntoViewIfNeeded();
+ await page.evaluate(()=>window.scrollTo({top:0,left:0,behavior:'instant'}));
+ await page.waitForFunction(()=>window.scrollY===0);
  const headerTitle=page.locator('.page-heading h1').first();
- const beforeBack=await pageBack.boundingBox(),beforeTitle=await headerTitle.boundingBox();
+ const documentBox=locator=>locator.evaluate(el=>{const r=el.getBoundingClientRect();return {x:r.x+scrollX,y:r.y+scrollY,width:r.width,height:r.height}});
+ const beforeBack=await documentBox(pageBack),beforeTitle=await documentBox(headerTitle);
  assert.ok(Math.abs(beforeBack.width-beforeBack.height)<2,'resting back control is circular');
  assert.ok(await pageBack.evaluate(e=>Math.abs(e.getBoundingClientRect().height-2.35*parseFloat(getComputedStyle(document.documentElement).fontSize))<1),'page back uses 2.35rem diameter');
  assert.ok(beforeTitle.x-(beforeBack.x+beforeBack.width)>=15,'page back has increased title clearance');
  await pageBack.hover();
  await page.waitForFunction(()=>{const b=document.querySelector('.page-back-slot>.back-link');return b&&b.getBoundingClientRect().width>b.getBoundingClientRect().height+12});
  await page.waitForTimeout(220);
- const afterBack=await pageBack.boundingBox(),afterTitle=await headerTitle.boundingBox();
+ const afterBack=await documentBox(pageBack),afterTitle=await documentBox(headerTitle);
  assert.ok(afterBack.x<beforeBack.x&&Math.abs(afterBack.x+afterBack.width-beforeBack.x-beforeBack.width)<2,'back expands outward only');
- assert.ok(Math.abs(afterTitle.x-beforeTitle.x)<1&&Math.abs(afterTitle.y-beforeTitle.y)<1,'title remains stationary');
+ assert.ok(Math.abs(afterTitle.x-beforeTitle.x)<1&&Math.abs(afterTitle.y-beforeTitle.y)<1,'title remains stationary: '+JSON.stringify({beforeTitle,afterTitle}));
  assert.ok(await pageBack.evaluate(e=>e.querySelector('.icon').getBoundingClientRect().right<=e.querySelector('.page-back-label').getBoundingClientRect().left+1),'expanded back icon precedes its label');
  await page.mouse.move(0,0);
  await page.setViewportSize({width:390,height:844});
@@ -91,7 +98,7 @@ try{
  const loadingChecks=await page.evaluate(async()=>{
   const root=document.querySelector('main'),fixture=document.createElement('div'),loading=document.createElement('p'),chrome=document.createElement('div'),body=document.createElement('div');
   chrome.className='page-heading';const title=document.createElement('h1'),back=document.createElement('button');title.textContent='QA page heading';back.className='btn back-link';back.textContent='Indietro';chrome.append(back,title);fixture.append(chrome,body);
-  loading.setAttribute('role','status');loading.dataset.loadScope='page';loading.textContent='Caricamento…';body.append(loading);root.append(fixture);
+  loading.setAttribute('role','status');loading.dataset.loadScope='page';loading.textContent='Attendere la risposta…';body.append(loading);root.append(fixture);
   const settle=()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));
   try{
    await settle();const pseudo=getComputedStyle(document.body,'::before');
@@ -99,9 +106,9 @@ try{
    const content=document.createElement('p');content.textContent='Contenuto disponibile';body.replaceChildren(content);
    await settle();const fade=body.getAnimations().some(a=>a.effect.getKeyframes().some(k=>k.opacity<1));
    const headerStable=[title,back,chrome,fixture,root].every(e=>e.getAnimations().length===0&&getComputedStyle(e).opacity==='1');
-   const inline=document.createElement('p');inline.setAttribute('role','status');inline.textContent='Loading questions…';body.replaceChildren(inline);await settle();
+   const inline=document.createElement('p');inline.setAttribute('role','status');inline.dataset.loadScope='inline';inline.textContent='Fetching…';body.replaceChildren(inline);await settle();
    const local=inline.dataset.loadingState==='inline'&&!document.body.hasAttribute('data-page-loading')&&getComputedStyle(inline,'::before').animationName==='loading-spin'&&getComputedStyle(inline,'::before').position!=='fixed';
-   inline.textContent='Access unavailable.';await settle();const restored=!inline.hasAttribute('data-loading-state');
+   delete inline.dataset.loadScope;inline.textContent='Loading questions…';await settle();const restored=!inline.hasAttribute('data-loading-state');
    return {marked,spins,centered,fade,headerStable,local,restored};
   }finally{fixture.remove()}
  });

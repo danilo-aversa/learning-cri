@@ -4,7 +4,7 @@ import {chromium} from 'playwright';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 const html=await readFile(new URL('../live-phone.html',import.meta.url),'utf8');
-const css=(await Promise.all(['tokens.css','live-phone.css','live-cloud.css'].map(n=>readFile(new URL('../styles/'+n,import.meta.url),'utf8')))).join('\n');
+const css=(await Promise.all(['tokens.css','live-phone.css','live-cloud.css','text-entry.css'].map(n=>readFile(new URL('../styles/'+n,import.meta.url),'utf8')))).join('\n');
 const fixture=html.replace(/<meta http-equiv="Content-Security-Policy"[^>]+>/g,'').replace(/<link[^>]+>/g,'').replace(/<script[\s\S]*?<\/script>/g,'').replace('</head>','<style>'+css+'</style></head>');
 const browser=await chromium.launch();
 try{

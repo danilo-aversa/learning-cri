@@ -9,7 +9,7 @@ export function createQuestionBankPanel({h,btn,icon,actions,language,service,org
  const markDirty=value=>{formDirty=value;setDirty(value)};
  const discard=()=>!formDirty||confirm(tr('Abbandonare le modifiche della domanda?','Discard question edits?'));
  function closeEditor(){if(!locked&&discard()){markDirty(false);replace(editor)}}
- const notice=(v,error=false)=>h('p',{class:'small muted',role:error?'alert':'status'},v);
+ const notice=(v,error=false,scope=null)=>h('p',{class:'small muted',role:error?'alert':'status','data-load-scope':error?null:scope},v);
  const error=e=>e?.code==='forbidden'?tr('Accesso non autorizzato.','Access denied.'):e?.code==='revision-conflict'?tr('La revisione è cambiata. Ricarica la banca.','The revision changed. Reload the bank.'):tr('Operazione non riuscita. Riprova.','Operation failed. Retry.');
  const replace=(el,...nodes)=>{if(current()){el.replaceChildren(...nodes.flat(Infinity).filter(x=>x!=null&&x!==false));if(el===editor){const editing=!!editor.childElementCount;list.hidden=editing;courses.hidden=editing}refreshIcons(root)}};
  const editable=!reviewOnly&&(role==='admin'||role==='teacher');
@@ -189,7 +189,7 @@ export function createQuestionBankPanel({h,btn,icon,actions,language,service,org
  }
  async function loadQuestions(){
   if(!selected||!current())return;const token=++request,course=selected;
-  replace(list,notice(tr('Caricamento domande…','Loading questions…')));
+  replace(list,notice(tr('Caricamento domande…','Loading questions…'),false,'inline'));
   try{
    const [rows,meta]=await Promise.all([service.questionBank(org,course.id,cursors.at(-1),bankQuery),service.bankMetadata(org,course.id)]);if(!current()||request!==token||selected!==course)return;metadata=meta;
    const cards=rows.map(card),search=h('input',{type:'search',class:'search-input',maxlength:200,value:bankQuery,placeholder:tr('Cerca domanda…','Search questions…'),'aria-label':tr('Cerca nella banca domande','Search question bank')});
@@ -198,7 +198,7 @@ export function createQuestionBankPanel({h,btn,icon,actions,language,service,org
   }catch(e){if(current()&&request===token)replace(list,notice(error(e),true),btn(tr('Riprova','Retry'),loadQuestions))}
  }
  async function loadCourses(){
-  replace(courses,notice(tr('Caricamento corsi…','Loading courses…')));
+  replace(courses,notice(tr('Caricamento corsi…','Loading courses…'),false,'inline'));
   try{
    const rows=await service.listBankCourses(org);if(!current())return;
    const versions=await service.listVersions(org,0).catch(()=>[]);if(!current())return;

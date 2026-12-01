@@ -1,4 +1,10 @@
-# Teacher Workspace / Content Management — TW-01 to TW-04 candidate
+# Teacher Workspace / Content Management
+
+## Current operational contract — MAIN 0.5.132
+
+The shared catalogue is reached from My courses or the teacher area. The teacher area retains its four section destinations (courses, Homework, calendar, encyclopaedia); course-specific operations remain scoped to the selected course and edition. Teacher-owned course, immutable version and delivery edition are distinct. Invites are specific to course/edition and accepted by a verified account. DEC-023 supersedes the mandatory independent review and administrator publishing flow described in the historical receipts below: the authorised teacher publishes directly with the same validation, transaction, audit and version pinning invariants. No second editor or new role is required. The audit candidate isolates teacher preview progress from cloud persistence; this change is not yet in MAIN. Product acceptance, hosted identity/HTTP QA, media management and human usability gates remain open.
+
+## Historical TW-01 to TW-04 candidate receipts
 
 Baseline main: af3d18b61ed6f4ab27efe54333a3b68b57a24d61. DEV schema inspected on 2026-11-30; Core Specification v0.14 §16 is a proposed governance matrix, not an institutional approval.
 
