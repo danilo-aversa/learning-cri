@@ -32,9 +32,11 @@ try{
  await page.goto(base+'/#teacher/courses');
  assert.equal(new URL(page.url()).hash,'#courses');
  await page.getByRole('heading',{name:'I miei corsi',exact:true}).waitFor();
- await page.getByRole('button',{name:'Accetta',exact:true}).waitFor();
+ await page.locator('#account-invitation-count:not([hidden])').waitFor();
  assert.equal(await page.getByRole('button',{name:'Apri corso',exact:true}).count(),0,'no course before invitation acceptance');
- await page.getByRole('button',{name:'Accetta',exact:true}).click();
+ await page.evaluate(async()=>{await globalThis.supabase.createClient().rpc('cri_course_invite_accept',{p_invite:'a0000000-0000-4000-8000-000000000007'});location.hash='home'});
+ await page.locator('.home-carousel').waitFor();
+ await page.evaluate(()=>location.hash='courses');
  await page.getByRole('button',{name:'Apri corso',exact:true}).waitFor();
  assert.equal(await page.getByRole('button',{name:'Accetta',exact:true}).count(),0);
  assert.equal(await page.getByRole('button',{name:'Gestisci',exact:true}).count(),0,'learner cannot manage');

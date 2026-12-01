@@ -1,8 +1,6 @@
 
-import {upcoming} from './calendar-core.js?v=homework2';
 import {createCategoryStepper} from './category-stepper.js?v=1';
 export const teacherSections=[
- ['overview','Panoramica','Overview','layout-dashboard'],
  ['courses','Corsi','Courses','book-open'],
  ['homework','Compiti','Homework','clipboard-check'],
  ['calendar','Calendario','Calendar','calendar-days'],
@@ -19,39 +17,5 @@ export function teacherSummary(snapshot,metrics,now=Date.now()){
 }
 export function createTeacherNavigation({h,icon,language,selected,onNavigate,reviewerOnly=false,homeworkEnabled=true}){
  const en=language()==='en';
- return createCategoryStepper({h,icon,label:en?'Teacher workspace sections':'Sezioni dell’Area docente',className:'teacher-area-stepper',dataAttribute:'data-teacher-section',items:teacherSections.filter(s=>!reviewerOnly||['overview','wiki'].includes(s[0])).filter(s=>homeworkEnabled||s[0]!=='homework').map(([id,it,eng,glyph])=>({id,label:en?eng:it,icon:glyph})),selected,onSelect:key=>{if(key!==selected)onNavigate(key)}});
-}
-export function createTeacherOverview({h,btn,stack,actions,heading,icon,language,accessService,courseService,calendarService,homeworkEnabled,loc,onNavigate,onOpenEvent,onReviews,current,refreshIcons,readerHeader,readerDocument}){
- const tr=(it,en)=>language()==='en'?en:it;
- const view=stack(heading(tr('Area docente','Teacher workspace'),'home'));
- const body=h('div',{class:'teacher-dashboard stack'},h('p',{role:'status',class:'muted','data-load-scope':'page'},tr('Caricamento…','Loading…')));view.append(body);
- const nav=(label,key,glyph,primary=false)=>btn(label,()=>onNavigate(key),primary,glyph,{class:'btn '+(primary?'primary ':'')+'teacher-command'});
- const row=(glyph,title,description,control)=>h('div',{class:'list-row teacher-action-row'},h('span',{class:'symbol'},icon(glyph)),h('div',{class:'stack compact teacher-overview-copy'},h('strong',{},title),description?h('span',{class:'small muted'},description):null),control);
- const section=(title,content)=>readerDocument(readerHeader(title),content,{class:'teacher-reader-section'});
- let generation=0;
- async function load(){
-  const ticket=++generation;const alive=()=>ticket===generation&&current(view);
-  try{
-   const access=await accessService.access();if(!alive())return;
-   const author=access.organizations.some(o=>['teacher','admin'].includes(o.role));
-   if(!author){body.replaceChildren(h('p',{role:'alert',class:'muted'},tr('Accedi con un account docente autorizzato.','Sign in with an authorized teacher account.')));refreshIcons(view);return}
-   const snapshot=await courseService.list();if(!alive()||snapshot.user!==access.user)throw Error('account-changed');
-   const [m,cal]=await Promise.allSettled([courseService.editionMetrics(snapshot.user),calendarService.read({cloudAll:true})]);
-   if(!alive())return;
-   const fresh=await accessService.access();if(!alive()||fresh.user!==access.user||JSON.stringify(fresh.organizations)!==JSON.stringify(access.organizations))throw Error('account-changed');
-   const metrics=m.status==='fulfilled'?m.value:null,calendar=cal.status==='fulfilled'&&cal.value.userId===snapshot.user?cal.value:null;
-   const summary=teacherSummary(snapshot,metrics);
-   const events=calendar?upcoming(calendar.events.filter(e=>e.source==='official'&&e.type!=='deadline'&&summary.editions.has(e.editionId)),new Date(),4):[];
-   const date=e=>new Intl.DateTimeFormat(language()==='en'?'en-GB':'it-IT',{weekday:'long',day:'numeric',month:'short',timeZone:'UTC'}).format(new Date(e.date+'T12:00:00Z'))+' · '+e.start;
-   const work=[];
-   if(homeworkEnabled)work.push(row('clipboard-check',summary.waiting===null?tr('Consegne da correggere','Submissions to grade'):summary.waiting+' '+tr('consegne da correggere','submissions to grade'),summary.waiting===null?tr('Conteggio non disponibile.','Count unavailable.'):tr('Consegne inviate o in correzione.','Submitted or under review.'),nav(tr('Apri Compiti','Open Homework'),'homework','arrow-right')));
-   work.push(row('pencil',summary.drafts+' '+tr('corsi con bozza','courses with drafts'),tr('Continua la preparazione del programma.','Continue preparing the course programme.'),nav(tr('Vai ai corsi','Go to courses'),'courses','arrow-right')));
-   work.push(row('mail',summary.pending+' '+tr('inviti inviati in attesa','pending sent invitations'),summary.incoming?summary.incoming+' '+tr('inviti di collaborazione ricevuti','received collaboration invitations'):null,nav(tr('Gestisci inviti','Manage invitations'),'courses','arrow-right')));
-   body.replaceChildren(createTeacherNavigation({h,icon,language,selected:'overview',onNavigate,homeworkEnabled}),
-    section(tr('Prossime attività','Upcoming activities'),[calendar?events.length?events.map(e=>row('calendar-days',e.title,e.editionTitle+' · '+date(e),btn(tr('Apri','Open'),()=>onOpenEvent(e.editionId,e.lessons?.length===1?e.lessons[0]:null),true,'arrow-right'))):h('p',{class:'muted'},tr('Nessuna attività futura programmata.','No upcoming activities scheduled.')):h('p',{role:'alert',class:'muted'},tr('Calendario non disponibile.','Calendar unavailable.')),actions(nav(tr('Apri calendario','Open calendar'),'calendar','calendar-days'))]),
-    section(tr('Attività da completare','Tasks to complete'),h('div',{class:'teacher-task-list'},work)));
-   refreshIcons(view);
-  }catch{if(alive()){body.replaceChildren(h('p',{role:'alert',class:'muted'},tr('Accedi con un account docente autorizzato.','Sign in with an authorized teacher account.')),h('a',{href:'./account.html',class:'btn'},tr('Account','Account')),btn(tr('Riprova','Retry'),load,false,'refresh-cw'));refreshIcons(view)}}
- }
- void load();return view;
+ return createCategoryStepper({h,icon,label:en?'Teacher workspace sections':'Sezioni dell’Area docente',className:'teacher-area-stepper',dataAttribute:'data-teacher-section',items:teacherSections.filter(s=>!reviewerOnly||s[0]==='wiki').filter(s=>homeworkEnabled||s[0]!=='homework').map(([id,it,eng,glyph])=>({id,label:en?eng:it,icon:glyph})),selected,onSelect:key=>{if(key!==selected)onNavigate(key)}});
 }

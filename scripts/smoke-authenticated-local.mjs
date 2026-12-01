@@ -87,10 +87,10 @@ try{
  await page.locator('#email').fill(learner.email);await page.locator('#password').fill(learner.password);
  await page.getByRole('button',{name:'Accedi',exact:true}).click();
  await page.locator('#account-view').waitFor({state:'visible'});assert.equal(await page.locator('#account-email').textContent(),learner.email);
- await page.goto(portal+'/#courses');
  await page.getByRole('button',{name:'Accetta',exact:true}).waitFor();
- assert.equal(await page.getByRole('button',{name:'Apri corso',exact:true}).count(),0);
  await page.getByRole('button',{name:'Accetta',exact:true}).click();
+ await page.getByRole('button',{name:'Accetta',exact:true}).waitFor({state:'hidden'});
+ await page.goto(portal+'/#courses');
  await page.getByRole('button',{name:'Apri corso',exact:true}).waitFor();
  assert.equal(await page.getByRole('button',{name:'Gestisci',exact:true}).count(),0);
  await page.getByRole('button',{name:'Apri corso',exact:true}).click();
@@ -107,22 +107,14 @@ try{
  await page.getByRole('button',{name:'Accedi',exact:true}).click();
  await page.locator('#account-view').waitFor({state:'visible'});
  await page.goto(portal+'/#teacher');
- await page.getByRole('heading',{name:'Attività da completare',exact:true}).waitFor();
- assert.equal(await page.locator('.teacher-metrics,.teacher-metric').count(),0);
- const stepper=page.locator('.teacher-area-stepper');
- assert.equal(await stepper.locator('.step-track .step-slot .step-tile').count(),5);
- assert.equal(await stepper.locator('.step-tile.current').getAttribute('aria-label'),'Panoramica');
- assert.equal(await stepper.locator('.step-tile.current').getAttribute('aria-current'),'page');
- assert.equal(await stepper.locator('.teacher-tab,.btn').count(),0);
- assert.equal(await page.locator('.teacher-dashboard .reader-step-header').count(),2);
+ await page.locator('.home-carousel').waitFor();
+ assert.equal(new URL(page.url()).hash,'#home');
+ assert.equal(await page.locator('#teacher-workspace-link').count(),0);
+ assert.equal(await page.getByRole('button',{name:'Panoramica',exact:true}).count(),0);
  const assertIcons=async locator=>assert.ok(await locator.evaluateAll(nodes=>nodes.length>0&&nodes.every(n=>n.querySelector('svg.lucide'))),'all navigation/row symbols must render SVGs');
- const assertTaskWidths=async()=>{const widths=await page.locator('.teacher-task-list .teacher-action-row>.btn').evaluateAll(nodes=>nodes.map(n=>n.getBoundingClientRect().width));assert.ok(widths.length>=3&&Math.max(...widths)-Math.min(...widths)<1,'overview action widths differ: '+widths.join(','))};
- await assertIcons(stepper.locator('.step-tile'));await assertIcons(page.locator('.teacher-task-list .symbol'));await assertTaskWidths();
- for(const width of [390,320]){await page.setViewportSize({width,height:800});await assertTaskWidths();assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=document.documentElement.clientWidth+2),'overview overflow '+width)}
+ for(const width of [390,320]){await page.setViewportSize({width,height:800});assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=document.documentElement.clientWidth+2),'home overflow '+width)}
  await page.setViewportSize({width:1280,height:800});
-
- const nav=page.getByRole('navigation',{name:'Sezioni dell’Area docente',exact:true});
- await nav.getByRole('button',{name:'Corsi',exact:true}).click();
+ await page.goto(portal+'/#courses');
  await page.getByRole('heading',{name:'Corso sintetico QA',exact:true}).waitFor();
  assert.equal(new URL(page.url()).hash,'#courses');
  assert.equal(await page.getByRole('heading',{name:'I miei corsi',exact:true}).count(),1);

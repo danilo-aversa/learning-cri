@@ -2,6 +2,7 @@ import {createPortalClient} from './supabase-auth-client.js';
 import {createAccountService} from './supabase-auth-service.js';
 import {localPreferences} from './supabase-preferences.js';
 import {personalGreeting} from './personal-greeting.js?v=0.5.79';
+import {createCourseCloud} from './course-cloud.js?v=home-dashboard1';
 import {parseCoursePackage} from './course-package.js?v=0.5.105';
 const $=id=>document.getElementById(id);
 const labels={
@@ -16,6 +17,11 @@ function readPortalPreferences(){
 }
 let appearance=readPortalPreferences(),language=appearance.language,state={status:'loading'},busy=false,serial=0,client,service,recovery=false,statusKey='loading',statusError=false,hasSession=false;
 const t=k=>labels[language][k]||labels.it[k]||k;
+const tr=(it,en)=>language==='en'?en:it;
+let invitations=[],invitationService=null,invitationSerial=0;
+function clearInvitations(){++invitationSerial;invitations=[];drawInvitations()}
+function drawInvitations(){const section=$('invitations'),list=$('invitation-list');if(!section||!list)return;section.hidden=!invitations.length;list.replaceChildren();$('invitation-heading').textContent=tr('Inviti ricevuti','Received invitations');for(const i of invitations){const row=document.createElement('div');row.className='account-invitation-row';const copy=document.createElement('div');const title=document.createElement('strong');title.textContent=i.course_label||i.edition_label||tr('Corso','Course');const meta=document.createElement('p');meta.className='small muted';meta.textContent=[i.kind==='collaborator'?tr('Collaborazione','Collaboration'):tr('Iscrizione al corso','Course enrollment'),i.edition_label,i.teacher_label].filter(Boolean).join(' · ');copy.append(title,meta);const actions=document.createElement('div');actions.className='actions';for(const accept of [false,true]){const btn=document.createElement('button');btn.type='button';btn.className='btn'+(accept?' primary':'');btn.textContent=accept?tr('Accetta','Accept'):tr('Rifiuta','Decline');btn.disabled=busy;btn.addEventListener('click',()=>run(async()=>{if(state.status!=='active'||!invitationService)return;const user=state.user.id;if(accept)await invitationService.accept(user,i.id);else await invitationService.revoke(user,i.id);await refreshInvitations()}));actions.append(btn)}row.append(copy,actions);list.append(row)}}
+async function refreshInvitations(){const ticket=++invitationSerial;if(!invitationService||state.status!=='active'||recovery)return;const user=state.user.id;try{const result=await invitationService.receivedInvitations();if(ticket!==invitationSerial||state.status!=='active'||state.user.id!==user||result.user!==user)return;invitations=result.invitations;drawInvitations()}catch{if(ticket===invitationSerial){invitations=[];drawInvitations()}}}
 const toggle=(id,visible)=>{$(id).hidden=!visible};
 function message(key,error=false,focus=false){statusKey=key;statusError=error;$('status').dataset.loadScope=key==='loading'&&['login-view','recovery-view','account-view'].every(id=>$(id).hidden)?'page':'inline';$('status').textContent=t(key);$('status').dataset.error=String(error);if(focus)$('status').focus()}
 function translate(){
@@ -23,7 +29,7 @@ function translate(){
  $('header-settings').title=t('settings');updateGreeting();
  for(const [id,key] of [['logout','logout'],['retry','retry']])$(id).title=t(key);
  const saveProfile=$('profile-form').querySelector('button[type=submit]');saveProfile.title=t('saveProfile');message(statusKey,statusError);
- if(state.status==='active')drawRoles();
+ if(state.status==='active')drawRoles();drawInvitations();
 }
 function updateGreeting(){
  $('header-profile-label').textContent=personalGreeting(state.status==='active'&&!recovery?state.profile?.display_name:'',language,t('personalArea'));
@@ -34,7 +40,7 @@ function applyAppearance(p){
  html.dataset.contrast=p.contrast?'high':'normal';html.dataset.motion=p.motion?'reduce':'normal';html.dataset.focus=p.strongFocus?'strong':'subtle';html.dataset.largeText=String(p.scale>130);html.style.setProperty('--scale',p.scale+'%');
 }
 function clearPrivate(){
- $('account-email').textContent='';$('roles').replaceChildren();$('display-name').value='';
+ $('account-email').textContent='';$('roles').replaceChildren();$('display-name').value='';clearInvitations();
 }
 function display(next,{retainStatus=false}={}){
  state=next;const active=next.status==='active';
@@ -44,13 +50,13 @@ function display(next,{retainStatus=false}={}){
  toggle('logout',!!next.user||hasSession);toggle('retry',next.status==='error'||next.status==='unassigned'||next.status==='active');
  if(!active||recovery)clearPrivate();
  else{
-  $('account-email').textContent=next.user.email;$('display-name').value=next.profile?.display_name||'';drawRoles();
+  $('account-email').textContent=next.user.email;$('display-name').value=next.profile?.display_name||'';drawRoles();clearInvitations();void refreshInvitations();
  }
  updateGreeting();
  if(!retainStatus)message(recovery?'newPassword':active?'active':next.status==='unassigned'?'unassigned':next.status==='signed-out'?'ready':next.status==='error'?'error':'loading',next.status==='error');
 }
 function setBusy(value){
- busy=value;for(const el of document.querySelectorAll('form button, form input, form select, #logout, #retry'))el.disabled=value;
+ busy=value;for(const el of document.querySelectorAll('form button, form input, form select, #logout, #retry, #invitation-list button'))el.disabled=value;
  $('account-main').setAttribute('aria-busy',String(value));
 }
 function errorKey(e){return {'credentials':'credentials','account-unverified':'unverified','access-revoked':'revoked','reset-failed':'resetFailed','password-length':'passwordMismatch','password-failed':'passwordFailed','logout-failed':'logoutFailed','conflict':'conflict'}[e?.code]||'error'}
@@ -93,7 +99,7 @@ translate();
 try{
  const inviteType=new URLSearchParams(location.hash.slice(1)).get('type');
  recovery=inviteType==='invite'||inviteType==='recovery';
- client=createPortalClient(globalThis.supabase?.createClient);service=createAccountService(client);
+ client=createPortalClient(globalThis.supabase?.createClient);service=createAccountService(client);invitationService=createCourseCloud({clientFactory:async()=>createPortalClient(globalThis.supabase?.createClient)});
  // No asynchronous Supabase calls inside the callback: schedule work after the SDK lock is released.
  client.auth.onAuthStateChange((event,session)=>{
   if(event==='PASSWORD_RECOVERY')recovery=true;
@@ -104,6 +110,6 @@ try{
  });
  // Recheck access after returning to the tab without replacing dirty forms when still authorized.
  document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&state.status==='active'&&!busy)run(async()=>{
-  try{const next=await service.access();if(next.status!=='active'||next.user.id!==state.user.id)display(next)}catch(e){display({status:'error'});message(errorKey(e),true)}
+  try{const next=await service.access();if(next.status!=='active'||next.user.id!==state.user.id)display(next);else await refreshInvitations()}catch(e){display({status:'error'});message(errorKey(e),true)}
  })});
 }catch{display({status:'error'});message('sdk',true);$('retry').hidden=true}

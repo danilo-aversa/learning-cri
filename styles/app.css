@@ -2359,3 +2359,24 @@ ol.content-list{list-style-type:decimal}
 .personal-catalogue-row:focus-within{background-color:var(--tint)}
 @media(hover:hover) and (pointer:fine){.personal-catalogue-row:hover{background-color:var(--tint)}}
 @media(prefers-reduced-motion:reduce){.personal-catalogue-row{transition:none}}
+
+/* Home activity carousel, same footprint for every slide. */
+.home-carousel{display:grid;grid-template-rows:minmax(0,1fr) auto;min-inline-size:0;gap:var(--space-2)}
+.home-carousel-stage{display:grid;min-inline-size:0;min-block-size:0}
+.home-carousel-stage>.home-carousel-slide{grid-area:1/1;min-inline-size:0;visibility:hidden;pointer-events:none;opacity:0}
+.home-carousel-stage>.home-carousel-slide.home-slide-active{visibility:visible;pointer-events:auto;opacity:1}
+.home-carousel-controls{display:flex;align-items:center;justify-content:center;gap:var(--space-1)}
+.home-carousel-controls[hidden]{display:none}
+.home-carousel-control,.home-carousel-dot{display:grid;place-items:center;min-inline-size:2rem;min-block-size:2rem;border:0;border-radius:var(--br-pill);background:transparent;color:var(--text-muted);cursor:pointer}
+.home-carousel-control:hover,.home-carousel-dot:hover{background:var(--tint)}
+.home-carousel-dot::before{content:'';inline-size:.55rem;block-size:.55rem;border-radius:50%;background:var(--control-border)}
+.home-carousel-dot.active::before{background:var(--accent)}
+.home-carousel .study-copy p{margin-block:var(--space-2) 0}
+.home-teaching-tasks{gap:var(--space-2)}
+.home-teaching-tasks[hidden]{display:none}
+.home-teaching-tasks>h2{margin:0;padding-block-end:var(--space-2);border-block-end:var(--stroke) solid var(--border)}
+.account-invitation-count{display:inline-grid;place-items:center;min-inline-size:1.25rem;block-size:1.25rem;padding-inline:.25rem;border-radius:var(--br-pill);background:var(--surface);color:var(--accent);font-size:.75rem;font-weight:700}
+.account-invitation-count[hidden]{display:none}
+.account-invitation-row{display:flex;align-items:center;justify-content:space-between;gap:var(--space-3);padding-block:var(--space-3);flex-wrap:wrap}
+.account-invitation-row>div:first-child{min-inline-size:0;overflow-wrap:anywhere;flex:1}
+.account-invitation-row p{margin:var(--space-1) 0 0}

@@ -38,6 +38,7 @@ export function studyCatalogue(courses,enrollments,progress,user){
   return [{course,edition,version,completed:count}];
  }));
 }
+export function pendingReceived(rows,user,now=Date.now()){return rows.filter(i=>i.invited_by!==user&&i.status==='pending'&&Date.parse(i.expires_at)>now)}
 export function createCourseCloud({clientFactory=async()=>createPortalClient(await loadLiveSdk())}={}){
  async function verified(c){const r=await c.auth.getUser();if(r.error||!r.data?.user||r.data.user.is_anonymous||!r.data.user.email_confirmed_at)throw Error('login-required');return r.data.user.id}
  async function use(fn){const c=await clientFactory();try{const user=await verified(c),value=await fn(c,user);if(await verified(c)!==user)throw Error('account-changed');return value}finally{await c.auth.stopAutoRefresh?.()}}
@@ -70,6 +71,7 @@ export function createCourseCloud({clientFactory=async()=>createPortalClient(awa
  return {...after,user,version,course:assembleCourse(v,units),progress}})}
  async function verify(version,user,edition=null){return use(async(c,current)=>{if(current!==user)throw Error('account-changed');return scope(c,version,edition)})}
  async function saveProgress(version,user,kind,revision,payload,edition=null){return use(async(c,current)=>{if(current!==user||!id(version)||edition!==null&&!id(edition)||!['reader','assessment'].includes(kind)||!Number.isInteger(revision)||revision<0||!payload||typeof payload!=='object'||Array.isArray(payload))throw Error('invalid-progress');const query=revision===0?c.from('cri_course_progress').insert({version_id:version,edition_id:edition,kind,payload}):progressQuery(c.from('cri_course_progress').update({payload,revision:revision+1}).eq('version_id',version).eq('user_id',user).eq('kind',kind).eq('revision',revision),edition);const row=result(await query.select('revision').maybeSingle());if(row?.revision!==revision+1)throw Error('progress-conflict');return row.revision})}
+ async function receivedInvitations(){return use(async(c,user)=>({user,invitations:pendingReceived(await paged(()=>c.from('cri_course_invitations').select('*').eq('status','pending').order('created_at',{ascending:false}).order('id')),user)}))}
  const asUser=(expected,fn)=>use((c,user)=>{if(user!==expected)throw Error('account-changed');return fn(c,user)});
  const rpc=(expected,name,args)=>asUser(expected,async c=>result(await c.rpc(name,args)));
  const invite=(user,course,edition,email,kind)=>rpc(user,'cri_course_invite',{p_course:course,p_edition:edition,p_email:email.trim(),p_kind:kind});
@@ -90,5 +92,5 @@ export function createCourseCloud({clientFactory=async()=>createPortalClient(awa
    const rows=result(await c.rpc('cri_personal_create_classified_draft',{p_expected_user:current,p_org:organization,p_course_id:courseId,p_payload:payload,p_type:type}));
    if(rows?.length!==1)throw Error('draft-conflict');return rows[0];
  })}
- return {list,load,verify,saveProgress,invite,accept,revoke,removeCollaborator,setType,archive,roster,editionMetrics,editionResults,removeEnrollment,createEdition,createDraft};
+ return {list,receivedInvitations,load,verify,saveProgress,invite,accept,revoke,removeCollaborator,setType,archive,roster,editionMetrics,editionResults,removeEnrollment,createEdition,createDraft};
 }
