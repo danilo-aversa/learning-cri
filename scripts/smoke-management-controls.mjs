@@ -29,4 +29,35 @@ try{
  await search.press('Tab');assert.ok(await page.locator('#outside').evaluate(el=>document.activeElement===el));assert.equal(await page.locator('.cri-type-picker').evaluate(el=>el.open),false);
  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=document.documentElement.clientWidth+2),'no mobile horizontal overflow');
  console.log('PASS shared searchable course picker: lazy DOM, accent search, single tab stop, keyboard selection and dismissal');
+ const desktop=await browser.newPage({viewport:{width:1280,height:800}});
+ await desktop.setContent('<style>'+css+'</style><body data-management-ui="true"><main><button id="outside">Outside</button><label class="field">Title<input id="plain" value="OPEM"></label><label class="field">Description<textarea id="multi" rows="3">Two lines</textarea></label><div class="search-box"><input class="search-input" type="search" id="search"></div><label class="field">Invalid<input id="invalid" aria-invalid="true"></label><div class="reader-stage"><label class="field">Didactic<input id="didactic"></label></div><label class="field">Dropdown<select id="select"><option>OPEM</option></select></label></main></body>');
+ const controls=await readFile(new URL('../src/management-controls.js',import.meta.url),'utf8');await desktop.addScriptTag({content:controls});
+ const wait=()=>desktop.waitForTimeout(220);
+ const styleOf=selector=>desktop.locator(selector).evaluate(el=>{const s=getComputedStyle(el),r=el.getBoundingClientRect();return {bg:s.backgroundColor,border:s.borderTopColor,outline:s.outlineStyle,outlineWidth:s.outlineWidth,width:r.width,height:r.height,shadow:s.boxShadow}});
+ for(const theme of ['light','dark']){
+  await desktop.evaluate(theme=>document.documentElement.dataset.theme=theme,theme);
+  for(const [input,surface] of [['#plain','#plain'],['#multi','#multi'],['#search','.search-box']]){
+   const field=desktop.locator(input);
+   await desktop.locator('#outside').click();await desktop.mouse.move(0,0);await wait();
+   const idle=await styleOf(surface);
+   await field.hover();await wait();const hover=await styleOf(surface);
+   await field.click();await wait();const focus=await styleOf(surface);
+   const clear='rgba(0, 0, 0, 0)';
+   assert.equal(idle.bg,clear,theme+' transparent rest '+surface);
+   assert.notEqual(hover.bg,clear,theme+' hover '+surface);
+   assert.notEqual(focus.bg,clear,theme+' focus '+surface);
+   assert.notEqual(hover.bg,focus.bg,theme+' distinct focus shade '+surface);
+   for(const state of [idle,hover,focus]){assert.equal(state.border,clear);assert.equal(state.width,idle.width);assert.equal(state.height,idle.height)}
+   assert.equal(focus.shadow,'none');assert.equal(focus.outline,'none');
+  }
+  await desktop.locator('#outside').click();await desktop.keyboard.press('Tab');await wait();
+  const keyboard=await styleOf('#plain');assert.equal(keyboard.outline,'solid');assert.ok(parseFloat(keyboard.outlineWidth)>0);
+  assert.notEqual((await styleOf('#invalid')).border,'rgba(0, 0, 0, 0)');
+  assert.notEqual((await styleOf('#didactic')).border,'rgba(0, 0, 0, 0)');
+  await desktop.evaluate(()=>document.documentElement.dataset.contrast='high');await desktop.locator('#outside').click();await wait();
+  assert.notEqual((await styleOf('#plain')).border,'rgba(0, 0, 0, 0)');
+  await desktop.evaluate(()=>delete document.documentElement.dataset.contrast);
+ }
+ await desktop.close();
+ console.log('PASS borderless text entry: hover/focus fills, stable dimensions, keyboard outline, validation, themes, contrast and didactic exclusion');
 }finally{await browser.close()}
