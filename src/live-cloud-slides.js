@@ -19,6 +19,7 @@ export function measureSlide(el){
   const body=el.querySelector('.live-slide-body'),inner=el.querySelector('.live-slide-inner');
   delete el.dataset.bodyPlacement;delete el.dataset.layoutInvalid;delete el.dataset.headerDensity;
   const heading=el.querySelector('.live-slide-heading h2');if(heading){if(heading.clientHeight>116)el.dataset.headerDensity='long';if(heading.clientHeight>116)el.dataset.headerDensity='extended'}
+  if(el.dataset.tone==='cover'){const title=el.querySelector('.live-v2-cover h2');if(title?.clientHeight>250)el.dataset.headerDensity='long';if(title?.clientHeight>250)el.dataset.headerDensity='extended'}
   if(body&&inner){
    inner.style.removeProperty('--live-fit');inner.style.removeProperty('--live-offset-x');inner.style.removeProperty('width');
    const w=Math.max(inner.clientWidth,inner.scrollWidth);
@@ -119,7 +120,9 @@ export function planLiveFrames(lesson,pilot,questionBy,{language='it',fits=null,
    else {
     // Preserve the complete authored graph as an overview. Add readable pages of
     // nodes and relationships instead of cutting arbitrary edges or pretending it fits.
-    parts.push({...full,variant:'overview'});
+    const overview={...full,variant:'overview'};
+    if(fit(overview))parts.push(overview);
+    else diagnostics.push({code:'graph-detail-fallback',stepId:full.stepId,sourceId:full.sourceId,type:b.type});
     const nodes=[],links=[];
     if(b.type==='hierarchy'){
      const walk=(n,parent=null)=>{nodes.push(n);if(parent)links.push({from:parent.id,to:n.id,kind:'hierarchy'});for(const child of n.children||[])walk(child,n)};
@@ -161,7 +164,7 @@ export function planLiveFrames(lesson,pilot,questionBy,{language='it',fits=null,
    if(b.type==='question'){flush();orphan();question(b.ref,title,step);continue}
    const sub=paginate(b,title,legacy,step,visible(heading)?heading:null).map(f=>({...f,sourceIndex}));
    if(heading)heading=null;
-   const eligible=groupOpen&&sub.length===1&&!sub[0].dense&&!exercise.has(b.type);
+   const eligible=groupOpen&&sub.length===1&&!sub[0].dense&&!sub[0].variant&&!exercise.has(b.type);
    if(eligible&&buffer&&fits){
     const parts=buffer.blocks||[buffer],layout=composeLayout(parts,sub[0]);
     if(layout){

@@ -713,7 +713,7 @@ function bootstrap({demo,validate,score,moveBlock,initialState,normalizeState,sh
      }
    })};
    function presentationSample(b,g){
-     const frames=planLiveFrames({title:g.title,blocks:[]},{steps:[{title:b.title||g.title,blocks:[b]}]},()=>null,{language:state.language,fits:f=>{const el=projectionFrame([f],0,true,g.title);createIcons(el);measureSlide(el);return Number(el.dataset.fit??0)>=MIN_CONTENT_SCALE&&!el.dataset.layoutInvalid}});
+     const frames=planLiveFrames({title:g.title,blocks:[]},{steps:[{title:b.title||g.title,blocks:[b]}]},()=>null,{language:state.language,fits:f=>presentationFrameFits(f,(frame,revealed)=>projectionFrame([frame],0,revealed,g.title),createIcons)});
      return h("div",{class:"gallery-presentation-sample"},frames.map((f,index)=>{
        const host=h("div",{class:"live-preview gallery-presentation-frame",role:"img","aria-label":loc(b.title)+" · "+(index+1)+"/"+frames.length});
        pendingSlides.set(host,{frames,index,title:g.title});return host;
