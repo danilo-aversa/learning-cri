@@ -30,6 +30,7 @@ function setup(role='teacher'){
   if(name==='cri_qb_equivalence_candidates')return ok([{id:ids.draft,revisionId:ids.review,prompt:bi('Paraphrase'),own:false,linked:false,exact:false}]);
   if(name==='cri_qb_set_equivalence')return ok(true);
   if(name==='cri_qb_share_direct')return ok(ids.review);
+  if(name==='cri_qb_search_course_bank'||name==='cri_qb_course_bank')return ok([]);
   if(name==='cri_qb_duplicate_candidates')return ok([{id:ids.draft,revisionId:ids.review,prompt:bi('Question'),own:true}]);
   if(name==='cri_qb_adoption_catalog')return ok([{id:ids.draft,revisionId:ids.review,revision:2,prompt:bi('Question'),own:false}]);
   if(name==='cri_qb_adopt_revision')return ok({adoptionId:ids.version,questionId:args.p_question,revisionId:args.p_revision,revision:2,payload:{id:'qb-adopt-'+ids.version,prompt:bi('Question'),options:[bi('A'),bi('B')],correct:1,explanation:bi('Explanation'),concept:args.p_concept,moduleId:args.p_module}});
@@ -122,4 +123,12 @@ test('cross-course equivalence uses exact revision IDs and explicit confirmation
  assert.deepEqual(x.calls.find(c=>c[1]==='cri_qb_set_equivalence')[2],{p_course:ids.version,p_revision:ids.draft,p_peer:ids.review,p_link:true});
  await assert.rejects(async()=>x.service.setQuestionEquivalence(ids.org,ids.version,ids.draft,ids.draft,true),{code:'invalid-question'});
  const reviewer=setup('reviewer');await reviewer.service.access();await assert.rejects(()=>reviewer.service.equivalenceCandidates(ids.org,ids.version,ids.draft),{code:'forbidden'});
+});
+
+test('bank search is scoped and paginated server-side, with a compatible empty query',async()=>{
+ const x=setup();await x.service.access();
+ assert.deepEqual(await x.service.questionBank(ids.org,ids.version,ids.draft,'  Query  '),[]);
+ assert.deepEqual(x.calls.find(c=>c[1]==='cri_qb_search_course_bank')[2],{p_course:ids.version,p_after:ids.draft,p_limit:50,p_query:'Query'});
+ await x.service.questionBank(ids.org,ids.version);assert.ok(x.calls.some(c=>c[1]==='cri_qb_course_bank'));
+ await assert.rejects(async()=>x.service.questionBank(ids.org,ids.version,null,'x'.repeat(201)),{code:'invalid-page'});
 });

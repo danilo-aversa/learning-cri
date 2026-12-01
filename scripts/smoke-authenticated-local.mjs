@@ -224,6 +224,9 @@ console.log('PASS real HTTP Homework authoring, direct publication, assignment, 
  const qbPrompt={it:'Domanda sintetica per la banca?',en:'Synthetic bank question?'};
  const newQuestion=await qb(teacher,'save_question',{p_course:registry.id,p_question:null,p_expected:null,p_payload:{prompt:qbPrompt,options:[{it:'Corretta',en:'Correct'},{it:'Errata',en:'Wrong'}],correct:0,explanation:{it:'QA',en:'QA'}},p_objective:null,p_objective_title:{it:'Obiettivo QA',en:'QA objective'},p_source:'Fixture QA',p_difficulty:3});
  assert.equal(newQuestion.revision,1);
+ const searched=await qb(teacher,'search_course_bank',{p_course:registry.id,p_query:'Synthetic bank question',p_after:null,p_limit:50});
+ assert.equal(searched.length,1);assert.equal(searched[0].revisionId,newQuestion.revisionId);
+ await qb(otherTeacher,'search_course_bank',{p_course:registry.id,p_query:'Synthetic bank question',p_after:null,p_limit:50},403);
  await qb(otherTeacher,'course_bank',{p_course:registry.id,p_after:null,p_limit:50},403);
  await qb(learner,'start_practice',{p_edition:edition,p_request:uuid(),p_mode:'training',p_count:10},400);
  const shareParams={p_question:newQuestion.id,p_revision:newQuestion.revisionId,p_confirm_rights:true};
@@ -283,6 +286,14 @@ console.log('PASS real HTTP Homework authoring, direct publication, assignment, 
  const recovered=await qb(learner,'start_filtered_practice',{p_edition:edition,p_request:uuid(),p_mode:'training',p_count:10,p_filters:{recoveryFrom:filtered.id}});
  assert.equal(recovered.itemCount,1);assert.equal(recovered.items[0].revisionId,classified.revisionId);
  await qb(learner,'finish_practice',{p_attempt:recovered.id});
+ const hist=await qb(learner,'practice_history',{p_edition:edition,p_before:null,p_before_id:null,p_limit:2});
+ assert.equal(hist.length,2);assert.equal(hist[0].id,recovered.id);assert.equal(hist[1].id,filtered.id);
+ assert.ok(hist.every(x=>!('items' in x)&&!('answer_key' in x)));
+ const older=await qb(learner,'practice_history',{p_edition:edition,p_before:hist[1].finishedAt,p_before_id:hist[1].id,p_limit:2});
+ assert.equal(older.length,1);assert.equal(older[0].id,attempt.id);
+ await qb(peer,'practice_history',{p_edition:edition,p_before:null,p_before_id:null,p_limit:2},403);
+ assert.equal((await qb(learner,'attempt',{p_attempt:older[0].id})).correctCount,1);
+ console.log('PASS real HTTP course-wide search and edition-scoped paginated practice history');
  await qb(learner,'start_filtered_practice',{p_edition:edition,p_request:uuid(),p_mode:'training',p_count:5,p_filters:{minDifficulty:5,maxDifficulty:5,includeUnclassified:false}},400);
  console.log('PASS real HTTP topic privacy/direct sharing, shared facets, filtered attempts, idempotency, shortfall and targeted recovery');
 

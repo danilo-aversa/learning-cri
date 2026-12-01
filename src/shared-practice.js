@@ -63,6 +63,15 @@ export function validateSharedAttempt(a){
  if(finished&&a.items.filter(q=>q.isCorrect).length!==a.correctCount)fail('invalid-attempt');
  return a;
 }
+export function validatePracticeHistory(rows){
+ if(!Array.isArray(rows)||rows.length>20)fail('invalid-history');
+ const ids=new Set();
+ for(const r of rows){
+  if(!r||!uuid(r.id)||ids.has(r.id)||!['training','exam'].includes(r.mode)||typeof r.finishedAt!=='string'||!Number.isFinite(Date.parse(r.finishedAt))||!Number.isInteger(r.itemCount)||r.itemCount<1||r.itemCount>100||!Number.isInteger(r.correctCount)||r.correctCount<0||r.correctCount>r.itemCount||Object.keys(r).some(k=>!['id','mode','finishedAt','itemCount','correctCount'].includes(k)))fail('invalid-history');
+  ids.add(r.id);
+ }
+ return rows;
+}
 export function createSharedPracticeService({clientFactory}){
  const result=r=>{if(r?.error)fail(['question_pool_empty','question_attempt_active','question_attempt_closed','question_attempt_rate_limit','question_pool_capacity','question_filter_invalid','question_filter_unavailable','question_filter_empty','question_recovery_invalid','question_recovery_empty','question_attempt_conflict'].includes(r.error.message)?r.error.message:r.error.code==='42501'?'forbidden':'request-failed');return r?.data};
  async function call(user,name,args){
@@ -73,6 +82,16 @@ export function createSharedPracticeService({clientFactory}){
  }
  return {
   async facets(user,edition){if(!uuid(edition))fail('forbidden');return validatePracticeFacets(await call(user,'cri_qb_practice_facets',{p_edition:edition}))},
+  async history(user,edition,before=null){
+   if(!uuid(edition)||before!==null&&(!uuid(before.id)||typeof before.finishedAt!=='string'||!Number.isFinite(Date.parse(before.finishedAt))))fail('invalid-history');
+   return validatePracticeHistory(await call(user,'cri_qb_practice_history',{p_edition:edition,p_before:before?.finishedAt??null,p_before_id:before?.id??null,p_limit:20}));
+  },
+  async historyDetail(user,id){
+   if(!uuid(id))fail('invalid-history');
+   const a=validateSharedAttempt(await call(user,'cri_qb_attempt',{p_attempt:id}));
+   if(a.id!==id||a.status!=='finished')fail('invalid-history');
+   return a;
+  },
   async latest(user,edition){if(!uuid(edition))fail('forbidden');const a=await call(user,'cri_qb_latest_practice',{p_edition:edition});return a===null?null:validateSharedAttempt(a)},
   async start(user,edition,request,mode,count){if(!uuid(edition)||!uuid(request)||!['training','exam'].includes(mode)||!Number.isInteger(count)||count<1||count>100)fail('invalid-attempt');return validateSharedAttempt(await call(user,'cri_qb_start_practice',{p_edition:edition,p_request:request,p_mode:mode,p_count:count}))},
   async startFiltered(user,edition,request,mode,count,input){
@@ -99,15 +118,33 @@ export function createSharedPracticeView({h,btn,stack,actions,heading,icon,langu
   const notice=(message,error=false)=>h('p',{class:'small muted',role:error?'alert':'status'},message);
   if(!captured?.edition||!service){body.append(notice(tr('Apri un corso con iscrizione attiva.','Open a course with an active enrollment.')));return root}
   let attempt=null,index=0,busy=false,pending=null,problem='',facets=null,facetsError='',configured=mode==='topic'||mode==='recovery',draft=canonicalPracticeFilters({types:PRACTICE_TYPES}),requested=mode==='exam'?30:10,kind=mode==='exam'?'exam':'training',search={objectives:'',topics:''},limit={objectives:20,topics:20};
+  let historyOpen=false,historical=false,historyRows=[],historyMore=false;
   const drafts=new Map();const keyFor=q=>attempt.id+'/'+q.position;
   const resetDrafts=()=>drafts.clear();
-  const msg=e=>e?.code==='question_pool_empty'?tr('Non ci sono ancora domande condivise approvate per questo tipo di corso.','There are no approved shared questions for this course type yet.'):e?.code==='question_filter_empty'?tr('Nessuna domanda condivisa corrisponde ai filtri scelti.','No approved shared question matches these filters.'):e?.code==='question_filter_unavailable'?tr('Alcuni argomenti o obiettivi non sono più disponibili. Ricarica i filtri.','Some topics or objectives are no longer available. Reload the filters.'):e?.code==='question_recovery_empty'?tr('Non ci sono errori recuperabili o domande condivise compatibili.','There are no recoverable errors or compatible shared questions.'):e?.code==='question_recovery_invalid'||e?.code==='question_filter_invalid'?tr('Configurazione non valida. Controlla i filtri.','Invalid configuration. Check your filters.'):e?.code==='question_attempt_conflict'?tr('Richiesta già usata con parametri diversi. Ricarica.','Request already used with different parameters. Reload.'):e?.code==='question_attempt_active'?tr('È già presente una sessione in corso. Riprendila.','A session is already active. Resume it.'):e?.code==='question_attempt_closed'?tr('La sessione è scaduta o conclusa. Ricarica.','The session expired or ended. Reload.'):e?.code==='forbidden'||e?.code==='account-changed'?tr('Accesso non disponibile.','Access unavailable.'):tr('Operazione non riuscita. Riprova.','Operation failed. Retry.');
+  const msg=e=>e?.code==='question_pool_empty'?tr('Non ci sono ancora domande condivise per questo tipo di corso.','There are no shared questions for this course type yet.'):e?.code==='question_filter_empty'?tr('Nessuna domanda condivisa corrisponde ai filtri scelti.','No approved shared question matches these filters.'):e?.code==='question_filter_unavailable'?tr('Alcuni argomenti o obiettivi non sono più disponibili. Ricarica i filtri.','Some topics or objectives are no longer available. Reload the filters.'):e?.code==='question_recovery_empty'?tr('Non ci sono errori recuperabili o domande condivise compatibili.','There are no recoverable errors or compatible shared questions.'):e?.code==='question_recovery_invalid'||e?.code==='question_filter_invalid'?tr('Configurazione non valida. Controlla i filtri.','Invalid configuration. Check your filters.'):e?.code==='question_attempt_conflict'?tr('Richiesta già usata con parametri diversi. Ricarica.','Request already used with different parameters. Reload.'):e?.code==='question_attempt_active'?tr('È già presente una sessione in corso. Riprendila.','A session is already active. Resume it.'):e?.code==='question_attempt_closed'?tr('La sessione è scaduta o conclusa. Ricarica.','The session expired or ended. Reload.'):e?.code==='forbidden'||e?.code==='account-changed'?tr('Accesso non disponibile.','Access unavailable.'):tr('Operazione non riuscita. Riprova.','Operation failed. Retry.');
   const perform=async(fn,reset=false)=>{if(busy||!current())return;busy=true;problem='';draw();try{const next=await fn();if(current()){attempt=next;if(reset){index=0;resetDrafts();draft={...draft,recoveryFrom:null}}pending=null}}catch(e){if(current()){if(e.code==='account-changed'||e.code==='forbidden'){attempt=null;facets=null;pending=null;draft=canonicalPracticeFilters({types:PRACTICE_TYPES});resetDrafts()}problem=msg(e)}}finally{busy=false;if(current())draw()}};
   async function load(){
-   if(busy||!current())return;busy=true;problem='';draw();
+   if(busy||!current())return;historyOpen=false;historical=false;historyRows=[];historyMore=false;busy=true;problem='';draw();
    try{const a=await service.latest(captured.user,captured.edition);if(!current())return;attempt=a;index=0;pending=null;resetDrafts();
     try{facets=await service.facets(captured.user,captured.edition);facetsError=''}catch(e){if(e.code==='account-changed'||e.code==='forbidden')throw e;facets=null;facetsError=msg(e)}
    }catch(e){if(current()){attempt=null;facets=null;problem=msg(e)}}finally{busy=false;if(current())draw()}
+  }
+  const historyFailure=e=>{if(e.code==='account-changed'||e.code==='forbidden'){historyRows=[];historyOpen=false;historical=false;attempt=null;facets=null;resetDrafts()}problem=msg(e)};
+  async function loadHistory(more=false){
+   if(busy||!current()||attempt?.status==='active')return;
+   historyOpen=true;historical=false;busy=true;problem='';if(!more){historyRows=[];historyMore=false}draw();
+   try{const rows=await service.history(captured.user,captured.edition,more?historyRows.at(-1):null);if(current()){const known=new Set(historyRows.map(r=>r.id));historyRows.push(...rows.filter(r=>!known.has(r.id)));historyMore=rows.length===20}}
+   catch(e){if(current())historyFailure(e)}finally{busy=false;if(current())draw()}
+  }
+  async function openHistoryDetail(row){
+   if(busy||!current()||!historyOpen)return;busy=true;problem='';draw();
+   try{const a=await service.historyDetail(captured.user,row.id);if(current()){attempt=a;index=0;resetDrafts();historyOpen=false;historical=true}}
+   catch(e){if(current())historyFailure(e)}finally{busy=false;if(current())draw()}
+  }
+  function historyPanel(){
+   const date=v=>new Intl.DateTimeFormat(language()==='en'?'en-GB':'it-IT',{dateStyle:'medium',timeStyle:'short'}).format(new Date(v));
+   return h('section',{class:'panel stack compact'},h('h2',{},tr('Storico esercitazioni','Practice history')),historyRows.length?historyRows.map(row=>h('div',{class:'list-row'},h('div',{class:'stack compact'},h('strong',{},row.mode==='exam'?tr('Simulazione','Simulation'):tr('Esercitazione','Practice')),h('span',{class:'small muted'},date(row.finishedAt)),h('strong',{},row.correctCount+' / '+row.itemCount+' · '+Math.round(100*row.correctCount/row.itemCount)+'%')),btn(tr('Dettagli','Details'),()=>openHistoryDetail(row),false,'eye',{disabled:busy}))):!busy?notice(tr('Nessun tentativo concluso.','No completed attempts.')):null,
+    actions(historyMore?btn(tr('Mostra altri','Show more'),()=>loadHistory(true),false,'plus',{disabled:busy}):null,btn(tr('Torna alle esercitazioni','Back to practice'),load,false,'chevron-left',{disabled:busy})));
   }
   function start(mode,count,filters){
    if(!facets||busy)return;
@@ -138,7 +175,7 @@ export function createSharedPracticeView({h,btn,stack,actions,heading,icon,langu
     h('p',{class:'small muted'},facets.difficulty.map(d=>(d.level===null?tr('Non classificate','Unclassified'):String(d.level))+': '+d.count).join(' · ')),
     h('label',{class:'choice'},h('input',{type:'checkbox',checked:draft.includeUnclassified,disabled:busy,onChange:e=>{draft={...draft,includeUnclassified:e.target.checked};draw()}}),tr('Includi domande non classificate','Include unclassified questions')),
     h('fieldset',{class:'stack compact'},h('legend',{},tr('Tipologie di domanda','Question types')),PRACTICE_TYPES.map(type=>h('label',{class:'choice'},h('input',{type:'checkbox',checked:draft.types.includes(type),disabled:busy,onChange:e=>{draft={...draft,types:e.target.checked?[...draft.types,type]:draft.types.filter(t=>t!==type)};draw()}}),labels(tr,type)))),
-    choicesFor('objectives',tr('Obiettivi didattici','Learning objectives')),facets.topics.length?choicesFor('topics',tr('Argomenti','Topics')):notice(tr('Nessun argomento classificato nel pool approvato. Puoi scegliere gli obiettivi didattici.','No classified topics in the approved pool. You can select learning objectives.')),
+    choicesFor('objectives',tr('Obiettivi didattici','Learning objectives')),facets.topics.length?choicesFor('topics',tr('Argomenti','Topics')):notice(tr('Nessun argomento classificato nel pool condiviso. Puoi scegliere gli obiettivi didattici.','No classified topics in the shared pool. You can select learning objectives.')),
     kind==='training'&&missed()?h('label',{class:'choice'},h('input',{type:'checkbox',checked:draft.recoveryFrom===attempt.id,disabled:busy,onChange:e=>{draft={...draft,recoveryFrom:e.target.checked?attempt.id:null};draw()}}),tr('Recupera gli errori dell’ultimo tentativo concluso','Recover missed items from the last finished attempt')):null,
     notice(tr('Più obiettivi o argomenti selezionati ampliano la scelta all’interno del gruppo; i gruppi di filtri si combinano. Le quantità disponibili precedono la deduplicazione.','Multiple objectives or topics broaden each filter group; filter groups combine. Availability counts precede deduplication.')),
     actions(btn(tr('Avvia test configurato','Start configured test'),()=>start(kind,requested,draft),true,'clipboard-check',{disabled:!canStart}),btn(tr('Azzera filtri','Reset filters'),()=>{draft=canonicalPracticeFilters({types:PRACTICE_TYPES});search={objectives:'',topics:''};limit={objectives:20,topics:20};draw()},false,'rotate-ccw',{disabled:busy})));
@@ -181,12 +218,13 @@ export function createSharedPracticeView({h,btn,stack,actions,heading,icon,langu
   }
   function move(delta){const q=attempt.items[index];if(drafts.has(keyFor(q))){problem=tr('Registra o ripristina la risposta prima di cambiare domanda.','Save or restore the response before moving to another item.');draw();return}problem='';index+=delta;draw()}
   function draw(){
-   const limitation=mode==='topic'?notice(tr('Seleziona uno o più obiettivi o argomenti approvati. Gli identificativi locali delle lezioni non sono automaticamente equivalenti tra docenti.','Select approved objectives or topics. Local lesson identifiers are not automatically equivalent across teachers.')):mode==='recovery'&&!missed()?notice(tr('Il recupero richiede un tentativo condiviso concluso con errori.','Recovery requires a finished shared attempt with missed items.')):null;
-   const info=notice(tr('Solo domande condivise e approvate da docenti, dello stesso tipo di corso. Correzione finale sul server. Non è un esame ufficiale.','Only approved shared teacher questions of the same course type. Server-side final grading. Not an official exam.'));
+   const limitation=mode==='topic'?notice(tr('Seleziona uno o più obiettivi o argomenti condivisi. Gli identificativi locali delle lezioni non sono automaticamente equivalenti tra docenti.','Select shared objectives or topics. Local lesson identifiers are not automatically equivalent across teachers.')):mode==='recovery'&&!missed()?notice(tr('Il recupero richiede un tentativo condiviso concluso con errori.','Recovery requires a finished shared attempt with missed items.')):null;
+   const info=notice(tr('Domande condivise dai docenti dello stesso tipo di corso. Correzione finale sul server. Non è un esame ufficiale.','Shared teacher questions of the same course type. Server-side final grading. Not an official exam.'));
    const feedback=problem?notice(problem,true):busy?notice(tr('Sincronizzazione…','Syncing…')):null;
    const reload=btn(tr('Ricarica','Reload'),load,false,'refresh-cw',{disabled:busy});
+   if(historyOpen){paint(feedback,historyPanel());return}
    const unavailable=busy||!facets||facets.total===0;
-   const startControls=stack(facets?notice(tr('Domande approvate disponibili: ','Approved questions available: ')+facets.total):facetsError?notice(facetsError,true):null,facets?.total===0?notice(tr('Non ci sono ancora domande condivise approvate per questo tipo di corso. Le domande private non saranno utilizzate.','No approved shared questions exist for this course type yet. Private questions will not be used.')):null,actions(btn(tr('Esercitazione (10)','Practice (10)'),()=>start('training',10,{}),mode!=='exam','clipboard-check',{disabled:unavailable}),btn(tr('Simulazione (30)','Simulation (30)'),()=>start('exam',30,{}),mode==='exam','list-checks',{disabled:unavailable}),missed()?btn(tr('Recupero mirato','Targeted recovery'),()=>start('training',10,{recoveryFrom:attempt.id}),false,'rotate-ccw',{disabled:unavailable}):null,btn(configured?tr('Nascondi configurazione','Hide configuration'):tr('Personalizza','Customize'),()=>{configured=!configured;draw()},false,'sliders-horizontal',{disabled:busy||!facets}),reload),configuration());
+   const startControls=stack(facets?notice(tr('Domande condivise disponibili: ','Shared questions available: ')+facets.total):facetsError?notice(facetsError,true):null,facets?.total===0?notice(tr('Non ci sono ancora domande condivise per questo tipo di corso. Le domande private non saranno utilizzate.','No shared questions exist for this course type yet. Private questions will not be used.')):null,actions(btn(tr('Esercitazione (10)','Practice (10)'),()=>start('training',10,{}),mode!=='exam','clipboard-check',{disabled:unavailable}),btn(tr('Simulazione (30)','Simulation (30)'),()=>start('exam',30,{}),mode==='exam','list-checks',{disabled:unavailable}),missed()?btn(tr('Recupero mirato','Targeted recovery'),()=>start('training',10,{recoveryFrom:attempt.id}),false,'rotate-ccw',{disabled:unavailable}):null,btn(configured?tr('Nascondi configurazione','Hide configuration'):tr('Personalizza','Customize'),()=>{configured=!configured;draw()},false,'sliders-horizontal',{disabled:busy||!facets}),service.history?btn(tr('Storico','History'),()=>loadHistory(),false,'history',{disabled:busy}):null,reload),configuration());
    if(!attempt||attempt.status==='expired'){paint(info,limitation,attempt?notice(tr('Sessione precedente scaduta.','Previous session expired.')):null,feedback,startControls);return}
    const finished=attempt.status==='finished',q=attempt.items[index]||attempt.items[0];
    const rows=q.type===undefined?q.options.map((o,i)=>questionChoice({name:'shared-practice-'+q.position,value:i,checked:q.selectedIndex===i,disabled:busy||finished,onChange:()=>perform(()=>service.answer(captured.user,attempt.id,q.position,i)),label:loc(o)})):typedRows(q,finished);
@@ -197,7 +235,7 @@ export function createSharedPracticeView({h,btn,stack,actions,heading,icon,langu
    paint(info,limitation,selection,summary,shortfall,feedback,h('section',{class:'panel stack compact'},h('p',{class:'small muted'},tr('Domanda ','Question ')+(index+1)+' / '+attempt.itemCount+' · '+labels(tr,q.type||'single')),questionPresentation({id:q.questionId,prompt:loc(q.prompt),rows,outcome:finished?(q.isCorrect?'success':'failure'):null}),
     finished?feedbackPresentation({ok:q.isCorrect,correction:correctionText(q),explanation:loc(q.explanation),sourceId:null,summary:true}):null,
     actions(btn(tr('Indietro','Previous'),()=>move(-1),false,'chevron-left',{disabled:busy||index===0}),btn(tr('Avanti','Next'),()=>move(1),false,'chevron-right',{disabled:busy||index===attempt.itemCount-1}),!finished?btn(tr('Concludi','Finish'),finish,true,'check',{disabled:busy}):null)),
-    finished?startControls:actions(reload));
+    historical?actions(btn(tr('Torna allo storico','Back to history'),()=>{historyOpen=true;historical=false;draw()},false,'chevron-left')):finished?startControls:actions(reload));
   }
   load();return root;
  }

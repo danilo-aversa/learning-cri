@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {validateSharedAttempt,createSharedPracticeService,canonicalPracticeFilters,validatePracticeFacets} from '../src/shared-practice.js';
+import {validateSharedAttempt,createSharedPracticeService,canonicalPracticeFilters,validatePracticeFacets,validatePracticeHistory} from '../src/shared-practice.js';
 const ids={user:'fb000000-0000-4000-8000-000000000001',edition:'fb000000-0000-4000-8000-000000000002',attempt:'fb000000-0000-4000-8000-000000000003',request:'fb000000-0000-4000-8000-000000000004',question:'fb000000-0000-4000-8000-000000000005',revision:'fb000000-0000-4000-8000-000000000006',other:'fb000000-0000-4000-8000-000000000007'};
 const b=s=>({it:s,en:s});
 const active=()=>({id:ids.attempt,status:'active',mode:'training',requestedCount:10,itemCount:1,shortfall:9,items:[{position:1,questionId:ids.question,revisionId:ids.revision,prompt:b('Synthetic'),options:[b('A'),b('B')],selectedIndex:null}]});
@@ -81,4 +81,17 @@ test('typed answers send only the response and pinned item position',async()=>{
  assert.deepEqual(m.calls[0],{name:'cri_qb_answer_typed_practice',args:{p_attempt:ids.attempt,p_position:1,p_response:[1,0]}});
  await assert.rejects(m.svc.answerTyped(ids.user,ids.attempt,q,[0,0]),{code:'invalid-answer'});
  assert.equal(m.calls.length,2);
+});
+
+test('history returns strictly scoped summary pages and completed detail only',async()=>{
+ const row={id:ids.attempt,mode:'training',finishedAt:'2026-12-01T10:00:00Z',itemCount:1,correctCount:1};
+ const m=mock([[row],[],finished(),active()]);
+ assert.deepEqual(await m.svc.history(ids.user,ids.edition),[row]);
+ assert.deepEqual(await m.svc.history(ids.user,ids.edition,row),[]);
+ assert.deepEqual(m.calls[1],{name:'cri_qb_practice_history',args:{p_edition:ids.edition,p_before:row.finishedAt,p_before_id:row.id,p_limit:20}});
+ assert.equal((await m.svc.historyDetail(ids.user,ids.attempt)).correctCount,1);
+ await assert.rejects(m.svc.historyDetail(ids.user,ids.attempt),{code:'invalid-history'});
+ assert.throws(()=>validatePracticeHistory([{...row,correctCount:2}]),{code:'invalid-history'});
+ assert.throws(()=>validatePracticeHistory([{...row,items:[]}]),{code:'invalid-history'});
+ assert.throws(()=>validatePracticeHistory([row,row]),{code:'invalid-history'});
 });

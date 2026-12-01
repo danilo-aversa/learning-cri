@@ -24,7 +24,7 @@ try{
   const calls=[],rows=[],groups=[],objectives=[{id:objective,title:bi('Concetto QA')}];let dirty=false;
   const service={
    listBankCourses:async()=>[{id:course,courseId:'qa',type:'opem',owner:true}],listVersions:async()=>[{course_id:'qa',title:bi('Corso QA')}],listDrafts:async()=>[],
-   questionBank:async()=>rows,bankMetadata:async()=>({objectives,groups}),duplicateCandidates:async(...a)=>{calls.push(['duplicates',...a]);return []},
+   questionBank:async(o,c,after,query='')=>{calls.push(['bank-search',query]);return rows.filter(r=>!query||r.payload.prompt.it.toLowerCase().includes(query.toLowerCase()))},bankMetadata:async()=>({objectives,groups}),duplicateCandidates:async(...a)=>{calls.push(['duplicates',...a]);return []},
    saveQuestion:async(o,c,v)=>{calls.push(['save',o,c,v]);const row={id:question,revisionId:revision,revision:1,format:'legacy-single',visibility:'private',authorId:uuid(8),canAuthorize:true,groupId:null,objectiveId:v.objective,difficulty:v.difficulty,source:{reference:v.source},payload:v.payload};rows.splice(0,rows.length,row);return {id:question,revisionId:revision,revision:1}},
    setQuestionGroup:async(...a)=>{calls.push(['group',...a]);groups.push({id:group,label:a[5]});rows[0].groupId=group;return group},
    shareQuestionDirect:async(o,q,r,rights)=>{calls.push(['share-direct',o,q,r,rights]);rows[0].sharedRevisionId=r;return uuid(10)},
@@ -36,20 +36,30 @@ try{
  });
  await page.getByRole('button',{name:'Nuova domanda',exact:true}).click();
  await page.getByLabel('Domanda (IT)',{exact:true}).fill('Quanti principi?');
+ assert.equal(await page.getByLabel('Domanda (EN)',{exact:true}).isVisible(),false);
+ await page.getByLabel('Lingua del contenuto',{exact:true}).selectOption('en');
  await page.getByLabel('Domanda (EN)',{exact:true}).fill('How many principles?');
  assert.equal(await page.evaluate(()=>__qb.dirty()),true);
+ assert.equal(await page.getByRole('button',{name:'Verifica duplicati',exact:true}).isVisible(),false);
+ await page.getByText('Opzioni avanzate',{exact:true}).click();
  await page.getByRole('button',{name:'Verifica duplicati',exact:true}).click();
  await page.getByText('Nessuna corrispondenza testuale esatta.',{exact:true}).waitFor();
- for(const [label,value] of [['Risposta 1 (IT)','Sette'],['Risposta 1 (EN)','Seven'],['Risposta 2 (IT)','Otto'],['Risposta 2 (EN)','Eight'],['Spiegazione (IT)','Sono sette.'],['Spiegazione (EN)','There are seven.'],['Riferimento alla fonte','Fonte QA']])await page.getByLabel(label,{exact:true}).fill(value);
+ for(const [label,value] of [['Risposta 1 (IT)','Sette'],['Risposta 1 (EN)','Seven'],['Risposta 2 (IT)','Otto'],['Risposta 2 (EN)','Eight'],['Spiegazione (IT)','Sono sette.'],['Spiegazione (EN)','There are seven.'],['Riferimento alla fonte','Fonte QA']]){if(label.endsWith('(IT)')||label.endsWith('(EN)'))await page.getByLabel('Lingua del contenuto',{exact:true}).selectOption(label.endsWith('(IT)')?'it':'en');await page.getByLabel(label,{exact:true}).fill(value)}
  await page.getByLabel('Obiettivo didattico',{exact:true}).selectOption(await page.evaluate(()=>__qb.objective));
  await page.getByLabel('Difficoltà',{exact:true}).selectOption('3');
+ await page.getByText('Nuovo argomento',{exact:true}).click();
  await page.getByLabel('Nuovo argomento (IT)',{exact:true}).fill('Principi QA');
  await page.getByLabel('Nuovo argomento (EN)',{exact:true}).fill('QA principles');
  await page.getByRole('button',{name:'Aggiungi argomento',exact:true}).click();
- await page.getByRole('button',{name:'Salva revisione',exact:true}).click();
+ await page.getByRole('button',{name:'Salva domanda',exact:true}).click();
  await page.getByText('Quanti principi?',{exact:true}).waitFor();
  assert.equal(await page.evaluate(()=>__qb.dirty()),false);
+ await page.getByRole('searchbox',{name:'Cerca nella banca domande'}).fill('non trovato');await page.getByRole('button',{name:'Cerca',exact:true}).click();await page.getByText('Nessuna domanda trovata.',{exact:true}).waitFor();
+ await page.getByRole('searchbox',{name:'Cerca nella banca domande'}).fill('principi');await page.getByRole('button',{name:'Cerca',exact:true}).click();await page.getByText('Quanti principi?',{exact:true}).waitFor();
+ await page.getByRole('searchbox',{name:'Cerca nella banca domande'}).fill('');await page.getByRole('button',{name:'Cerca',exact:true}).click();await page.getByText('Quanti principi?',{exact:true}).waitFor();
  await page.locator('details').filter({hasText:'Quanti principi?'}).locator('summary').click();
+ assert.equal(await page.getByRole('button',{name:'Equivalenza',exact:true}).isVisible(),false);
+ await page.getByRole('button',{name:'Altre azioni',exact:true}).click();
  await page.getByRole('button',{name:'Equivalenza',exact:true}).click();
  await page.getByLabel('Gruppo di equivalenza',{exact:true}).selectOption('new');
  await page.getByLabel('Nome del nuovo gruppo',{exact:true}).fill('Numero principi');
@@ -62,6 +72,7 @@ try{
  await page.waitForFunction(()=>__qb.calls.some(c=>c[0]==='share-direct'&&c[4]===true));
  assert.equal(await page.getByRole('button',{name:'Richiedi condivisione',exact:true}).count(),0);
  await page.locator('details').filter({hasText:'Quanti principi?'}).locator('summary').click();
+ await page.getByRole('button',{name:'Altre azioni',exact:true}).click();
  await page.getByRole('button',{name:'Equivalenze tra corsi',exact:true}).click();
  await page.getByRole('button',{name:'Conferma equivalenza',exact:true}).click();
  await page.waitForFunction(()=>__qb.calls.some(c=>c[0]==='equivalence'&&c[4]===true));
@@ -123,14 +134,14 @@ try{
   const {h,btn,icon,stack,actions,bi,calls,question,revision,uuid,objective}=__qb;
   const topic=uuid(30),scope={user:uuid(31),edition:uuid(32)},attempt=uuid(33);
   let current=null;
-  const service={latest:async()=>current,facets:async()=>({total:2,objectives:[{id:objective,title:bi('Obiettivo QA'),count:2}],topics:[{id:topic,title:bi('Argomento QA'),count:1}],difficulty:[{level:3,count:1},{level:null,count:1}]}),
+  const service={latest:async()=>current,history:async()=>[{id:attempt,mode:'training',finishedAt:'2026-11-30T12:00:00Z',itemCount:1,correctCount:0}],historyDetail:async()=>current,facets:async()=>({total:2,objectives:[{id:objective,title:bi('Obiettivo QA'),count:2}],topics:[{id:topic,title:bi('Argomento QA'),count:1}],difficulty:[{level:3,count:1},{level:null,count:1}]}),
    startFiltered:async(user,edition,request,mode,count,filters)=>{calls.push(['filtered-start',user,edition,request,mode,count,structuredClone(filters)]);current={id:attempt,mode,status:'active',requestedCount:count,itemCount:1,shortfall:count-1,filters,items:[{position:1,questionId:question,revisionId:revision,prompt:bi('Test filtro QA'),options:[bi('A'),bi('B')],selectedIndex:null}]};return current},
    answer:async(user,id,pos,selected)=>{current.items[0].selectedIndex=selected;return current},
    finish:async()=>{current={...current,status:'finished',correctCount:0,items:current.items.map(q=>({...q,isCorrect:false,correctIndex:1,explanation:bi('QA explanation')}))};return current}};
   const view=createSharedPracticeView({h,btn,icon,stack,actions,heading:name=>h('h1',{},name),language:()=> 'it',scope:()=>scope,routeActive:()=>true,service,questionChoice:({name,value,checked,disabled,onChange,label})=>h('label',{},h('input',{type:'radio',name,value,checked,disabled,onChange}),label),questionPresentation:({prompt,rows})=>stack(h('h3',{},prompt),rows),feedbackPresentation:({explanation})=>h('p',{},explanation),refreshIcons:()=>{}});
   document.getElementById('qa').replaceChildren(view.render('training'));
  });
- await page.getByText('Domande approvate disponibili: 2',{exact:true}).waitFor();
+ await page.getByText('Domande condivise disponibili: 2',{exact:true}).waitFor();
  await page.getByRole('button',{name:'Personalizza',exact:true}).click();
  await page.getByLabel('Numero domande',{exact:true}).fill('5');await page.getByLabel('Numero domande',{exact:true}).blur();
  await page.getByLabel('Difficoltà minima',{exact:true}).fill('3');await page.getByLabel('Difficoltà minima',{exact:true}).blur();
@@ -144,6 +155,7 @@ try{
  assert.equal(filtered[5],5);assert.equal(filtered[6].minDifficulty,3);assert.equal(filtered[6].maxDifficulty,3);assert.equal(filtered[6].includeUnclassified,false);assert.equal(filtered[6].objectives.length,1);assert.equal(filtered[6].topics.length,1);
  await page.getByRole('button',{name:'Concludi',exact:true}).click();
  await page.getByText('0 / 1 · 0%',{exact:true}).waitFor();
+ await page.getByRole('button',{name:'Storico',exact:true}).click();await page.getByRole('heading',{name:'Storico esercitazioni',exact:true}).waitFor();await page.getByRole('button',{name:'Dettagli',exact:true}).click();await page.getByText('0 / 1 · 0%',{exact:true}).waitFor();await page.getByRole('button',{name:'Torna allo storico',exact:true}).click();await page.getByRole('button',{name:'Torna alle esercitazioni',exact:true}).click();await page.getByText('0 / 1 · 0%',{exact:true}).waitFor();
  await page.getByRole('button',{name:'Recupero mirato',exact:true}).click();
  await page.waitForFunction(()=>__qb.calls.filter(c=>c[0]==='filtered-start').length===2);
  assert.ok(await page.evaluate(()=>__qb.calls.filter(c=>c[0]==='filtered-start').at(-1)[6].recoveryFrom));
@@ -155,7 +167,7 @@ try{
    saveQuestion:async(o,c,v)=>{calls.push(['typed-save',structuredClone(v.payload)]);const id=uuid(80+rows.length),revisionId=uuid(90+rows.length);rows.push({id,revisionId,revision:1,format:'assessment-v1',visibility:'private',authorId:uuid(8),canAuthorize:true,groupId:null,objectiveId:v.objective,difficulty:v.difficulty,source:{reference:v.source},payload:v.payload});return {id,revisionId,revision:1}}};
   document.getElementById('qa').replaceChildren(createQuestionBankPanel({h,btn,icon,actions,language:()=> 'it',service,org:uuid(1),role:'teacher',current:()=>true,refreshIcons:()=>{},setBusy:()=>{},setDirty:()=>{},courseUid:course}));
  });
- const fillPair=async(label,value)=>{await page.getByLabel(label+' (IT)',{exact:true}).fill(value+' IT');await page.getByLabel(label+' (EN)',{exact:true}).fill(value+' EN')};
+ const fillPair=async(label,value)=>{await page.getByLabel('Lingua del contenuto',{exact:true}).selectOption('it');await page.getByLabel(label+' (IT)',{exact:true}).fill(value+' IT');await page.getByLabel('Lingua del contenuto',{exact:true}).selectOption('en');await page.getByLabel(label+' (EN)',{exact:true}).fill(value+' EN')};
  for(const type of ['multiple','boolean','matching','ordering','completion']){
   await page.getByRole('button',{name:'Nuova domanda',exact:true}).click();
   await page.getByLabel('Tipo di domanda',{exact:true}).selectOption(type);
@@ -168,8 +180,8 @@ try{
   }else if(type==='boolean')await page.getByLabel('Falso',{exact:true}).check();
   else if(type==='matching')for(let i=1;i<=2;i++){await fillPair('Termine '+i,'Termine '+i);await fillPair('Abbinamento '+i,'Abbinamento '+i)}
   else if(type==='ordering'){for(let i=1;i<=2;i++)await fillPair('Elemento '+i,'Elemento '+i);await page.getByRole('button',{name:'Sposta giù',exact:true}).first().click()}
-  else {await page.getByLabel('Varianti accettate (IT)',{exact:true}).fill('Croce Rossa\nCRI');await page.getByLabel('Varianti accettate (EN)',{exact:true}).fill('Red Cross')}
-  await page.getByRole('button',{name:'Salva revisione',exact:true}).click();
+  else {await page.getByLabel('Lingua del contenuto',{exact:true}).selectOption('it');await page.getByLabel('Varianti accettate (IT)',{exact:true}).fill('Croce Rossa\nCRI');await page.getByLabel('Lingua del contenuto',{exact:true}).selectOption('en');await page.getByLabel('Varianti accettate (EN)',{exact:true}).fill('Red Cross')}
+  await page.getByRole('button',{name:'Salva domanda',exact:true}).click();
   await page.getByText('QA autore '+type+' IT',{exact:true}).waitFor();
  }
  const typedSaved=await page.evaluate(()=>__qb.calls.filter(c=>c[0]==='typed-save').map(c=>c[1]));
