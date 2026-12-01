@@ -1,4 +1,4 @@
-import {createApplicationUI} from './application-ui.js?v=1';
+import {createApplicationUI} from './application-ui.js?v=2';
 import {COURSE_EVENT_TYPES,dateKey,parseDate,monthGrid,addDays,occurrences,upcoming,romeClock,validateCourseEvent} from './calendar-core.js?v=homework2';
 export function createCalendar({h,btn,icon,heading,goto,course,language,refresh,cloud=null,launchClassroom=null,canLaunchClassroom=()=>false,openEdition=null,manageEdition=null,readerHeader,readerDocument,teacherMode=()=>false}){
  const ui=createApplicationUI({h,icon});

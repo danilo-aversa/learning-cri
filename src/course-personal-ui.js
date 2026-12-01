@@ -1,4 +1,4 @@
-import {createApplicationUI} from './application-ui.js?v=1';
+import {createApplicationUI} from './application-ui.js?v=2';
 import {createCourseTypePicker} from './course-type-picker.js?v=consolidation7';
 import {createCategoryStepper} from './category-stepper.js?v=1';
 

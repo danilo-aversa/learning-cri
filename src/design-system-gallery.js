@@ -1,5 +1,5 @@
 // Technical gallery: no authentication, external calls, storage or real learner/course data.
-import {createApplicationUI} from './application-ui.js?v=1';
+import {createApplicationUI} from './application-ui.js?v=2';
 import {createReaderFrame} from './reader-frame.js?v=1';
 import {createCourseTypePicker} from './course-type-picker.js?v=consolidation7';
 import {createCategoryStepper} from './category-stepper.js?v=1';
@@ -14,12 +14,12 @@ const {h,icon,btn,command,field,choice,notice,actions,stack,searchControl,catalo
 const frame=createReaderFrame({h});
 const textInput=(label,value='',attrs={})=>h('input',{type:'text','aria-label':label,value,...attrs});
 const setStatus=(el,v)=>{el.textContent=v};
-const fixtureTypes=[{code:'opem',label:'OPEM — '+tr('Operatore CRI di attività di Emergenza','Emergency operations')},{code:'tssa',label:'TSSA — '+tr('Trasporto sanitario','Medical transport')},{code:'other',label:tr('Corso non ufficiale','Unofficial course')}];
+const fixtureTypes=()=>[{code:'opem',label:'OPEM — '+tr('Operatore CRI di attività di Emergenza','Emergency operations')},{code:'tssa',label:'TSSA — '+tr('Trasporto sanitario','Medical transport')},{code:'other',label:tr('Corso non ufficiale','Unofficial course')}];
 function specimens(){
- const result=notice(tr('Nessuna azione eseguita','No action performed'));
+ const result=notice(tr('Nessuna azione eseguita','No action performed'));result.id='qa-action-result';
  const act=label=>()=>setStatus(result,label);
  const pair=(...nodes)=>h('div',{class:'ui-gallery-pair'},nodes);
- const picker=(extra)=>createCourseTypePicker({h,icon,tr,types:fixtureTypes,value:'opem',onChange:v=>setStatus(result,v),...extra}).node;
+ const picker=(extra)=>createCourseTypePicker({h,icon,tr,types:fixtureTypes(),value:'opem',onChange:v=>setStatus(result,v),...extra}).node;
  const search=h('input',{type:'search',class:'search-input','aria-label':tr('Cerca esempio','Search specimen'),placeholder:tr('Cerca…','Search…')});
  const filter=h('input',{type:'search',class:'search-input','aria-label':tr('Filtra esempio','Filter specimen'),onInput:e=>setStatus(result,e.target.value)});
  const stepItems=[{id:'one',label:tr('Programma','Programme'),icon:'book-open'},{id:'two',label:tr('Edizioni','Editions'),icon:'users'},{id:'three',label:tr('Impostazioni','Settings'),icon:'settings',disabled:true}];
@@ -34,8 +34,8 @@ function specimens(){
  const topbarControls=h('nav',{class:'header-actions','aria-label':tr('Strumenti di esempio','Example tools')},h('button',{type:'button',class:'header-button','aria-label':tr('Area personale','Account'),onClick:act('Account')},icon('user-round'),h('span',{},tr('Area personale','Account'))),h('button',{type:'button',class:'header-button header-button-icon','aria-label':tr('Impostazioni','Settings'),onClick:act('Settings')},icon('settings')));
  const course=()=>catalogueRow('book-open',tr('Corso di esempio','Example course'),tr('12 lezioni','12 lessons'),btn(tr('Continua','Continue'),act('Continue'),true,'arrow-right'));
  const content={
-  commands:()=>stack(actions(btn(tr('Salva','Save'),act('Save'),true,'save'),btn(tr('Modifica','Edit'),act('Edit'),false,'pencil'),btn(tr('Continua','Continue'),act('Continue'),true,'arrow-right'),command(tr('Pubblica','Publish'),act('Publish'),true,'upload',{disabled:true}),btn('',act('Settings'),false,'settings',{'aria-label':tr('Impostazioni','Settings'),title:tr('Impostazioni','Settings')})),result),
-  fields:()=>stack(fields,h('div',{class:'ui-gallery-scope-probe','data-didactic-surface':'true'},h('p',{class:'small muted'},tr('Controllo didattico escluso','Excluded didactic control')),field(tr('Risposta','Answer'),textInput(tr('Risposta','Answer'),'',{id:'qa-didactic'})))),
+  commands:()=>stack(actions(btn(tr('Salva','Save'),act('Save'),true,'save'),btn(tr('Modifica','Edit'),act('Edit'),false,'pencil'),btn(tr('Continua','Continue'),act('Continue'),true,'arrow-right'),command(tr('Pubblica','Publish'),act('Publish'),true,'upload',{disabled:true}),btn('',act('Settings'),false,'settings',{'aria-label':tr('Impostazioni','Settings'),title:tr('Impostazioni','Settings')}))),
+  fields:()=>stack(fields,h('div',{class:'ui-gallery-scope-probe','data-didactic-surface':'true'},h('p',{class:'small muted'},tr('Controllo didattico escluso','Excluded didactic control')),field(tr('Risposta','Answer'),h('textarea',{rows:1,id:'qa-didactic','aria-label':tr('Risposta','Answer')},'Test')))),
   'native-options':()=>native,
   search:()=>stack(searchControl(search,{submitLabel:tr('Cerca','Search'),onSubmit:v=>setStatus(result,v)}),searchControl(filter)),
   'course-picker':()=>pair(picker({}),picker({shortLabel:true}),picker({compact:true}),picker({disabled:true})),
@@ -48,17 +48,17 @@ function specimens(){
   information:()=>stack(actions(h('span',{class:'personal-course-tag'},'OPEM'),h('span',{class:'personal-course-tag','data-unofficial':'true'},tr('Non ufficiale','Unofficial'))),h('progress',{class:'progress',max:100,value:45,'aria-label':tr('Avanzamento','Progress')})),
   topbar:()=>h('p',{class:'muted'},tr('La barra in alto è il componente reale.','The toolbar above is the actual component.'))
  };
- return {content,topbarControls};
+ return {content,topbarControls,result};
 }
 function render(){
  html.lang=state.language;html.dataset.theme=state.theme;html.dataset.contrast=state.contrast?'high':'normal';html.dataset.motion=state.motion?'reduce':'normal';html.dataset.largeText=String(Number(state.scale)>130);html.style.setProperty('--scale',state.scale+'%');
- const {content,topbarControls}=specimens();
+ const {content,topbarControls,result}=specimens();
  const select=(label,key,items)=>{const el=choice(items,state[key]);el.setAttribute('aria-label',label);el.addEventListener('change',()=>{state[key]=el.value;render();document.querySelector('[data-gallery-pref="'+key+'"]')?.focus()});el.dataset.galleryPref=key;return field(label,el)};
  const toggle=(label,key)=>h('label',{class:'field'},h('input',{type:'checkbox',checked:state[key], 'data-gallery-pref':key,onChange:e=>{state[key]=e.target.checked;render();document.querySelector('[data-gallery-pref="'+key+'"]')?.focus()}}),label);
  const toolbar=h('div',{class:'ui-gallery-toolbar'},select(tr('Lingua','Language'),'language',[['it','Italiano'],['en','English']]),select(tr('Tema','Theme'),'theme',[['light',tr('Chiaro','Light')],['dark',tr('Scuro','Dark')]]),select(tr('Dimensione testo','Text size'),'scale',[['100','100%'],['150','150%'],['200','200%']]),select(tr('Componente','Component'),'category',[['all',tr('Tutti','All')],...galleryComponents.map(c=>[c.id,tr(c.it,c.en)])]),toggle(tr('Contrasto elevato','High contrast'),'contrast'),toggle(tr('Riduci animazioni','Reduce motion'),'motion'));
  const head=ui.heading(tr('Libreria UI — QA','UI library — QA'),'home');head.dataset.pageBandHeading='true';
  const list=h('div',{class:'ui-gallery-specimens'},galleryComponents.filter(c=>state.category==='all'||state.category===c.id).map(c=>h('section',{class:'ui-gallery-specimen','data-ui-specimen':c.id},h('h2',{},tr(c.it,c.en)),h('p',{class:'small muted'},c.status+' · ',h('code',{},c.source)),h('div',{class:'ui-gallery-demo'},content[c.id]()))));
  const pending=h('details',{class:'wb-accordion ui-gallery-pending'},h('summary',{},tr('Componenti specialistici da consolidare','Specialized components to consolidate')),h('ul',{},applicationUIRegistry.filter(c=>c.status==='specialized').map(c=>h('li',{},tr(c.it,c.en),' — ',h('code',{},c.source)))));
- root.replaceChildren(ui.header(tr('Formazione','Learning'),topbarControls),h('main',{id:'main',class:'shell',tabindex:'-1'},h('div',{class:'ui-gallery stack'},head,h('p',{id:'home',class:'small muted'},tr('Pagina tecnica, nessun dato reale. I campioni usano gli stessi moduli e CSS del sito.','Technical page, no real data. Specimens use the same site modules and CSS.')),toolbar,list,pending)));createIcons(root);
+ root.replaceChildren(ui.header(tr('Formazione','Learning'),topbarControls),h('main',{id:'main',class:'shell',tabindex:'-1'},h('div',{class:'ui-gallery stack'},head,h('p',{id:'home',class:'small muted'},tr('Pagina tecnica, nessun dato reale. I campioni usano gli stessi moduli e CSS del sito.','Technical page, no real data. Specimens use the same site modules and CSS.')),toolbar,result,list,pending)));createIcons(root);
 }
 render();

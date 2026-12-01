@@ -1,4 +1,4 @@
-import {createApplicationUI} from './application-ui.js?v=1';
+import {createApplicationUI} from './application-ui.js?v=2';
 import {createIcons} from './icons.js?v=teacherpolish1';
 const ui=createApplicationUI();
 import {createPortalClient} from './supabase-auth-client.js';

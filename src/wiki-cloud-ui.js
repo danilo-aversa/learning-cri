@@ -1,4 +1,4 @@
-import {createApplicationUI} from './application-ui.js?v=1';
+import {createApplicationUI} from './application-ui.js?v=2';
 import {createWikiCloud,makeWikiPayload,normalizeCloudPayload} from './wiki-cloud.js?v=3';
 import {createWikiUI} from './wiki-ui.js?v=wiki9';
 import {renderWikiEditor} from './wiki-editor.js?v=wiki8';

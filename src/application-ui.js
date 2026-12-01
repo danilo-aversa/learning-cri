@@ -1,7 +1,7 @@
 // Canonical application UI constructors. Preserve established selectors and native semantics.
 // Inject h/icon for deterministic domain UI tests; no global DOM is read on import.
 import {h as defaultH,icon as defaultIcon} from './ui-dom.js?v=1';
-export function createApplicationUI({h=defaultH,icon=defaultIcon,t=key=>key}={}){
+export function createApplicationUI({h=defaultH,icon=defaultIcon,t=key=>key,buttonFactory=null}={}){
  const btn=(label,fn,primary=false,ico=null,attrs={})=>h("button",{type:"button",class:"btn inline-flex items-center "+(primary?"primary":""),onClick:fn,...attrs},ico?icon(ico):null,label);
  const link=(label,route,ico)=>h("a",{href:"#"+route,class:"btn"},ico?icon(ico):null,label);
  const stack=(...c)=>h("div",{class:"stack flex flex-col gap-[var(--space-5)]"},c);
@@ -11,7 +11,7 @@ export function createApplicationUI({h=defaultH,icon=defaultIcon,t=key=>key}={})
  const heading=(name,back)=>h("div",{class:"page-heading stack"},back?h("div",{class:"page-heading-actions screen-only"},h("a",{href:"#"+back,class:"btn teacher-command back-link"},icon("arrow-left"),t("back"))):null,h("h1",{tabindex:"-1"},name));
  const sectionHead=(name,ico)=>h("div",{class:"section-head flex items-center"},h("span",{class:"symbol"},icon(ico)),h("h2",{},name));
 
- const command=(label,fn,primary=false,ico=null,attrs={})=>btn(label,fn,primary,ico,{class:'btn teacher-command'+(primary?' primary':''),...attrs});
+ const command=(label,fn,primary=false,ico=null,attrs={})=>(buttonFactory||btn)(label,fn,primary,ico,{class:'btn teacher-command'+(primary?' primary':''),...attrs});
  const field=(title,input,{variant='standard',id=null,multiline=false}={})=>{
   if(variant==='linked'){
    if(!id)throw Error('linked field requires id');

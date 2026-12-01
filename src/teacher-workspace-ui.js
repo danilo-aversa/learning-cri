@@ -1,9 +1,9 @@
-import {createApplicationUI} from './application-ui.js?v=1';
+import {createApplicationUI} from './application-ui.js?v=2';
 import {createCourseTypePicker} from './course-type-picker.js?v=consolidation7';
 import {courseLanguages,contentLanguage,parseCourseInfo} from './course-info.js?v=1';
 import {diagnose,createDraft as lessonDraft} from './studio-core.js?v=teacherflow3';
 import {blankCourseDraft,appendCourseModule,renameCourseModule,moveCourseModule,moduleReferenced,removeCourseModule,validateCourseDraftMetadata,moveCourseLesson,renameCourseLesson,reorderCourseItem,courseModuleRecap} from './teacher-course-draft.js?v=teacherflow3';
-import {createQuestionBankPanel} from './question-bank-view.js?v=application-ui1';
+import {createQuestionBankPanel} from './question-bank-view.js?v=application-ui2';
 import {discardStudioDocument,applyStudioDocument,splitStudioPayload,studioDocuments} from './teacher-studio-session.js?v=teacherflow3';
 import {prepareCourseRelease} from './course-release.js?v=teacherflow3';
 // The workspace consumes the same portal DOM helpers; no separate UI framework.
@@ -11,7 +11,7 @@ export function createTeacherWorkspaceView({h,btn,heading,stack,actions,icon,ser
   let generation=0,active=null,dirty=false;
   const tr=(it,en)=>language()==='en'?en:it;
   const loc=x=>typeof x==='string'?x:x?.[language()]||x?.it||x?.en||'';
-  const ui=createApplicationUI({h,icon});
+  const ui=createApplicationUI({h,icon,buttonFactory:btn});
   const {notice}=ui;
   const errors=code=>({
     'signed-out':tr('Accedi con il tuo account docente.','Sign in with your teacher account.'),
@@ -103,7 +103,7 @@ export function createTeacherWorkspaceView({h,btn,heading,stack,actions,icon,ser
       languageSelect.value=contentLocale;
       const languageControl=h('label',{class:'teacher-builder-language',for:'teacher-content-language'},h('span',{class:'small muted'},tr('Lingua del contenuto','Content language')),languageSelect);languageControl.hidden=locales.length===1;
       const tool=(label,glyph,fn,disabled=false,extra={})=>btn('',fn,false,glyph,{class:'btn atelier-icon-button teacher-builder-tool',disabled,'aria-label':label,title:label,...extra});
-      const command=(label,glyph,fn,primary=false,extra={})=>btn(label,fn,primary,glyph,{class:'btn teacher-command'+(primary?' primary':''),...extra});
+      const command=(label,glyph,fn,primary=false,extra={})=>ui.command(label,fn,primary,glyph,extra);
       const field=(key,label,multiline=false)=>{
         const id='teacher-'+key;
         const input=h(multiline?'textarea':'input',{id,maxlength:12000,type:multiline?null:'text',rows:multiline?2:null,lang:contentLocale,'aria-required':'true',onInput:e=>{

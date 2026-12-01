@@ -1,4 +1,4 @@
-import {createApplicationUI} from './application-ui.js?v=1';
+import {createApplicationUI} from './application-ui.js?v=2';
 // Uses the existing Teacher Workspace components and auth-scoped service.
 export function createQuestionBankPanel({h,btn,icon,actions,language,service,org,role,current,refreshIcons,setBusy,setDirty=()=>{},courseUid=null,reviewOnly=false,showReviewQueue=true}){
  const tr=(it,en)=>language()==='en'?en:it,loc=v=>typeof v==='string'?v:v?.[language()]||v?.it||v?.en||'';
