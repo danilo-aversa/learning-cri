@@ -2407,7 +2407,7 @@ ol.content-list{list-style-type:decimal}
  #app[data-heading-band] [data-page-band-heading]{padding:var(--space-2) var(--space-6) var(--space-3);border-radius:0 0 var(--space-12) var(--space-12);color:var(--header-text);--heading-side:var(--page-back-size)}
  #app[data-heading-band] [data-page-band-heading] h1{text-align:center;text-wrap:balance;min-inline-size:0;overflow-wrap:anywhere}
  /* Equal side columns preserve the geometric center even with a back button. */
- #app[data-heading-band] [data-page-band-heading]:has(>.page-heading-actions>.page-back-slot){grid-template-columns:var(--heading-side) minmax(0,1fr) var(--heading-side);gap:var(--space-2)}
+ #app[data-heading-band] [data-page-band-heading]:has(>.page-heading-actions>.page-back-slot){grid-template-columns:var(--heading-side) minmax(0,1fr) var(--heading-side);gap:var(--page-back-gap)}
  #app[data-heading-band] [data-page-band-heading]:has(.wiki-index-tools){--heading-side:calc(2 * var(--target) + var(--space-2))}
  #app[data-heading-band] [data-page-band-heading]>.page-heading-actions>:not(.page-back-slot){grid-column:3;grid-row:1;justify-self:end}
  #app[data-heading-band] [data-page-band-heading] .account-title{display:grid;grid-template-columns:var(--step-selected-size) minmax(0,1fr) var(--step-selected-size);gap:var(--space-2);align-items:center}

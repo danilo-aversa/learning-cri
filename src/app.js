@@ -44,7 +44,7 @@ import {createTeacherWorkspace} from './teacher-workspace-service.js?v=teacherfl
 import {createTeacherWorkspaceView} from './teacher-workspace-ui.js?v=consolidation7';
 import {createSharedPracticeService,createSharedPracticeView} from './shared-practice.js?v=qb-workflow1';
 import {verifyClassroomQuestions} from './classroom-question-bank.js?v=qb4';
-const RELEASE = '0.6.0';
+const RELEASE = '0.6.1';
 const cloudAccountEnabled=document.querySelector('meta[name=cloud-auth]')?.content==='enabled';
 const homeworkCloudEnabled=cloudAccountEnabled&&document.querySelector('meta[name=homework-cloud]')?.content==='enabled';
 function bootstrap({demo,validate,score,moveBlock,initialState,normalizeState,shuffled,translate,direction}){
@@ -842,6 +842,26 @@ function bootstrap({demo,validate,score,moveBlock,initialState,normalizeState,sh
    return view;
  }
  let previousRoute=null,unmountSequences=()=>{},galleryNavigation=null;
+ let pageExitTimer=null;
+ function cancelPageExit(){
+   if(pageExitTimer!==null){clearTimeout(pageExitTimer);pageExitTimer=null}
+   const leaving=root.querySelector(':scope > main[data-page-leaving]');
+   if(leaving){leaving.inert=false;delete leaving.dataset.pageLeaving;document.dispatchEvent(new Event('cri:page-exit-cancel'))}
+ }
+ function navigatePage(target){
+   const oldMain=root.querySelector(':scope > main');
+   const galleryPrefix=galleryNavigation?.teacherMode?'teacher-studio-gallery/':'studio-gallery/';
+   const special=galleryNavigation?.view.isConnected&&target.startsWith(galleryPrefix)||
+     [previousRoute,target].some(r=>/^(?:live|present|classroom|print-lesson)(?:\/|$)/.test(r||''));
+   if(!oldMain||!previousRoute||target===previousRoute||special||state.motion||matchMedia('(prefers-reduced-motion: reduce)').matches||document.hidden){render(true);return}
+   // Fade the outgoing content before replacing its DOM. Navigation guards have
+   // already accepted the target. Keep the title, global header and backdrop live.
+   const request={root:oldMain,duration:140,animated:false};
+   document.dispatchEvent(new CustomEvent('cri:page-leave',{detail:request}));
+   if(!request.animated){render(true);return}
+   oldMain.dataset.pageLeaving='true';oldMain.inert=true;
+   pageExitTimer=setTimeout(()=>{pageExitTimer=null;render(true)},request.duration);
+ }
  const assessment=createAssessment({h,btn,panel,stack,actions,heading,goto,icon,ring,readerHeader,readerNavButton,questionChoice,questionPresentation,feedbackPresentation,sourceDisclosure,course:()=>demo,language:()=>courseLang(),refresh:()=>render(false),storage:courseStorage,scopeKey:()=>cloudActive?assessmentScope(cloudActive):'local'});
  const wiki=createWikiUI({h,icon,t,loc,heading,readerHeader,readerDocument,readerStage,searchBox,course:()=>demo,language:()=>state.language,readPrefs:()=>state.wiki,
    catalogueAction:cloudAccountEnabled?()=>h('a',{class:'btn atelier-icon-button wiki-action',href:'#wiki-cloud','aria-label':state.language==='en'?'Shared encyclopedia':'Enciclopedia condivisa',title:state.language==='en'?'Shared encyclopedia':'Enciclopedia condivisa'},icon('cloud')):null,
@@ -1085,6 +1105,7 @@ function bootstrap({demo,validate,score,moveBlock,initialState,normalizeState,sh
    }
  }
  function render(focus=false,fadeReader=false){
+   cancelPageExit();
    // Same catalogue component, distinct navigation contexts (including reload/back).
    if(location.hash==='#cloud-courses')history.replaceState(history.state,'','#courses');
    if(['#teacher','#teacher/overview'].includes(location.hash))history.replaceState(history.state,'','#teacher/courses');
@@ -1194,7 +1215,7 @@ function bootstrap({demo,validate,score,moveBlock,initialState,normalizeState,sh
  }
  const errors=validate(demo);if(errors.length){root.textContent="Invalid demo content: "+errors.join(", ");return}
  window.addEventListener("hashchange",()=>{
-    cloudRouteEpoch++;
+    cancelPageExit();cloudRouteEpoch++;
     const target=location.hash.slice(1)||'home';if(previousRoute?.startsWith('homework-cloud')&&!homeworkCloud.canLeave(target)){history.replaceState(history.state,'','#'+previousRoute);return}
     if(previousRoute?.split(/[/?]/)[0]==='teacher'&&previousRoute!==(location.hash.slice(1)||'home')&&!teacherWorkspace.canLeave()){
       history.replaceState(history.state,'','#'+previousRoute);return;
@@ -1202,7 +1223,7 @@ function bootstrap({demo,validate,score,moveBlock,initialState,normalizeState,sh
     if(teacherEditing&&teacherStudioRoute(previousRoute)){const s=teacherEditing.session.status();if(s.busy&&previousRoute!==location.hash.slice(1)||!teacherStudioRoute(location.hash.slice(1))&&teacherEditing.session.dirty()&&!confirm(tr('Abbandonare le modifiche della lezione non salvate?','Discard unsaved lesson changes?'))){history.replaceState(history.state,'','#'+previousRoute);return}}
      if((target.split('/')[0]==='teacher'||['home','courses','cloud-courses'].includes(target))&&cloudActive){if(!canCloseCloud()){history.replaceState(history.state,'','#'+previousRoute);return}restoreCloud()}
      if(!target.startsWith('teacher')&&!target.startsWith('homework-cloud')&&!target.startsWith('wiki-cloud')&&!['calendar','course','lesson','live','present','print-lesson'].includes(target.split('/')[0]))teacherTrail=null;
-     if(location.hash.startsWith("#present/")){presentIndex=0;localSlideRevealed=false}render(true)
+     if(location.hash.startsWith("#present/")){presentIndex=0;localSlideRevealed=false}navigatePage(target)
   });
   window.addEventListener('beforeunload',event=>{if(homeworkCloudEnabled&&homeworkCloud.pending()||teacherWorkspace.isDirty()||teacherEditing&&(teacherEditing.session.dirty()||teacherEditing.session.status().busy)){event.preventDefault();event.returnValue=''}});
  window.addEventListener("load",updateIcons);
