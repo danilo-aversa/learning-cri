@@ -1,5 +1,14 @@
 -- DEC-023: direct publication. Historical review rows are receipts, not an approval gate.
 -- No data is published by this migration. Apply only with the matching Edge/client candidate.
+-- Service-role-only helper: verify actor membership and email without granting auth.users SELECT.
+create function cri_schedule_private.direct_publication_actor(org uuid,key text,actor uuid)
+returns boolean language sql stable security definer set search_path='' as $
+ select cri_schedule_private.staff_for(org,key,actor)
+   and exists(select 1 from auth.users u where u.id=actor and u.email_confirmed_at is not null and u.email is not null)
+   and exists(select 1 from public.cri_courses c where c.organization_id=org and c.course_id=key and c.archived_at is null)
+$;
+revoke all on function cri_schedule_private.direct_publication_actor(uuid,text,uuid) from public,anon,authenticated;
+grant execute on function cri_schedule_private.direct_publication_actor(uuid,text,uuid) to service_role;
 CREATE OR REPLACE FUNCTION cri_schedule_private.course_review_guard()
  RETURNS trigger
  LANGUAGE plpgsql
@@ -10,8 +19,12 @@ begin
  if tg_op='INSERT' then
   select * into d from public.cri_course_drafts where id=new.draft_id for update;
   if current_user='service_role' then caller:=new.submitted_by; end if;
-  if not found or caller is null or not cri_schedule_private.staff_for(d.organization_id,d.course_id,caller) or not exists(select 1 from public.cri_courses c where c.organization_id=d.organization_id and c.course_id=d.course_id and c.archived_at is null) then raise exception 'review_forbidden' using errcode='42501';end if;
-  if current_user<>'service_role' and not cri_schedule_private.member(d.organization_id,array['admin','teacher']) then raise exception 'review_forbidden' using errcode='42501';end if;
+  if not found or caller is null then raise exception 'review_forbidden' using errcode='42501';end if;
+  if current_user='service_role' then
+   if cri_schedule_private.direct_publication_actor(d.organization_id,d.course_id,caller) is distinct from true then raise exception 'review_forbidden' using errcode='42501';end if;
+  elsif cri_schedule_private.active_course_staff(d.organization_id,d.course_id) is distinct from true then
+   raise exception 'review_forbidden' using errcode='42501';
+  end if;
   if d.revision is distinct from new.draft_revision then raise exception 'draft_revision_conflict' using errcode='40001';end if;
   new.organization_id:=d.organization_id;new.course_id:=d.course_id;new.payload:=d.payload;new.author_id:=d.created_by;new.submitted_by:=caller;
   new.status:='submitted';new.submitted_at:=now();
@@ -63,14 +76,11 @@ begin
  if current_user<>'service_role' then raise exception 'trusted_publisher_required' using errcode='42501';end if;
  -- Only the trusted Edge validator can supply the release bundle. Scope the actor to this course.
  select * into d from public.cri_course_drafts where id=p_draft;
- if not found or p_actor is null or not cri_schedule_private.staff_for(d.organization_id,d.course_id,p_actor)
-   or not exists(select 1 from auth.users u where u.id=p_actor and u.email_confirmed_at is not null and u.email is not null)
-   or not exists(select 1 from public.cri_courses c where c.organization_id=d.organization_id and c.course_id=d.course_id and c.archived_at is null)
+ if not found or cri_schedule_private.direct_publication_actor(d.organization_id,d.course_id,p_actor) is distinct from true
  then raise exception 'publication_forbidden' using errcode='42501';end if;
  perform pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended(d.organization_id::text||':'||d.course_id,0));
  select * into d from public.cri_course_drafts where id=p_draft for update;
- if not found or not cri_schedule_private.staff_for(d.organization_id,d.course_id,p_actor)
-   or not exists(select 1 from public.cri_courses c where c.organization_id=d.organization_id and c.course_id=d.course_id and c.archived_at is null)
+ if not found or cri_schedule_private.direct_publication_actor(d.organization_id,d.course_id,p_actor) is distinct from true
  then raise exception 'publication_forbidden' using errcode='42501';end if;
  if d.revision is distinct from p_expected_revision or d.payload is distinct from p_source then raise exception 'review_conflict' using errcode='40001';end if;
  select * into r from public.cri_course_reviews where draft_id=d.id and draft_revision=d.revision for update;
