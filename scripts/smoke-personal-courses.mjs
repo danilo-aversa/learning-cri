@@ -29,7 +29,7 @@ try{
   globalThis.__qa={calls};
   globalThis.supabase={createClient:()=>({auth:{getUser:async()=>ok({user}),stopAutoRefresh:async()=>{},onAuthStateChange(cb){queueMicrotask(()=>cb('INITIAL_SESSION',{user}));return {data:{subscription:{unsubscribe(){}}}}}},from,rpc})};
  });
- await page.goto(base+'/#teacher/courses');
+ await page.goto(base+'/#courses');
  assert.equal(new URL(page.url()).hash,'#courses');
  await page.getByRole('heading',{name:'I miei corsi',exact:true}).waitFor();
  await page.locator('#account-invitation-count:not([hidden])').waitFor();
