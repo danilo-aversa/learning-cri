@@ -17,7 +17,7 @@ function readPortalPreferences(){
 let appearance=readPortalPreferences(),language=appearance.language,state={status:'loading'},busy=false,serial=0,client,service,recovery=false,statusKey='loading',statusError=false,hasSession=false;
 const t=k=>labels[language][k]||labels.it[k]||k;
 const toggle=(id,visible)=>{$(id).hidden=!visible};
-function message(key,error=false,focus=false){statusKey=key;statusError=error;$('status').textContent=t(key);$('status').dataset.error=String(error);if(focus)$('status').focus()}
+function message(key,error=false,focus=false){statusKey=key;statusError=error;$('status').dataset.loadScope=key==='loading'&&['login-view','recovery-view','account-view'].every(id=>$(id).hidden)?'page':'inline';$('status').textContent=t(key);$('status').dataset.error=String(error);if(focus)$('status').focus()}
 function translate(){
  document.documentElement.lang=language;document.title=t('brand')+' — '+t('title');for(const el of document.querySelectorAll('[data-label]'))el.textContent=t(el.dataset.label);
  $('header-settings').title=t('settings');updateGreeting();

@@ -5,7 +5,7 @@ import {createCategoryStepper} from './category-stepper.js?v=1';
 export function createPersonalCourseView({h,btn,stack,actions,heading,sectionHead,readerHeader,readerDocument,icon,language,loc,service,onOpen,onEdit,onRefresh,canNavigate,refreshIcons,current,teacherMode=false,onVersions,onQuestions,onBank,onHomework,onCalendar,initialCourseId=null,initialTab=null,initialEdition=null,onCourseSelected,onGoTeacher}){
  const tr=(it,en)=>language()==='en'?en:it;
  const pageHead=heading(tr('I miei corsi','My courses'),teacherMode?'teacher':'home');const view=stack(pageHead);
- const notice=h('p',{class:'small muted',role:'status'},tr('Caricamento…','Loading…'));
+ const notice=h('p',{class:'small muted',role:'status','data-load-scope':'page'},tr('Caricamento…','Loading…'));
  const teacherSection=(title,content,subtitle=null)=>readerDocument(readerHeader(title,subtitle),content,{class:'teacher-reader-section'});
  const body=stack(notice);view.append(body);
  let snapshot=null,busy=false,selected=initialCourseId,showArchived=false,create=false,loadGeneration=0,managedRoster=null,courseTab=initialTab||'program',search='',report=null,questionData=null,metricRows=null,detailTicket=0,createdCourse=null,selectedEdition=initialEdition;

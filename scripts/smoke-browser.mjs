@@ -84,6 +84,25 @@ try{
  await page.setViewportSize({width:1280,height:800});
  await page.goto('http://127.0.0.1:8765/');
  await page.getByRole('heading',{name:'Il tuo percorso'}).waitFor();
+
+ // Loading is accessible, centred, animated and replaced by an opacity-only entrance.
+ await page.waitForTimeout(300);
+ const loadingChecks=await page.evaluate(async()=>{
+  const root=document.querySelector('main'),fixture=document.createElement('div'),loading=document.createElement('p');
+  loading.setAttribute('role','status');loading.dataset.loadScope='page';loading.textContent='Caricamento…';fixture.append(loading);root.append(fixture);
+  const settle=()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));
+  try{
+   await settle();const pseudo=getComputedStyle(loading,'::before');
+   const marked=loading.dataset.loadingState==='page',spins=pseudo.animationName==='loading-spin',centered=pseudo.position==='fixed'&&Math.abs(parseFloat(pseudo.top)-innerHeight/2)<2&&Math.abs(parseFloat(pseudo.left)-innerWidth/2)<20;
+   const content=document.createElement('p');content.textContent='Contenuto disponibile';fixture.replaceChildren(content);
+   await settle();const fade=root.getAnimations().some(a=>a.effect.getKeyframes().some(k=>k.opacity<1));
+   const inline=document.createElement('p');inline.setAttribute('role','status');inline.textContent='Loading questions…';fixture.replaceChildren(inline);await settle();
+   const local=inline.dataset.loadingState==='inline'&&getComputedStyle(inline,'::before').position!=='fixed';
+   inline.textContent='Access unavailable.';await settle();const restored=!inline.hasAttribute('data-loading-state');
+   return {marked,spins,centered,fade,local,restored};
+  }finally{fixture.remove()}
+ });
+ assert.deepEqual(loadingChecks,{marked:true,spins:true,centered:true,fade:true,local:true,restored:true});
  // Exercise the common native details rule, without a component-specific wrapper.
  const accordionMotion=await page.evaluate(async()=>{
   const supported=CSS.supports('selector(details::details-content)')&&CSS.supports('interpolate-size:allow-keywords')&&CSS.supports('transition-behavior:allow-discrete');

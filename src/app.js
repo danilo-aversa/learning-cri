@@ -1,16 +1,16 @@
 import {isManagementPage} from './management-ui.js?v=1';
 import {contentLanguage} from './course-info.js?v=1';
 import {createHomeworkCloud} from './homework-cloud.js?v=qb-direct1';
-import {createHomeworkCloudUI} from './homework-cloud-ui.js?v=qb-direct1';
+import {createHomeworkCloudUI} from './homework-cloud-ui.js?v=loading1';
 import {createHomework} from './homework-ui.js?v=qb7';
 import {createCourseCloud} from './course-cloud.js?v=teacherflow4';
-import {createPersonalCourseView} from './course-personal-ui.js?v=pageback1';
-import {createTeacherOverview,createTeacherNavigation} from './teacher-area-ui.js?v=teacherpolish1';
+import {createPersonalCourseView} from './course-personal-ui.js?v=loading1';
+import {createTeacherOverview,createTeacherNavigation} from './teacher-area-ui.js?v=loading1';
 import {createCategoryStepper} from './category-stepper.js?v=1';
 import {createCalendarCloud} from './calendar-cloud.js?v=teacherarea2';
-import {createCalendar} from './calendar-ui.js?v=teacherpolish1';
+import {createCalendar} from './calendar-ui.js?v=loading1';
 import {createWikiUI} from './wiki-ui.js?v=pageback1';
-import {createWikiCloudUI} from './wiki-cloud-ui.js?v=teacherpolish1';
+import {createWikiCloudUI} from './wiki-cloud-ui.js?v=loading1';
 import {wikiArticleRoute,boundedWikiQuery,WIKI_QUERY_LIMIT} from './wiki-core.js?v=wiki3';
 import {createClassroom,privateClassroomEnabled} from "./classroom-ui.js?v=management-fields1";
 import {createAssessment} from "./assessment-ui.js?v=qb5";
@@ -38,7 +38,7 @@ import {createPortalClient} from './supabase-auth-client.js';
 import {createAccountService} from './supabase-auth-service.js?v=0.5.79';
 import {personalGreeting} from './personal-greeting.js?v=0.5.79';
 import {createTeacherWorkspace} from './teacher-workspace-service.js?v=teacherflow4';
-import {createTeacherWorkspaceView} from './teacher-workspace-ui.js?v=pageback1';
+import {createTeacherWorkspaceView} from './teacher-workspace-ui.js?v=loading1';
 import {createSharedPracticeService,createSharedPracticeView} from './shared-practice.js?v=qb-workflow1';
 import {verifyClassroomQuestions} from './classroom-question-bank.js?v=qb4';
 const RELEASE = '0.5.122';
@@ -968,7 +968,7 @@ function bootstrap({demo,validate,score,moveBlock,initialState,normalizeState,sh
    if(!cloudAccountEnabled)return stack(heading(tr('Area docente','Teacher workspace'),'home'),h('p',{class:'muted'},tr('L’Area docente richiede un account cloud.','The teacher workspace requires a cloud account.')));
    teacherTrail=section==='calendar'?'calendar':section==='reviews'?'overview':'courses';
    if(!section||section==='overview'){teacherTrail='overview';return createTeacherOverview({h,btn,stack,actions,heading,icon,readerHeader,readerDocument,language:()=>state.language,accessService:createTeacherWorkspace({clientFactory:teacherClient}),courseService:courseCloud,calendarService:teacherCalendarService,homeworkEnabled:homeworkCloudEnabled,loc,onNavigate:teacherNavigate,onOpenEvent:openCalendarEdition,onReviews:()=>goto('teacher/reviews'),current:v=>v.isConnected&&['#teacher','#teacher/overview'].includes(location.hash),refreshIcons:createIcons})}
-   if(!teacherAllowed)return stack(heading(tr('Area docente','Teacher workspace'),'home'),h('p',{role:'status',class:'muted'},teacherAccessKnown?tr('Accedi con un account docente autorizzato.','Sign in with an authorized teacher account.'):tr('Verifica accesso…','Checking access…')),teacherAccessKnown?h('a',{href:'./account.html',class:'btn'},tr('Account','Account')):null);
+   if(!teacherAllowed)return stack(heading(tr('Area docente','Teacher workspace'),'home'),h('p',{role:'status',class:'muted','data-load-scope':teacherAccessKnown?null:'page'},teacherAccessKnown?tr('Accedi con un account docente autorizzato.','Sign in with an authorized teacher account.'):tr('Verifica accesso…','Checking access…')),teacherAccessKnown?h('a',{href:'./account.html',class:'btn'},tr('Account','Account')):null);
    if(section==='courses')return cloudCourses(true);
    if(section==='calendar')return calendar.render();
    if(section==='editor')return teacherWorkspace.render({mode:'editor'});
@@ -1081,7 +1081,7 @@ function bootstrap({demo,validate,score,moveBlock,initialState,normalizeState,sh
    const newStep=root.querySelector(".reader-step"),stepChanged=sameRoute&&oldStep&&newStep&&oldStep!==newStep.dataset.readerStep;
    const motion=!state.motion&&!matchMedia("(prefers-reduced-motion: reduce)").matches;
    const duration=timeToken("--reader-transition");
-   if(motion&&duration&&routeChanged)main.classList.add("page-enter");else if(motion&&newStep&&(stepChanged||fadeReader)){newStep.querySelector(".reader-step-content")?.classList.add("step-enter");const header=newStep.querySelector(".reader-step-header-content");if(header&&oldHeaderText!==header.textContent)header.classList.add("step-enter")}
+   if(motion&&duration&&(routeChanged||!sameRoute))main.classList.add("page-enter");else if(motion&&newStep&&(stepChanged||fadeReader)){newStep.querySelector(".reader-step-content")?.classList.add("step-enter");const header=newStep.querySelector(".reader-step-header-content");if(header&&oldHeaderText!==header.textContent)header.classList.add("step-enter")}
    if(motion&&duration&&stepChanged){
      const stepDuration=timeToken("--step-selected-duration");
      root.querySelectorAll(".step-tile").forEach((el,i)=>{

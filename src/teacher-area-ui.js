@@ -24,7 +24,7 @@ export function createTeacherNavigation({h,icon,language,selected,onNavigate,rev
 export function createTeacherOverview({h,btn,stack,actions,heading,icon,language,accessService,courseService,calendarService,homeworkEnabled,loc,onNavigate,onOpenEvent,onReviews,current,refreshIcons,readerHeader,readerDocument}){
  const tr=(it,en)=>language()==='en'?en:it;
  const view=stack(heading(tr('Area docente','Teacher workspace'),'home'));
- const body=h('div',{class:'teacher-dashboard stack'},h('p',{role:'status',class:'muted'},tr('Caricamento…','Loading…')));view.append(body);
+ const body=h('div',{class:'teacher-dashboard stack'},h('p',{role:'status',class:'muted','data-load-scope':'page'},tr('Caricamento…','Loading…')));view.append(body);
  const nav=(label,key,glyph,primary=false)=>btn(label,()=>onNavigate(key),primary,glyph,{class:'btn '+(primary?'primary ':'')+'teacher-command'});
  const row=(glyph,title,description,control)=>h('div',{class:'list-row teacher-action-row'},h('span',{class:'symbol'},icon(glyph)),h('div',{class:'stack compact teacher-overview-copy'},h('strong',{},title),description?h('span',{class:'small muted'},description):null),control);
  const section=(title,content)=>readerDocument(readerHeader(title),content,{class:'teacher-reader-section'});

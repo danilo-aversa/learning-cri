@@ -36,8 +36,8 @@ export function createHomeworkCloudUI(ctx){
  const guardedGo=target=>goto(target);
  function shell(title,back,fetch,body){
   if(!enabled())return stack(heading(title,back),panel(h('p',{},tr('Il pilota cloud non è abilitato.','Cloud pilot is not enabled.'))));
-  if(verifying)return stack(heading(title,back),h('p',{class:'muted',role:'status'},tr('Verifica account…','Verifying account…')));
-  const message=error?h('p',{class:'homework-error',role:'alert'},errorText(error)):busy?h('p',{class:'muted',role:'status'},tr('Caricamento…','Loading…')):null;
+  if(verifying)return stack(heading(title,back),h('p',{class:'muted',role:'status','data-load-scope':'page'},tr('Verifica account…','Verifying account…')));
+  const message=error?h('p',{class:'homework-error',role:'alert'},errorText(error)):busy?h('p',{class:'muted',role:'status','data-load-scope':model?'inline':'page'},tr('Caricamento…','Loading…')):null;
   return stack(heading(title,back),message,!busy&&error?actions(btn(tr('Ricarica','Reload'),()=>reload(fetch),false,'rotate-ccw')):null,model?body():null);
  }
  async function mutate(fn,apply){

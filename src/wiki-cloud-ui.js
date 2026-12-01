@@ -42,7 +42,7 @@ export function createWikiCloudUI(ctx,{cloud=createWikiCloud()}={}){
  function chooser(manage=false){
   if(!selection&&!request&&!error)load(null);
   if(error)return frame(tr('Accesso','Access'),[h('p',{role:'alert'},error),button(tr('Riprova','Retry'),()=>{leave();refreshIfHere()},'refresh-cw')]);
-  if(!selection)return frame(tr('Archivio condiviso','Shared catalogue'),h('p',{role:'status'},tr('Caricamento…','Loading…')));
+  if(!selection)return frame(tr('Archivio condiviso','Shared catalogue'),h('p',{role:'status','data-load-scope':'page'},tr('Caricamento…','Loading…')));
   if(selection.signedOut)return frame(tr('Accesso','Access'),[h('p',{},tr('Accedi per consultare le voci autorizzate della tua organizzazione.','Sign in to browse the authorized entries of your organization.')),account()]);
   const rows=selection.organizations||[];
   return frame(tr('Organizzazione','Organization'),rows.length?rows.map(o=>h('a',{class:'resource-heading',href:'#wiki-cloud/'+o.id+(manage&&o.roles.some(r=>['teacher','reviewer','admin'].includes(r))?'/manage':'')},h('span',{class:'symbol'},icon('building-2')),h('span',{class:'resource-name'},o.name),h('span',{class:'resource-arrow'},icon('chevron-right')))):h('p',{},tr('Nessuna organizzazione autorizzata.','No authorized organization.')));
@@ -104,7 +104,7 @@ export function createWikiCloudUI(ctx,{cloud=createWikiCloud()}={}){
    if(selection?.signedOut)return frame(tr('Accesso','Access'),account());
    if(error)return frame(tr('Accesso','Access'),[h('p',{role:'alert'},error),button(tr('Riprova','Retry'),()=>{leave();refreshIfHere()},'refresh-cw'),nav('wiki-cloud',tr('Cambia organizzazione','Change organization'))]);
    if(!request)load(org);
-   return frame(tr('Archivio condiviso','Shared catalogue'),h('p',{role:'status'},tr('Caricamento…','Loading…')));
+   return frame(tr('Archivio condiviso','Shared catalogue'),h('p',{role:'status','data-load-scope':'page'},tr('Caricamento…','Loading…')));
   }
   const base='wiki-cloud/'+org,s=snapshot;
   if(parts[2]==='manage'){
