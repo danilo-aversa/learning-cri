@@ -92,12 +92,12 @@ try{
   loading.setAttribute('role','status');loading.dataset.loadScope='page';loading.textContent='Caricamento…';fixture.append(loading);root.append(fixture);
   const settle=()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));
   try{
-   await settle();const pseudo=getComputedStyle(loading,'::before');
-   const marked=loading.dataset.loadingState==='page',spins=pseudo.animationName==='loading-spin',centered=pseudo.position==='fixed'&&Math.abs(parseFloat(pseudo.top)-innerHeight/2)<2&&Math.abs(parseFloat(pseudo.left)-innerWidth/2)<20;
+   await settle();const pseudo=getComputedStyle(document.body,'::before');
+   const marked=loading.dataset.loadingState==='page'&&document.body.dataset.pageLoading==='true',spins=pseudo.animationName==='loading-spin',centered=pseudo.position==='fixed'&&Math.abs(parseFloat(pseudo.top)-innerHeight/2)<2&&Math.abs(parseFloat(pseudo.left)-innerWidth/2)<20;
    const content=document.createElement('p');content.textContent='Contenuto disponibile';fixture.replaceChildren(content);
    await settle();const fade=root.getAnimations().some(a=>a.effect.getKeyframes().some(k=>k.opacity<1));
    const inline=document.createElement('p');inline.setAttribute('role','status');inline.textContent='Loading questions…';fixture.replaceChildren(inline);await settle();
-   const local=inline.dataset.loadingState==='inline'&&getComputedStyle(inline,'::before').position!=='fixed';
+   const local=inline.dataset.loadingState==='inline'&&!document.body.hasAttribute('data-page-loading')&&getComputedStyle(inline,'::before').animationName==='loading-spin'&&getComputedStyle(inline,'::before').position!=='fixed';
    inline.textContent='Access unavailable.';await settle();const restored=!inline.hasAttribute('data-loading-state');
    return {marked,spins,centered,fade,local,restored};
   }finally{fixture.remove()}

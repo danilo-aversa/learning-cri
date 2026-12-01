@@ -22,11 +22,13 @@ function refresh(){
   }
   const scope=el.dataset.loadScope==='page'?'page':'inline';
   if(el.dataset.loadingState!==scope)el.dataset.loadingState=scope;
-  if(!visible(el))continue;
+  if(!visible(el)){el.removeAttribute('data-loading-state');continue}
   const previous=active.get(el);
   pending.set(el,previous?.scope===scope?previous:{scope,parent:el.parentElement,children:new Set(el.parentElement.children)});
  }
  const nextPage=[...pending.values()].some(x=>x.scope==='page');
+ document.body.toggleAttribute('data-page-loading',nextPage);
+ if(nextPage)document.body.dataset.pageLoading='true';
  if(pagePending&&!nextPage)fade(root);
  if(!nextPage&&!pagePending){
   const doneParents=new Set();

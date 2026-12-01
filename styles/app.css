@@ -291,10 +291,11 @@ h3{letter-spacing:var(--tracking-normal)}
 .step-tile .icon{transition:inline-size var(--step-selected-duration) var(--motion-ease),block-size var(--step-selected-duration) var(--motion-ease)}
 
 
-.page-enter{animation:reader-page-enter var(--reader-transition) var(--motion-ease)}
+.page-enter{animation:portal-page-enter 180ms ease-out}
 .step-enter{animation:reader-fade-in var(--reader-fade-duration) var(--motion-ease)}
 @keyframes reader-fade-in{from{opacity:0}to{opacity:1}}
-@keyframes reader-page-enter{from{opacity:.15}to{opacity:1}}
+@keyframes reader-page-enter{from{opacity:.55;translate:0 var(--reader-enter-offset)}to{opacity:1;translate:0 0}}
+@keyframes portal-page-enter{from{opacity:.15}to{opacity:1}}
 
 .wb-accordion{inline-size:100%;align-self:center;transition:border-color var(--motion),background var(--motion)}
 .wb-accordion>summary{transition:background var(--motion),color var(--motion)}
@@ -2315,11 +2316,11 @@ ol.content-list{list-style-type:decimal}
    No blocking overlay, no layout translation, no artificial wait. */
 :root{--loading-spinner-size:2rem;--loading-spinner-stroke:3px;--loading-spinner-period:850ms}
 :root [data-loading-state]{display:grid;place-items:center;inline-size:100%;min-block-size:3rem;margin:0;font-size:0!important;line-height:0;color:transparent!important;position:relative}
-:root [data-loading-state]::before{content:'';display:block;inline-size:var(--loading-spinner-size);block-size:var(--loading-spinner-size);box-sizing:border-box;border:var(--loading-spinner-stroke) solid var(--border);border-block-start-color:var(--accent);border-inline-end-color:var(--accent);border-radius:50%;animation:loading-spin var(--loading-spinner-period) linear infinite}
+:root [data-loading-state=inline]::before,:root body[data-page-loading=true]::before{content:'';display:block;inline-size:var(--loading-spinner-size);block-size:var(--loading-spinner-size);box-sizing:border-box;border:var(--loading-spinner-stroke) solid var(--border);border-block-start-color:var(--accent);border-inline-end-color:var(--accent);border-radius:50%;animation:loading-spin var(--loading-spinner-period) linear infinite}
 :root [data-loading-state=page]{min-block-size:clamp(12rem,45vh,30rem)}
-:root [data-loading-state=page]::before{position:fixed;inset:50% auto auto 50%;margin:0;translate:-50% -50%;z-index:var(--reader-nav-z);pointer-events:none}
+:root body[data-page-loading=true]::before{position:fixed;inset:50% auto auto 50%;margin:0;translate:-50% -50%;z-index:20;pointer-events:none}
 @keyframes loading-spin{to{transform:rotate(360deg)}}
-:root[data-motion=reduce] [data-loading-state]::before{animation:none}
-@media(prefers-reduced-motion:reduce){:root [data-loading-state]::before{animation:none}}
-@media(forced-colors:active){:root [data-loading-state]::before{border-color:GrayText;border-block-start-color:Highlight;border-inline-end-color:Highlight}}
-@media print{:root [data-loading-state]{display:none!important}}
+:root[data-motion=reduce] [data-loading-state=inline]::before,:root[data-motion=reduce] body[data-page-loading=true]::before{animation:none}
+@media(prefers-reduced-motion:reduce){:root [data-loading-state=inline]::before,:root body[data-page-loading=true]::before,:root .page-enter{animation:none}}
+@media(forced-colors:active){:root [data-loading-state=inline]::before,:root body[data-page-loading=true]::before{border-color:GrayText;border-block-start-color:Highlight;border-inline-end-color:Highlight}}
+@media print{:root [data-loading-state],:root body[data-page-loading=true]::before{display:none!important}}
