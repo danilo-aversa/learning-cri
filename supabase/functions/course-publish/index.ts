@@ -1,6 +1,6 @@
 // DEV deployment candidate. Shared dependencies are bundled from src by
 // scripts/build-course-publisher.mjs, never copied by hand.
-import {createCoursePublisher} from './shared/course-publisher.js';
+import {createDirectCoursePublisher} from './shared/course-publisher.js';
 
 const url=Deno.env.get('SUPABASE_URL')?.replace(/\/$/,'');
 const anon=Deno.env.get('SUPABASE_ANON_KEY');
@@ -24,20 +24,15 @@ async function request(path:string,token:string,key:string,init:RequestInit={}){
 function verifyUser(token:string){
  return request('/auth/v1/user',token,anon!);
 }
-async function readReview(token:string,id:string){
- const query=new URLSearchParams({select:'id,organization_id,author_id,submitted_by,reviewed_by,status,publication_scope,payload',id:'eq.'+id,limit:'2'});
- const rows=await request('/rest/v1/cri_course_reviews?'+query,token,anon!);
+async function readDraft(token:string,id:string){
+ const query=new URLSearchParams({select:'id,organization_id,course_id,revision,payload',id:'eq.'+id,limit:'2'});
+ const rows=await request('/rest/v1/cri_course_drafts?'+query,token,anon!);
  return Array.isArray(rows)&&rows.length===1?rows[0]:null;
 }
-async function checkAdmin(token:string,user:string,org:string){
- const query=new URLSearchParams({select:'role',user_id:'eq.'+user,organization_id:'eq.'+org,role:'eq.admin',active:'eq.true',limit:'2'});
- const rows=await request('/rest/v1/cri_memberships?'+query,token,anon!);
- return Array.isArray(rows)&&rows.length===1&&rows[0].role==='admin';
-}
 function commitRelease(args:Record<string,unknown>){
- return request('/rest/v1/rpc/cri_teacher_commit_release',privileged!,privileged!,{method:'POST',body:JSON.stringify(args)});
+ return request('/rest/v1/rpc/cri_teacher_publish_direct',privileged!,privileged!,{method:'POST',body:JSON.stringify(args)});
 }
-const publish=createCoursePublisher({verifyUser,readReview,checkAdmin,commitRelease});
+const publish=createDirectCoursePublisher({verifyUser,readDraft,commitRelease});
 Deno.serve(async req=>{
  const requestOrigin=req.headers.get('origin');
  if(requestOrigin&&requestOrigin!==origin)return json(403,{code:'forbidden'},requestOrigin);

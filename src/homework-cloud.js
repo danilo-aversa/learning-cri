@@ -15,6 +15,26 @@ export function createHomeworkCloud({clientFactory=async()=>createPortalClient(a
  }
  const result=r=>{if(r.error)throw Error(r.error.code||'cloud-request-failed');return r.data};
  const invoke=(name,params,expected=null)=>use(async c=>result(await c.rpc('cri_homework_'+name,params)),expected);
+ const uuid=v=>typeof v==='string'&&/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(v);
+ const key=v=>typeof v==='string'&&/^[A-Za-z0-9_-]{1,100}$/.test(v)&&!['constructor','prototype','__proto__'].includes(v);
+ const bankScope=(edition,document,draftKey)=>{
+  if((edition===null)===(document===null)||edition!==null&&!uuid(edition)||document!==null&&!uuid(document)||!key(draftKey))throw Error('invalid-bank-scope');
+  return {p_edition:edition,p_document:document,p_key:draftKey};
+ };
+ const bank=(name,params,validate,u)=>use(async c=>{const data=result(await c.rpc('cri_qb_'+name,params));if(!validate(data))throw Error('invalid-bank-receipt');return data},u);
+ const catalogValid=rows=>Array.isArray(rows)&&rows.length<=30&&rows.every(r=>uuid(r.id)&&uuid(r.revisionId)&&Number.isSafeInteger(r.revision)&&r.revision>=1&&typeof r.own==='boolean'&&typeof r.prompt?.it==='string'&&typeof r.prompt?.en==='string'&&!['correct','accepted','solution','options','pairs'].some(k=>Object.hasOwn(r,k))&&(r.type===undefined||['single','multiple','boolean','matching','ordering','completion'].includes(r.type)));
+ const adoptionValid=(r,question,revision,lang)=>{
+  const b=r?.block,options=b?.options,types=['single','multiple','boolean','matching','ordering','completion'];
+  if(!uuid(r?.adoptionId)||r.questionId!==question||r.revisionId!==revision||r.language!==lang||!Number.isSafeInteger(r.revision)||r.revision<1||b?.id!=='qb-hw-'+r.adoptionId||!types.includes(b.type)||typeof b.prompt!=='string'||!b.prompt.trim()||b.prompt.length>12000||b.required!==true||b.points!==1)return false;
+  const fields=['id','type','prompt','required','points',...(b.type==='completion'?['accepted']:['options','correct']),...(b.type==='matching'?['pairs']:[])];
+  if(Object.keys(b).some(k=>!fields.includes(k)))return false;
+  if(b.type==='completion')return !!(b.accepted&&Object.keys(b.accepted).length===2&&['it','en'].every(l=>Array.isArray(b.accepted[l])&&b.accepted[l].length>=1&&b.accepted[l].length<=10&&b.accepted[l].every(x=>typeof x==='string'&&x.trim()&&x.length<=500)));
+  if(!Array.isArray(options)||options.length<2||options.length>8||!options.every((o,i)=>o?.id===b.id+'-o'+(i+1)&&typeof o.text==='string'&&o.text.trim()&&o.text.length<=1000&&Object.keys(o).length===2)||!Array.isArray(b.correct)||new Set(b.correct).size!==b.correct.length||!b.correct.every(id=>options.some(o=>o.id===id)))return false;
+  if(b.type==='matching')return b.correct.length===0&&Array.isArray(b.pairs)&&b.pairs.length===options.length&&new Set(b.pairs.map(p=>p.answer)).size===options.length&&b.pairs.every((p,i)=>p?.id===b.id+'-p'+(i+1)&&typeof p.prompt==='string'&&p.prompt.trim()&&p.prompt.length<=1000&&options.some(o=>o.id===p.answer)&&Object.keys(p).length===3);
+  if(b.type==='ordering')return b.correct.length===options.length;
+  if(b.type==='multiple')return b.correct.length>=2&&b.correct.length<options.length;
+  return b.correct.length===1&&(b.type!=='boolean'||options.length===2);
+ };
  const course=c=>({p_course:c.id??null,p_course_version:c.version??null,p_organization:c.cloudOrganization??null,p_edition:c.cloudEdition??null});
  return {
   identity:()=>use(async()=>true),
@@ -27,8 +47,17 @@ export function createHomeworkCloud({clientFactory=async()=>createPortalClient(a
   assignmentOptions:(id,u)=>invoke('assignment_options',{p_edition:id},u),
   documents:(c,u)=>invoke('document_list',course(c),u),
   getDocument:(id,u)=>invoke('document_get',{p_document:id},u),
+  bankCatalog:(edition,document,draftKey,query,after,u)=>{
+   if(typeof query!=='string'||query.length>200||after!==null&&!uuid(after))throw Error('invalid-bank-query');
+   return bank('homework_catalog',{...bankScope(edition,document,draftKey),p_query:query,p_after:after},catalogValid,u);
+  },
+  adoptBankQuestion:(edition,document,draftKey,question,revision,lang,u)=>{
+   if(!uuid(question)||!uuid(revision)||!['it','en'].includes(lang))throw Error('invalid-bank-receipt');
+   return bank('adopt_homework',{...bankScope(edition,document,draftKey),p_question:question,p_revision:revision,p_language:lang},r=>adoptionValid(r,question,revision,lang),u);
+  },
   createDocument:(edition,draft,u)=>invoke('document_create',{p_edition:edition,p_draft:draft},u),
   saveDocument:(id,revision,draft,u)=>invoke('document_save',{p_document:id,p_expected:revision,p_draft:draft},u),
+  publishDocument:(id,revision,u)=>invoke('document_publish',{p_document:id,p_expected:revision},u),
   requestReview:(id,revision,u)=>invoke('document_request_review',{p_document:id,p_expected:revision},u),
   decide:(id,revision,approve,note,u)=>invoke('document_decide',{p_document:id,p_expected:revision,p_approve:approve,p_note:note},u),
   versions:(edition,u)=>invoke('versions_list',{p_edition:edition},u),

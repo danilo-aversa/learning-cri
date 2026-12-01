@@ -40,15 +40,11 @@ const courseId=payload.id;
 const draft=(await rpc(teacher,'cri_teacher_create_draft',{p_expected_user:teacher.id,p_org:org,p_course_id:courseId,p_base_version:null,p_payload:payload}))[0];
 assert.ok(draft.id);
 assert.deepEqual(await query(otherTeacher,'cri_course_drafts?select=id&id=eq.'+draft.id),[]);
-const review=(await rpc(teacher,'cri_teacher_submit_review',{p_expected_user:teacher.id,p_org:org,p_draft:draft.id,p_revision:1,p_scope:'practice-only'}))[0];
-assert.ok(review.id);
-await rpc(teacher,'cri_teacher_decide_review',{p_expected_user:teacher.id,p_org:org,p_review:review.id,p_status:'approved',p_note:'self'},403);
-await rpc(reviewer,'cri_teacher_decide_review',{p_expected_user:reviewer.id,p_org:org,p_review:review.id,p_status:'approved',p_note:'Synthetic independent approval'});
-const command={reviewId:review.id,confirmPracticeRights:true};
+const command={draftId:draft.id,revision:1,confirmPracticeRights:true};
 const publish=(actor,expected)=>http('/functions/v1/course-publish',{token:actor.token,body:command,expected});
-await publish(teacher,403);await publish(otherAdmin,403);await publish(learner,403);
-const release=await publish(admin,200);assert.ok(release.releaseId);
-assert.deepEqual(await publish(admin,200),release);
+await publish(reviewer,403);await publish(admin,403);await publish(otherTeacher,403);await publish(otherAdmin,403);await publish(learner,403);
+const release=await publish(teacher,200);assert.ok(release.releaseId);
+assert.deepEqual(await publish(teacher,200),release);
 const version=release.releaseId;
 assert.equal((await query(teacher,'cri_course_units?select=lesson_id&version_id=eq.'+version)).length,2);
 assert.deepEqual(await query(otherTeacher,'cri_course_versions?select=id&id=eq.'+version),[]);
@@ -68,7 +64,7 @@ await http('/rest/v1/cri_course_enrollments',{token:learner.token,body:{edition_
 const invite=await rpc(teacher,'cri_course_invite',{p_course:registry.id,p_edition:edition,p_email:learner.email,p_kind:'learner'});
 assert.deepEqual(await query(peer,'cri_course_invitations?select=id&id=eq.'+invite),[]);
 await rpc(peer,'cri_course_invite_accept',{p_invite:invite},403);
-console.log('PASS real Auth, private teacher draft, independent review, Edge publication, replay, enrollment denial');
+console.log('PASS real Auth, private teacher draft, direct teacher Edge publication, replay, enrollment denial');
 // Adapt ONLY the generated dist config to the isolated local API.
 const root=resolve('dist');
 const cfg=root+'/src/supabase-config.js',foundation=root+'/src/supabase-foundation.js';
@@ -131,24 +127,31 @@ try{
  assert.equal(await page.locator('.teacher-reader-section .reader-step-header h2').filter({hasText:'Corsi personali'}).count(),1);
  await assertIcons(page.locator('.teacher-reader-section .teacher-action-row .symbol'));
  assert.equal(await page.locator('#teacher-organization').count(),0);
- await page.getByRole('searchbox',{name:'Cerca un corso'}).fill('missing');await page.getByText('Nessun corso in questa sezione.',{exact:true}).waitFor();
+ await page.getByRole('searchbox',{name:'Cerca un corso'}).fill('missing');await page.getByText('Nessun corso trovato.',{exact:true}).waitFor();
  await page.getByRole('searchbox',{name:'Cerca un corso'}).fill('sintetico');
+ await page.locator('.personal-course-row').filter({has:page.getByRole('heading',{name:'Corso sintetico QA',exact:true})}).hover();
  await page.getByRole('button',{name:'Gestisci',exact:true}).click();
  const tools=page.getByRole('navigation',{name:'Gestione del corso',exact:true});
  assert.equal(await tools.locator('.step-track .step-slot .step-tile').count(),7);
  assert.equal(await tools.locator('.step-tile.current').getAttribute('aria-label'),'Programma');
  await assertIcons(tools.locator('.step-tile'));
+ await tools.getByRole('button',{name:'Banca domande',exact:true}).click();
+ await page.getByRole('button',{name:'Gestisci banca domande',exact:true}).click();
+ await page.getByRole('heading',{name:'Banca domande',exact:true}).waitFor();
+ await page.getByRole('button',{name:'Nuova domanda',exact:true}).waitFor();
+ assert.equal(await page.getByRole('searchbox',{name:'Cerca un corso'}).count(),0);
+ await page.getByRole('link',{name:'Indietro',exact:true}).first().click();
+ await page.getByRole('navigation',{name:'Gestione del corso',exact:true}).waitFor();
  await tools.getByRole('button',{name:'Risultati',exact:true}).click();
  await page.getByText(/0 \/ 2 lezioni completate/).waitFor();
  await tools.getByRole('button',{name:'Edizioni',exact:true}).click();
  await page.getByText('Edizione sintetica QA',{exact:true}).first().waitFor();
- await tools.getByRole('button',{name:'Versioni e revisioni',exact:true}).click();
- await page.getByRole('button',{name:'Apri storico e revisioni',exact:true}).click();
+ await tools.getByRole('button',{name:'Versioni',exact:true}).click();
+ await page.getByRole('button',{name:'Apri storico',exact:true}).click();
  await page.getByRole('heading',{name:'Versioni pubblicate',exact:true}).waitFor();
  await page.getByRole('heading',{name:'Corso sintetico QA',exact:true}).waitFor();
  assert.equal(await page.locator('#teacher-organization').count(),0);
- await page.getByRole('button',{name:'Revisioni',exact:true}).click();
- await page.getByRole('heading',{name:'Corso sintetico QA',exact:true}).waitFor();
+ assert.equal(await page.getByRole('button',{name:'Revisioni',exact:true}).count(),0);
  await page.getByRole('link',{name:'Indietro',exact:true}).first().click();
  await tools.getByRole('button',{name:'Programma',exact:true}).click();
  await page.getByRole('button',{name:'Continua la bozza',exact:true}).click();
@@ -188,8 +191,8 @@ console.log('PASS real HTTP edition-scoped progress, CAS persistence and privacy
 const hwFixture=await readFile('supabase/tests/homework_personal_course.sql','utf8');
 const doc=JSON.parse(hwFixture.match(/doc jsonb:='([\s\S]*?)';/)[1]);doc.courseId=courseId;
 const docId=(await hw(teacher,'document_create',{p_edition:edition,p_draft:doc})).id;
-await hw(teacher,'document_request_review',{p_document:docId,p_expected:1});
-const homeworkVersion=(await hw(reviewer,'document_decide',{p_document:docId,p_expected:2,p_approve:true,p_note:'QA'})).versionId;
+await hw(reviewer,'document_publish',{p_document:docId,p_expected:1},403);
+const homeworkVersion=(await hw(teacher,'document_publish',{p_document:docId,p_expected:1})).versionId;
 const assigned=await hw(teacher,'assignment_create',{p_edition:edition,p_version:homeworkVersion,p_event:null,p_recipients:null,p_available:new Date(Date.now()-60000).toISOString(),p_due:new Date(Date.now()+86400000).toISOString(),p_allow_late:false,p_late_until:null,p_request:uuid()});
 assert.equal(assigned.recipients,1);
 const list={p_course:courseId,p_course_version:1,p_organization:org,p_edition:edition};
@@ -209,4 +212,136 @@ await hw(teacher,'review_release',{p_recipient:recipient,p_review:grading.id,p_e
 const history=await hw(learner,'learner_history',{p_recipient:recipient});
 assert.equal(history[0].review.feedback,'Synthetic feedback');
 assert.ok(!JSON.stringify(history).includes('SECRET'));
-console.log('PASS real HTTP Homework authoring, review, assignment, private responses, submission, grading and feedback');
+console.log('PASS real HTTP Homework authoring, direct publication, assignment, private responses, submission, grading and feedback');
+
+ // Real Question Bank RPCs on the same disposable local stack, with no production credentials.
+ const qb=(actor,name,body,expected=200)=>rpc(actor,'cri_qb_'+name,body,expected);
+ const manifest=await qb(teacher,'classroom_manifest',{p_version:version,p_lesson:'l1'});
+ assert.equal(manifest.status,'pinned');assert.ok(manifest.items.length>0);
+ assert.ok(!JSON.stringify(manifest).includes('"correct"'));
+ await qb(learner,'classroom_manifest',{p_version:version,p_lesson:'l1'},403);
+ await qb(otherTeacher,'classroom_manifest',{p_version:version,p_lesson:'l1'},403);
+ const qbPrompt={it:'Domanda sintetica per la banca?',en:'Synthetic bank question?'};
+ const newQuestion=await qb(teacher,'save_question',{p_course:registry.id,p_question:null,p_expected:null,p_payload:{prompt:qbPrompt,options:[{it:'Corretta',en:'Correct'},{it:'Errata',en:'Wrong'}],correct:0,explanation:{it:'QA',en:'QA'}},p_objective:null,p_objective_title:{it:'Obiettivo QA',en:'QA objective'},p_source:'Fixture QA',p_difficulty:3});
+ assert.equal(newQuestion.revision,1);
+ await qb(otherTeacher,'course_bank',{p_course:registry.id,p_after:null,p_limit:50},403);
+ await qb(learner,'start_practice',{p_edition:edition,p_request:uuid(),p_mode:'training',p_count:10},400);
+ const shareParams={p_question:newQuestion.id,p_revision:newQuestion.revisionId,p_confirm_rights:true};
+ await qb(reviewer,'share_direct',shareParams,403);
+ await qb(otherTeacher,'share_direct',shareParams,403);
+ await qb(learner,'share_direct',shareParams,403);
+ const share=await qb(teacher,'share_direct',shareParams);
+ assert.equal(await qb(teacher,'share_direct',shareParams),share);
+ const practiceRequest={p_edition:edition,p_request:uuid(),p_mode:'training',p_count:10};
+ const attempt=await qb(learner,'start_practice',practiceRequest);
+ assert.equal(attempt.itemCount,1);assert.equal(attempt.shortfall,9);assert.ok(!('correctIndex' in attempt.items[0]));assert.equal(attempt.items[0].revisionId,newQuestion.revisionId);
+ await qb(peer,'attempt',{p_attempt:attempt.id},403);
+ assert.deepEqual(await qb(learner,'start_practice',practiceRequest),attempt);
+ const correct=attempt.items[0].options.findIndex(o=>o.it==='Corretta');assert.ok(correct>=0);
+ await qb(learner,'answer_practice',{p_attempt:attempt.id,p_position:1,p_selected:correct});
+ const result=await qb(learner,'finish_practice',{p_attempt:attempt.id});
+ assert.equal(result.correctCount,1);assert.equal(result.items[0].correctIndex,correct);
+ assert.deepEqual(await qb(learner,'latest_practice',{p_edition:edition}),result);
+ const bankDocKey='qb-homework-'+run;
+ const scope={p_edition:edition,p_document:null,p_key:bankDocKey};
+ const catalog=await qb(teacher,'homework_catalog',{...scope,p_query:'Domanda sintetica',p_after:null});
+ assert.ok(catalog.some(q=>q.id===newQuestion.id&&q.own));
+ await qb(learner,'homework_catalog',{...scope,p_query:'',p_after:null},403);
+ const adopt=await qb(teacher,'adopt_homework',{...scope,p_question:newQuestion.id,p_revision:newQuestion.revisionId,p_language:'it'});
+ const adoptedDoc={schema:1,id:bankDocKey,courseId,title:'QB homework QA',instructions:'',minutes:10,modules:[],scored:true,steps:[{id:'step1',title:'QA',blocks:[adopt.block]}]};
+ const tampered=structuredClone(adoptedDoc);tampered.steps[0].blocks[0].prompt='Changed';
+ await hw(teacher,'document_create',{p_edition:edition,p_draft:tampered},400);
+ const adoptedId=(await hw(teacher,'document_create',{p_edition:edition,p_draft:adoptedDoc})).id;
+ await hw(reviewer,'document_publish',{p_document:adoptedId,p_expected:1},403);
+ const adoptedVersion=(await hw(teacher,'document_publish',{p_document:adoptedId,p_expected:1})).versionId;
+ await hw(teacher,'assignment_create',{p_edition:edition,p_version:adoptedVersion,p_event:null,p_recipients:null,p_available:new Date(Date.now()-60000).toISOString(),p_due:new Date(Date.now()+86400000).toISOString(),p_allow_late:false,p_late_until:null,p_request:uuid()});
+ const adoptedRecipient=(await hw(learner,'learner_list',list)).find(a=>a.title==='QB homework QA');
+ assert.ok(adoptedRecipient);
+ const adoptedDetail=await hw(learner,'learner_get',{p_recipient:adoptedRecipient.id});
+ assert.equal(adoptedDetail.document.steps[0].blocks[0].id,adopt.block.id);
+ assert.ok(!('correct' in adoptedDetail.document.steps[0].blocks[0]));
+ await hw(learner,'responses_save',{p_recipient:adoptedRecipient.id,p_expected:0,p_responses:{[adopt.block.id]:adopt.block.correct[0]},p_op:uuid()});
+ await hw(learner,'submission_create',{p_recipient:adoptedRecipient.id,p_expected:1,p_op:uuid(),p_language:'it'});
+ const auto=await hw(teacher,'review_start',{p_recipient:adoptedRecipient.id,p_expected:2,p_correction_reason:null});
+ assert.equal(auto.review.items[0].points,1);
+ console.log('PASS real HTTP Question Bank privacy, direct sharing, server grading, Classroom manifest and pinned Homework adoption/automatic grading');
+
+ // Advanced shared practice and topic metadata are checked against real Auth.
+ const classified=await qb(teacher,'save_classified_question',{p_course:registry.id,p_question:null,p_expected:null,p_payload:{prompt:{it:'Domanda avanzata QA?',en:'Advanced QA question?'},options:[{it:'Giusta',en:'Right'},{it:'Sbagliata',en:'Wrong'}],correct:0,explanation:{it:'QA',en:'QA'}},p_objective:null,p_objective_title:{it:'Obiettivo avanzato QA',en:'Advanced QA objective'},p_source:'Fixture QA',p_difficulty:4,p_topic_ids:[],p_new_topics:[{it:'Argomento avanzato QA',en:'Advanced QA topic'}]});
+ const classifiedRow=(await qb(teacher,'course_bank',{p_course:registry.id,p_after:null,p_limit:50})).find(q=>q.id===classified.id);
+ assert.equal(classifiedRow.topics.length,1);const topicId=classifiedRow.topics[0].id,objectiveId=classifiedRow.objectiveId;
+ const before=await qb(learner,'practice_facets',{p_edition:edition});assert.ok(!before.topics.some(x=>x.id===topicId));
+ await qb(peer,'practice_facets',{p_edition:edition},403);
+ await qb(teacher,'share_direct',{p_question:classified.id,p_revision:classified.revisionId,p_confirm_rights:true});
+ const after=await qb(learner,'practice_facets',{p_edition:edition});assert.ok(after.topics.some(x=>x.id===topicId));assert.ok(after.objectives.some(x=>x.id===objectiveId));
+ assert.ok(after.difficulty.some(x=>x.level===4));
+ const filterParams={p_edition:edition,p_request:uuid(),p_mode:'training',p_count:5,p_filters:{minDifficulty:4,maxDifficulty:4,includeUnclassified:false,objectives:[objectiveId],topics:[topicId]}};
+ const filtered=await qb(learner,'start_filtered_practice',filterParams);
+ assert.equal(filtered.itemCount,1);assert.equal(filtered.shortfall,4);assert.equal(filtered.items[0].revisionId,classified.revisionId);assert.deepEqual(filtered.filters.topics,[topicId]);assert.ok(!('correctIndex' in filtered.items[0]));
+ assert.deepEqual(await qb(learner,'start_filtered_practice',filterParams),filtered);
+ await qb(learner,'finish_practice',{p_attempt:filtered.id});
+ const recovered=await qb(learner,'start_filtered_practice',{p_edition:edition,p_request:uuid(),p_mode:'training',p_count:10,p_filters:{recoveryFrom:filtered.id}});
+ assert.equal(recovered.itemCount,1);assert.equal(recovered.items[0].revisionId,classified.revisionId);
+ await qb(learner,'finish_practice',{p_attempt:recovered.id});
+ await qb(learner,'start_filtered_practice',{p_edition:edition,p_request:uuid(),p_mode:'training',p_count:5,p_filters:{minDifficulty:5,maxDifficulty:5,includeUnclassified:false}},400);
+ console.log('PASS real HTTP topic privacy/direct sharing, shared facets, filtered attempts, idempotency, shortfall and targeted recovery');
+
+ // End-to-end mixed formats through real Auth/PostgREST, not client-side grading.
+ const typedLabels=['multiple','boolean','matching','ordering','completion'];
+ const typedReceipts={};const bi=v=>({it:v,en:v});const opts=[bi('A'),bi('B'),bi('C')];
+ for(const type of typedLabels){
+  const payload={type,prompt:bi('HTTP QA '+type),explanation:bi('QA'),
+   ...(type==='multiple'?{options:opts,correct:[0,2]}:type==='boolean'?{options:[{it:'Vero',en:'True'},{it:'Falso',en:'False'}],correct:1}:type==='matching'?{options:opts,left:[bi('X'),bi('Y'),bi('Z')],correct:[1,2,0]}:type==='ordering'?{options:opts,correct:[2,1,0]}:{accepted:{it:['Croce Rossa','CRI'],en:['Red Cross']}})};
+  const args={p_course:registry.id,p_question:null,p_expected:null,p_payload:payload,p_objective:null,p_objective_title:bi('QA typed '+type),p_source:'Fixture QA',p_difficulty:3,p_topic_ids:[],p_new_topics:[]};
+  await qb(teacher,'save_classified_question',{...args,p_payload:{...payload,solution:'secret'}},400);
+  const rec=await qb(teacher,'save_classified_question',args);typedReceipts[type]=rec;
+  await qb(teacher,'share_direct',{p_question:rec.id,p_revision:rec.revisionId,p_confirm_rights:true});
+ }
+ const typedParams={p_edition:edition,p_request:uuid(),p_mode:'exam',p_count:5,p_filters:{types:typedLabels}};
+ let mixed=await qb(learner,'start_filtered_practice',typedParams);
+ assert.equal(mixed.itemCount,5);assert.equal(mixed.shortfall,0);
+ assert.deepEqual(await qb(learner,'start_filtered_practice',typedParams),mixed);
+ await qb(peer,'answer_typed_practice',{p_attempt:mixed.id,p_position:1,p_response:0},403);
+ for(const q of mixed.items){
+  assert.ok(!('correctResponse' in q)&&!('accepted' in q)&&!('isCorrect' in q)&&!('explanation' in q));assert.equal(q.revisionId,typedReceipts[q.type].revisionId);
+  assert.equal(q.response,null);
+  await qb(learner,'answer_practice',{p_attempt:mixed.id,p_position:q.position,p_selected:0},400);
+  let response;
+  if(q.type==='completion')response={language:'it',text:'  CROCE   ROSSA '};
+  else if(q.type==='boolean')response=q.options.findIndex(x=>x.it==='Falso');
+  else {const ix=s=>q.options.findIndex(x=>x.it===s);response=q.type==='multiple'?[ix('C'),ix('A')]:q.type==='matching'?[ix('B'),ix('C'),ix('A')]:[ix('C'),ix('B'),ix('A')]}
+  await qb(learner,'answer_typed_practice',{p_attempt:mixed.id,p_position:q.position,p_response:{bad:'payload'}},400);
+  assert.equal(await qb(learner,'answer_typed_practice',{p_attempt:mixed.id,p_position:q.position,p_response:response}),true);
+ }
+ mixed=await qb(learner,'attempt',{p_attempt:mixed.id});assert.ok(mixed.items.every(q=>q.response!==null&&!('correctResponse' in q)));
+ mixed=await qb(learner,'finish_practice',{p_attempt:mixed.id});assert.equal(mixed.correctCount,5);assert.ok(mixed.items.every(q=>q.isCorrect&&'correctResponse' in q));
+ assert.deepEqual(await qb(learner,'latest_practice',{p_edition:edition}),mixed);
+ console.log('PASS real HTTP five advanced question types, shuffled answers, mixed simulation, strict responses and exact server grading');
+
+ // Adopt all typed items into one separately assigned Homework document.
+ const typedHomeworkKey='qb-typed-homework-'+run;
+ const typedScope={p_edition:edition,p_document:null,p_key:typedHomeworkKey};
+ const typedCatalog=await qb(teacher,'homework_catalog',{...typedScope,p_query:'HTTP QA',p_after:null});
+ assert.equal(typedCatalog.length,5);assert.ok(typedCatalog.every(x=>typedLabels.includes(x.type)&&!('correct' in x)&&!('accepted' in x)));
+ const typedBlocks=[],typedResponses={};
+ for(const type of typedLabels){
+  const rec=typedReceipts[type];const a=await qb(teacher,'adopt_homework',{...typedScope,p_question:rec.id,p_revision:rec.revisionId,p_language:'it'});
+  assert.equal(a.revisionId,rec.revisionId);assert.equal(a.block.type,type);
+  const b=a.block;typedBlocks.push(b);
+  typedResponses[b.id]=type==='completion'?'Croce Rossa':type==='boolean'?b.correct[0]:type==='matching'?Object.fromEntries(b.pairs.map(p=>[p.id,p.answer])):b.correct;
+ }
+ const typedDoc={schema:1,id:typedHomeworkKey,courseId,title:'QB mixed Homework QA',instructions:'',minutes:10,modules:[],scored:true,steps:[{id:'step-mixed',title:'QA',blocks:typedBlocks}]};
+ const typedDocId=(await hw(teacher,'document_create',{p_edition:edition,p_draft:typedDoc})).id;
+ await hw(reviewer,'document_publish',{p_document:typedDocId,p_expected:1},403);
+ const typedVersion=(await hw(teacher,'document_publish',{p_document:typedDocId,p_expected:1})).versionId;
+ await hw(teacher,'assignment_create',{p_edition:edition,p_version:typedVersion,p_event:null,p_recipients:null,p_available:new Date(Date.now()-60000).toISOString(),p_due:new Date(Date.now()+86400000).toISOString(),p_allow_late:false,p_late_until:null,p_request:uuid()});
+ const mixedHomework=(await hw(learner,'learner_list',list)).find(a=>a.title==='QB mixed Homework QA');
+ assert.ok(mixedHomework);
+ const detailTyped=await hw(learner,'learner_get',{p_recipient:mixedHomework.id});
+ assert.equal(detailTyped.document.steps[0].blocks.length,5);
+ assert.ok(detailTyped.document.steps[0].blocks.every(b=>!('correct' in b)&&!('accepted' in b)&&!(b.pairs||[]).some(p=>'answer' in p)));
+ await hw(learner,'responses_save',{p_recipient:mixedHomework.id,p_expected:0,p_responses:typedResponses,p_op:uuid()});
+ await hw(learner,'submission_create',{p_recipient:mixedHomework.id,p_expected:1,p_op:uuid(),p_language:'it'});
+ const gradedTyped=await hw(teacher,'review_start',{p_recipient:mixedHomework.id,p_expected:2,p_correction_reason:null});
+ assert.equal(gradedTyped.review.items.length,5);assert.ok(gradedTyped.review.items.every(x=>x.points===1));
+ console.log('PASS real HTTP five-format immutable Homework adoption, direct publication/assignment, secret-free learner projection and automatic grading');

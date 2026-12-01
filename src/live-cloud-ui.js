@@ -169,11 +169,12 @@ export function createLiveCloud({h,btn,stack,actions,heading,goto,language,lesso
  async function start(c,org){
   if(ctx!==c||c.busy||c.state)return;c.busy=true;if(c.startButton)c.startButton.disabled=true;if(c.orgPicker)c.orgPicker.disabled=true;
   try{
+   if(c.lesson.verifyQuestions){status(c,tr('Verifica revisioni domande…','Verifying question revisions…'));c.questionManifest=await c.lesson.verifyQuestions(c.client);if(ctx!==c)return}
    let s;const data={organization:org,count:c.lesson.count,...(c.lesson.version?{course_version_id:c.lesson.version}:{})};
    try{s=await teacherRequest(c.client,'start',null,data)}catch(e){if(e.code!=='23505')throw e;if(!confirm(tr('Esiste già una sessione attiva. Sostituirla?','A session is already active. Replace it?'))){status(c,tr('Sessione precedente mantenuta.','Previous session preserved.'));return}s=await teacherRequest(c.client,'start',null,{...data,replace:true})}
    if(ctx!==c){await teacherRequest(c.client,'end',s.id,{}).catch(()=>{});return}
    c.state=withBreakClock(s);c.offline=false;themePreferences.set(c.preferenceScope,c.theme);c.setupCleanup?.();c.setupCleanup=null;c.orgs.replaceChildren();c.orgs.hidden=true;c.body.hidden=false;c.headerActions.hidden=false;status(c,tr('Sessione attiva','Session active'));draw(c);
-  }catch{status(c,tr('Impossibile avviare la sessione.','Unable to start session.'))}
+  }catch(e){status(c,String(e?.message||'').startsWith('classroom-question-manifest')?tr('Verifica delle revisioni non riuscita. Sessione non avviata.','Question revision verification failed. Session not started.'):tr('Impossibile avviare la sessione.','Unable to start session.'))}
   finally{c.busy=false;if(!c.state){if(c.startButton)c.startButton.disabled=false;if(c.orgPicker)c.orgPicker.disabled=false}draw(c);drain(c)}
  }
  function setup(c,orgs){
@@ -192,7 +193,7 @@ export function createLiveCloud({h,btn,stack,actions,heading,goto,language,lesso
    const available=await teacherRequest(c.client,'organizations');if(ctx!==c)return;
    const orgs=c.lesson.organization?available.filter(o=>o.id===c.lesson.organization):available;
    if(!orgs.length){closeScreen(c);status(c,tr('Serve un ruolo docente o amministratore attivo.','An active teacher or admin role is required.'));return}
-   if(orgs.length===1){await start(c,orgs[0].id);if(ctx===c&&!c.state)setup(c,orgs);return}setup(c,orgs);
+   if(orgs.length===1){await start(c,orgs[0].id);if(ctx===c&&!c.state){const failure=c.status.textContent;setup(c,orgs);status(c,failure)}return}setup(c,orgs);
   }catch(e){if(ctx!==c)return;closeScreen(c);status(c,e.message==='login'?tr('Accedi prima di avviare Classroom.','Sign in before starting Classroom.'):tr('Servizio Classroom non disponibile.','Classroom service unavailable.'));c.orgs.replaceChildren(h('a',{href:'./account.html',class:'btn'},tr('Account','Account')))}
  }
  function render(id){

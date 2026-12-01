@@ -1,3 +1,4 @@
+import {selectDistinctQuestions} from './question-bank-core.js?v=qb1';
 // Learning CRI assessment domain. Pure, dependency-free; browser and Node compatible.
 export const MODES=['training','verification','exam','recovery','review','adaptive','challenge','diagnostic'];
 export const TYPES=['single','multiple','boolean','ordering','matching','completion','scenario','visual','open'];
@@ -93,10 +94,7 @@ export function generate(bank,input,sessions=[],rng=Math.random,now=Date.now()){
   const priority=q=>{const x=m.get(q.objective);return config.mode==='review'?(x?.due?2:0)+(x?.n?1:0):x?.state==='weak'?4:x?.state==='insufficient'?3:x?.due?2:1};
   return priority(b)-priority(a);
  });
- const items=[],used=new Set();
- const pick=q=>{items.push(present(q,config,rng));used.add(q.id)};
- for(const [objective,count] of Object.entries(config.quotas)){const list=pool.filter(q=>q.objective===objective&&!used.has(q.id));if(list.length<count||items.length+count>config.count)throw new Error('quota-unavailable');list.slice(0,count).forEach(pick)}
- for(const q of pool){if(items.length>=config.count)break;if(!used.has(q.id))pick(q)}
+ const items=selectDistinctQuestions(pool,config.count,config.quotas).map(q=>present(q,config,rng));
  if(!items.length)throw new Error('empty-pool');
  return {config,items,shortfall:config.count-items.length};
 }

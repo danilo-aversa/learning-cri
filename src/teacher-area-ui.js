@@ -34,8 +34,7 @@ export function createTeacherOverview({h,btn,stack,actions,heading,icon,language
   try{
    const access=await accessService.access();if(!alive())return;
    const author=access.organizations.some(o=>['teacher','admin'].includes(o.role));
-   const review=access.organizations.some(o=>['reviewer','admin'].includes(o.role));
-   if(!author){body.replaceChildren(createTeacherNavigation({h,icon,language,selected:'overview',onNavigate,reviewerOnly:true,homeworkEnabled}),section(tr('Attività di revisione','Review tasks'),[row('clipboard-check',tr('Revisioni dei corsi','Course reviews'),tr('Esamina le richieste autorizzate.','Review authorized submissions.'),btn(tr('Apri revisioni','Open reviews'),onReviews,true,'arrow-right')),nav(tr('Gestisci enciclopedia','Manage encyclopaedia'),'wiki','library')]));refreshIcons(view);return}
+   if(!author){body.replaceChildren(h('p',{role:'alert',class:'muted'},tr('Accedi con un account docente autorizzato.','Sign in with an authorized teacher account.')));refreshIcons(view);return}
    const snapshot=await courseService.list();if(!alive()||snapshot.user!==access.user)throw Error('account-changed');
    const [m,cal]=await Promise.allSettled([courseService.editionMetrics(snapshot.user),calendarService.read({cloudAll:true})]);
    if(!alive())return;
@@ -48,7 +47,6 @@ export function createTeacherOverview({h,btn,stack,actions,heading,icon,language
    if(homeworkEnabled)work.push(row('clipboard-check',summary.waiting===null?tr('Consegne da correggere','Submissions to grade'):summary.waiting+' '+tr('consegne da correggere','submissions to grade'),summary.waiting===null?tr('Conteggio non disponibile.','Count unavailable.'):tr('Consegne inviate o in correzione.','Submitted or under review.'),nav(tr('Apri Compiti','Open Homework'),'homework','arrow-right')));
    work.push(row('pencil',summary.drafts+' '+tr('corsi con bozza','courses with drafts'),tr('Continua la preparazione del programma.','Continue preparing the course programme.'),nav(tr('Vai ai corsi','Go to courses'),'courses','arrow-right')));
    work.push(row('mail',summary.pending+' '+tr('inviti inviati in attesa','pending sent invitations'),summary.incoming?summary.incoming+' '+tr('inviti di collaborazione ricevuti','received collaboration invitations'):null,nav(tr('Gestisci inviti','Manage invitations'),'courses','arrow-right')));
-   if(review)work.push(row('file-check',tr('Revisioni da esaminare','Reviews to inspect'),tr('Richieste di pubblicazione e revisione indipendente.','Publication requests and independent review.'),btn(tr('Apri revisioni','Open reviews'),onReviews,false,'arrow-right')));
    body.replaceChildren(createTeacherNavigation({h,icon,language,selected:'overview',onNavigate,homeworkEnabled}),
     section(tr('Prossime attività','Upcoming activities'),[calendar?events.length?events.map(e=>row('calendar-days',e.title,e.editionTitle+' · '+date(e),btn(tr('Apri','Open'),()=>onOpenEvent(e.editionId,e.lessons?.length===1?e.lessons[0]:null),true,'arrow-right'))):h('p',{class:'muted'},tr('Nessuna attività futura programmata.','No upcoming activities scheduled.')):h('p',{role:'alert',class:'muted'},tr('Calendario non disponibile.','Calendar unavailable.')),actions(nav(tr('Apri calendario','Open calendar'),'calendar','calendar-days'))]),
     section(tr('Attività da completare','Tasks to complete'),h('div',{class:'teacher-task-list'},work)));

@@ -16,52 +16,29 @@ insert into public.cri_memberships(organization_id,user_id,role) values
 ('eb100000-0000-4000-8000-000000000002','eb000000-0000-4000-8000-000000000005','admin');
 set local role authenticated;
 select set_config('request.jwt.claims','{"sub":"eb000000-0000-4000-8000-000000000001","role":"authenticated","is_anonymous":false}',true);
-do $$ declare d public.cri_course_drafts; r public.cri_course_reviews; begin
+do $$ declare d public.cri_course_drafts; begin
  select * into d from public.cri_teacher_create_draft(auth.uid(),'eb100000-0000-4000-8000-000000000001','tw-review-qa',null,current_setting('twqa.payload')::jsonb);
  perform set_config('twqa.draft',d.id::text,true);
- begin perform * from public.cri_teacher_submit_review(auth.uid(),'eb100000-0000-4000-8000-000000000001',d.id,2,'practice-only');raise exception 'stale submit accepted';exception when serialization_failure then null;end;
- begin perform * from public.cri_teacher_submit_review(auth.uid(),'eb100000-0000-4000-8000-000000000001',d.id,1,'reserved-exam');raise exception 'reserved scope accepted';exception when check_violation then null;end;
- select * into r from public.cri_teacher_submit_review(auth.uid(),'eb100000-0000-4000-8000-000000000001',d.id,1,'practice-only');
- if r.payload is distinct from d.payload or r.author_id<>auth.uid() or r.status<>'submitted' then raise exception 'review snapshot';end if;
- perform set_config('twqa.review',r.id::text,true);
- begin perform * from public.cri_teacher_save_draft(auth.uid(),'eb100000-0000-4000-8000-000000000001',d.id,d.course_id,1,d.payload);raise exception 'edit under review accepted';exception when object_not_in_prerequisite_state then null;end;
- begin perform * from public.cri_teacher_decide_review(auth.uid(),'eb100000-0000-4000-8000-000000000001',r.id,'approved','self');raise exception 'self approval accepted';exception when insufficient_privilege then null;end;
- begin perform public.cri_teacher_commit_release(auth.uid(),r.id,d.payload,current_setting('twqa.bundle')::jsonb,'qa');raise exception 'browser publication accepted';exception when insufficient_privilege then null;end;
-end $$;
-reset role;
-set local role authenticated;
-select set_config('request.jwt.claims','{"sub":"eb000000-0000-4000-8000-000000000005","role":"authenticated","is_anonymous":false}',true);
-do $$ begin if exists(select 1 from public.cri_course_reviews where id=current_setting('twqa.review')::uuid) then raise exception 'cross org review leak';end if;end $$;
-reset role;
-set local role authenticated;
-select set_config('request.jwt.claims','{"sub":"eb000000-0000-4000-8000-000000000004","role":"authenticated","is_anonymous":false}',true);
-do $$ begin if exists(select 1 from public.cri_course_reviews where id=current_setting('twqa.review')::uuid) then raise exception 'learner review leak';end if;end $$;
-reset role;
-set local role authenticated;
-select set_config('request.jwt.claims','{"sub":"eb000000-0000-4000-8000-000000000002","role":"authenticated","is_anonymous":false}',true);
-do $$ declare r public.cri_course_reviews;begin
- if exists(select 1 from public.cri_course_drafts where id=current_setting('twqa.draft')::uuid) then raise exception 'reviewer editable draft leak';end if;
- select * into r from public.cri_teacher_decide_review(auth.uid(),'eb100000-0000-4000-8000-000000000001',current_setting('twqa.review')::uuid,'approved','QA independent review');
- if r.status<>'approved' or r.reviewed_by<>auth.uid() then raise exception 'approval failed';end if;
- begin update public.cri_course_reviews set payload='{}' where id=r.id;raise exception 'snapshot tampering allowed';exception when insufficient_privilege then null;end;
- begin update public.cri_course_reviews set status='published' where id=r.id;raise exception 'direct promotion allowed';exception when insufficient_privilege then null;end;
+ begin perform public.cri_teacher_publish_direct(auth.uid(),d.id,1,d.payload,current_setting('twqa.bundle')::jsonb,'qa');raise exception 'browser publication accepted';exception when insufficient_privilege then null;end;
 end $$;
 reset role;
 set local role service_role;
-do $$ declare v uuid; bad jsonb;begin
- begin perform public.cri_teacher_commit_release('eb000000-0000-4000-8000-000000000001',current_setting('twqa.review')::uuid,current_setting('twqa.payload')::jsonb,current_setting('twqa.bundle')::jsonb,'qa');raise exception 'teacher publish accepted';exception when insufficient_privilege then null;end;
- begin perform public.cri_teacher_commit_release('eb000000-0000-4000-8000-000000000005',current_setting('twqa.review')::uuid,current_setting('twqa.payload')::jsonb,current_setting('twqa.bundle')::jsonb,'qa');raise exception 'cross org admin publish accepted';exception when insufficient_privilege then null;end;
- begin perform public.cri_teacher_commit_release('eb000000-0000-4000-8000-000000000003',current_setting('twqa.review')::uuid,'{}',current_setting('twqa.bundle')::jsonb,'qa');raise exception 'snapshot mismatch accepted';exception when serialization_failure then null;end;
- bad:=jsonb_set(current_setting('twqa.bundle')::jsonb,'{units,1,questions,0,correct}','1');
- begin perform public.cri_teacher_commit_release('eb000000-0000-4000-8000-000000000003',current_setting('twqa.review')::uuid,current_setting('twqa.payload')::jsonb,bad,'qa');raise exception 'altered question published';exception when invalid_parameter_value then null;end;
- if exists(select 1 from public.cri_course_versions where organization_id='eb100000-0000-4000-8000-000000000001' and course_id='tw-review-qa') then raise exception 'partial version after error';end if;
- if (select status from public.cri_course_reviews where id=current_setting('twqa.review')::uuid)<>'approved' then raise exception 'partial review transition';end if;
- v:=public.cri_teacher_commit_release('eb000000-0000-4000-8000-000000000003',current_setting('twqa.review')::uuid,current_setting('twqa.payload')::jsonb,current_setting('twqa.bundle')::jsonb,'qa-test');
+do $$ declare v uuid; bad jsonb;d uuid:=current_setting('twqa.draft')::uuid; payload jsonb:=current_setting('twqa.payload')::jsonb; bundle jsonb:=current_setting('twqa.bundle')::jsonb;actor uuid:='eb000000-0000-4000-8000-000000000001'; forbidden uuid;
+begin
+ foreach forbidden in array array['eb000000-0000-4000-8000-000000000002'::uuid,'eb000000-0000-4000-8000-000000000003'::uuid,'eb000000-0000-4000-8000-000000000004'::uuid,'eb000000-0000-4000-8000-000000000005'::uuid] loop
+  begin perform public.cri_teacher_publish_direct(forbidden,d,1,payload,bundle,'qa');raise exception 'unrelated actor publish accepted';exception when insufficient_privilege then null;end;
+ end loop;
+ begin perform public.cri_teacher_publish_direct(actor,d,2,payload,bundle,'qa');raise exception 'stale publish accepted';exception when serialization_failure then null;end;
+ begin perform public.cri_teacher_publish_direct(actor,d,1,'{}',bundle,'qa');raise exception 'snapshot mismatch accepted';exception when serialization_failure then null;end;
+ bad:=jsonb_set(bundle,'{units,1,questions,0,correct}','1');
+ begin perform public.cri_teacher_publish_direct(actor,d,1,payload,bad,'qa');raise exception 'altered question published';exception when invalid_parameter_value then null;end;
+ if exists(select 1 from public.cri_course_versions where organization_id='eb100000-0000-4000-8000-000000000001' and course_id='tw-review-qa') or exists(select 1 from public.cri_course_reviews where draft_id=d) then raise exception 'partial version or receipt after error';end if;
+ v:=public.cri_teacher_publish_direct(actor,d,1,payload,bundle,'qa-test');
  if v is null then raise exception 'missing release';end if;
  perform set_config('twqa.release',v::text,true);
  if (select count(*) from public.cri_course_units where version_id=v)<>2 then raise exception 'unit count';end if;
- if (select status from public.cri_course_reviews where id=current_setting('twqa.review')::uuid)<>'published' then raise exception 'missing receipt';end if;
- if public.cri_teacher_commit_release('eb000000-0000-4000-8000-000000000003',current_setting('twqa.review')::uuid,current_setting('twqa.payload')::jsonb,current_setting('twqa.bundle')::jsonb,'qa-test')<>v then raise exception 'idempotency';end if;
+ if not exists(select 1 from public.cri_course_reviews where draft_id=d and status='published' and published_by=actor and reviewed_by is null and release_id=v) then raise exception 'direct receipt missing';end if;
+ if public.cri_teacher_publish_direct(actor,d,1,payload,bundle,'qa-test')<>v then raise exception 'idempotency';end if;
  begin update public.cri_course_units set lesson=lesson where version_id=v;raise exception 'release unit mutation allowed';exception when insufficient_privilege then null;end;
  begin update public.cri_course_versions set status='archived' where id=v;raise exception 'release mutation allowed';exception when insufficient_privilege then null;end;
 end $$;
@@ -70,24 +47,18 @@ insert into public.cri_course_editions(id,organization_id,course_id,course_versi
 insert into public.cri_course_enrollments(edition_id,user_id) values ('eb200000-0000-4000-8000-000000000001','eb000000-0000-4000-8000-000000000004');
 set local role authenticated;
 select set_config('request.jwt.claims','{"sub":"eb000000-0000-4000-8000-000000000004","role":"authenticated","is_anonymous":false}',true);
-do $$ begin if not exists(select 1 from public.cri_course_versions where id=current_setting('twqa.release')::uuid and status='published') or (select count(*) from public.cri_course_units where version_id=current_setting('twqa.release')::uuid)<>2 then raise exception 'learner release read failed';end if; if exists(select 1 from public.cri_course_reviews where id=current_setting('twqa.review')::uuid) then raise exception 'review data leak';end if;end $$;
+do $$ begin if not exists(select 1 from public.cri_course_versions where id=current_setting('twqa.release')::uuid and status='published') or (select count(*) from public.cri_course_units where version_id=current_setting('twqa.release')::uuid)<>2 then raise exception 'learner release read failed';end if; if exists(select 1 from public.cri_course_reviews where draft_id=current_setting('twqa.draft')::uuid) then raise exception 'receipt data leak';end if;end $$;
 reset role;
 set local role authenticated;
 select set_config('request.jwt.claims','{"sub":"eb000000-0000-4000-8000-000000000001","role":"authenticated","is_anonymous":false}',true);
-do $$ declare d public.cri_course_drafts;r public.cri_course_reviews;begin
+do $$ declare d public.cri_course_drafts;begin
  select * into d from public.cri_teacher_save_draft(auth.uid(),'eb100000-0000-4000-8000-000000000001',current_setting('twqa.draft')::uuid,'tw-review-qa',1,current_setting('twqa.payload')::jsonb);
  if d.revision<>2 then raise exception 'new revision after release failed';end if;
- select * into r from public.cri_teacher_submit_review(auth.uid(),'eb100000-0000-4000-8000-000000000001',d.id,2,'practice-only');
- perform set_config('twqa.review2',r.id::text,true);
 end $$;
-reset role;
-set local role authenticated;
-select set_config('request.jwt.claims','{"sub":"eb000000-0000-4000-8000-000000000002","role":"authenticated","is_anonymous":false}',true);
-select id from public.cri_teacher_decide_review(auth.uid(),'eb100000-0000-4000-8000-000000000001',current_setting('twqa.review2')::uuid,'approved','QA review 2');
 reset role;
 set local role service_role;
 do $$ declare v uuid;begin
- v:=public.cri_teacher_commit_release('eb000000-0000-4000-8000-000000000003',current_setting('twqa.review2')::uuid,current_setting('twqa.payload')::jsonb,current_setting('twqa.bundle')::jsonb,'qa-test');
+ v:=public.cri_teacher_publish_direct('eb000000-0000-4000-8000-000000000001',current_setting('twqa.draft')::uuid,2,current_setting('twqa.payload')::jsonb,current_setting('twqa.bundle')::jsonb,'qa-test');
  if v=current_setting('twqa.release')::uuid or (select course_version from public.cri_course_versions where id=v)<>2 then raise exception 'second release not new version';end if;
  if (select count(*) from public.cri_course_units where version_id=current_setting('twqa.release')::uuid)<>2 then raise exception 'historic release lost';end if;
 end $$;
@@ -96,5 +67,12 @@ set local role authenticated;
 select set_config('request.jwt.claims','{"sub":"eb000000-0000-4000-8000-000000000004","role":"authenticated","is_anonymous":false}',true);
 do $$ begin if (select count(*) from public.cri_course_versions where course_id='tw-review-qa')<>1 or not exists(select 1 from public.cri_course_versions where id=current_setting('twqa.release')::uuid) then raise exception 'edition version pin changed';end if;end $$;
 reset role;
+do $$ declare v1 uuid:=current_setting('twqa.release')::uuid;v2 uuid;begin
+ select id into strict v2 from public.cri_course_versions where course_id='tw-review-qa' and organization_id='eb100000-0000-4000-8000-000000000001' and course_version=2;
+ if (select count(*) from cri_question_private.course_question_revisions where version_id in (v1,v2))<>4 then raise exception 'QB publication pins missing';end if;
+ if (select count(distinct question_id) from cri_question_private.course_question_revisions where version_id in (v1,v2))<>2 then raise exception 'QB publication question identity changed';end if;
+ if (select count(distinct revision_id) from cri_question_private.course_question_revisions where version_id in (v1,v2))<>2 then raise exception 'QB identical publication must reuse exact revision';end if;
+ if (select count(*) from cri_question_private.import_receipts where version_id in (v1,v2))<>2 then raise exception 'QB receipt not atomic';end if;
+end $$;
 rollback;
-select 'TW REVIEW RELEASE PASS' result;
+select 'TW DIRECT RELEASE + QB PIN PASS' result;

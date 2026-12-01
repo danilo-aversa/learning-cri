@@ -48,3 +48,6 @@ jobs:
       - name: Personal courses, invitations and Homework (mock SDK)
         if: success() || failure()
         run: node scripts/smoke-personal-courses.mjs
+      - name: Question Bank authoring, adoption and shared practice (mock service)
+        if: success() || failure()
+        run: node scripts/smoke-question-bank.mjs

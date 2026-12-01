@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {parseCoursePackage} from '../src/course-package.js';
 import {prepareCourseRelease} from '../src/course-release.js';
-import {createCoursePublisher} from '../src/course-publisher.js';
+import {createCoursePublisher,createDirectCoursePublisher} from '../src/course-publisher.js';
 import {assembleCourse} from '../src/course-cloud.js';
 const bi=s=>({it:s,en:s});
 const ids={review:'b0000000-0000-4000-8000-000000000001',author:'b0000000-0000-4000-8000-000000000002',reviewer:'b0000000-0000-4000-8000-000000000003',admin:'b0000000-0000-4000-8000-000000000004',org:'b0000000-0000-4000-8000-000000000005',release:'b0000000-0000-4000-8000-000000000006'};
@@ -89,4 +89,36 @@ test('publisher distinguishes database revision conflict from success',async()=>
 });
 test('publisher does not claim success without a release receipt',async()=>{
  const p=publisher({commitRelease:async()=>null});assert.equal((await p.publish(command)).status,502);
+});
+
+function directPublisher(overrides={}){
+ const draft={id:ids.review,organization_id:ids.org,revision:1,payload:fixture()};
+ const user={id:ids.author,is_anonymous:false,email_confirmed_at:'confirmed',email:'qa@example.invalid'};
+ const commits=[],calls=[];
+ const deps={verifyUser:async token=>{calls.push(['auth',token]);return user},readDraft:async(token,id)=>{calls.push(['draft',token,id]);return draft},commitRelease:async args=>{commits.push(args);return ids.release},...overrides};
+ return {publish:createDirectCoursePublisher(deps),draft,user,commits,calls};
+}
+const directCommand={token:'qa-token',body:{draftId:ids.review,revision:1,confirmPracticeRights:true}};
+test('teacher publishes their validated draft directly, with no reviewer or admin adapter',async()=>{
+ const p=directPublisher(),r=await p.publish(directCommand);
+ assert.equal(r.status,200);assert.equal(r.body.releaseId,ids.release);
+ assert.equal(p.commits.length,1);assert.equal(p.commits[0].p_actor,ids.author);
+ assert.equal(p.commits[0].p_draft,ids.review);assert.equal(p.commits[0].p_expected_revision,1);
+ assert.deepEqual(clone(p.commits[0].p_source),clone(p.draft.payload));assert.equal(p.calls.filter(x=>x[0]==='auth').length,2);
+});
+test('direct publisher refuses injected data, no consent and stale revisions',async()=>{
+ const p=directPublisher();
+ for(const body of [{...directCommand.body,actor:ids.admin},{...directCommand.body,payload:{}},{...directCommand.body,confirmPracticeRights:false}])assert.equal((await p.publish({token:'qa-token',body})).status,400);
+ assert.equal((await p.publish({...directCommand,body:{...directCommand.body,revision:2}})).status,409);
+ assert.equal(p.commits.length,0);
+});
+test('direct publisher requires draft RLS visibility, verified identity and SQL scope',async()=>{
+ const p=directPublisher({readDraft:async()=>null});assert.equal((await p.publish(directCommand)).status,403);
+ const q=directPublisher({commitRelease:async()=>{throw Object.assign(Error('forbidden'),{code:'42501'})}});assert.equal((await q.publish(directCommand)).status,403);
+ const a=directPublisher();a.user.is_anonymous=true;assert.equal((await a.publish(directCommand)).status,401);
+ let n=0;const b=directPublisher({verifyUser:async()=>({id:++n===1?ids.author:ids.admin,is_anonymous:false,email_confirmed_at:'yes',email:'qa@example.invalid'})});assert.equal((await b.publish(directCommand)).status,403);
+});
+test('direct publisher does not accept bad content or invent a receipt',async()=>{
+ const p=directPublisher();p.draft.payload.questions[0].correct=99;assert.equal((await p.publish(directCommand)).status,422);assert.equal(p.commits.length,0);
+ const q=directPublisher({commitRelease:async()=>null});assert.equal((await q.publish(directCommand)).status,502);
 });

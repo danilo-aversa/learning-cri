@@ -17,22 +17,18 @@ select set_config('request.jwt.claims','{"sub":"d0000000-0000-4000-8000-00000000
 select public.cri_wiki_create_draft('d1000000-0000-4000-8000-000000000001','qa-entry',0,'{"title":{"it":"Voce QA","en":"QA entry"},"text":{"it":"Testo QA","en":"QA text"},"source":"s","sources":{"s":{"title":{"it":"Fonte","en":"Source"},"file":"qa.pdf","pages":"1"}},"wiki":{"type":"concept"}}'::jsonb);
 do $$ begin
  if (select count(*) from public.cri_wiki_revisions where organization_id='d1000000-0000-4000-8000-000000000001')<>1 then raise exception 'draft create';end if;
- begin update public.cri_wiki_revisions set status='published' where organization_id='d1000000-0000-4000-8000-000000000001';raise exception 'unexpected publication';exception when raise_exception then if sqlerrm<>'wiki_transition' then raise;end if;end;
  begin perform public.cri_wiki_create_draft('d1000000-0000-4000-8000-000000000001','qa-entry',0,'{"title":{"it":"Voce QA","en":"QA entry"},"text":{"it":"Testo QA","en":"QA text"},"source":"s","sources":{"s":{"title":{"it":"Fonte","en":"Source"},"file":"qa.pdf","pages":"1"}},"wiki":{"type":"concept"}}'::jsonb);raise exception 'unexpected duplicate';exception when raise_exception then if sqlerrm<>'wiki_revision_conflict' then raise;end if;end;
- update public.cri_wiki_revisions set status='submitted' where organization_id='d1000000-0000-4000-8000-000000000001';
- begin update public.cri_wiki_revisions set payload=payload||'{"test":true}' where organization_id='d1000000-0000-4000-8000-000000000001';raise exception 'unexpected submitted edit';exception when raise_exception then if sqlerrm<>'wiki_content_locked' then raise;end if;end;
 end $$;
 select set_config('request.jwt.claims','{"sub":"d0000000-0000-4000-8000-000000000004","role":"authenticated","is_anonymous":false}',true);
 do $$ begin if exists(select 1 from public.cri_wiki_entries where organization_id='d1000000-0000-4000-8000-000000000001') or exists(select 1 from public.cri_wiki_revisions where organization_id='d1000000-0000-4000-8000-000000000001') then raise exception 'draft leak';end if;end $$;
 select set_config('request.jwt.claims','{"sub":"d0000000-0000-4000-8000-000000000002","role":"authenticated","is_anonymous":false}',true);
 do $$ begin
- update public.cri_wiki_revisions set status='approved' where organization_id='d1000000-0000-4000-8000-000000000001';
  begin update public.cri_wiki_revisions set status='published' where organization_id='d1000000-0000-4000-8000-000000000001';raise exception 'unexpected reviewer publish';exception when raise_exception then if sqlerrm<>'wiki_transition' then raise;end if;end;
 end $$;
-select set_config('request.jwt.claims','{"sub":"d0000000-0000-4000-8000-000000000003","role":"authenticated","is_anonymous":false}',true);
+select set_config('request.jwt.claims','{"sub":"d0000000-0000-4000-8000-000000000001","role":"authenticated","is_anonymous":false}',true);
 update public.cri_wiki_revisions set status='published' where organization_id='d1000000-0000-4000-8000-000000000001';
 do $$ begin
- if (select count(*) from public.cri_wiki_revisions where organization_id='d1000000-0000-4000-8000-000000000001' and status='published' and published_by='d0000000-0000-4000-8000-000000000003' and reviewed_by='d0000000-0000-4000-8000-000000000002')<>1 then raise exception 'publication audit';end if;
+ if (select count(*) from public.cri_wiki_revisions where organization_id='d1000000-0000-4000-8000-000000000001' and status='published' and published_by='d0000000-0000-4000-8000-000000000001' and reviewed_by is null)<>1 then raise exception 'publication audit';end if;
  begin update public.cri_wiki_revisions set payload=payload||'{"tamper":true}' where organization_id='d1000000-0000-4000-8000-000000000001';raise exception 'unexpected published edit';exception when raise_exception then if sqlerrm<>'wiki_immutable' then raise;end if;end;
 end $$;
 select set_config('request.jwt.claims','{"sub":"d0000000-0000-4000-8000-000000000004","role":"authenticated","is_anonymous":false}',true);

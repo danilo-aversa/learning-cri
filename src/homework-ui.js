@@ -139,7 +139,7 @@ export function createHomework(ctx){
   return draftEditor(d,{status,history,commit:fn=>edit(fn,status),replaceDraft:next=>{db.drafts[db.drafts.findIndex(x=>x.id===d.id)]=next},onDiagnostic:errors=>{error=errors.map(x=>x.path+': '+x.message).join('\n');refresh()},header:heading(d.title||tr('Nuovo compito','New homework'),'homework-studio'),info:notice(),footer:diagnostic=>actions(btn(tr('Anteprima corsista','Learner preview'),()=>{if(diagnostic()){preview={document:clone(d),answers:{},step:0};goto('homework-preview/'+id)}},false,'eye'),btn(tr('Esporta bozza','Export draft'),()=>download(d,'homework-draft.json'),false,'download'),btn(tr('Pubblica versione demo','Publish demo version'),()=>{if(diagnostic()&&ask(tr('Pubblicare una versione immutabile nella sandbox locale?','Publish an immutable version in the local sandbox?')))mutate(()=>db.versions.push(publish(d,db.versions,course().id)))},true,'check'))});
  }
  function draftEditor(d,ops){
-  const {status,history,commit,replaceDraft,onDiagnostic,header,info,footer}=ops;
+  const {status,history,commit,replaceDraft,onDiagnostic,header,info,extra,footer,courseContext=null}=ops;
   function remember(before){history.past.push(before);while(history.past.length>25||history.past.reduce((n,x)=>n+JSON.stringify(x).length,0)>3000000)history.past.shift();history.future=[]}
   let undoBtn,redoBtn;
   const syncHistory=()=>{if(undoBtn)undoBtn.disabled=!history.past.length;if(redoBtn)redoBtn.disabled=!history.future.length};
@@ -157,6 +157,8 @@ export function createHomework(ctx){
   const controls=(list,i,remove)=>actions(iconBtn(tr('Sposta sopra','Move up'),()=>move(list,i,-1),'arrow-up',i===0),iconBtn(tr('Sposta sotto','Move down'),()=>move(list,i,1),'chevron-down',i===list.length-1),iconBtn(tr('Elimina','Delete'),()=>{if(ask(tr('Eliminare questo elemento?','Delete this item?')))structural(remove)},'trash-2'));
   const opts=b=>b.options.map(o=>[o.id,o.text||tr('Opzione senza testo','Untitled option')]);
   function block(b,s,j){
+   const pinned=b.id.startsWith('qb-hw-');
+   if(pinned)return h('div',{class:'homework-editor-block stack compact'},row(h('strong',{},(j+1)+'. '+tr('Domanda adottata','Adopted question')),controls(s.blocks,j,()=>s.blocks.splice(j,1))),h('p',{class:'small muted'},tr('Testo, opzioni e soluzione sono vincolati alla revisione originale. Puoi cambiare punteggio e obbligatorietà.','Prompt, options and key are pinned to the original revision. You may change points and required status.')),h('p',{class:'homework-text'},b.prompt),h('p',{class:'small muted homework-text'},tr('Soluzione: ','Solution: ')+solutionText(b,language()==='en'?'en':'it')),h('div',{class:'homework-inline'},check(tr('Obbligatorio','Required'),b.required,v=>change(()=>b.required=v)),numberField(tr('Punti','Points'),b,'points',0,100)));
    const parts=[multiline(tr('Consegna / testo','Prompt / text'),b,'prompt')];
    if(b.type!=='text'){
     parts.push(h('div',{class:'homework-inline'},check(tr('Obbligatorio','Required'),b.required,v=>change(()=>b.required=v)),numberField(tr('Punti','Points'),b,'points',0,100)));
@@ -182,15 +184,15 @@ export function createHomework(ctx){
    }
    return h('div',{class:'homework-editor-block stack compact'},row(h('strong',{},(j+1)+'. '+name(b.type)),controls(s.blocks,j,()=>s.blocks.splice(j,1))),parts);
   }
-  const modules=course().modules||[];
-  const valid=()=>{const e=diagnose(d,course().id);if(d.modules.some(id=>!modules.some(m=>m.id===id)))e.push({path:'modules',message:'Unknown module'});return e};
+  const context=courseContext||course(),modules=Array.isArray(context.modules)?context.modules:[];
+  const valid=()=>{const e=diagnose(d,context.id);if(Array.isArray(context.modules)&&d.modules.some(id=>!modules.some(m=>m.id===id)))e.push({path:'modules',message:'Unknown module'});return e};
   const diagnostic=()=>{const e=valid();if(e.length){onDiagnostic(e);return false}return true};
   const sections=d.steps.map((s,i)=>{const picker=select('text',homeworkComponents.map(c=>[c.type,name(c.type)]),()=>{},{'aria-label':tr('Tipo componente','Component type')});
    return panel(row(h('h2',{},tr('Sezione ','Section ')+(i+1)),controls(d.steps,i,()=>d.steps.splice(i,1))),field(tr('Titolo sezione','Section title'),s,'title',{maxlength:200}),s.blocks.map((b,j)=>block(b,s,j)),actions(picker,btn(tr('Inserisci componente','Insert component'),()=>structural(()=>s.blocks.push(createBlock(picker.value))),true,'plus',{disabled:s.blocks.length>=100})));
   });
   return stack(header,info,status,actions(undoBtn,redoBtn),
    panel(field(tr('Titolo','Title'),d,'title',{maxlength:200}),multiline(tr('Istruzioni','Instructions'),d,'instructions'),h('div',{class:'homework-inline'},numberField(tr('Durata indicativa (min)','Estimated minutes'),d,'minutes',1,600),check(tr('Con punteggio','Scored'),d.scored,v=>change(()=>d.scored=v))),modules.length?h('div',{class:'stack compact'},h('strong',{},tr('Moduli di riferimento','Reference modules')),modules.map(m=>check(loc(m.title),d.modules.includes(m.id),v=>change(()=>d.modules=v?[...d.modules,m.id]:d.modules.filter(x=>x!==m.id))))):null),
-   sections,actions(btn(tr('Aggiungi sezione','Add section'),()=>structural(()=>d.steps.push({id:uid(),title:'',blocks:[]})),false,'plus',{disabled:d.steps.length>=50})),
+   extra,sections,actions(btn(tr('Aggiungi sezione','Add section'),()=>structural(()=>d.steps.push({id:uid(),title:'',blocks:[]})),false,'plus',{disabled:d.steps.length>=50})),
    footer(diagnostic));
  }
  function assign(id){

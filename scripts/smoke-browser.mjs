@@ -15,10 +15,10 @@ try{
  await mkdir('qa',{recursive:true});await page.goto('http://127.0.0.1:8765/');
  const button=name=>page.getByRole('button',{name,exact:true});
  await page.getByRole('heading',{name:'Il tuo percorso'}).waitFor();
- assert.equal(await page.locator('#release-version').textContent(),'v0.5.120');
+ assert.equal(await page.locator('#release-version').textContent(),'v0.5.121');
  assert.ok(await page.evaluate(()=>!CSS.supports('scrollbar-color','red white')||getComputedStyle(document.documentElement).scrollbarColor.startsWith('rgb(181, 29, 53)')),'native CRI scrollbar color');
  assert.ok(await page.evaluate(()=>getComputedStyle(document.documentElement).scrollbarWidth==='auto'),'native scrollbar sizing retained');
- assert.equal(await page.locator('meta[name=application-version]').getAttribute('content'),'0.5.120');
+ assert.equal(await page.locator('meta[name=application-version]').getAttribute('content'),'0.5.121');
  // Cache-busting revision is independent of the semantic application version checked above.
  const entrySrc=await page.locator('script[type=module]').getAttribute('src');
  const entryUrl=new URL(entrySrc,page.url());
