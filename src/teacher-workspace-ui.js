@@ -1,9 +1,9 @@
-import {createApplicationUI} from './application-ui.js?v=2';
+import {createApplicationUI} from './application-ui.js?v=4';
 import {createCourseTypePicker} from './course-type-picker.js?v=consolidation7';
 import {courseLanguages,contentLanguage,parseCourseInfo} from './course-info.js?v=1';
 import {diagnose,createDraft as lessonDraft} from './studio-core.js?v=teacherflow3';
 import {blankCourseDraft,appendCourseModule,renameCourseModule,moveCourseModule,moduleReferenced,removeCourseModule,validateCourseDraftMetadata,moveCourseLesson,renameCourseLesson,reorderCourseItem,courseModuleRecap} from './teacher-course-draft.js?v=teacherflow3';
-import {createQuestionBankPanel} from './question-bank-view.js?v=application-ui2';
+import {createQuestionBankPanel} from './question-bank-view.js?v=application-ui3';
 import {discardStudioDocument,applyStudioDocument,splitStudioPayload,studioDocuments} from './teacher-studio-session.js?v=teacherflow3';
 import {prepareCourseRelease} from './course-release.js?v=teacherflow3';
 // The workspace consumes the same portal DOM helpers; no separate UI framework.
@@ -102,7 +102,7 @@ export function createTeacherWorkspaceView({h,btn,heading,stack,actions,icon,ser
       }},locales.map(([key,name])=>h('option',{value:key},name)));
       languageSelect.value=contentLocale;
       const languageControl=h('label',{class:'teacher-builder-language',for:'teacher-content-language'},h('span',{class:'small muted'},tr('Lingua del contenuto','Content language')),languageSelect);languageControl.hidden=locales.length===1;
-      const tool=(label,glyph,fn,disabled=false,extra={})=>btn('',fn,false,glyph,{class:'btn atelier-icon-button teacher-builder-tool',disabled,'aria-label':label,title:label,...extra});
+      const tool=(label,glyph,fn,disabled=false,extra={})=>ui.iconButton(label,glyph,fn,{class:'btn atelier-icon-button teacher-builder-tool',disabled,...extra});
       const command=(label,glyph,fn,primary=false,extra={})=>ui.command(label,fn,primary,glyph,extra);
       const field=(key,label,multiline=false)=>{
         const id='teacher-'+key;

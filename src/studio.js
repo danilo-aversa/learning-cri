@@ -1,3 +1,4 @@
+import {createApplicationUI} from './application-ui.js?v=4';
 import {courseLanguages,contentLanguage} from './course-info.js?v=1';
 import {normalizedPoint,positionMarker} from "./image-hotspots.js?v=0.5.87";
 import {renderSequence} from "./reader-sequence.js?v=0.5.69";
@@ -14,6 +15,7 @@ import {createDraft,createStep,createBlock,blockTypes,clone,uid,bi,resourceIndex
 import {stepTypes,termTypes} from './reader.js?v=teacherflow3';
 export function createStudio(ctx){
  const {h,icon,btn,heading,stack,actions,loc,t,goto,save,render,getState,getCourse}=ctx;
+ const appUI=createApplicationUI({h,icon});
  const views=new Map();let menuSerial=0;
  const tr=(it,en)=>getState().language==='en'?en:it;
  const label=(k)=>t(k);
@@ -28,7 +30,7 @@ export function createStudio(ctx){
  function download(name,data){const blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=h('a',{href:url,download:name});document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000)}
  const button=(it,en,fn,ico=null,attrs={})=>btn(tr(it,en),ico==="trash-2"?guardDelete(fn,tr):fn,false,ico,attrs);
  const small=(it,en,fn,ico=null,attrs={})=>button(it,en,fn,ico,{...attrs,class:'btn studio-tool'});
- const iconButton=(it,en,ico,fn,attrs={})=>h('button',{type:'button',class:'btn studio-icon-button','aria-label':tr(it,en),title:tr(it,en),onClick:ico==='trash-2'?guardDelete(fn,tr):fn,...attrs},icon(ico));
+ const iconButton=(it,en,ico,fn,attrs={})=>appUI.iconButton(tr(it,en),ico,ico==='trash-2'?guardDelete(fn,tr):fn,{class:'btn studio-icon-button',...attrs});
  // Native popovers escape scrolling containers and close on outside click/Escape.
  function dropdown(trigger,groups,name){
    const menu=h('div',{id:'studio-dropdown-'+(++menuSerial),class:'studio-dropdown',popover:'auto','aria-label':name},groups.filter(g=>g.length).map(g=>h('div',{class:'studio-menu-group'},g.map(([label,ico,fn,disabled])=>{

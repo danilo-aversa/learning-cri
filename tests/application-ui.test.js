@@ -54,3 +54,5 @@ test('technical gallery is built separately and never linked into learner routes
  assert.doesNotMatch(read('index.html'),/design-system-gallery\.css/);
  assert.doesNotMatch(read('src/design-system-gallery.js'),/localStorage|sessionStorage|createPortalClient|\.rpc\(/);
 });
+
+test('icon-only, tag and progress contracts retain labels, native state and classes',()=>{const b=ui.iconButton('Edit','pencil',()=>{}, {disabled:true});assert.equal(b.attrs['aria-label'],'Edit');assert.equal(b.attrs.title,'Edit');assert.equal(b.attrs.disabled,true);assert.equal(b.children[0].attrs['data-lucide'],'pencil');assert.throws(()=>ui.iconButton('','pencil',()=>{}));assert.equal(ui.tag('OPEM').attrs.class,'personal-course-tag');assert.equal(ui.progress(3,10,'Progress').attrs.max,10);assert.equal(ui.progress(3,10,'Progress').attrs.value,3)});

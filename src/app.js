@@ -2,19 +2,19 @@ import {createReaderFrame} from './reader-frame.js?v=1';
 import {isManagementPage} from './management-ui.js?v=1';
 import {contentLanguage} from './course-info.js?v=1';
 import {createHomeworkCloud} from './homework-cloud.js?v=qb-direct1';
-import {createHomeworkCloudUI} from './homework-cloud-ui.js?v=application-ui2';
+import {createHomeworkCloudUI} from './homework-cloud-ui.js?v=application-ui3';
 import {createHomework} from './homework-ui.js?v=qb7';
 import {createCourseCloud} from './course-cloud.js?v=consolidation6';
 import {createProgressSync} from './progress-sync.js?v=1';
-import {createPersonalCourseView} from './course-personal-ui.js?v=application-ui2';
+import {createPersonalCourseView} from './course-personal-ui.js?v=application-ui3';
 import {createTeacherNavigation} from './teacher-area-ui.js?v=teacher-entry2';
 import {createHomeCarousel,homeTasks} from './home-dashboard.js?v=surface1';
 import {upcoming} from './calendar-core.js?v=homework2';
 import {createCategoryStepper} from './category-stepper.js?v=1';
 import {createCalendarCloud} from './calendar-cloud.js?v=consolidation5';
-import {createCalendar} from './calendar-ui.js?v=application-ui2';
+import {createCalendar} from './calendar-ui.js?v=application-ui3';
 import {createWikiUI} from './wiki-ui.js?v=pageback1';
-import {createWikiCloudUI} from './wiki-cloud-ui.js?v=application-ui2';
+import {createWikiCloudUI} from './wiki-cloud-ui.js?v=application-ui3';
 import {wikiArticleRoute,boundedWikiQuery,WIKI_QUERY_LIMIT} from './wiki-core.js?v=wiki3';
 import {createClassroom,privateClassroomEnabled} from "./classroom-ui.js?v=management-fields1";
 import {createAssessment} from "./assessment-ui.js?v=qb5";
@@ -26,9 +26,9 @@ import {readerGalleryGroups,gallerySampleId} from "./reader-visual-demo.js?v=0.5
 import {demo} from './demo.js?v=0.5.66';import {validate,score,moveBlock,initialState,normalizeState,shuffled,stableOrder} from './core.js?v=0.5.66';import {translate,direction} from './i18n.js?v=0.5.81';
 import {parseCoursePackage,questionOrder} from './course-package.js?v=teacherflow4';
 import {createIcons} from './icons.js?v=teacherpolish1';
-import {createApplicationUI} from './application-ui.js?v=3';
+import {createApplicationUI} from './application-ui.js?v=4';
 import {stepTypes,termTypes,newSession,sessionFor,canVisit,answer,advance,finalScore} from './reader.js?v=teacherflow4';
-import {createStudio} from './studio.js?v=teacherflow4';
+import {createStudio} from './studio.js?v=application-ui3';
 import {beginStudioDocument,createStudioDraftSession,previewStudioDocument,applyStudioDocument} from './teacher-studio-session.js?v=teacherflow4';
 import {pilotFor,compilePreview} from './studio-core.js?v=teacherflow4';
 import {writeSnapshot} from './storage.js?v=0.5.66';
@@ -42,7 +42,7 @@ import {createPortalClient} from './supabase-auth-client.js';
 import {createAccountService} from './supabase-auth-service.js?v=0.5.79';
 import {personalGreeting} from './personal-greeting.js?v=0.5.79';
 import {createTeacherWorkspace} from './teacher-workspace-service.js?v=teacherflow4';
-import {createTeacherWorkspaceView} from './teacher-workspace-ui.js?v=application-ui2';
+import {createTeacherWorkspaceView} from './teacher-workspace-ui.js?v=application-ui3';
 import {createSharedPracticeService,createSharedPracticeView} from './shared-practice.js?v=qb-workflow1';
 import {verifyClassroomQuestions} from './classroom-question-bank.js?v=qb4';
 const RELEASE = '0.6.0';
@@ -84,7 +84,7 @@ function bootstrap({demo,validate,score,moveBlock,initialState,normalizeState,sh
    const order=stableOrder(holder.presentationOrder[key],values,Math.random,preserve);holder.presentationOrder[key]=order;return order;
  }
  function optionOrder(holder,key,q){return orderFor(holder,"options/"+key+"/"+q.id,q.options.map((_,i)=>i))}
- const {h,icon,btn,link,stack,panel,actions,accordion,heading,sectionHead,searchControl,header:portalHeader}=createApplicationUI({t});
+ const {h,icon,btn,link,stack,panel,actions,accordion,heading,sectionHead,searchControl,iconButton,progress:progressControl,header:portalHeader}=createApplicationUI({t});
  const {readerHeader,readerDocument,readerStage}=createReaderFrame({h});
  const percent=(n,total)=>total?Math.round(n/total*100):0;
  const ring=(n,label)=>{n=Math.max(0,Math.min(100,n||0));const el=h("div",{class:"metric-ring","aria-hidden":"true"},h("div",{class:"ring-center"},h("strong",{},n),h("span",{},"%")));el.style.setProperty("--completion",n+"%");return h("div",{class:"ring-wrap",role:"img","aria-label":label+": "+n+"%"},el)};
@@ -107,7 +107,7 @@ function bootstrap({demo,validate,score,moveBlock,initialState,normalizeState,sh
  const prefs=()=>({language:state.language,scale:state.scale,theme:state.theme,contrast:state.contrast,motion:state.motion,strongFocus:state.strongFocus===true,termBackground:state.termBackground===true,termBorder:state.termBorder===true});
  const timeToken=name=>parseFloat(getComputedStyle(document.documentElement).getPropertyValue(name))||0;
  const completedCount=()=>state.completed.filter(id=>lBy(id)).length;
- const progress=()=>h("progress",{class:"progress",max:demo.lessons.length,value:completedCount(),"aria-label":t("progress")});
+ const progress=()=>progressControl(completedCount(),demo.lessons.length,t("progress"));
  const status=msg=>{const el=document.getElementById("status");if(el)el.textContent=msg};
  function source(id,printing=false,sources=demo.sources){
    const s=sources[id];if(!s)return null;
@@ -115,7 +115,7 @@ function bootstrap({demo,validate,score,moveBlock,initialState,normalizeState,sh
  }
  let homeCarouselDispose=()=>{},invitationCount=0,invitationTicket=0;
  function homeCard({chip,title,detail,action,run,glyph='book-open',completed=null,total=null}){
-   return h('section',{class:'home-slide-content stack'},h('div',{class:'study-top'},h('span',{class:'course-chip'},chip),h('span',{class:'study-mark','aria-hidden':'true'},icon(glyph))),h('div',{class:'study-copy'},h('h2',{},title),detail?h('p',{class:'muted small'},detail):null),Number.isInteger(completed)&&Number.isInteger(total)&&total>0?h('div',{class:'study-progress'},h('div',{class:'home-progress-main'},h('progress',{class:'progress',max:total,value:completed,'aria-label':t('progress')}),h('span',{class:'muted small'},completed+' / '+total+' '+t('lessonsMany'))),h('strong',{class:'home-progress-value'},percent(completed,total)+'%')):null,btn(action,run,true,'arrow-right',{class:'btn primary study-cta'}));
+   return h('section',{class:'home-slide-content stack'},h('div',{class:'study-top'},h('span',{class:'course-chip'},chip),h('span',{class:'study-mark','aria-hidden':'true'},icon(glyph))),h('div',{class:'study-copy'},h('h2',{},title),detail?h('p',{class:'muted small'},detail):null),Number.isInteger(completed)&&Number.isInteger(total)&&total>0?h('div',{class:'study-progress'},h('div',{class:'home-progress-main'},progressControl(completed,total,t('progress')),h('span',{class:'muted small'},completed+' / '+total+' '+t('lessonsMany'))),h('strong',{class:'home-progress-value'},percent(completed,total)+'%')):null,btn(action,run,true,'arrow-right',{class:'btn primary study-cta'}));
  }
  function homeCarousel(nodes){
    const carousel=createHomeCarousel({h,icon,tr,refreshIcons:createIcons,reduceMotion:()=>state.motion||matchMedia('(prefers-reduced-motion: reduce)').matches});
@@ -515,7 +515,7 @@ function bootstrap({demo,validate,score,moveBlock,initialState,normalizeState,sh
    const complete=btn(t("finishLesson"),()=>{if(!state.completed.includes(id))state.completed.push(id);save();goto(next?"lesson/"+next.id:"course")},true,"check");
    const notes=h("details",{class:"screen-only"},h("summary",{},t("note")),h("label",{class:"field"},t("note"),note),btn(t("save"),()=>{state.notes[id]=note.value;status(save()?t("saved"):t("localFail"))}));
    const more=h("details",{class:"screen-only"},h("summary",{},t("authorTools")),actions(btn(t("edit"),()=>goto("editor/"+id),false,"pencil"),btn(t("present"),()=>{presentIndex=0;goto("present/"+id)},false,"presentation")));
-   return h("article",{class:"reading stack lesson-view"},heading(loc(l.title),"course"),h("div",{class:"lesson-position screen-only"},h("p",{class:"muted small"},(isLocal()?moduleTitle(l)+" · ":"")+t("lesson")+" "+(n+1)+" / "+demo.lessons.length),h("progress",{class:"progress",max:demo.lessons.length,value:n+1,"aria-label":t("progress")})),h("div",{class:"lesson-document stack"},blocks),actions(complete),notes,more);
+   return h("article",{class:"reading stack lesson-view"},heading(loc(l.title),"course"),h("div",{class:"lesson-position screen-only"},h("p",{class:"muted small"},(isLocal()?moduleTitle(l)+" · ":"")+t("lesson")+" "+(n+1)+" / "+demo.lessons.length),progressControl(n+1,demo.lessons.length,t("progress"))),h("div",{class:"lesson-document stack"},blocks),actions(complete),notes,more);
  }
  function library(){return wiki.render(location.hash)}
  function cloudLibrary(){return wikiCloud.render(location.hash)}
@@ -555,7 +555,7 @@ function bootstrap({demo,validate,score,moveBlock,initialState,normalizeState,sh
    },true,null,{disabled:selected===null});
    const order=optionOrder(a,q.id,q);save();
    const qpanel=h("section",{class:"panel question-panel stack"},choices(q,"quiz",selected,committed,i=>{selected=i;control.disabled=false},true,order),committed?h("div",{id:"quizfeedback",tabindex:"-1"},explanation(q,selected)):null,actions(control));
-   return h("section",{class:"reading stack"},heading(t(a.mode==="exam"?"exam":"exercise"),"practice"),h("p",{class:"muted"},t("question")+" "+(a.index+1)+" / "+a.order.length),h("progress",{class:"progress",max:a.order.length,value:a.index+1,"aria-label":t("progress")}),qpanel);
+   return h("section",{class:"reading stack"},heading(t(a.mode==="exam"?"exam":"exercise"),"practice"),h("p",{class:"muted"},t("question")+" "+(a.index+1)+" / "+a.order.length),progressControl(a.index+1,a.order.length,t("progress")),qpanel);
  }
  function result(id){
    const a=state.history.find(x=>x.id===id);if(!a)return profile();
@@ -1015,7 +1015,7 @@ function bootstrap({demo,validate,score,moveBlock,initialState,normalizeState,sh
    if(!teacherAllowed){existing?.remove();return}
    const label=tr('Area docente','Teacher workspace');
    if(existing){existing.setAttribute('aria-label',label);existing.title=label;return}
-   nav.prepend(h('button',{id:'teacher-workspace-link',type:'button',class:'header-button header-button-icon','aria-label':label,title:label,onClick:()=>{if(canCloseCloud()){restoreCloud();teacherTrail='courses';teacherCatalogueRoute='teacher/courses';goto('teacher/courses')}}},icon('graduation-cap')));createIcons(nav);
+   nav.prepend(iconButton(label,'graduation-cap',()=>{if(canCloseCloud()){restoreCloud();teacherTrail='courses';teacherCatalogueRoute='teacher/courses';goto('teacher/courses')}},{id:'teacher-workspace-link',class:'header-button header-button-icon'}));createIcons(nav);
  }
  function updateInvitationBadge(nav=root.querySelector('.header-actions')){
    const badge=nav?.querySelector('#account-invitation-count');if(!badge)return;
@@ -1117,7 +1117,7 @@ function bootstrap({demo,validate,score,moveBlock,initialState,normalizeState,sh
    let head=root.querySelector(':scope > .topbar');
    let nav=head?.querySelector('.header-actions');
    if(!head||!nav){
-   nav=h("nav",{class:"header-actions","aria-label":t("home")},h("button",{type:"button",class:"header-button",onClick:()=>{if(invitationCount){if(canCloseCloud())location.href='./account.html#invitations';return}goto("profile");refreshProfileGreeting()}},icon("user-round"),h("span",{id:"header-profile-label"},profileTitle()),h('span',{id:'account-invitation-count',class:'account-invitation-count',hidden:true})),h("button",{type:"button",id:"header-settings",class:"header-button header-button-icon","aria-label":t("settings"),title:t("settings"),onClick:()=>goto("settings")},icon("settings")));
+   nav=h("nav",{class:"header-actions","aria-label":t("home")},h("button",{type:"button",class:"header-button",onClick:()=>{if(invitationCount){if(canCloseCloud())location.href='./account.html#invitations';return}goto("profile");refreshProfileGreeting()}},icon("user-round"),h("span",{id:"header-profile-label"},profileTitle()),h('span',{id:'account-invitation-count',class:'account-invitation-count',hidden:true})),iconButton(t("settings"),"settings",()=>goto("settings"),{id:"header-settings",class:"header-button header-button-icon"}));
     head=portalHeader(t('brand'),nav);
    }
    nav.setAttribute('aria-label',t('home'));

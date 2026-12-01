@@ -1,5 +1,5 @@
 // Technical gallery: no authentication, external calls, storage or real learner/course data.
-import {createApplicationUI} from './application-ui.js?v=3';
+import {createApplicationUI} from './application-ui.js?v=4';
 import {createReaderFrame} from './reader-frame.js?v=1';
 import {createCourseTypePicker} from './course-type-picker.js?v=consolidation7';
 import {createCategoryStepper} from './category-stepper.js?v=1';
@@ -10,7 +10,7 @@ const root=document.querySelector('#app'),html=document.documentElement;
 const state={language:'it',theme:'light',scale:'100',contrast:false,motion:false,category:'all'};
 const tr=(it,en)=>state.language==='en'?en:it;
 const ui=createApplicationUI({t:k=>k==='back'?tr('Indietro','Back'):k});
-const {h,icon,btn,command,field,choice,notice,actions,stack,searchControl,catalogueRow,catalogueSection,teacherRow,teacherSection}=ui;
+const {h,icon,btn,command,iconButton,tag,progress,field,choice,notice,actions,stack,searchControl,catalogueRow,catalogueSection,teacherRow,teacherSection}=ui;
 const frame=createReaderFrame({h});
 const textInput=(label,value='',attrs={})=>h('input',{type:'text','aria-label':label,value,...attrs});
 const setStatus=(el,v)=>{el.textContent=v};
@@ -34,7 +34,7 @@ function specimens(){
  const topbarControls=h('nav',{class:'header-actions','aria-label':tr('Strumenti di esempio','Example tools')},h('button',{type:'button',class:'header-button','aria-label':tr('Area personale','Account'),onClick:act('Account')},icon('user-round'),h('span',{},tr('Area personale','Account'))),h('button',{type:'button',class:'header-button header-button-icon','aria-label':tr('Impostazioni','Settings'),onClick:act('Settings')},icon('settings')));
  const course=()=>catalogueRow('book-open',tr('Corso di esempio','Example course'),tr('12 lezioni','12 lessons'),btn(tr('Continua','Continue'),act('Continue'),true,'arrow-right'));
  const content={
-  commands:()=>stack(actions(btn(tr('Salva','Save'),act('Save'),true,'save'),btn(tr('Modifica','Edit'),act('Edit'),false,'pencil'),btn(tr('Continua','Continue'),act('Continue'),true,'arrow-right'),command(tr('Pubblica','Publish'),act('Publish'),true,'upload',{disabled:true}),btn('',act('Settings'),false,'settings',{'aria-label':tr('Impostazioni','Settings'),title:tr('Impostazioni','Settings')}))),
+  commands:()=>stack(actions(btn(tr('Salva','Save'),act('Save'),true,'save'),btn(tr('Modifica','Edit'),act('Edit'),false,'pencil'),btn(tr('Continua','Continue'),act('Continue'),true,'arrow-right'),command(tr('Pubblica','Publish'),act('Publish'),true,'upload',{disabled:true}),iconButton(tr('Impostazioni','Settings'),'settings',act('Settings')))),
   fields:()=>stack(fields,h('div',{class:'ui-gallery-scope-probe','data-didactic-surface':'true'},h('p',{class:'small muted'},tr('Controllo didattico escluso','Excluded didactic control')),field(tr('Risposta','Answer'),h('textarea',{rows:1,id:'qa-didactic','aria-label':tr('Risposta','Answer')},'Test')))),
   'native-options':()=>native,
   search:()=>stack(searchControl(search,{submitLabel:tr('Cerca','Search'),onSubmit:v=>setStatus(result,v)}),searchControl(filter)),
@@ -45,7 +45,7 @@ function specimens(){
   section:()=>teacherSection(frame.readerHeader,frame.readerDocument,tr('Dati del corso','Course details'),h('p',{},tr('Sezione comune di gestione.','Shared management section.')),tr('Esempio','Example')),
   rows:()=>stack(catalogueSection(tr('I miei corsi','My courses'),[course()],actions(btn(tr('Nuovo corso','New course'),act('New'),true,'plus'))),teacherSection(frame.readerHeader,frame.readerDocument,tr('Attività','Activities'),teacherRow('clipboard-check',tr('Compito dimostrativo','Example homework'),tr('In preparazione','In preparation'),btn(tr('Apri','Open'),act('Open'),false,'chevron-right')))),
   feedback:()=>stack(notice(tr('Operazione completata','Operation complete')),notice(tr('Errore di esempio','Example error'),true),actions(btn(tr('Loading inline','Inline loading'),()=>toggleLoading('inline')),btn(tr('Loading pagina','Page loading'),()=>toggleLoading('page'))),statusHost),
-  information:()=>stack(actions(h('span',{class:'personal-course-tag'},'OPEM'),h('span',{class:'personal-course-tag','data-unofficial':'true'},tr('Non ufficiale','Unofficial'))),h('progress',{class:'progress',max:100,value:45,'aria-label':tr('Avanzamento','Progress')})),
+  information:()=>stack(actions(tag('OPEM'),tag(tr('Non ufficiale','Unofficial'),{'data-unofficial':'true'})),progress(45,100,tr('Avanzamento','Progress'))),
   topbar:()=>h('p',{class:'muted'},tr('La barra in alto è il componente reale.','The toolbar above is the actual component.'))
  };
  return {content,topbarControls,result};

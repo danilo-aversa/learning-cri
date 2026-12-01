@@ -12,6 +12,14 @@ export function createApplicationUI({h=defaultH,icon=defaultIcon,t=key=>key,butt
  const sectionHead=(name,ico)=>h("div",{class:"section-head flex items-center"},h("span",{class:"symbol"},icon(ico)),h("h2",{},name));
 
  const command=(label,fn,primary=false,ico=null,attrs={})=>(buttonFactory||btn)(label,fn,primary,ico,{class:'btn teacher-command'+(primary?' primary':''),...attrs});
+ // Icon-only controls have an explicit accessible name; the visual variant is contextual.
+ const iconButton=(label,glyph,fn,attrs={})=>{
+  const options={class:'btn atelier-icon-button','aria-label':label,title:label,...attrs};
+  if(typeof options['aria-label']!=='string'||!options['aria-label'].trim())throw Error('icon-only command requires an accessible label');
+  return buttonFactory?buttonFactory('',fn,false,glyph,options):h('button',{type:'button',onClick:fn,...options},icon(glyph));
+ };
+ const tag=(label,attrs={})=>h('span',{class:'personal-course-tag',...attrs},label);
+ const progress=(value,max,label)=>h('progress',{class:'progress',max,value,'aria-label':label});
  const field=(title,input,{variant='standard',id=null,multiline=false}={})=>{
   if(variant==='linked'){
    if(!id)throw Error('linked field requires id');
@@ -36,5 +44,5 @@ export function createApplicationUI({h=defaultH,icon=defaultIcon,t=key=>key,butt
  // Management sections reuse the Reader's established visual frame, not its didactic content.
  const teacherSection=(readerHeader,readerDocument,title,content,subtitle=null)=>readerDocument(subtitle===null?readerHeader(title):readerHeader(title,subtitle),content,{class:'teacher-reader-section'});
  const header=(brandLabel,nav)=>h('header',{class:'topbar screen-only'},h('div',{class:'top-inner flex items-center justify-between'},h('a',{href:'#home',class:'brand'},h('img',{class:'brand-mark',src:'./src/brand-emblem.svg?v=0.5.86',alt:'','aria-hidden':'true',width:48,height:48}),h('span',{id:'header-brand-label'},brandLabel)),nav));
- return Object.freeze({h,icon,btn,link,stack,panel,actions,accordion,heading,sectionHead,command,field,choice,notice,searchControl,catalogueRow,catalogueSection,teacherRow,teacherSection,header});
+ return Object.freeze({h,icon,btn,link,stack,panel,actions,accordion,heading,sectionHead,command,iconButton,tag,progress,field,choice,notice,searchControl,catalogueRow,catalogueSection,teacherRow,teacherSection,header});
 }

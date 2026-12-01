@@ -1,4 +1,4 @@
-import {createApplicationUI} from './application-ui.js?v=2';
+import {createApplicationUI} from './application-ui.js?v=4';
 // Course-owned cloud Homework; no persistent browser cache or fallback.
 import {createCloudWorkspace} from './homework-cloud.js?v=qb7';
 import {exercises,missing,parseDocument,parseDraft,createDocument,learnerDocument,clone} from './homework-core.js?v=homework-dev4';

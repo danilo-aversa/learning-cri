@@ -1,4 +1,4 @@
-import {createApplicationUI} from './application-ui.js?v=2';
+import {createApplicationUI} from './application-ui.js?v=4';
 import {createCourseTypePicker} from './course-type-picker.js?v=consolidation7';
 import {createCategoryStepper} from './category-stepper.js?v=1';
 
@@ -18,7 +18,7 @@ export function createPersonalCourseView({h,btn,stack,actions,heading,sectionHea
  const {field,choice,catalogueRow,catalogueSection,searchControl}=ui;
  const action=(title,fn,primary=false,ico=null)=>btn(title,fn,primary,ico,{disabled:busy,...(ico==='arrow-left'?{class:'btn teacher-command back-link'}:{})});
  const typeName=code=>{const type=snapshot.types.find(t=>t.code===code);return code==='other'?tr('Corso non ufficiale','Unofficial course'):type?.label||code||tr('Non classificato','Unclassified')};
- const typeTag=code=>h('span',{class:'personal-course-tag','data-unofficial':String(code==='other'),title:typeName(code)},typeName(code).split(' — ')[0]);
+ const typeTag=code=>ui.tag(typeName(code).split(' — ')[0],{'data-unofficial':String(code==='other'),title:typeName(code)});
  function typePicker(value='',extra={}){return createCourseTypePicker({h,icon,tr,types:snapshot.types,value,...extra})}
  function classificationControl(c,compact=false){
   if(!c.owner)return typeTag(c.type_code);
@@ -60,7 +60,7 @@ export function createPersonalCourseView({h,btn,stack,actions,heading,sectionHea
  function studyRow({course:c,edition:e,version:v,completed}){
   const count=v.unit_count,known=completed!==null&&Number.isInteger(count)&&count>0;
   const meta=[Number.isInteger(count)?count+' '+(count===1?tr('lezione','lesson'):tr('lezioni','lessons')):null,c.teacher_name,c.organization_name].filter(Boolean).join(' · ');
-  const progress=known?h('div',{class:'personal-catalogue-progress'},h('progress',{class:'progress',max:count,value:completed,'aria-label':tr('Avanzamento del corso','Course progress')}),h('span',{class:'small muted'},tr(completed+' di '+count+' lezioni completate',completed+' of '+count+' lessons completed'))):null;
+  const progress=known?h('div',{class:'personal-catalogue-progress'},ui.progress(completed,count,tr('Avanzamento del corso','Course progress')),h('span',{class:'small muted'},tr(completed+' di '+count+' lezioni completate',completed+' of '+count+' lessons completed'))):null;
   const title=e.title||loc(v.title)||label(c);
   const command=action(known&&completed>0&&completed<count?tr('Continua','Continue'):tr('Apri corso','Open course'),()=>onOpen(v,e.id,snapshot.user),true,known&&completed>0&&completed<count?'arrow-right':'book-open');
   return catalogueRow('book-open',title,meta,command,progress);

@@ -1,4 +1,4 @@
-import {createApplicationUI} from './application-ui.js?v=2';
+import {createApplicationUI} from './application-ui.js?v=4';
 import {COURSE_EVENT_TYPES,dateKey,parseDate,monthGrid,addDays,occurrences,upcoming,romeClock,validateCourseEvent} from './calendar-core.js?v=homework2';
 export function createCalendar({h,btn,icon,heading,goto,course,language,refresh,cloud=null,launchClassroom=null,canLaunchClassroom=()=>false,openEdition=null,manageEdition=null,readerHeader,readerDocument,teacherMode=()=>false}){
  const ui=createApplicationUI({h,icon});
@@ -38,7 +38,7 @@ export function createCalendar({h,btn,icon,heading,goto,course,language,refresh,
   refresh()
  }
  async function changeCloud(action,onSuccess=()=>{}){if(writing)return;const k=remoteKey(),generation=epoch,view=viewEpoch;const sameScope=()=>k===remoteKey()&&generation===epoch;const current=()=>sameScope()&&view===viewEpoch;writing=true;error='';refresh();try{await action();if(current())onSuccess();if(sameScope())await loadCloud(true)}catch{if(current())error=tr('Salvataggio non riuscito. Verifica i dati o aggiorna il programma.','Save failed. Check the fields or refresh the schedule.')}finally{writing=false;refresh()}}
- const iconBtn=(name,action,ico,primary=false)=>h('button',{type:'button',class:'btn calendar-icon-button'+(primary?' calendar-primary-tool':''),'aria-label':name,title:name,disabled:writing,'data-calendar-focus':'icon-'+name,onClick:action},icon(ico));
+ const iconBtn=(name,action,ico,primary=false)=>ui.iconButton(name,ico,action,{class:'btn calendar-icon-button'+(primary?' calendar-primary-tool':''),disabled:writing,'data-calendar-focus':'icon-'+name});
  const action=(name,fn,ico,primary=false)=>btn(name,fn,primary,ico,{disabled:writing,'data-calendar-focus':'action-'+name});
  const modeText=e=>e.mode==='online'?tr('Online','Online'):e.mode==='in_person'?tr('In presenza','In person'):tr('Modalità da comunicare','Format pending');
  const modeIcon=e=>e.mode==='online'?'presentation':e.mode==='in_person'?'building-2':'circle-help';
