@@ -2362,9 +2362,21 @@ ol.content-list{list-style-type:decimal}
 
 /* Home activity carousel, same footprint for every slide. */
 .home-carousel{display:grid;grid-template-rows:minmax(0,1fr) auto;min-inline-size:0;gap:var(--space-2)}
-.home-carousel-stage{display:grid;min-inline-size:0;min-block-size:0}
-.home-carousel-stage>.home-carousel-slide{grid-area:1/1;min-inline-size:0;visibility:hidden;pointer-events:none;opacity:0}
-.home-carousel-stage>.home-carousel-slide.home-slide-active{visibility:visible;pointer-events:auto;opacity:1}
+.home-carousel-stage{display:grid;min-inline-size:0;min-block-size:0;isolation:isolate}
+.home-carousel-stage>.home-carousel-slide{grid-area:1/1;min-inline-size:0;visibility:hidden;pointer-events:none;opacity:0;z-index:0}
+.home-carousel-stage>.home-carousel-slide.home-slide-active{visibility:visible;pointer-events:auto;opacity:1;z-index:1}
+/* Keep the outgoing slide visible until its opacity transition completes.
+   Both slides remain in the same grid cell, so no layout shifts occur. */
+@media(prefers-reduced-motion:no-preference){
+ :root:not([data-motion=reduce]) .home-carousel-stage.home-carousel-transitioning>.home-carousel-slide{
+  transition:opacity 420ms ease,transform 420ms cubic-bezier(.22,.61,.36,1),visibility 0s linear 420ms;
+  transform:translateY(6px);
+ }
+ :root:not([data-motion=reduce]) .home-carousel-stage.home-carousel-transitioning>.home-carousel-slide.home-slide-active{
+  transform:translateY(0);
+  transition-delay:0s,0s,0s;
+ }
+}
 .home-carousel-controls{display:flex;align-items:center;justify-content:center;gap:var(--space-1)}
 .home-carousel-controls[hidden]{display:none}
 .home-carousel-control,.home-carousel-dot{display:grid;place-items:center;min-inline-size:2rem;min-block-size:2rem;border:0;border-radius:var(--br-pill);background:transparent;color:var(--text-muted);cursor:pointer}
@@ -2383,6 +2395,4 @@ ol.content-list{list-style-type:decimal}
 
 .home-carousel-controls{flex-wrap:wrap}
 .home-carousel-dot{min-inline-size:1.75rem;min-block-size:1.75rem}
-@media(prefers-reduced-motion:no-preference){.home-carousel-stage>.home-carousel-slide.home-slide-active{animation:home-slide-in var(--motion) var(--motion-ease)}}
-@keyframes home-slide-in{from{opacity:0}to{opacity:1}}
-:root[data-motion=reduce] .home-carousel-stage>.home-carousel-slide.home-slide-active{animation:none}
+
