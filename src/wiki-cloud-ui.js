@@ -13,7 +13,7 @@ export function createWikiCloudUI(ctx,{cloud=createWikiCloud()}={}){
  const button=(label,fn,ico,primary=false)=>h('button',{type:'button',class:'btn'+(primary?' primary':''),onClick:fn},icon(ico),label);
  const frame=(title,body,back='library')=>h('section',{class:'wiki-index reading reader2 lesson-view stack'},heading(inTeacher()?tr('Enciclopedia','Encyclopaedia'):tr('Enciclopedia condivisa','Shared encyclopedia'),inTeacher()&&back==='library'?'teacher':back),readerStage(readerDocument(readerHeader(title),body,{class:'wiki-catalog-main'}),null,null,'wiki-frame'));
  const account=()=>h('a',{class:'btn primary',href:'./account.html'},icon('user-round'),tr('Accedi','Sign in'));
- const statusText=(s)=>({draft:tr('Bozza','Draft'),submitted:tr('In revisione','In review'),approved:tr('Approvata','Approved'),published:tr('Pubblicata','Published')})[s]||s;
+ const statusText=(s)=>({draft:tr('Bozza','Draft'),submitted:tr('Bozza precedente','Legacy draft'),approved:tr('Bozza precedente','Legacy draft'),published:tr('Pubblicata','Published')})[s]||s;
  let generation=0,request=null,selection=null,snapshot=null,readers=null,error='',prefs={bookmarks:[],recent:[]};
  function leave(){generation++;request=null;selection=null;snapshot=null;readers?.pub.unmount();readers?.preview?.unmount();readers=null;error='';prefs={bookmarks:[],recent:[]}}
  const refreshIfHere=()=>{if(path().startsWith('wiki-cloud'))refresh()};
@@ -69,10 +69,8 @@ export function createWikiCloudUI(ctx,{cloud=createWikiCloud()}={}){
     inTeacher()?h('span',{class:'symbol'},icon('file-text')):null,h('div',{class:'wiki-cloud-row-copy'},h('a',{class:'resource-name',href:'#'+base+'/manage/article/'+encoded},loc(c.title)),h('p',{class:'small muted'},statusText(status)+' · v'+r.revision)),
     h('div',{class:'actions'},
      editor&&['draft','published'].includes(status)?nav(base+'/manage/edit/'+encoded,status==='draft'?tr('Modifica','Edit'):tr('Nuova revisione','New revision'),'pencil'):null,
-     editor&&status==='draft'?button(tr('Invia in revisione','Submit for review'),()=>change(r,'submitted'),'send'):null,
-     reviewer&&status==='submitted'?button(tr('Approva','Approve'),()=>change(r,'approved'),'check'):null,
-     (reviewer&&status==='submitted'||admin&&status==='approved')?button(tr('Torna in bozza','Return to draft'),()=>change(r,'draft'),'undo-2'):null,
-     admin&&status==='approved'?button(tr('Pubblica','Publish'),()=>change(r,'published'),'check-circle',true):null))}));
+     editor&&['submitted','approved'].includes(status)?button(tr('Torna in bozza','Return to draft'),()=>change(r,'draft'),'undo-2'):null,
+     editor&&['draft','submitted','approved'].includes(status)?button(tr('Pubblica','Publish'),()=>change(r,'published'),'check-circle',true):null))}));
    if(!entries.length)list.append(h('p',{class:'muted'},tr('Nessuna voce.','No entries.')));createIcons(list);
   }
   search.addEventListener('input',draw);draw();
