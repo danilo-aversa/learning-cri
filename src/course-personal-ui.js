@@ -1,4 +1,4 @@
-import {createCourseTypePicker} from './course-type-picker.js?v=1';
+import {createCourseTypePicker} from './course-type-picker.js?v=consolidation7';
 import {createCategoryStepper} from './category-stepper.js?v=1';
 
 /** Personal roster: invitations are not course access; the server decides every mutation. */

@@ -1,4 +1,4 @@
-import {createCourseTypePicker} from './course-type-picker.js?v=compact-editor1';
+import {createCourseTypePicker} from './course-type-picker.js?v=consolidation7';
 import {courseLanguages,contentLanguage,parseCourseInfo} from './course-info.js?v=1';
 import {diagnose,createDraft as lessonDraft} from './studio-core.js?v=teacherflow3';
 import {blankCourseDraft,appendCourseModule,renameCourseModule,moveCourseModule,moduleReferenced,removeCourseModule,validateCourseDraftMetadata,moveCourseLesson,renameCourseLesson,reorderCourseItem,courseModuleRecap} from './teacher-course-draft.js?v=teacherflow3';
