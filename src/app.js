@@ -949,7 +949,7 @@ function bootstrap({demo,validate,score,moveBlock,initialState,normalizeState,sh
    if(section==='calendar')return calendar.render();
    if(section==='editor')return teacherWorkspace.render({mode:'editor'});
    if(section==='versions')return teacherWorkspace.render({mode:'versions',courseScope:teacherReviewScope});
-   if(section==='reviews')return teacherWorkspace.render({mode:'reviews'});
+   if(section==='reviews')return stack(heading(tr('Versioni','Versions'),'teacher'),btn(tr('I miei corsi','My courses'),()=>goto('teacher/courses'),true,'arrow-right'));
    return stack(heading(tr('Sezione non disponibile','Section unavailable'),'teacher'));
  }
  function updateTeacherButton(nav=root.querySelector('.header-actions')){
@@ -970,6 +970,8 @@ function bootstrap({demo,validate,score,moveBlock,initialState,normalizeState,sh
    try{
      const access=await teacherNavService.access();
      if(ticket!==teacherTicket)return;
+     access.organizations=access.organizations.filter(o=>['teacher','admin'].includes(o.role));
+     if(!access.organizations.length)throw Error('forbidden');
      const key=JSON.stringify([access.user,access.organizations.map(o=>[o.id,o.role])]);
      const first=!teacherAllowed,changed=teacherScopeKey!==null&&key!==teacherScopeKey;
      teacherScopeKey=key;teacherAccessSnapshot=access;teacherAllowed=true;teacherAccessKnown=true;updateTeacherButton();
