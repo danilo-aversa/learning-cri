@@ -2,11 +2,11 @@
 -- No data is published by this migration. Apply only with the matching Edge/client candidate.
 -- Service-role-only helper: verify actor membership and email without granting auth.users SELECT.
 create function cri_schedule_private.direct_publication_actor(org uuid,key text,actor uuid)
-returns boolean language sql stable security definer set search_path='' as $
+returns boolean language sql stable security definer set search_path='' as $$
  select cri_schedule_private.staff_for(org,key,actor)
    and exists(select 1 from auth.users u where u.id=actor and u.email_confirmed_at is not null and u.email is not null)
    and exists(select 1 from public.cri_courses c where c.organization_id=org and c.course_id=key and c.archived_at is null)
-$;
+$$;
 revoke all on function cri_schedule_private.direct_publication_actor(uuid,text,uuid) from public,anon,authenticated;
 grant execute on function cri_schedule_private.direct_publication_actor(uuid,text,uuid) to service_role;
 CREATE OR REPLACE FUNCTION cri_schedule_private.course_review_guard()
