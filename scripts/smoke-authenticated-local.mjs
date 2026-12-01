@@ -129,6 +129,7 @@ try{
  assert.equal(await page.locator('#teacher-organization').count(),0);
  await page.getByRole('searchbox',{name:'Cerca un corso'}).fill('missing');await page.getByText('Nessun corso trovato.',{exact:true}).waitFor();
  await page.getByRole('searchbox',{name:'Cerca un corso'}).fill('sintetico');
+ await page.locator('.personal-course-row').filter({has:page.getByRole('heading',{name:'Corso sintetico QA',exact:true})}).hover();
  await page.getByRole('button',{name:'Gestisci',exact:true}).click();
  const tools=page.getByRole('navigation',{name:'Gestione del corso',exact:true});
  assert.equal(await tools.locator('.step-track .step-slot .step-tile').count(),7);
