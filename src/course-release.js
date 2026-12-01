@@ -1,4 +1,4 @@
-import {parseCoursePackage} from './course-package.js?v=classroom2';
+import {parseCoursePackage} from './course-package.js?v=teacherflow3';
 // Same canonical parser as Reader and Studio. A review is an exact immutable
 // snapshot: if normalization would discard or alter anything, refuse publication.
 export const COURSE_RELEASE_VALIDATOR='course-package-v1-reader-v2-tw1';
@@ -36,7 +36,7 @@ export function prepareCourseRelease(payload,scope){
   concepts:chunk(normalized.concepts,n,i),questions:chunk(normalized.questions,n,i),
   sources:Object.fromEntries(chunk(entries,n,i))
  }));
- const bundle={classification:scope,title:normalized.title,description:normalized.description,modules:normalized.modules,units};
+ const bundle={classification:scope,...(normalized.courseInfo?{courseInfo:normalized.courseInfo}:{}),title:normalized.title,description:normalized.description,modules:normalized.modules,units};
  if(new TextEncoder().encode(JSON.stringify(bundle)).length>4000000)fail('release-capacity');
  return {source:JSON.parse(raw),bundle,validator:COURSE_RELEASE_VALIDATOR};
 }

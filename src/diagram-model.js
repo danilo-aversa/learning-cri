@@ -9,15 +9,15 @@ export const PORTS=Object.freeze(["top","right","bottom","left"]);
 export const LIMITS=Object.freeze({nodes:24,edges:48,position:96,title:120,text:360,label:80});
 const idOk=x=>typeof x==="string"&&/^[a-zA-Z0-9][a-zA-Z0-9_-]{0,80}$/.test(x)&&!Object.hasOwn(Object.prototype,x)&&x!=="prototype";
 const fail=()=>{throw Error("Invalid diagram")};
-function local(x,max,required=false){
- if(!x||typeof x.it!=="string"||typeof x.en!=="string"||x.it.length>max||x.en.length>max||required&&(!x.it.trim()||!x.en.trim()))fail();
+function local(x,max,required=false,languages=['it','en']){
+ if(!x||typeof x.it!=="string"||typeof x.en!=="string"||x.it.length>max||x.en.length>max||required&&languages.some(l=>!x[l].trim()))fail();
  return {it:x.it,en:x.en};
 }
-export function parseDiagram(b,{draft=false}={}){
+export function parseDiagram(b,{draft=false,languages=['it','en']}={}){
  if(!b||b.type!=="diagram"||!Array.isArray(b.nodes)||!Array.isArray(b.edges)||!b.nodes.length||b.nodes.length>LIMITS.nodes||b.edges.length>LIMITS.edges)fail();
  const nodes=b.nodes.map(n=>{
   if(!n||!idOk(n.id)||(!NODE_TYPES.includes(n.kind)&&!Object.hasOwn(legacy,n.kind))||n.color!==undefined&&!NODE_COLORS.includes(n.color)||![n.x,n.y].every(v=>Number.isInteger(v)&&v>=0&&v<=LIMITS.position)||n.icon!==undefined&&!hasIcon(n.icon))fail();
-  return {id:n.id,kind:n.kind,...(n.color!==undefined?{color:n.color}:{}),x:n.x,y:n.y,title:local(n.title,LIMITS.title,!draft),text:local(n.text??{it:"",en:""},LIMITS.text),...(n.icon?{icon:n.icon}:{})};
+  return {id:n.id,kind:n.kind,...(n.color!==undefined?{color:n.color}:{}),x:n.x,y:n.y,title:local(n.title,LIMITS.title,!draft,languages),text:local(n.text??{it:"",en:""},LIMITS.text),...(n.icon?{icon:n.icon}:{})};
  });
  const ids=new Set(nodes.map(n=>n.id));if(ids.size!==nodes.length)fail();
  const edges=b.edges.map(e=>{
@@ -25,7 +25,7 @@ export function parseDiagram(b,{draft=false}={}){
   return {id:e.id,from:e.from,to:e.to,fromPort:e.fromPort,toPort:e.toPort,kind:e.kind,label:local(e.label??{it:"",en:""},LIMITS.label)};
  });
  if(new Set(edges.map(e=>e.id)).size!==edges.length||new Set(edges.map(e=>[e.from,e.fromPort,e.to,e.toPort].join(":"))).size!==edges.length)fail();
- return {type:"diagram",title:local(b.title,LIMITS.title,!draft),nodes,edges};
+ return {type:"diagram",title:local(b.title,LIMITS.title,!draft,languages),nodes,edges};
 }
 const bi=(it,en)=>({it,en});
 export function newNode(id,kind="rectangle",x=2,y=2){return {id,kind:nodeShape({kind}),color:nodeColor({kind}),x,y,title:bi("Testo","Text"),text:bi("","")}}

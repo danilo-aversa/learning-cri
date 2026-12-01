@@ -1,3 +1,4 @@
+import {courseLanguages,courseTextValid} from './course-info.js?v=1';
 // Course Builder operates only on editable drafts. It does not publish or mutate a release.
 const key=x=>typeof x==='string'&&/^[A-Za-z0-9][A-Za-z0-9_-]{0,80}$/.test(x)&&x!=='prototype'&&!Object.hasOwn(Object.prototype,x);
 const fail=code=>{const e=Error(code);e.code=code;throw e};
@@ -49,7 +50,7 @@ export function removeCourseModule(d,id){
 }
 export function validateCourseDraftMetadata(d){
   if(!key(d?.id)||d.schemaVersion!==1)fail('invalid-course');
-  const bilingual=x=>x&&['it','en'].every(k=>typeof x[k]==='string'&&x[k].trim().length>0&&x[k].length<=12000);
+  const bilingual=x=>courseTextValid(x,courseLanguages(d));
   if(!bilingual(d.title)||!bilingual(d.description)||rows(d).some(m=>!bilingual(m.title)))fail('invalid-draft');
   return d;
 }

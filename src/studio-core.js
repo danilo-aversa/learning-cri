@@ -1,13 +1,14 @@
+import {courseLanguages,courseTextValid} from './course-info.js?v=1';
 import {visibilityFields,questionVisibilityFields} from './classroom-visibility.js?v=classroom2';
 import {parseHotspots} from "./image-hotspots.js?v=0.5.87";
 import {componentTypes,newVisualBlock} from "./component-registry.js?v=0.5.95";
-import {parseDiagram,newDiagram} from "./diagram-model.js?v=0.5.59";
+import {parseDiagram,newDiagram} from "./diagram-model.js?v=teacherflow3";
 import {hasIcon} from "./icons.js?v=0.5.16";
-import {visualTypes,parseVisual} from "./reader-visual-schema.js?v=0.5.87";
+import {visualTypes,parseVisual} from "./reader-visual-schema.js?v=teacherflow3";
 // Proprietary, serializable draft model. No DOM, AI, HTML or persistence dependency.
-import {parseCoursePackage} from './course-package.js?v=classroom2';
-import {stepTypes,termTypes} from './reader.js?v=classroom2';
-const visualBlock=(b,draft=false)=>parseVisual(b,{draft,bi:x=>{if(!x||typeof x.it!=="string"||typeof x.en!=="string"||(!draft&&(!x.it.trim()||!x.en.trim()))||x.it.length>12000||x.en.length>12000)throw Error("Invalid visual translation");return {it:x.it,en:x.en}},list:(x,n)=>{if(!Array.isArray(x)||!x.length||x.length>n)throw Error("Invalid visual list");return x},id:safeId,fail:()=>{throw Error("Invalid visual block")}});
+import {parseCoursePackage} from './course-package.js?v=teacherflow3';
+import {stepTypes,termTypes} from './reader.js?v=teacherflow3';
+const visualBlock=(b,draft=false,languages=['it','en'])=>parseVisual(b,{draft,languages,bi:x=>{if(!x||typeof x.it!=="string"||typeof x.en!=="string"||(!draft&&languages.some(l=>!x[l].trim()))||x.it.length>12000||x.en.length>12000)throw Error("Invalid visual translation");return {it:x.it,en:x.en}},list:(x,n)=>{if(!Array.isArray(x)||!x.length||x.length>n)throw Error("Invalid visual list");return x},id:safeId,fail:()=>{throw Error("Invalid visual block")}});
 export const blockTypes=componentTypes;
 export const clone=x=>JSON.parse(JSON.stringify(x));
 export const uid=(prefix='b')=>prefix+'-'+(globalThis.crypto?.randomUUID?.()||Date.now().toString(36)+'-'+Math.random().toString(36).slice(2));
@@ -82,8 +83,8 @@ export function linkSegment(segment,start,end,ref){
 }
 const isBi=x=>x&&['it','en'].every(l=>typeof x[l]==='string'&&x[l].trim()&&x[l].length<=12000);
 export function diagnose(course,d){
- const out=[],add=(code,path,step=null,block=null,severity='error')=>out.push({code,path,step,block,severity});
- const biCheck=(x,path,s=null,b=null)=>{if(!isBi(x))add('translation',path,s,b)};
+ const languages=courseLanguages(course);const out=[],add=(code,path,step=null,block=null,severity='error')=>out.push({code,path,step,block,severity});
+ const biCheck=(x,path,s=null,b=null)=>{if(!courseTextValid(x,languages))add('translation',path,s,b)};
  const {concepts,questions,sources}=resourceIndex(course,d),cs=new Set(concepts.map(x=>x.id)),qs=new Set(questions.map(x=>x.id));
  const existing=course.lessons.find(l=>l.id===d.id);
  if(!safeId(d.id)||d.courseId&&d.courseId!==course.id||d.courseVersion!==course.version||existing&&(d.lessonId!==existing.id||d.baseVersion!==existing.version)||!existing&&(d.lessonId!==null||d.baseVersion!==0))add('baseConflict','title');
@@ -91,7 +92,7 @@ export function diagnose(course,d){
  const collisions=(entries,original,path)=>{const seen=new Set(original.map(x=>x.id));for(const e of entries){if(!safeId(e.id)||seen.has(e.id))add('resourceConflict',path+'/'+e.id);seen.add(e.id)}};
  collisions(d.concepts,course.concepts,'concept');collisions(d.questions,course.questions,'question');
  for(const id of Object.keys(d.sources))if(!safeId(id)||Object.hasOwn(course.sources,id))add('resourceConflict','source/'+id);
- biCheck(d.title,'title');if(!isBi(d.objectives))add('objectives','objectives',null,null,'warning');
+ biCheck(d.title,'title');if(!courseTextValid(d.objectives,languages))add('objectives','objectives',null,null,'warning');
  if(!d.steps.length)add('noSteps','steps');
  if(d.steps.length>50)add('limit','steps');
  const finals=d.steps.filter(s=>s.type==='final');
@@ -108,20 +109,20 @@ export function diagnose(course,d){
   if(s.blocks?.length>40)add('limit','blocks',s.id);
   for(const b of s.blocks||[]){
    if(!safeId(b.id)||ids.has(b.id)||(!blockTypes.includes(b.type)&&!visualTypes.has(b.type)))add('invalidBlock','type',s.id,b.id);ids.add(b.id);
-   if(visualTypes.has(b.type)){try{visualBlock(b);if((b.type==="gallery"&&b.items.some(x=>!Object.hasOwn(sources,x.source)))||(b.type==="reference"&&!Object.hasOwn(sources,b.source)))add('sourceMissing','source',s.id,b.id)}catch{add('invalidBlock','type',s.id,b.id)}}else if(b.type==='rich'||b.type==='heading'){
-    for(const lang of ['it','en']){
+   if(visualTypes.has(b.type)){try{visualBlock(b,false,languages);if((b.type==="gallery"&&b.items.some(x=>!Object.hasOwn(sources,x.source)))||(b.type==="reference"&&!Object.hasOwn(sources,b.source)))add('sourceMissing','source',s.id,b.id)}catch{add('invalidBlock','type',s.id,b.id)}}else if(b.type==='rich'||b.type==='heading'){
+    for(const lang of languages){
      const segs=b.content?.[lang];if(!Array.isArray(segs)||!segs.length||segs.length>100||!segs.some(x=>x.text?.trim()||x.label?.trim()))add('translation','content.'+lang,s.id,b.id);
      for(const x of segs||[]){if(typeof x.text!=='string'&&(!safeId(x.ref)||!cs.has(x.ref)||!Object.hasOwn(d.terms,x.ref)||!x.label?.trim()||x.label.length>120))add('termMissing','content.'+lang,s.id,b.id);if(typeof x.text==='string'&&x.text.length>12000)add('limit','content.'+lang,s.id,b.id);if(x.href&&(x.href.length>2048||!/^https:\/\/[^\s]+$/i.test(x.href)))add('link','content.'+lang,s.id,b.id)}
     }
    }else if(b.type==='table'){if(!Array.isArray(b.columns)||b.columns.length<2||b.columns.length>6||!Array.isArray(b.rows)||!b.rows.length||b.rows.length>20||b.rows.some(row=>row.length!==b.columns.length))add('tableShape','table',s.id,b.id);else {b.columns.forEach((v,i)=>biCheck(v,'columns.'+i,s.id,b.id));b.rows.forEach((row,i)=>row.forEach((v,j)=>biCheck(v,'rows.'+i+'.'+j,s.id,b.id)))}}
-   else if(b.type==='image'){if(!validImage(b.src))add('imageMissing','image',s.id,b.id);biCheck(b.alt,'alt',s.id,b.id);biCheck(b.caption,'caption',s.id,b.id);if(!Object.hasOwn(sources,b.source))add('sourceMissing','source',s.id,b.id);if(b.hotspots!==undefined){try{parseHotspots(b.hotspots,{bi:x=>{if(!x||!x.it?.trim()||!x.en?.trim()||x.it.length>12000||x.en.length>12000)throw Error('translation');return x},id:safeId,fail:()=>{throw Error('hotspot')}})}catch{add('invalidBlock','hotspots',s.id,b.id)}}}
-   else if(b.items){if(!b.items.length||b.items.length>(b.type==='comparison'?6:12))add('limit','items',s.id,b.id);b.items.forEach((v,i)=>{if(b.type==='comparison'){for(const key of ['title','text'])for(const lang of ['it','en']){const value=v[key]?.[lang];if(typeof value!=='string'||!value.trim()||value.length>12000)add('translation','items.'+i+'.'+key+'.'+lang,s.id,b.id)}if(v.icon!==undefined&&!hasIcon(v.icon))add('invalidBlock','items.'+i+'.icon',s.id,b.id)}else biCheck(v,'items.'+i,s.id,b.id)})}
+   else if(b.type==='image'){if(!validImage(b.src))add('imageMissing','image',s.id,b.id);biCheck(b.alt,'alt',s.id,b.id);biCheck(b.caption,'caption',s.id,b.id);if(!Object.hasOwn(sources,b.source))add('sourceMissing','source',s.id,b.id);if(b.hotspots!==undefined){try{parseHotspots(b.hotspots,{bi:x=>{if(!courseTextValid(x,languages))throw Error('translation');return x},id:safeId,fail:()=>{throw Error('hotspot')}})}catch{add('invalidBlock','hotspots',s.id,b.id)}}}
+   else if(b.items){if(!b.items.length||b.items.length>(b.type==='comparison'?6:12))add('limit','items',s.id,b.id);b.items.forEach((v,i)=>{if(b.type==='comparison'){for(const key of ['title','text'])for(const lang of languages){const value=v[key]?.[lang];if(typeof value!=='string'||!value.trim()||value.length>12000)add('translation','items.'+i+'.'+key+'.'+lang,s.id,b.id)}if(v.icon!==undefined&&!hasIcon(v.icon))add('invalidBlock','items.'+i+'.icon',s.id,b.id)}else biCheck(v,'items.'+i,s.id,b.id)})}
    else biCheck(b.text,'text',s.id,b.id);
   }
  }
  for(const [id,m] of Object.entries(d.terms)){if(!cs.has(id)||!Object.hasOwn(termTypes,m.category))add('termMissing','term/'+id);if(m.expanded)biCheck(m.expanded,'term/'+id);if((m.fields||[]).length>8)add('limit','term/'+id);for(const f of m.fields||[]){biCheck(f.label,'term/'+id);biCheck(f.value,'term/'+id)}}
  for(const c of d.concepts){biCheck(c.title,'concept/'+c.id);biCheck(c.text,'concept/'+c.id);if(!Object.hasOwn(sources,c.source))add('sourceMissing','concept/'+c.id)}
- for(const q of d.questions){biCheck(q.prompt,'question/'+q.id);biCheck(q.explanation,'question/'+q.id);if(!cs.has(q.concept))add('termMissing','question/'+q.id);if(!q.options||q.options.length<2||q.options.length>8||!Number.isInteger(q.correct)||q.correct<0||q.correct>=q.options.length)add('solution','question/'+q.id);if(q.moduleId&&!modules.some(m=>m.id===q.moduleId))add('moduleMissing','question/'+q.id);for(const o of q.options||[])biCheck(o,'question/'+q.id);for(const lang of ['it','en']){const values=(q.options||[]).map(o=>o[lang]?.trim().toLocaleLowerCase()).filter(Boolean);if(new Set(values).size!==values.length)add('duplicateOption','question/'+q.id)}}
+ for(const q of d.questions){biCheck(q.prompt,'question/'+q.id);biCheck(q.explanation,'question/'+q.id);if(!cs.has(q.concept))add('termMissing','question/'+q.id);if(!q.options||q.options.length<2||q.options.length>8||!Number.isInteger(q.correct)||q.correct<0||q.correct>=q.options.length)add('solution','question/'+q.id);if(q.moduleId&&!modules.some(m=>m.id===q.moduleId))add('moduleMissing','question/'+q.id);for(const o of q.options||[])biCheck(o,'question/'+q.id);for(const lang of languages){const values=(q.options||[]).map(o=>o[lang]?.trim().toLocaleLowerCase()).filter(Boolean);if(new Set(values).size!==values.length)add('duplicateOption','question/'+q.id)}}
  for(const [id,s] of Object.entries(d.sources)){biCheck(s.title,'source/'+id);if(!s.file?.trim()||!s.pages?.trim())add('sourceMissing','source/'+id)}
  return out;
 }
@@ -151,8 +152,8 @@ export function compilePreview(course,d){
    const value=item[key];
    if(!value||typeof value.it!=='string'||typeof value.en!=='string')continue;
    const it=value.it.trim(),en=value.en.trim();
-   if(!it){missingComparisonFields++;value.it=en?value.en:key==='title'?'[Titolo da compilare]':'[Spiegazione da compilare]'}
-   if(!en){missingComparisonFields++;value.en=it?value.it:key==='title'?'[Title to complete]':'[Explanation to complete]'}
+   if(courseLanguages(course).includes('it')&&!it){missingComparisonFields++;value.it=en?value.en:key==='title'?'[Titolo da compilare]':'[Spiegazione da compilare]'}
+   if(courseLanguages(course).includes('en')&&!en){missingComparisonFields++;value.en=it?value.it:key==='title'?'[Title to complete]':'[Explanation to complete]'}
   }
  }
  return {package:compileDraft(course,draft,{increment:false}),missingComparisonFields};

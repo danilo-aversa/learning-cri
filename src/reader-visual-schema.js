@@ -1,10 +1,10 @@
 import {parseExpression,evaluateExpression} from "./formula-expression.js?v=0.5.87";
-import {parseDiagram} from "./diagram-model.js?v=0.5.59";
+import {parseDiagram} from "./diagram-model.js?v=teacherflow3";
 import {hasIcon} from "./icons.js?v=0.5.15";
 // Reader visual components: data-only, bounded, bilingual; no HTML, SVG or executable expressions.
 export const visualTypes=new Set(["timeline","hierarchy","flowchart","site-plan","formula","bar-chart","gallery","matching","ordering","diagram","reference","classification","flashcards","checklist","completion"]);
-export function parseVisual(b,{bi,list,id,fail,draft=false}){
- if(b.type==="diagram")return parseDiagram(b,{draft});
+export function parseVisual(b,{bi,list,id,fail,draft=false,languages=['it','en']}){
+ if(b.type==="diagram")return parseDiagram(b,{draft,languages});
  const title=bi(b.title),type=b.type,base={type,title};
  const ident=x=>{if(!id(x))fail();return x};
  const unique=(items,key="id")=>{if(new Set(items.map(x=>x[key])).size!==items.length)fail();return items};
