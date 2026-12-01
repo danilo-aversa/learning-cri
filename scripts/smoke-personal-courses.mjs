@@ -40,6 +40,36 @@ try{
   globalThis.__qa={calls,delayCatalogue:0};
   globalThis.supabase={createClient:()=>({auth:{getUser:async()=>ok({user}),stopAutoRefresh:async()=>{},onAuthStateChange(cb){queueMicrotask(()=>cb('INITIAL_SESSION',{user}));return {data:{subscription:{unsubscribe(){}}}}}},from,rpc})};
  });
+ // Public demo lesson permits Classroom preview, even without an enrolled course.
+ // Exercise the real heading and action geometry; no session is created.
+ await page.goto(base+'/#lesson/l1');
+ const lessonHeader=page.locator('.lesson-view > .page-heading[data-page-band-heading]');
+ await lessonHeader.waitFor();
+ const back=lessonHeader.locator('.page-back-slot:not(.page-command-end) > .back-link');
+ const classroom=lessonHeader.locator('.page-command-end > .page-classroom-command');
+ await classroom.waitFor();await back.waitFor();
+ await page.waitForFunction(()=>document.querySelector('.page-command-end')?.dataset.backCanExpand==='true');
+ const geometry=()=>lessonHeader.evaluate(el=>{
+  const box=e=>{const r=e.getBoundingClientRect();return {x:r.x,y:r.y,w:r.width,h:r.height,right:r.right}};
+  const title=box(el.querySelector('h1')),header=box(el),left=box(el.querySelector('.page-back-slot:not(.page-command-end)>.back-link')),right=box(el.querySelector('.page-command-end>.back-link'));
+  return {title,header,left,right,color:getComputedStyle(el.querySelector('h1')).color};
+ });
+ const initial=await geometry();
+ assert.ok(Math.abs(initial.right.w-initial.right.h)<2&&Math.abs(initial.left.w-initial.right.w)<1,'Classroom and Back use same circular geometry');
+ assert.ok(Math.abs(initial.title.x+initial.title.w/2-initial.header.x-initial.header.w/2)<1&&initial.left.right<=initial.title.x&&initial.right.x>=initial.title.right,'title centered between both actions');
+ await classroom.hover();
+ await page.waitForFunction(()=>{const e=document.querySelector('.page-command-end>.back-link');return e&&e.getBoundingClientRect().width>e.getBoundingClientRect().height+12});
+ await page.waitForTimeout(250);
+ const expanded=await geometry();
+ assert.ok(expanded.right.w>initial.right.w+12&&Math.abs(expanded.right.x-initial.right.x)<1&&Math.abs(expanded.right.y-initial.right.y)<1&&Math.abs(expanded.title.x-initial.title.x)<1&&Math.abs(expanded.title.y-initial.title.y)<1,'Classroom opens outward without title movement');
+ await page.mouse.move(0,0);
+ for(const width of [768,390,320]){
+  await page.setViewportSize({width,height:800});await page.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));
+  const q=await geometry();
+  assert.ok(q.right.right<=width+1&&q.left.x>=0&&q.right.x>=q.title.right&&Math.abs(q.title.x+q.title.w/2-q.header.x-q.header.w/2)<1,'responsive symmetric lesson header '+width);
+ }
+ await page.setViewportSize({width:1280,height:800});
+ console.log('PASS lesson header: same circular actions, Classroom expands right with fixed title, narrow responsive layout');
  await page.goto(base+'/#courses');
  assert.equal(new URL(page.url()).hash,'#courses');
  const expectedRelease=JSON.parse(await readFile(new URL('../package.json',import.meta.url),'utf8')).version;

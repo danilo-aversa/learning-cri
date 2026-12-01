@@ -88,23 +88,34 @@
   else{delete root.dataset.headingBandCompact;root.style.removeProperty('--heading-band-center-width')}
   const h=heading.getBoundingClientRect();
   const y=barBottom,bottom=number(h.bottom-bounds.top),l=number(h.left-bounds.left),r=number(h.right-bounds.left);
-  if(bottom<=y||l<0||r>w+.1||r<=l){clearHeading();setShape(rect(w,barBottom),'plain');return}
+  if(l<0||r>w+.1||r<=l){clearHeading();setShape(rect(w,barBottom),'plain');return}
+  // Short compact titles still retain a connected shallow extension.
+  const lower=Math.max(bottom,y+4);
   const radius=parseFloat(getComputedStyle(heading).borderBottomLeftRadius)||0;
   // Separate horizontal and vertical radii: a shallow extension can still have
   // broad, smoothly curved shoulders and a rounded belly.
   const outer=Math.max(0,number(Math.min(radius,l,w-r,(r-l)/4)));
   const inner=Math.max(0,number(Math.min(radius,(r-l)/4)));
-  setShape([w,y,bottom,l,r,outer,inner],'heading');
+  setShape([w,y,lower,l,r,outer,inner],'heading');
+ }
+ // Page title discovery is based on the visible page heading, not a route whitelist.
+ // Didactic step headings and slide headings are not page headings.
+ function visibleHeading(){
+  const shell=root.querySelector(':scope > .shell');if(!shell)return null;
+  const candidates=[...shell.querySelectorAll('.page-heading,.personal-course-detail-heading,.teacher-builder-heading')];
+  return candidates.find(el=>!el.closest('[hidden],.print-only,.live-preview,.live-slide,[data-didactic-surface]')&&el.querySelector(el.matches('.teacher-builder-heading')?'.teacher-builder-heading-copy > h2':':scope > h1, :scope > .account-title > h1')&&el.getClientRects().length&&getComputedStyle(el).visibility!=='hidden')||null;
  }
  const sizes=new ResizeObserver(paint);
  function refresh(){
   const nextBar=root.querySelector(':scope > .topbar');
-  const nextHeading=root.querySelector(':scope > .shell [data-page-band-heading]');
+  const nextHeading=root.dataset.page==='home'?null:visibleHeading();
+  for(const old of root.querySelectorAll('[data-page-band-heading]'))if(old!==nextHeading)old.removeAttribute('data-page-band-heading');
+  if(nextHeading&&!nextHeading.hasAttribute('data-page-band-heading'))nextHeading.dataset.pageBandHeading='true';
   const nextHomeTitle=root.querySelector(':scope > .shell .home-title');
   if(nextBar!==bar||nextHeading!==heading||nextHomeTitle!==homeTitle){sizes.disconnect();bar=nextBar;heading=nextHeading;homeTitle=nextHomeTitle;if(bar){sizes.observe(root);sizes.observe(bar);if(heading)sizes.observe(heading);if(homeTitle)sizes.observe(homeTitle);for(const el of bar.querySelectorAll('.brand,.header-actions'))sizes.observe(el)}}
   paint();
  }
- new MutationObserver(refresh).observe(root,{subtree:true,childList:true,attributes:true,attributeFilter:['hidden','data-page-band-heading','data-page']});
+ new MutationObserver(refresh).observe(root,{subtree:true,childList:true,attributes:true,attributeFilter:['hidden','class','data-page']});
  window.addEventListener('resize',paint,{passive:true});forced.addEventListener('change',paint);desktop.addEventListener('change',paint);reduced.addEventListener('change',paint);
  new MutationObserver(paint).observe(document.documentElement,{attributes:true,attributeFilter:['data-motion','data-large-text']});
  document.addEventListener('visibilitychange',paint);document.fonts?.ready.then(paint);refresh();

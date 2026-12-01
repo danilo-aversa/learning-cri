@@ -15,8 +15,8 @@ import {upcoming} from './calendar-core.js?v=homework2';
 import {createCategoryStepper} from './category-stepper.js?v=1';
 import {createCalendarCloud} from './calendar-cloud.js?v=consolidation5';
 import {createCalendar} from './calendar-ui.js?v=application-ui3';
-import {createWikiUI} from './wiki-ui.js?v=pageback1';
-import {createWikiCloudUI} from './wiki-cloud-ui.js?v=application-ui3';
+import {createWikiUI} from './wiki-ui.js?v=header-all1';
+import {createWikiCloudUI} from './wiki-cloud-ui.js?v=header-all1';
 import {wikiArticleRoute,boundedWikiQuery,WIKI_QUERY_LIMIT} from './wiki-core.js?v=wiki3';
 import {createClassroom,privateClassroomEnabled} from "./classroom-ui.js?v=management-fields1";
 import {createAssessment} from "./assessment-ui.js?v=qb5";
@@ -30,7 +30,7 @@ import {parseCoursePackage,questionOrder} from './course-package.js?v=teacherflo
 import {createIcons} from './icons.js?v=teacherpolish1';
 import {createApplicationUI} from './application-ui.js?v=5';
 import {stepTypes,termTypes,newSession,sessionFor,canVisit,answer,advance,finalScore} from './reader.js?v=teacherflow4';
-import {createStudio} from './studio.js?v=application-overlays1';
+import {createStudio} from './studio.js?v=header-all1';
 import {beginStudioDocument,createStudioDraftSession,previewStudioDocument,applyStudioDocument} from './teacher-studio-session.js?v=teacherflow4';
 import {pilotFor,compilePreview} from './studio-core.js?v=teacherflow4';
 import {writeSnapshot} from './storage.js?v=0.5.66';
@@ -47,7 +47,7 @@ import {createTeacherWorkspace} from './teacher-workspace-service.js?v=teacherfl
 import {createTeacherWorkspaceView} from './teacher-workspace-ui.js?v=application-selection1';
 import {createSharedPracticeService,createSharedPracticeView} from './shared-practice.js?v=qb-workflow1';
 import {verifyClassroomQuestions} from './classroom-question-bank.js?v=qb4';
-const RELEASE = '0.6.3';
+const RELEASE = '0.6.4';
 const cloudAccountEnabled=document.querySelector('meta[name=cloud-auth]')?.content==='enabled';
 const homeworkCloudEnabled=cloudAccountEnabled&&document.querySelector('meta[name=homework-cloud]')?.content==='enabled';
 function bootstrap({demo,validate,score,moveBlock,initialState,normalizeState,shuffled,translate,direction}){
@@ -987,7 +987,6 @@ function bootstrap({demo,validate,score,moveBlock,initialState,normalizeState,sh
     const a=teacherEditing;
     if(!a||a.id!==id||!teacherAllowed||a.scope!==teacherScopeKey||!a.session.status().live)return stack(heading(tr('Studio non disponibile','Studio unavailable'),'teacher'));
     const editor=a.studio.editor(id);
-    editor.querySelector('.studio-toolbar-title')?.prepend(btn(tr('Programma del corso','Course programme'),()=>goto('teacher/editor'),false,'arrow-left',{class:'btn teacher-command back-link'}));
     return stack(editor);
   }
   function renderTeacherStudioPreview(id){
@@ -1145,7 +1144,7 @@ function bootstrap({demo,validate,score,moveBlock,initialState,normalizeState,sh
    if(teacherAllowed&&((page==='teacher'&&(!id||['overview','courses','course','calendar'].includes(id)))||teacherTrail&&((page.startsWith('homework-cloud')&&page!=='homework-cloud'&&page!=='homework-cloud-run')||page==='calendar'||page==='wiki-cloud'))){const selected=page.startsWith('homework-cloud')?'homework':page==='wiki-cloud'?'wiki':page==='calendar'||id==='calendar'?'calendar':'courses';const navigation=createTeacherNavigation({h,icon,language:()=>state.language,selected,onNavigate:teacherNavigate,reviewerOnly:!teacherAccessSnapshot?.organizations.some(o=>['teacher','admin'].includes(o.role)),homeworkEnabled:homeworkCloudEnabled});navigation.classList.add('teacher-parent-navigation');const pageHeading=view.querySelector('.page-heading');if(pageHeading)pageHeading.after(navigation);else view.prepend(navigation)}
    if(page==='live'&&homeworkCloudEnabled&&cloudActive?.staff)view.append(actions(btn(tr('Compiti','Homework'),()=>goto('homework-cloud-studio'),false,'clipboard')));
    if(page==="lesson"&&lBy(id)&&!studioSandbox){
-     if(cloudAccountEnabled&&cloudLesson(id)){const classroomButton=btn("Classroom",()=>live.launch(id),true,"presentation",{class:"btn primary teacher-command"});view.querySelector(".page-heading-actions")?.append(classroomButton)}
+     if(cloudAccountEnabled&&cloudLesson(id)){const classroomButton=btn("Classroom",()=>live.launch(id),false,"presentation",{class:"btn teacher-command back-link page-classroom-command","aria-label":"Classroom",title:"Classroom"});view.querySelector(".page-heading-actions")?.append(classroomButton)}
      view.append(actions(btn(state.language==="en"?"Practice this lesson":"Esercitati su questa lezione",()=>goto("practice-level/training~"+id),false,"clipboard-check")));
    }
    // Keep the actual navigation nodes mounted between hash routes and data refreshes.
@@ -1160,9 +1159,7 @@ function bootstrap({demo,validate,score,moveBlock,initialState,normalizeState,sh
    const profileLabel=head.querySelector('#header-profile-label');if(profileLabel&&profileLabel.textContent!==profileTitle())profileLabel.textContent=profileTitle();
    const settingsControl=head.querySelector('#header-settings');if(settingsControl)updateCommandLabel(settingsControl,t('settings'));
    updateTeacherButton(nav);updateInvitationBadge(nav);
-   // Only primary pages use the connected heading; never readers, exercises or editors.
-   const primaryHeadingRoute=['courses','course','calendar','practice','profile','settings','homework-cloud','homework-cloud-studio'].includes(page)||page==='teacher'&&['courses','calendar'].includes(id)||page==='library'&&!id||page==='wiki-cloud'&&(!route.split('/')[2]||route.split('/')[2]==='manage'&&!route.split('/')[3]);
-   if(primaryHeadingRoute){const pageHeading=view.querySelector(':scope > .page-heading');if(pageHeading)pageHeading.dataset.pageBandHeading='true'}
+   // The connected heading helper selects the visible page title on every portal route.
    const main=h("main",{id:"main",class:"shell",tabindex:"-1"},view,cloudActive&&!cloudActive.previewOnly?h('div',{class:'actions screen-only'},h('p',{id:'cloud-progress-status',class:'small muted',role:'status'}),btn(tr('Riprova salvataggio','Retry save'),()=>void cloudActive?.sync.retry(),false,'refresh-cw',{id:'cloud-progress-retry',hidden:true})):null,h("div",{id:"status",role:"status","aria-live":"polite",class:"small muted"},storageError?t(saveReason==="conflict"?"studioConflict":"localFail"):""));
    root.dataset.page=sharedRoute(route)?'practice':assessmentPage||page==="classroom"||page==="live"&&cloudAccountEnabled?page:Object.hasOwn(routes,page)?page:"home";
    document.body.dataset.managementUi=String(isManagementPage(root.dataset.page));

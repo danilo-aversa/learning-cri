@@ -139,7 +139,7 @@ h3{letter-spacing:var(--tracking-normal)}
 :root[data-contrast=high] .panel,:root[data-contrast=high] .lesson-document{border-color:var(--text)}
 :root[data-contrast=high] .primary{background:var(--accent);box-shadow:none}
 :root[data-contrast=high] .term-link{color:var(--text)}
-:root[dir=rtl] :is(.back-link,.resource-arrow,.study-cta,.search-submit) svg{transform:scaleX(-1)}
+:root[dir=rtl] :is(.back-link:not(.page-classroom-command),.resource-arrow,.study-cta,.search-submit) svg{transform:scaleX(-1)}
 @media(max-width:48rem){
  .home-layout,.two-grid,.concept-list{grid-template-columns:minmax(0,1fr)}
  .home-title{font-size:var(--font-title)}
@@ -2406,7 +2406,7 @@ ol.content-list{list-style-type:decimal}
  #app[data-heading-band]::before{content:"";position:absolute;z-index:-1;inset:0 0 auto;block-size:var(--heading-band-height);background:linear-gradient(var(--gradient-angle),var(--header-start),var(--header-end)) 0 0 / 100vw var(--header-gradient-height) no-repeat var(--header-end);clip-path:var(--heading-band-path);pointer-events:none}
  #app[data-heading-band]>.shell{padding-block-start:0}
  #app[data-heading-band] [data-page-band-heading]{padding:var(--space-2) var(--space-6) var(--space-3);border-radius:0 0 var(--space-12) var(--space-12);color:var(--header-text);--heading-side:var(--page-back-size)}
- #app[data-heading-band] [data-page-band-heading] h1{text-align:center;text-wrap:balance;min-inline-size:0;overflow-wrap:anywhere}
+ #app[data-heading-band] [data-page-band-heading] :is(h1,h2){text-align:center;text-wrap:balance;min-inline-size:0;overflow-wrap:anywhere}
  /* Equal side columns preserve the geometric center even with a back button. */
  #app[data-heading-band] [data-page-band-heading]:has(>.page-heading-actions>.page-back-slot){grid-template-columns:var(--heading-side) minmax(0,1fr) var(--heading-side);gap:var(--page-back-gap)}
  #app[data-heading-band] [data-page-band-heading]:has(.wiki-index-tools){--heading-side:calc(2 * var(--target) + var(--space-2))}
@@ -2452,4 +2452,25 @@ ol.content-list{list-style-type:decimal}
  #app[data-header-shape]::before{content:"";position:absolute;z-index:-1;inset:0 0 auto;block-size:var(--heading-band-height);background:linear-gradient(var(--gradient-angle),var(--header-start),var(--header-end)) 0 0 / 100vw var(--header-gradient-height) no-repeat var(--header-end);clip-path:var(--heading-band-path);opacity:1;pointer-events:none}
  #app[data-page="home"][data-header-shape]::before{block-size:var(--heading-band-height)}
  #app[data-header-morph="home"] .home-title{opacity:var(--home-title-morph-opacity,0)}
+}
+
+/* Shared page-title geometry, including lesson, management and editor routes. */
+@media screen and (forced-colors:none){
+ #app[data-heading-band] [data-page-band-heading].page-heading:not(:has(>.page-heading-actions>.page-back-slot)){text-align:center}
+ #app[data-heading-band] [data-page-band-heading].personal-course-detail-heading:has(>.page-back-slot){grid-template-columns:var(--page-back-size) minmax(0,1fr) var(--page-back-size);column-gap:var(--page-back-gap)}
+ #app[data-heading-band] [data-page-band-heading].personal-course-detail-heading:has(>.page-back-slot)>:not(h1,.page-back-slot){grid-column:2;text-align:center;color:var(--header-text)}
+ #app[data-heading-band] [data-page-band-heading].teacher-builder-heading{display:grid;grid-template-columns:var(--page-back-size) minmax(0,1fr) var(--page-back-size);gap:var(--page-back-gap)}
+ #app[data-heading-band] [data-page-band-heading].teacher-builder-heading>.teacher-builder-heading-copy{grid-column:2;text-align:center}
+ #app[data-heading-band] [data-page-band-heading].teacher-builder-heading :is(h2,.muted){color:var(--header-text)}
+ #app[data-heading-band] :is(.live-desktop-heading,.wiki-editor-pagebar):has(>[data-page-band-heading]){display:flex;flex-direction:column;align-items:stretch}
+ #app[data-heading-band] :is(.live-desktop-heading,.wiki-editor-pagebar)>[data-page-band-heading]{flex:none}
+ #app[data-heading-band] [data-page-band-heading] .personal-course-tags{justify-content:center;flex-wrap:wrap}
+ #app[data-heading-band] [data-page-band-heading] .personal-course-tags .muted{color:var(--header-text)}
+ #app[data-heading-band] .page-heading:has(>.page-heading-actions>.page-command-end){display:grid;grid-template-columns:var(--page-back-size) minmax(0,1fr) var(--page-back-size);gap:var(--page-back-gap)}
+ #app[data-heading-band] .page-heading>.page-heading-actions>.page-command-end{grid-column:3;grid-row:1;justify-self:end}
+}
+.page-command-end>.btn.back-link{inset-inline-end:auto;inset-inline-start:0;justify-content:flex-start}
+@media screen and (max-width:48rem){
+ #app[data-heading-band] .page-heading:has(>.page-heading-actions>.page-command-end){gap:var(--space-2);padding-inline:var(--space-2)}
+ #app[data-heading-band] [data-page-band-heading].personal-course-detail-heading:has(>.page-back-slot),#app[data-heading-band] [data-page-band-heading].teacher-builder-heading{gap:var(--space-2)}
 }

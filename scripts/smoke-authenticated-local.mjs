@@ -180,6 +180,7 @@ try{
  assert.equal(new URL(page.url()).hash,'#teacher/courses');await menu.waitFor();
  await page.locator('.personal-catalogue-row').filter({has:page.getByRole('heading',{name:'Corso sintetico QA',exact:true})}).getByRole('button',{name:'Gestisci',exact:true}).click();
  await page.getByRole('navigation',{name:'Gestione del corso',exact:true}).waitFor();
+ await page.locator('.personal-course-detail-heading[data-page-band-heading] h1').waitFor();
  assert.match(new URL(page.url()).hash,/^#teacher\/course\//);
  const tools=page.getByRole('navigation',{name:'Gestione del corso',exact:true});
  assert.equal(await tools.locator('.step-track .step-slot .step-tile').count(),4);
