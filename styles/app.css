@@ -2176,3 +2176,22 @@ ol.content-list{list-style-type:decimal}
 @media(max-width:30rem){.personal-course-toolbar{flex-wrap:wrap}.personal-course-toolbar>.search-box{flex:1 1 11rem}.teacher-reader-section .personal-course-row{grid-template-columns:auto minmax(0,1fr);gap:var(--space-2)}.personal-course-row-action{grid-column:2;justify-self:start}}
 :root[data-contrast=high] .personal-course-tag{border:var(--stroke) solid currentColor}
 @media(forced-colors:active){.personal-course-row-action{opacity:1;pointer-events:auto}.personal-course-tag{border:1px solid currentColor}}
+
+/* Teacher experience: one navigation level at a time, concise course rows and visible validation. */
+.personal-course-managed>.teacher-parent-navigation,.personal-course-managed>.page-heading{display:none!important}
+.personal-course-detail-heading{display:grid;gap:var(--space-2);min-inline-size:0}
+.personal-course-detail-heading>.btn{justify-self:start}
+.personal-course-detail-heading h1{overflow-wrap:anywhere}
+.personal-program-list .personal-program-row{display:flex;align-items:flex-start;justify-content:flex-start;gap:var(--space-2)}
+.personal-program-row>.icon{flex:none;color:var(--accent)}
+.personal-program-row>span{min-inline-size:0;overflow-wrap:anywhere}
+.teacher-builder-classification{display:grid;gap:var(--space-2);min-inline-size:0}
+.teacher-builder-classification:empty{display:none}
+.teacher-builder-classification>.btn{justify-self:start}
+.teacher-publication-check[hidden]{display:none!important}
+.teacher-publication-issue{display:flex;align-items:center;gap:var(--space-2);padding:var(--space-2);border-block-end:var(--stroke) solid var(--border)}
+.teacher-publication-issue>.icon{flex:none;color:var(--accent)}
+.teacher-publication-issue>span{flex:1;min-inline-size:0;overflow-wrap:anywhere}
+.studio-return-bar{display:flex;align-items:center}
+.studio-check-command[data-invalid=true]{color:var(--accent);border-color:var(--accent)}
+@media(max-width:30rem){.teacher-publication-issue{flex-wrap:wrap}.teacher-publication-issue>span{flex-basis:70%}}
