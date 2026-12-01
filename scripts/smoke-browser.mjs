@@ -48,12 +48,15 @@ try{
  const headerTitle=page.locator('.page-heading h1').first();
  const beforeBack=await pageBack.boundingBox(),beforeTitle=await headerTitle.boundingBox();
  assert.ok(Math.abs(beforeBack.width-beforeBack.height)<2,'resting back control is circular');
+ assert.ok(await pageBack.evaluate(e=>Math.abs(e.getBoundingClientRect().height-2.5*parseFloat(getComputedStyle(document.documentElement).fontSize))<1),'page back uses 2.5rem diameter');
+ assert.ok(beforeTitle.x-(beforeBack.x+beforeBack.width)>=15,'page back has increased title clearance');
  await pageBack.hover();
  await page.waitForFunction(()=>{const b=document.querySelector('.page-back-slot>.back-link');return b&&b.getBoundingClientRect().width>b.getBoundingClientRect().height+12});
  await page.waitForTimeout(220);
  const afterBack=await pageBack.boundingBox(),afterTitle=await headerTitle.boundingBox();
  assert.ok(afterBack.x<beforeBack.x&&Math.abs(afterBack.x+afterBack.width-beforeBack.x-beforeBack.width)<2,'back expands outward only');
  assert.ok(Math.abs(afterTitle.x-beforeTitle.x)<1&&Math.abs(afterTitle.y-beforeTitle.y)<1,'title remains stationary');
+ assert.ok(await pageBack.evaluate(e=>e.querySelector('.icon').getBoundingClientRect().right<=e.querySelector('.page-back-label').getBoundingClientRect().left+1),'expanded back icon precedes its label');
  await page.mouse.move(0,0);
  await page.setViewportSize({width:390,height:844});
  await page.waitForTimeout(250);
