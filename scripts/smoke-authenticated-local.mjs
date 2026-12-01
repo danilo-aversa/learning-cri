@@ -127,7 +127,7 @@ try{
  assert.equal(await page.locator('.teacher-reader-section .reader-step-header h2').filter({hasText:'Corsi personali'}).count(),1);
  await assertIcons(page.locator('.teacher-reader-section .teacher-action-row .symbol'));
  assert.equal(await page.locator('#teacher-organization').count(),0);
- await page.getByRole('searchbox',{name:'Cerca un corso'}).fill('missing');await page.getByText('Nessun corso in questa sezione.',{exact:true}).waitFor();
+ await page.getByRole('searchbox',{name:'Cerca un corso'}).fill('missing');await page.getByText('Nessun corso trovato.',{exact:true}).waitFor();
  await page.getByRole('searchbox',{name:'Cerca un corso'}).fill('sintetico');
  await page.getByRole('button',{name:'Gestisci',exact:true}).click();
  const tools=page.getByRole('navigation',{name:'Gestione del corso',exact:true});

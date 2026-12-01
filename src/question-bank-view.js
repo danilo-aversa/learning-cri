@@ -41,7 +41,7 @@ export function createQuestionBankPanel({h,btn,icon,actions,language,service,org
     ['legacy-single','assessment-v1'].includes(row.format)?btn(tr('Condividi','Share'),()=>{if(confirm(tr('Confermi di avere il diritto di condividere questa domanda e che è materiale di esercitazione, non una domanda riservata?','Confirm that you have permission to share this practice question and that it is not confidential assessment material.')))mutate(()=>service.shareQuestionDirect(org,row.id,row.revisionId,true),reload,feedback)},false,'globe'):null):null;
   return h('details',{class:'panel stack compact'},h('summary',{},h('strong',{},textFor(row)),h('span',{class:'small muted'},' · '+visibility+' · '+tr('Rev. ','Rev. ')+row.revision)),questionDetails(row),
     row.sharedRevisionId&&row.sharedRevisionId!==row.revisionId?notice(tr('È condivisa una revisione precedente.','An older revision is shared.')):null,
-    actions(['legacy-single','assessment-v1'].includes(row.format)&&row.visibility!=='reserved'?btn(tr('Modifica','Edit'),()=>openEditor(row),false,'pencil',{disabled:!!row.pendingRequestId}):null,selected?.owner&&row.visibility!=='reserved'?btn(tr('Equivalenza','Equivalence'),()=>openGroup(row),false,'git-merge'):null,control,row.pendingRequestId?btn(tr('Annulla richiesta precedente','Cancel legacy request'),()=>{if(confirm(tr('Annullare la precedente richiesta?','Cancel the legacy request?')))mutate(()=>service.decideQuestionShare(org,row.pendingRequestId,'withdrawn'),reload,feedback)},false,'x'):null),feedback);
+    actions(['legacy-single','assessment-v1'].includes(row.format)&&row.visibility!=='reserved'?btn(tr('Modifica','Edit'),()=>openEditor(row),false,'pencil',{disabled:!!row.pendingRequestId}):null,selected?.owner&&row.visibility!=='reserved'?btn(tr('Equivalenza','Equivalence'),()=>openGroup(row),false,'git-merge'):null,selected?.owner&&row.visibility!=='reserved'?btn(tr('Equivalenze tra corsi','Cross-course equivalences'),()=>openEquivalences(row),false,'link'):null,control,row.pendingRequestId?btn(tr('Annulla richiesta precedente','Cancel legacy request'),()=>{if(confirm(tr('Annullare la precedente richiesta?','Cancel the legacy request?')))mutate(()=>service.decideQuestionShare(org,row.pendingRequestId,'withdrawn'),reload,feedback)},false,'x'):null),feedback);
  }
  function openEditor(row=null){
   if(locked||!current()||!metadata||!selected||!discard())return;
@@ -154,6 +154,25 @@ export function createQuestionBankPanel({h,btn,icon,actions,language,service,org
   const newField=h('label',{class:'field',hidden:true},tr('Nome del nuovo gruppo','New group name'),label);
   const save=()=>{const v=select.value,name=v==='new'?label.value.trim():null;if(v==='new'&&!name){replace(feedback,notice(tr('Inserisci un nome.','Enter a name.'),true));return}mutate(()=>service.setQuestionGroup(org,selected.id,row.id,row.groupId||null,v&&v!=='new'?v:null,name),async()=>{markDirty(false);replace(editor);await loadQuestions()},feedback)};
   replace(editor,h('section',{class:'panel stack compact'},h('h3',{},tr('Gruppo di equivalenza','Equivalence group')),h('strong',{},textFor(row)),notice(tr('Assegna allo stesso gruppo solo domande che verificano la stessa conoscenza.','Group only questions that test the same knowledge.')),h('label',{class:'field'},tr('Gruppo','Group'),select),newField,feedback,actions(btn(tr('Salva gruppo','Save group'),save,true,'save'),btn(tr('Annulla','Cancel'),closeEditor,false,'x'))));
+ }
+ function openEquivalences(row){
+  if(locked||!current()||!selected?.owner||!discard())return;
+  markDirty(false);
+  const scope=selected.id,feedback=h('div',{role:'status'}),results=h('div',{class:'stack compact'});
+  const input=h('input',{type:'search',maxlength:200,class:'search-input','aria-label':tr('Cerca domande equivalenti','Search equivalent questions'),placeholder:tr('Cerca per testo…','Search by text…')});
+  async function load(){
+   replace(results,notice(tr('Ricerca domande…','Searching questions…')));
+   const rows=await service.equivalenceCandidates(org,scope,row.revisionId,input.value.trim());
+   if(!current())return;
+   replace(results,rows.length?rows.map(peer=>h('div',{class:'panel stack compact'},h('strong',{},loc(peer.prompt)),notice((peer.own?tr('Mio corso','My course'):tr('Condivisa','Shared'))+' · '+(peer.linked?tr('Equivalenza confermata','Confirmed equivalent'):peer.exact?tr('Testo identico','Exact text'):tr('Possibile equivalenza','Possible equivalent'))),
+    btn(peer.linked?tr('Rimuovi equivalenza','Remove equivalence'):tr('Conferma equivalenza','Confirm equivalence'),()=>{if(confirm(peer.linked?tr('Rimuovere il collegamento tra queste revisioni?','Remove this revision link?'):tr('Confermi che le due domande verificano esattamente la stessa conoscenza?','Confirm that both questions test exactly the same knowledge?')))mutate(()=>service.setQuestionEquivalence(org,scope,row.revisionId,peer.revisionId,!peer.linked),load,feedback)},false,peer.linked?'unlink':'link'))):notice(tr('Nessuna corrispondenza. Prova a cercare per parole chiave.','No matches. Try a keyword search.')));
+  }
+  async function search(){
+   if(locked||!current())return;locked=true;setBusy(true);
+   try{replace(feedback);await load()}catch(e){if(current())replace(feedback,notice(error(e),true))}
+   finally{locked=false;if(current())setBusy(false)}
+  }
+  replace(editor,h('section',{class:'panel stack compact'},h('h3',{},tr('Equivalenze tra corsi','Cross-course equivalences')),h('strong',{},textFor(row)),notice(tr('Le corrispondenze sono suggerimenti testuali, non equivalenze automatiche. Conferma solo le domande che verificano la stessa conoscenza. Il collegamento vale per queste revisioni.','Text matches are suggestions, not automatic equivalences. Confirm only questions testing the same knowledge. The link applies to these revisions.')),h('form',{onSubmit:e=>{e.preventDefault();search()}},input,btn(tr('Cerca','Search'),search,false,'search')),results,feedback,actions(btn(tr('Chiudi','Close'),closeEditor,false,'x'))));search();
  }
  async function loadQuestions(){
   if(!selected||!current())return;const token=++request,course=selected;

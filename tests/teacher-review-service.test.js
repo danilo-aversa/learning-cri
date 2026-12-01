@@ -27,6 +27,9 @@ function setup(role='teacher'){
   if(name==='cri_qb_authoring_metadata')return ok({objectives:[{id:ids.version,title:bi('Objective')}],groups:[]});
   if(name==='cri_qb_save_question')return ok({id:args.p_question||ids.draft,revisionId:ids.review,revision:args.p_expected?2:1});
   if(name==='cri_qb_set_group')return ok(args.p_group||ids.version);
+  if(name==='cri_qb_equivalence_candidates')return ok([{id:ids.draft,revisionId:ids.review,prompt:bi('Paraphrase'),own:false,linked:false,exact:false}]);
+  if(name==='cri_qb_set_equivalence')return ok(true);
+  if(name==='cri_qb_share_direct')return ok(ids.review);
   if(name==='cri_qb_duplicate_candidates')return ok([{id:ids.draft,revisionId:ids.review,prompt:bi('Question'),own:true}]);
   if(name==='cri_qb_adoption_catalog')return ok([{id:ids.draft,revisionId:ids.review,revision:2,prompt:bi('Question'),own:false}]);
   if(name==='cri_qb_adopt_revision')return ok({adoptionId:ids.version,questionId:args.p_question,revisionId:args.p_revision,revision:2,payload:{id:'qb-adopt-'+ids.version,prompt:bi('Question'),options:[bi('A'),bi('B')],correct:1,explanation:bi('Explanation'),concept:args.p_concept,moduleId:args.p_module}});
@@ -105,4 +108,18 @@ test('adoption catalog and receipt bind exact course, source revision and local 
  assert.equal(receipt.payload.correct,1);
  assert.deepEqual(x.calls.find(c=>c[1]==='cri_qb_adopt_revision')[2],{p_course:ids.version,p_question:ids.draft,p_revision:ids.review,p_concept:'c1',p_module:'m1'});
  await assert.rejects(async()=>x.service.adoptQuestionRevision(ids.org,ids.version,ids.draft,ids.review,'constructor','m1'),{code:'invalid-question'});
+});
+
+test('direct sharing requires rights and sends no independent reviewer',async()=>{
+ const x=setup();await x.service.access();assert.equal(await x.service.shareQuestionDirect(ids.org,ids.draft,ids.review,true),ids.review);
+ assert.deepEqual(x.calls.find(c=>c[1]==='cri_qb_share_direct')[2],{p_question:ids.draft,p_revision:ids.review,p_confirm_rights:true});
+ await assert.rejects(async()=>x.service.shareQuestionDirect(ids.org,ids.draft,ids.review,false),{code:'invalid-review'});
+});
+test('cross-course equivalence uses exact revision IDs and explicit confirmation',async()=>{
+ const x=setup();await x.service.access();
+ const rows=await x.service.equivalenceCandidates(ids.org,ids.version,ids.draft,'Question');assert.equal(rows[0].own,false);
+ assert.equal(await x.service.setQuestionEquivalence(ids.org,ids.version,ids.draft,rows[0].revisionId,true),true);
+ assert.deepEqual(x.calls.find(c=>c[1]==='cri_qb_set_equivalence')[2],{p_course:ids.version,p_revision:ids.draft,p_peer:ids.review,p_link:true});
+ await assert.rejects(async()=>x.service.setQuestionEquivalence(ids.org,ids.version,ids.draft,ids.draft,true),{code:'invalid-question'});
+ const reviewer=setup('reviewer');await reviewer.service.access();await assert.rejects(()=>reviewer.service.equivalenceCandidates(ids.org,ids.version,ids.draft),{code:'forbidden'});
 });
