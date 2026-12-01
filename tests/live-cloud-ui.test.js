@@ -8,6 +8,11 @@ class Element {
  append(...nodes){this.children.push(...nodes)}
  replaceChildren(...nodes){this.children=nodes}
  setAttribute(k,v){this.attrs[k]=String(v)}
+ getAttribute(k){return Object.hasOwn(this.attrs,k)?String(this.attrs[k]):null}
+ hasAttribute(k){return Object.hasOwn(this.attrs,k)}
+ removeAttribute(k){delete this.attrs[k]}
+ get title(){return this.getAttribute('title')||''}
+ set title(v){this.setAttribute('title',v)}
  addEventListener(k,v){this.events[k]=v}
  showModal(){this.open=true}
  close(){this.open=false}
