@@ -74,3 +74,13 @@ test('catalogue separates staff visibility from exact personal enrollments and p
  assert.deepEqual(studyCatalogue([course],[],progress,'me'),[]);
  assert.deepEqual(studyCatalogue([course],[{edition_id:'missing',user_id:'me'}],progress,'me'),[]);
 });
+
+test('load rejects role, archive and ownership changes during content fetch',async()=>{
+ for(const delta of [{owner:false},{archived:true},{organization:'other'},{course_uid:'d4000000-0000-4000-8000-000000000002'}])await assert.rejects(fake({scopeRows:[access,{...access,...delta}]}).cloud.load(id),/course-changed/);
+ await assert.rejects(fake({scopeRows:[{...access,staff:false},{...access,staff:false}]}).cloud.load(id),/course-unavailable/);
+});
+test('duplicate progress kinds and null rows are not silently accepted',async()=>{
+ const progress={kind:'reader',revision:2,payload:{completed:[]}},scope={scopeRows:[learnerScope,learnerScope],versionRows:[publishedVersion,publishedVersion]};
+ await assert.rejects(fake({...scope,progressRows:[progress,progress]}).cloud.load(id,edition),/invalid-progress/);
+ await assert.rejects(fake({...scope,progressRows:[null]}).cloud.load(id,edition),/invalid-progress/);
+});

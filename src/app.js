@@ -3,9 +3,9 @@ import {contentLanguage} from './course-info.js?v=1';
 import {createHomeworkCloud} from './homework-cloud.js?v=qb-direct1';
 import {createHomeworkCloudUI} from './homework-cloud-ui.js?v=loading1';
 import {createHomework} from './homework-ui.js?v=qb7';
-import {createCourseCloud} from './course-cloud.js?v=consolidation2';
+import {createCourseCloud} from './course-cloud.js?v=consolidation6';
 import {createProgressSync} from './progress-sync.js?v=1';
-import {createPersonalCourseView} from './course-personal-ui.js?v=consolidation2';
+import {createPersonalCourseView} from './course-personal-ui.js?v=consolidation6';
 import {createTeacherNavigation} from './teacher-area-ui.js?v=teacher-entry2';
 import {createHomeCarousel,homeTasks} from './home-dashboard.js?v=surface1';
 import {upcoming} from './calendar-core.js?v=homework2';
@@ -51,7 +51,7 @@ function bootstrap({demo,validate,score,moveBlock,initialState,normalizeState,sh
  const root=document.getElementById("app"), publicDemo=demo, packageKey="learning-cri-local-course-v1";
  const demoKey="learning-cri-v01";
  let storage=demoKey,state,storageError=false,studioSandbox=null,lastSaved=null,saveReason=null;
- let cloudActive=null,cloudGeneration=0,cloudVerifying=false;
+ let cloudActive=null,cloudGeneration=0,cloudVerifying=false,cloudRouteEpoch=0;
  const courseCloud=cloudAccountEnabled?createCourseCloud():null;
  const cloudStore=new Map();
  const progressNotice=()=>{const el=document.getElementById('cloud-progress-status'),retry=document.getElementById('cloud-progress-retry');if(el&&cloudActive){const s=cloudActive.sync.status();el.textContent=s.conflict?tr('Avanzamento modificato su un altro dispositivo. Le modifiche locali non sono sincronizzate.','Progress changed on another device. Local changes are not synced.'):s.failed==='progress-capacity'?tr('I dati superano il limite di salvataggio. Le modifiche non sono sincronizzate.','Data exceeds the save limit. Changes are not synced.'):s.failed?tr('Salvataggio cloud non riuscito: modifiche non sincronizzate.','Cloud save failed: unsynced changes.'):s.pending?tr('Salvataggio cloud in corso…','Saving to cloud…'):s.dirty?tr('Modifiche non sincronizzate.','Unsynced changes.'):tr('Avanzamento sincronizzato','Progress synced');if(retry)retry.hidden=!s.failed||s.conflict||s.failed==='progress-capacity'||s.pending;}};
@@ -243,9 +243,9 @@ function bootstrap({demo,validate,score,moveBlock,initialState,normalizeState,sh
  async function verifyCloud(){if(!cloudActive||cloudVerifying||navigator.onLine===false)return;cloudVerifying=true;const active=cloudActive;try{const checked=await courseCloud.verify(active.version,active.user,active.edition);if(cloudActive===active&&(checked.status!==active.status||checked.staff!==active.staff||checked.owner!==active.owner||checked.archived!==active.archived))throw Error('course-changed')}catch(e){if(cloudActive===active&&e?.message!=='network-unavailable'&&navigator.onLine!==false){restoreCloud();goto('cloud-courses')}}finally{cloudVerifying=false}}
 
  async function activateCloudCourse(row,edition,user,view=null,lessonId=null,destination=null){
-   if(!canCloseCloud())return;
-   const selection=++cloudGeneration;
-   try{const loaded=await courseCloud.load(row.id,edition);if((view&&!view.isConnected)||selection!==cloudGeneration)return;if(loaded.user!==user)throw Error('account-changed');
+   const selection=++cloudGeneration,sourceRoute=location.hash,routeEpoch=cloudRouteEpoch;
+   const current=()=>selection===cloudGeneration&&sourceRoute===location.hash&&routeEpoch===cloudRouteEpoch&&(!view||view.isConnected);
+   try{const loaded=await courseCloud.load(row.id,edition);if(!current())return;if(loaded.user!==user)throw Error('account-changed');if(!canCloseCloud()){if(current())render(false);return}
      restoreCloud();const previous={demo,state,storage,lastSaved,storageError,saveReason},currentPrefs=prefs();
      cloudActive={...loaded,previous,activation:cloudGeneration,sync:createProgressSync({saved:loaded.progress,write:(kind,revision,payload)=>courseCloud.saveProgress(loaded.version,loaded.user,kind,revision,payload,loaded.edition),read:kind=>courseCloud.readProgress(loaded.version,loaded.user,kind,loaded.edition),onChange:progressNotice})};
      demo=loaded.course;
@@ -253,7 +253,7 @@ function bootstrap({demo,validate,score,moveBlock,initialState,normalizeState,sh
      const reader=loaded.progress.find(r=>r.kind==='reader');state=reader?normalizeState(reader.payload):{...initialState(),...currentPrefs};state.studioDrafts=Object.create(null);
      storage='cloud/'+loaded.version+'/'+(loaded.edition||'preview')+'/'+loaded.user;lastSaved=null;storageError=false;saveReason=null;editorId=null;editorUndo=[];editorRedo=[];calendar.invalidateCloud();
      if(destination==='home-resume'){const next=lBy(state.last)&&!state.completed.includes(state.last)?lBy(state.last):demo.lessons.find(l=>!state.completed.includes(l.id));goto(next?'lesson/'+next.id:'course')}else goto(destination||(lessonId&&lBy(lessonId)?'lesson/'+lessonId:'course'));
-   }catch{if(selection===cloudGeneration&&(!view||view.isConnected)){render(false);status(tr('Impossibile aprire il corso. Verifica accesso e integrità.','Cannot open course. Check access and integrity.'))}}
+   }catch{if(current()){render(false);status(tr('Impossibile aprire il corso. Verifica accesso e integrità.','Cannot open course. Check access and integrity.'))}}
  }
  function cloudCourses(teacherMode=false){
    if(!courseCloud)return stack(heading(tr('I miei corsi','My courses'),'home'));
@@ -262,7 +262,7 @@ function bootstrap({demo,validate,score,moveBlock,initialState,normalizeState,sh
      onOpen:(row,edition,user)=>activateCloudCourse(row,edition,user,view),onEdit:openTeacherCourse,teacherMode,initialCourseId:teacherMode?teacherSelected?.id:null,initialTab:teacherMode?teacherSelected?.tab:null,initialEdition:teacherMode?teacherSelected?.edition:null,onCourseSelected:teacherMode?(id,tab,edition=null)=>{teacherSelected=id?{id,tab,edition}:null}:null,onCatalogueBack:()=>{teacherSelected=null;goto(teacherCatalogueRoute)},onGoTeacher:c=>{if(!canCloseCloud()||!c?.staff)return;restoreCloud();teacherSelected={id:c.id,tab:'program'};teacherTrail='courses';goto(teacherCourseRoute())},onVersions:(c,user)=>{teacherReviewScope={user,org:c.organization_id,courseId:c.course_id};goto('teacher/versions')},onQuestions:teacherQuestions,onBank:(c,user)=>{teacherReviewScope={user,org:c.organization_id,courseId:c.course_id,courseUid:c.id};goto('teacher/bank')},onHomework:homeworkCloudEnabled?(c,v,e,u)=>activateCloudCourse(v,e,u,view,null,'homework-cloud-studio'):null,onCalendar:(c,v,e,u)=>activateCloudCourse(v,e,u,view,null,'calendar'),onRefresh:()=>render(false),canNavigate:canCloseCloud,refreshIcons:createIcons,current:v=>v.isConnected&&ticket===cloudGeneration});
    return view;
  }
- async function openCalendarEdition(edition,lessonId=null,destination=null){try{const {user,courses}=await courseCloud.list();const c=courses.find(c=>c.editions.some(e=>e.id===edition)),e=c?.editions.find(e=>e.id===edition),v=c?.versions.find(v=>v.course_version===e?.course_version);if(v)await activateCloudCourse(v,edition,user,null,lessonId,destination)}catch{status(tr('Corso non disponibile.','Course unavailable.'))}}
+ async function openCalendarEdition(edition,lessonId=null,destination=null){const selection=++cloudGeneration,sourceRoute=location.hash,routeEpoch=cloudRouteEpoch;const current=()=>selection===cloudGeneration&&sourceRoute===location.hash&&routeEpoch===cloudRouteEpoch;try{const {user,courses}=await courseCloud.list();if(!current())return;const c=courses.find(c=>c.editions.some(e=>e.id===edition)),e=c?.editions.find(e=>e.id===edition),v=c?.versions.find(v=>v.course_version===e?.course_version);if(v)await activateCloudCourse(v,edition,user,null,lessonId,destination);else status(tr('Corso non disponibile.','Course unavailable.'))}catch{if(current())status(tr('Corso non disponibile.','Course unavailable.'))}}
  function courses(){if(courseCloud){teacherSelected=null;teacherTrail=null;teacherCatalogueRoute='courses';return cloudCourses()}const done=completedCount(),total=demo.lessons.length;return stack(heading(t("courses"),"home"),h("section",{class:"panel catalog-card stack"},sectionHead(courseTitle(),"book-open"),h("p",{class:"muted"},isLocal()?demo.modules.length+" "+t("modules")+" · "+total+" "+t("lessonsMany"):t("module")),h("div",{class:"course-summary"},ring(percent(done,total),t("progress")),stack(h("p",{},done+" / "+total+" "+t("lessonsMany")+" "+t("done")),progress())),actions(btn(t("open"),()=>goto("course"),true,"arrow-right"))),actions(courseCloud?btn(tr('I miei corsi','My courses'),()=>goto('cloud-courses'),false,'book-open'):null,cloudActive?btn(tr('Chiudi corso cloud','Close cloud course'),()=>{if(canCloseCloud()){restoreCloud();goto('courses')}},false,'x'):btn(t('importCourse'),()=>goto('import'),false,'upload'))); }
  function course(){
    const row=(l,i)=>{const done=state.completed.includes(l.id);return h("li",{class:"list-row lesson-row"},h("div",{class:"lesson-label"},h("span",{class:"lesson-index"+(done?" is-complete":""),"aria-label":done?t("lessonComplete"):null},done?icon("check"):String(i+1).padStart(2,"0")),h("span",{class:"lesson-name"},loc(l.title),done?h("small",{class:"muted"},t("lessonComplete")):null)),h("div",{class:"lesson-row-actions"},btn(t("printLesson"),()=>goto("print-lesson/"+l.id),false,"printer"),btn(t("open"),()=>goto("lesson/"+l.id),false,"arrow-right")))};
@@ -1170,6 +1170,7 @@ function bootstrap({demo,validate,score,moveBlock,initialState,normalizeState,sh
  }
  const errors=validate(demo);if(errors.length){root.textContent="Invalid demo content: "+errors.join(", ");return}
  window.addEventListener("hashchange",()=>{
+    cloudRouteEpoch++;
     const target=location.hash.slice(1)||'home';if(previousRoute?.startsWith('homework-cloud')&&!homeworkCloud.canLeave(target)){history.replaceState(history.state,'','#'+previousRoute);return}
     if(previousRoute?.split(/[/?]/)[0]==='teacher'&&previousRoute!==(location.hash.slice(1)||'home')&&!teacherWorkspace.canLeave()){
       history.replaceState(history.state,'','#'+previousRoute);return;
