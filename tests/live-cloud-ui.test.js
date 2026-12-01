@@ -117,10 +117,10 @@ test('Theme tool changes the live presentation at the same index and reveal, and
 });
 test('Multiple committees retain organization choice, not a theme gate',async()=>{const x=harness({organizations:[{id:'one',name:'One'},{id:'two',name:'Two'}]}),view=x.api.render('l1');await settle();assert.equal(x.calls.some(c=>c.a==='start'),false);assert.equal(view.querySelector('.live-theme-dialog').open,false);button(view,'Annulla').click();assert.equal(x.route,'lesson/l1');x.api.unmount();await settle();assert.equal(x.calls.some(c=>['start','end'].includes(c.a)),false);assert.equal(x.timers.size,0)});
 
-test('Question Bank manifest must pass after theme choice and before starting cloud Classroom',async()=>{
+test('Question Bank manifest must pass before automatic or explicit Classroom start',async()=>{
  let verified=0;
  const good=harness({lessonScope:{organization:'org',user:'teacher',version:'v3',verifyQuestions:async()=>{verified++;return {status:'pinned',count:1}}}});
- const gv=good.api.render('l1');await settle();assert.equal(verified,0);await startSession(gv);assert.equal(verified,1);assert.equal(good.calls.filter(c=>c.a==='start').length,1);good.api.unmount();await settle();
- const bad=harness({lessonScope:{organization:'org',user:'teacher',version:'v3',verifyQuestions:async()=>{throw Error('classroom-question-manifest-invalid')}}});
- const v=bad.api.render('l1');await startSession(v);assert.equal(bad.calls.some(c=>c.a==='start'),false);assert.match(v.textContent,/Verifica delle revisioni non riuscita/);bad.api.unmount();await settle();
+ const gv=good.api.render('l1');await startSession(gv);assert.equal(verified,1);assert.equal(good.calls.filter(c=>c.a==='start').length,1);good.api.unmount();await settle();
+ let blocked=0;const bad=harness({lessonScope:{organization:'org',user:'teacher',version:'v3',verifyQuestions:async()=>{blocked++;throw Error('classroom-question-manifest-invalid')}}});
+ const v=bad.api.render('l1');await settle();assert.equal(blocked,1);assert.equal(bad.calls.some(c=>c.a==='start'),false);assert.match(v.textContent,/Verifica delle revisioni non riuscita/);await startSession(v);assert.equal(blocked,2);assert.equal(bad.calls.some(c=>c.a==='start'),false);bad.api.unmount();await settle();
 });
