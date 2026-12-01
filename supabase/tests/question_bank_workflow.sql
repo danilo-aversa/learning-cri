@@ -199,5 +199,24 @@ do $$ declare e uuid:='fa400000-0000-4000-8000-000000000001';rows jsonb;begin
 end $$;
 reset role;
 
+-- Replace a currently shared revision, not the immutable attempt that used it.
+set local role authenticated;
+select set_config('request.jwt.claims','{"sub":"fa000000-0000-4000-8000-000000000001","role":"authenticated","is_anonymous":false}',true);
+do $$ declare c uuid:='fa200000-0000-4000-8000-000000000001';q uuid:=current_setting('qbqa.a_question')::uuid;old uuid:=current_setting('qbqa.a_revision')::uuid;row jsonb;newrow jsonb;sid uuid;begin
+ row:=public.cri_qb_search_course_bank(c,'revisionata',null,50)->0;
+ newrow:=public.cri_qb_save_question(c,q,old,jsonb_build_object('prompt',jsonb_build_object('it','Nuovo testo QA','en','New QA text'),'options',row->'payload'->'options','correct',row->'payload'->'correct','explanation',row->'payload'->'explanation'),(row->>'objectiveId')::uuid,null,'Fixture QA',3);
+ begin perform public.cri_qb_share_direct(q,(newrow->>'revisionId')::uuid,false);raise exception 'share without rights';exception when insufficient_privilege then null;end;
+ sid:=public.cri_qb_share_direct(q,(newrow->>'revisionId')::uuid,true);
+ if sid<>public.cri_qb_share_direct(q,(newrow->>'revisionId')::uuid,true) then raise exception 'replacement not idempotent';end if;
+ row:=public.cri_qb_search_course_bank(c,'Nuovo testo QA',null,50)->0;
+ if row->>'sharedRevisionId'<>newrow->>'revisionId' or row->>'visibility'<>'shared' then raise exception 'replacement visibility';end if;
+ perform set_config('qbqa.new_revision',newrow->>'revisionId',true);
+end $$;
+reset role;
+do $$ declare q uuid:=current_setting('qbqa.a_question')::uuid;begin
+ if (select count(*) from cri_question_private.question_shares where question_id=q and revoked_at is null)<>1 or not exists(select 1 from cri_question_private.question_shares where question_id=q and revision_id=current_setting('qbqa.a_revision')::uuid and revoked_at is not null) then raise exception 'replacement active/share audit';end if;
+ if not exists(select 1 from cri_question_private.quiz_attempt_items where question_id=q and revision_id=current_setting('qbqa.a_revision')::uuid) then raise exception 'historical attempt pin changed';end if;
+end $$;
+
 rollback;
-select 'QB SEARCH AND HISTORY PASS' result;
+select 'QB SEARCH, HISTORY AND SHARE REPLACEMENT PASS' result;
