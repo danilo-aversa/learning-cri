@@ -1,66 +1,118 @@
-/* Text entry: a single, quiet field surface throughout the portal.
+/* Portal controls: a single, quiet field surface throughout the interface.
+   Never apply this treatment to rendered teaching materials or slide content.
    Keep the border geometry stable. Never hide keyboard focus, invalid states,
    or the affordance on touch/high-contrast devices. Loaded after page styles. */
-:root body :is(input:not([type]),input:is([type=text],[type=search],[type=email],[type=password],[type=url],[type=tel],[type=number]),textarea,[contenteditable=true],[contenteditable=plaintext-only],.studio-writing[contenteditable=true]):not(:where(.search-box input,.cri-type-search input,.studio-step-title-input,.diagram-inline-text,.diagram-edge-input)){
+:root body :is(input:not([type]),input:is([type=text],[type=search],[type=email],[type=password],[type=url],[type=tel],[type=number]),textarea,[contenteditable=true],[contenteditable=plaintext-only],.studio-writing[contenteditable=true]):not(:where(.search-box input,.cri-type-search input,.studio-step-title-input,.diagram-inline-text,.diagram-edge-input)):not(:where(.lesson-view:not(.wiki-index,.wiki-article,.wiki-editor) .lesson-document *, .lesson-print-preview .lesson-document *, .reader-visual:not(.studio-visual-editor) *, .inline-quiz *, .gallery-specimen-preview *, .live-slide *, .live-slide-measure *, .live-preview-body *, .live-screen-body *)){
   border:var(--stroke) solid var(--control-border);
   background-color:transparent;
 }
-:root body :is(.search-box,.cri-type-search):has(input):not([hidden]){
+:root body :is(.search-box,.cri-type-search):has(input):not([hidden]):not(:where(.lesson-view:not(.wiki-index,.wiki-article,.wiki-editor) .lesson-document *, .lesson-print-preview .lesson-document *, .reader-visual:not(.studio-visual-editor) *, .inline-quiz *, .gallery-specimen-preview *, .live-slide *, .live-slide-measure *, .live-preview-body *, .live-screen-body *)){
   border-color:var(--control-border);
   background-color:transparent;
 }
 /* The surrounding search control owns the only visible border. */
-:root body :is(.search-box,.cri-type-search) input{
+:root body :is(.search-box,.cri-type-search) input:not(:where(.lesson-view:not(.wiki-index,.wiki-article,.wiki-editor) .lesson-document *, .lesson-print-preview .lesson-document *, .reader-visual:not(.studio-visual-editor) *, .inline-quiz *, .gallery-specimen-preview *, .live-slide *, .live-slide-measure *, .live-preview-body *, .live-screen-body *)){
   border:0;
   background-color:transparent;
 }
-:root body :is(.studio-step-title-input,.diagram-inline-text,.diagram-edge-input):not(:focus){
+:root body :is(.studio-step-title-input,.diagram-inline-text,.diagram-edge-input):not(:focus):not(:where(.lesson-view:not(.wiki-index,.wiki-article,.wiki-editor) .lesson-document *, .lesson-print-preview .lesson-document *, .reader-visual:not(.studio-visual-editor) *, .inline-quiz *, .gallery-specimen-preview *, .live-slide *, .live-slide-measure *, .live-preview-body *, .live-screen-body *)){
   outline:var(--stroke) solid var(--control-border);
   outline-offset:calc(-1 * var(--stroke));
 }
 @media (hover:hover) and (pointer:fine) and (forced-colors:none){
-  :root:not([data-contrast=high]) body :is(input:not([type]),input:is([type=text],[type=search],[type=email],[type=password],[type=url],[type=tel],[type=number]),textarea,[contenteditable=true],[contenteditable=plaintext-only],.studio-writing[contenteditable=true]):not(:where(.search-box input,.cri-type-search input,.studio-step-title-input,.diagram-inline-text,.diagram-edge-input)):not(:is(:hover,:focus,[aria-invalid=true],:user-invalid)){
+  :root:not([data-contrast=high]) body :is(input:not([type]),input:is([type=text],[type=search],[type=email],[type=password],[type=url],[type=tel],[type=number]),textarea,[contenteditable=true],[contenteditable=plaintext-only],.studio-writing[contenteditable=true]):not(:where(.search-box input,.cri-type-search input,.studio-step-title-input,.diagram-inline-text,.diagram-edge-input)):not(:is(:hover,:focus,[aria-invalid=true],:user-invalid)):not(:where(.lesson-view:not(.wiki-index,.wiki-article,.wiki-editor) .lesson-document *, .lesson-print-preview .lesson-document *, .reader-visual:not(.studio-visual-editor) *, .inline-quiz *, .gallery-specimen-preview *, .live-slide *, .live-slide-measure *, .live-preview-body *, .live-screen-body *)){
     border-color:transparent;
   }
-  :root:not([data-contrast=high]) body :is(.search-box,.cri-type-search):has(input):not([hidden]):not(:is(:hover,:focus-within,:has(input[aria-invalid=true],input:user-invalid))){
+  :root:not([data-contrast=high]) body :is(.search-box,.cri-type-search):has(input):not([hidden]):not(:is(:hover,:focus-within,:has(input[aria-invalid=true],input:user-invalid))):not(:where(.lesson-view:not(.wiki-index,.wiki-article,.wiki-editor) .lesson-document *, .lesson-print-preview .lesson-document *, .reader-visual:not(.studio-visual-editor) *, .inline-quiz *, .gallery-specimen-preview *, .live-slide *, .live-slide-measure *, .live-preview-body *, .live-screen-body *)){
     border-color:transparent;
   }
-  :root:not([data-contrast=high]) body :is(.studio-step-title-input,.diagram-inline-text,.diagram-edge-input):not(:is(:hover,:focus,[aria-invalid=true],:user-invalid)){
+  :root:not([data-contrast=high]) body :is(.studio-step-title-input,.diagram-inline-text,.diagram-edge-input):not(:is(:hover,:focus,[aria-invalid=true],:user-invalid)):not(:where(.lesson-view:not(.wiki-index,.wiki-article,.wiki-editor) .lesson-document *, .lesson-print-preview .lesson-document *, .reader-visual:not(.studio-visual-editor) *, .inline-quiz *, .gallery-specimen-preview *, .live-slide *, .live-slide-measure *, .live-preview-body *, .live-screen-body *)){
     outline-color:transparent;
   }
 }
-:root body :is(input:not([type]),input:is([type=text],[type=search],[type=email],[type=password],[type=url],[type=tel],[type=number]),textarea,[contenteditable=true],[contenteditable=plaintext-only],.studio-writing[contenteditable=true]):not(:where(.search-box input,.cri-type-search input,.studio-step-title-input,.diagram-inline-text,.diagram-edge-input)):focus{
+:root body :is(input:not([type]),input:is([type=text],[type=search],[type=email],[type=password],[type=url],[type=tel],[type=number]),textarea,[contenteditable=true],[contenteditable=plaintext-only],.studio-writing[contenteditable=true]):not(:where(.search-box input,.cri-type-search input,.studio-step-title-input,.diagram-inline-text,.diagram-edge-input)):focus:not(:where(.lesson-view:not(.wiki-index,.wiki-article,.wiki-editor) .lesson-document *, .lesson-print-preview .lesson-document *, .reader-visual:not(.studio-visual-editor) *, .inline-quiz *, .gallery-specimen-preview *, .live-slide *, .live-slide-measure *, .live-preview-body *, .live-screen-body *)){
   border-color:var(--control-border);
 }
-:root body :is(.search-box,.cri-type-search):has(input):not([hidden]):focus-within{
+:root body :is(.search-box,.cri-type-search):has(input):not([hidden]):focus-within:not(:where(.lesson-view:not(.wiki-index,.wiki-article,.wiki-editor) .lesson-document *, .lesson-print-preview .lesson-document *, .reader-visual:not(.studio-visual-editor) *, .inline-quiz *, .gallery-specimen-preview *, .live-slide *, .live-slide-measure *, .live-preview-body *, .live-screen-body *)){
   border-color:var(--accent);
 }
-:root body :is(.search-box,.cri-type-search):has(input:focus-visible){
+:root body :is(.search-box,.cri-type-search):has(input:focus-visible):not(:where(.lesson-view:not(.wiki-index,.wiki-article,.wiki-editor) .lesson-document *, .lesson-print-preview .lesson-document *, .reader-visual:not(.studio-visual-editor) *, .inline-quiz *, .gallery-specimen-preview *, .live-slide *, .live-slide-measure *, .live-preview-body *, .live-screen-body *)){
   outline:var(--focus-width) solid var(--focus-ring);
   outline-offset:var(--focus-offset);
 }
-:root body :is(.search-box,.cri-type-search) input:focus-visible{
+:root body :is(.search-box,.cri-type-search) input:focus-visible:not(:where(.lesson-view:not(.wiki-index,.wiki-article,.wiki-editor) .lesson-document *, .lesson-print-preview .lesson-document *, .reader-visual:not(.studio-visual-editor) *, .inline-quiz *, .gallery-specimen-preview *, .live-slide *, .live-slide-measure *, .live-preview-body *, .live-screen-body *)){
   outline:none;
   box-shadow:none;
 }
 /* Explicit errors and user-triggered native validation take precedence. */
-:root body :is(input:not([type]),input:is([type=text],[type=search],[type=email],[type=password],[type=url],[type=tel],[type=number]),textarea,[contenteditable=true],[contenteditable=plaintext-only],.studio-writing[contenteditable=true]):not(:where(.search-box input,.cri-type-search input,.studio-step-title-input,.diagram-inline-text,.diagram-edge-input)):is([aria-invalid=true],:user-invalid),
-:root body :is(.search-box,.cri-type-search):has(input):not([hidden]):has(input:is([aria-invalid=true],:user-invalid)){
+:root body :is(input:not([type]),input:is([type=text],[type=search],[type=email],[type=password],[type=url],[type=tel],[type=number]),textarea,[contenteditable=true],[contenteditable=plaintext-only],.studio-writing[contenteditable=true]):not(:where(.search-box input,.cri-type-search input,.studio-step-title-input,.diagram-inline-text,.diagram-edge-input)):is([aria-invalid=true],:user-invalid):not(:where(.lesson-view:not(.wiki-index,.wiki-article,.wiki-editor) .lesson-document *, .lesson-print-preview .lesson-document *, .reader-visual:not(.studio-visual-editor) *, .inline-quiz *, .gallery-specimen-preview *, .live-slide *, .live-slide-measure *, .live-preview-body *, .live-screen-body *)),
+:root body :is(.search-box,.cri-type-search):has(input):not([hidden]):has(input:is([aria-invalid=true],:user-invalid)):not(:where(.lesson-view:not(.wiki-index,.wiki-article,.wiki-editor) .lesson-document *, .lesson-print-preview .lesson-document *, .reader-visual:not(.studio-visual-editor) *, .inline-quiz *, .gallery-specimen-preview *, .live-slide *, .live-slide-measure *, .live-preview-body *, .live-screen-body *)){
   border-color:var(--error);
 }
-:root body :is(.studio-step-title-input,.diagram-inline-text,.diagram-edge-input):is([aria-invalid=true],:user-invalid){
+:root body :is(.studio-step-title-input,.diagram-inline-text,.diagram-edge-input):is([aria-invalid=true],:user-invalid):not(:where(.lesson-view:not(.wiki-index,.wiki-article,.wiki-editor) .lesson-document *, .lesson-print-preview .lesson-document *, .reader-visual:not(.studio-visual-editor) *, .inline-quiz *, .gallery-specimen-preview *, .live-slide *, .live-slide-measure *, .live-preview-body *, .live-screen-body *)){
   outline:var(--stroke) solid var(--error);
   outline-offset:calc(-1 * var(--stroke));
 }
 @media (forced-colors:active){
-  :root body :is(input:not([type]),input:is([type=text],[type=search],[type=email],[type=password],[type=url],[type=tel],[type=number]),textarea,[contenteditable=true],[contenteditable=plaintext-only],.studio-writing[contenteditable=true]):not(:where(.search-box input,.cri-type-search input,.studio-step-title-input,.diagram-inline-text,.diagram-edge-input)),
-  :root body :is(.search-box,.cri-type-search):has(input):not([hidden]){
+  :root body :is(input:not([type]),input:is([type=text],[type=search],[type=email],[type=password],[type=url],[type=tel],[type=number]),textarea,[contenteditable=true],[contenteditable=plaintext-only],.studio-writing[contenteditable=true]):not(:where(.search-box input,.cri-type-search input,.studio-step-title-input,.diagram-inline-text,.diagram-edge-input)):not(:where(.lesson-view:not(.wiki-index,.wiki-article,.wiki-editor) .lesson-document *, .lesson-print-preview .lesson-document *, .reader-visual:not(.studio-visual-editor) *, .inline-quiz *, .gallery-specimen-preview *, .live-slide *, .live-slide-measure *, .live-preview-body *, .live-screen-body *)),
+  :root body :is(.search-box,.cri-type-search):has(input):not([hidden]):not(:where(.lesson-view:not(.wiki-index,.wiki-article,.wiki-editor) .lesson-document *, .lesson-print-preview .lesson-document *, .reader-visual:not(.studio-visual-editor) *, .inline-quiz *, .gallery-specimen-preview *, .live-slide *, .live-slide-measure *, .live-preview-body *, .live-screen-body *)){
     border-color:ButtonText;
   }
-  :root body :is(.studio-step-title-input,.diagram-inline-text,.diagram-edge-input):not(:focus){
+  :root body :is(.studio-step-title-input,.diagram-inline-text,.diagram-edge-input):not(:focus):not(:where(.lesson-view:not(.wiki-index,.wiki-article,.wiki-editor) .lesson-document *, .lesson-print-preview .lesson-document *, .reader-visual:not(.studio-visual-editor) *, .inline-quiz *, .gallery-specimen-preview *, .live-slide *, .live-slide-measure *, .live-preview-body *, .live-screen-body *)){
     outline-color:ButtonText;
   }
-  :root body :is(.search-box,.cri-type-search):has(input:focus-visible){
+  :root body :is(.search-box,.cri-type-search):has(input:focus-visible):not(:where(.lesson-view:not(.wiki-index,.wiki-article,.wiki-editor) .lesson-document *, .lesson-print-preview .lesson-document *, .reader-visual:not(.studio-visual-editor) *, .inline-quiz *, .gallery-specimen-preview *, .live-slide *, .live-slide-measure *, .live-preview-body *, .live-screen-body *)){
     outline-color:Highlight;
   }
+}
+
+/* Native and searchable dropdown triggers use the same quiet field treatment.
+   Keep the arrow, the option list and the menu's own surface visible. */
+:where(select:not([multiple]):not([size]:not([size='1']))):not(:where(.lesson-view:not(.wiki-index,.wiki-article,.wiki-editor) .lesson-document *, .lesson-print-preview .lesson-document *, .reader-visual:not(.studio-visual-editor) *, .inline-quiz *, .gallery-specimen-preview *, .live-slide *, .live-slide-measure *, .live-preview-body *, .live-screen-body *)){
+  min-block-size:var(--target);
+  padding:var(--space-1) var(--space-2);
+  border-radius:var(--br-standard);
+}
+:root body select:not([multiple]):not([size]:not([size='1'])):not(:where(.calendar-source-select select)):not(:where(.lesson-view:not(.wiki-index,.wiki-article,.wiki-editor) .lesson-document *, .lesson-print-preview .lesson-document *, .reader-visual:not(.studio-visual-editor) *, .inline-quiz *, .gallery-specimen-preview *, .live-slide *, .live-slide-measure *, .live-preview-body *, .live-screen-body *)),
+:root body .cri-type-picker>summary:not(:where(.lesson-view:not(.wiki-index,.wiki-article,.wiki-editor) .lesson-document *, .lesson-print-preview .lesson-document *, .reader-visual:not(.studio-visual-editor) *, .inline-quiz *, .gallery-specimen-preview *, .live-slide *, .live-slide-measure *, .live-preview-body *, .live-screen-body *)),
+:root body .calendar-source-select:has(select):not(:where(.lesson-view:not(.wiki-index,.wiki-article,.wiki-editor) .lesson-document *, .lesson-print-preview .lesson-document *, .reader-visual:not(.studio-visual-editor) *, .inline-quiz *, .gallery-specimen-preview *, .live-slide *, .live-slide-measure *, .live-preview-body *, .live-screen-body *)){
+  border:var(--stroke) solid var(--control-border);
+  background-color:transparent;
+}
+:root body .calendar-source-select select:not(:where(.lesson-view:not(.wiki-index,.wiki-article,.wiki-editor) .lesson-document *, .lesson-print-preview .lesson-document *, .reader-visual:not(.studio-visual-editor) *, .inline-quiz *, .gallery-specimen-preview *, .live-slide *, .live-slide-measure *, .live-preview-body *, .live-screen-body *)){
+  border:0;
+  background-color:transparent;
+}
+:root body select:not([multiple]):not([size]:not([size='1'])):not(:where(.calendar-source-select select)):not(:where(.lesson-view:not(.wiki-index,.wiki-article,.wiki-editor) .lesson-document *, .lesson-print-preview .lesson-document *, .reader-visual:not(.studio-visual-editor) *, .inline-quiz *, .gallery-specimen-preview *, .live-slide *, .live-slide-measure *, .live-preview-body *, .live-screen-body *)):not(:disabled){cursor:pointer}
+:root body select:not([multiple]):not([size]:not([size='1'])):not(:where(.calendar-source-select select)):not(:where(.lesson-view:not(.wiki-index,.wiki-article,.wiki-editor) .lesson-document *, .lesson-print-preview .lesson-document *, .reader-visual:not(.studio-visual-editor) *, .inline-quiz *, .gallery-specimen-preview *, .live-slide *, .live-slide-measure *, .live-preview-body *, .live-screen-body *)) :is(option,optgroup){background-color:var(--surface);color:var(--text)}
+@media (hover:hover) and (pointer:fine) and (forced-colors:none){
+  :root:not([data-contrast=high]) body select:not([multiple]):not([size]:not([size='1'])):not(:where(.calendar-source-select select)):not(:where(.lesson-view:not(.wiki-index,.wiki-article,.wiki-editor) .lesson-document *, .lesson-print-preview .lesson-document *, .reader-visual:not(.studio-visual-editor) *, .inline-quiz *, .gallery-specimen-preview *, .live-slide *, .live-slide-measure *, .live-preview-body *, .live-screen-body *)):not(:is(:hover,:focus,:open,[aria-invalid=true],:user-invalid)),
+  :root:not([data-contrast=high]) body .cri-type-picker>summary:not(:where(.lesson-view:not(.wiki-index,.wiki-article,.wiki-editor) .lesson-document *, .lesson-print-preview .lesson-document *, .reader-visual:not(.studio-visual-editor) *, .inline-quiz *, .gallery-specimen-preview *, .live-slide *, .live-slide-measure *, .live-preview-body *, .live-screen-body *)):not(:is(:hover,:focus,.cri-type-picker[open]>summary,[aria-invalid=true])),
+  :root:not([data-contrast=high]) body .calendar-source-select:has(select):not(:where(.lesson-view:not(.wiki-index,.wiki-article,.wiki-editor) .lesson-document *, .lesson-print-preview .lesson-document *, .reader-visual:not(.studio-visual-editor) *, .inline-quiz *, .gallery-specimen-preview *, .live-slide *, .live-slide-measure *, .live-preview-body *, .live-screen-body *)):not(:is(:hover,:focus-within,:has(select:is(:open,[aria-invalid=true],:user-invalid)))){
+    border-color:transparent;
+  }
+}
+:root body select:not([multiple]):not([size]:not([size='1'])):not(:where(.calendar-source-select select)):not(:where(.lesson-view:not(.wiki-index,.wiki-article,.wiki-editor) .lesson-document *, .lesson-print-preview .lesson-document *, .reader-visual:not(.studio-visual-editor) *, .inline-quiz *, .gallery-specimen-preview *, .live-slide *, .live-slide-measure *, .live-preview-body *, .live-screen-body *)):is(:hover,:focus,:open),
+:root body .cri-type-picker>summary:not(:where(.lesson-view:not(.wiki-index,.wiki-article,.wiki-editor) .lesson-document *, .lesson-print-preview .lesson-document *, .reader-visual:not(.studio-visual-editor) *, .inline-quiz *, .gallery-specimen-preview *, .live-slide *, .live-slide-measure *, .live-preview-body *, .live-screen-body *)):is(:hover,:focus,.cri-type-picker[open]>summary),
+:root body .calendar-source-select:has(select):not(:where(.lesson-view:not(.wiki-index,.wiki-article,.wiki-editor) .lesson-document *, .lesson-print-preview .lesson-document *, .reader-visual:not(.studio-visual-editor) *, .inline-quiz *, .gallery-specimen-preview *, .live-slide *, .live-slide-measure *, .live-preview-body *, .live-screen-body *)):focus-within{
+  border-color:var(--control-border);
+}
+:root body select:not([multiple]):not([size]:not([size='1'])):not(:where(.calendar-source-select select)):not(:where(.lesson-view:not(.wiki-index,.wiki-article,.wiki-editor) .lesson-document *, .lesson-print-preview .lesson-document *, .reader-visual:not(.studio-visual-editor) *, .inline-quiz *, .gallery-specimen-preview *, .live-slide *, .live-slide-measure *, .live-preview-body *, .live-screen-body *)):is([aria-invalid=true],:user-invalid),
+:root body .cri-type-picker>summary:not(:where(.lesson-view:not(.wiki-index,.wiki-article,.wiki-editor) .lesson-document *, .lesson-print-preview .lesson-document *, .reader-visual:not(.studio-visual-editor) *, .inline-quiz *, .gallery-specimen-preview *, .live-slide *, .live-slide-measure *, .live-preview-body *, .live-screen-body *))[aria-invalid=true],
+:root body .calendar-source-select:has(select):not(:where(.lesson-view:not(.wiki-index,.wiki-article,.wiki-editor) .lesson-document *, .lesson-print-preview .lesson-document *, .reader-visual:not(.studio-visual-editor) *, .inline-quiz *, .gallery-specimen-preview *, .live-slide *, .live-slide-measure *, .live-preview-body *, .live-screen-body *)):has(select:is([aria-invalid=true],:user-invalid)){
+  border-color:var(--error);
+}
+:root body .calendar-source-select:has(select:focus-visible):not(:where(.lesson-view:not(.wiki-index,.wiki-article,.wiki-editor) .lesson-document *, .lesson-print-preview .lesson-document *, .reader-visual:not(.studio-visual-editor) *, .inline-quiz *, .gallery-specimen-preview *, .live-slide *, .live-slide-measure *, .live-preview-body *, .live-screen-body *)){
+  outline:var(--focus-width) solid var(--focus-ring);
+  outline-offset:var(--focus-offset);
+}
+:root body .calendar-source-select select:focus-visible:not(:where(.lesson-view:not(.wiki-index,.wiki-article,.wiki-editor) .lesson-document *, .lesson-print-preview .lesson-document *, .reader-visual:not(.studio-visual-editor) *, .inline-quiz *, .gallery-specimen-preview *, .live-slide *, .live-slide-measure *, .live-preview-body *, .live-screen-body *)){
+  outline:none;
+  box-shadow:none;
+}
+@media (forced-colors:active){
+  :root body select:not([multiple]):not([size]:not([size='1'])):not(:where(.calendar-source-select select)):not(:where(.lesson-view:not(.wiki-index,.wiki-article,.wiki-editor) .lesson-document *, .lesson-print-preview .lesson-document *, .reader-visual:not(.studio-visual-editor) *, .inline-quiz *, .gallery-specimen-preview *, .live-slide *, .live-slide-measure *, .live-preview-body *, .live-screen-body *)),
+  :root body .cri-type-picker>summary:not(:where(.lesson-view:not(.wiki-index,.wiki-article,.wiki-editor) .lesson-document *, .lesson-print-preview .lesson-document *, .reader-visual:not(.studio-visual-editor) *, .inline-quiz *, .gallery-specimen-preview *, .live-slide *, .live-slide-measure *, .live-preview-body *, .live-screen-body *)),
+  :root body .calendar-source-select:has(select):not(:where(.lesson-view:not(.wiki-index,.wiki-article,.wiki-editor) .lesson-document *, .lesson-print-preview .lesson-document *, .reader-visual:not(.studio-visual-editor) *, .inline-quiz *, .gallery-specimen-preview *, .live-slide *, .live-slide-measure *, .live-preview-body *, .live-screen-body *)){border-color:ButtonText}
+  :root body .calendar-source-select:has(select:focus-visible):not(:where(.lesson-view:not(.wiki-index,.wiki-article,.wiki-editor) .lesson-document *, .lesson-print-preview .lesson-document *, .reader-visual:not(.studio-visual-editor) *, .inline-quiz *, .gallery-specimen-preview *, .live-slide *, .live-slide-measure *, .live-preview-body *, .live-screen-body *)){outline-color:Highlight}
 }
