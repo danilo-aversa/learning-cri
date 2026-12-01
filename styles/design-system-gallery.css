@@ -1,0 +1,11 @@
+/* QA-only composition. Never loaded by the application, Reader or Classroom. */
+.ui-gallery{display:grid;gap:var(--space-5);min-inline-size:0}
+.ui-gallery-toolbar{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,10rem),1fr));gap:var(--space-3);align-items:end}
+.ui-gallery-specimens{display:grid;grid-template-columns:minmax(0,1fr);gap:var(--space-5);min-inline-size:0}
+.ui-gallery-specimen{display:grid;gap:var(--space-3);min-inline-size:0;padding-block-end:var(--space-5);border-block-end:var(--stroke) solid var(--border)}
+.ui-gallery-specimen>h2{font-size:var(--font-heading)}
+.ui-gallery-demo{display:grid;gap:var(--space-3);min-inline-size:0}
+.ui-gallery-pair{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,14rem),1fr));gap:var(--space-3);min-inline-size:0}
+.ui-gallery-specimen code{overflow-wrap:anywhere;white-space:normal}
+.ui-gallery-scope-probe{padding:var(--space-3);border:var(--stroke) solid var(--border);border-radius:var(--br-standard)}
+.ui-gallery-pending li{overflow-wrap:anywhere}
