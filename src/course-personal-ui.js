@@ -36,7 +36,7 @@ export function createPersonalCourseView({h,btn,stack,actions,heading,sectionHea
  }
  function catalogueRow(symbol,title,meta,command,extra=null){
   return h('article',{class:'personal-catalogue-row'},h('span',{class:'symbol','aria-hidden':'true'},icon(symbol)),
-   h('div',{class:'personal-catalogue-copy'},h('h3',{},title),h('p',{class:'small muted'},meta),extra),
+   h('div',{class:'personal-catalogue-copy'},h('h3',{},title),meta?h('p',{class:'small muted'},meta):null,extra),
    h('div',{class:'personal-catalogue-action'},command));
  }
  function studyRow({course:c,edition:e,version:v,completed}){
@@ -48,8 +48,7 @@ export function createPersonalCourseView({h,btn,stack,actions,heading,sectionHea
   return catalogueRow('book-open',title,meta,command,progress);
  }
  function managedRow(c){
-  const latest=c.versions[0],editions=c.editions.length;
-  const meta=[latest?latest.unit_count+' '+(latest.unit_count===1?tr('lezione','lesson'):tr('lezioni','lessons')):null,editions+' '+(editions===1?tr('edizione','edition'):tr('edizioni','editions')),c.owner?tr('Titolare','Owner'):tr('Collaboratore','Collaborator'),c.archived?tr('Archiviato','Archived'):null,c.organization_name].filter(Boolean).join(' · ');
+  const meta=c.archived?tr('Archiviato','Archived'):null;
   return catalogueRow('graduation-cap',label(c),meta,onGoTeacher?action(tr('Gestisci','Manage'),()=>onGoTeacher(c),false,'settings'):null);
  }
  function catalogueSection(title,rows,tools=null){return h('section',{class:'personal-catalogue-section'},h('div',{class:'personal-catalogue-heading'},h('h2',{},title),tools),h('div',{class:'personal-catalogue-list'},rows))}

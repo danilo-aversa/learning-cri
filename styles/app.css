@@ -2332,7 +2332,7 @@ ol.content-list{list-style-type:decimal}
 .personal-catalogue-list{display:grid;min-inline-size:0}
 .personal-catalogue-row{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:var(--space-3);min-inline-size:0;padding:var(--space-3) var(--space-2);border-block-end:var(--stroke) solid var(--border)}
 .personal-catalogue-row:last-child{border-block-end:0}
-.personal-catalogue-row>.symbol{align-self:start;border-radius:var(--br-standard)}
+.personal-catalogue-row>.symbol{align-self:center;border-radius:50%}
 .personal-catalogue-copy{display:grid;gap:var(--space-1);min-inline-size:0;overflow-wrap:anywhere}
 .personal-catalogue-copy>h3,.personal-catalogue-copy>p{margin:0}
 .personal-catalogue-action{min-inline-size:0;justify-self:end}
@@ -2353,3 +2353,9 @@ ol.content-list{list-style-type:decimal}
 .personal-catalogue-heading>h2{margin:0;min-inline-size:0}
 .personal-catalogue-heading>.actions{margin:0;gap:var(--space-2);flex-wrap:wrap}
 .personal-catalogue-section>.personal-course-create{margin-block:var(--space-2)}
+
+/* Course catalogue row feedback, including keyboard navigation. */
+.personal-catalogue-row{border-radius:var(--br-standard);transition:background-color var(--motion) var(--motion-ease)}
+.personal-catalogue-row:focus-within{background-color:var(--tint)}
+@media(hover:hover) and (pointer:fine){.personal-catalogue-row:hover{background-color:var(--tint)}}
+@media(prefers-reduced-motion:reduce){.personal-catalogue-row{transition:none}}
