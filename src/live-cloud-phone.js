@@ -1,3 +1,4 @@
+import {bindModalDialog} from './application-overlays.js?v=1';
 import {withBreakClock,breakText,attachBreakControl} from './live-cloud-break.js?v=commandpill2';
 import {createInkModel,paintInk,inkKey,pinchViewport,clampViewport,slidePoint,connectionHealth} from './live-cloud-ink.js?v=0.5.80';
 import {createLaserLink,LASER_INTERVAL} from './live-cloud-laser.js?v=0.5.80';
@@ -157,11 +158,11 @@ for(const type of ['pointerup','pointercancel','lostpointercapture'])timerButton
 timerButton.addEventListener('contextmenu',e=>e.preventDefault());
 timerButton.addEventListener('click',e=>{timerButton.classList.remove('reset-complete');if(timerSuppress){timerSuppress=false;e.preventDefault();return}send('timer')});
 timerButton.addEventListener('keydown',e=>{if(e.key==='Escape'){timerSuppress=true;cancelTimerHold()}});
-$('connection').addEventListener('click',()=>{if(!$('connection-dialog').open)$('connection-dialog').showModal()});
-$('connection-close').addEventListener('click',()=>$('connection-dialog').close());
-$('connection-dialog').addEventListener('click',e=>{if(e.target===$('connection-dialog'))$('connection-dialog').close()});
+const connectionModal=bindModalDialog($('connection-dialog'),{closeOnBackdrop:true});
+$('connection').addEventListener('click',connectionModal.open);
+$('connection-close').addEventListener('click',connectionModal.close);
 $('lang').addEventListener('click',()=>{lang=lang==='it'?'en':'it';translate()});
-$('disconnect').addEventListener('click',async()=>{if(!token)return;$('connection-dialog').close();const t=token;stop('disconnected');try{await phoneRequest('disconnect',t)}catch{}});
+$('disconnect').addEventListener('click',async()=>{if(!token)return;connectionModal.close();const t=token;stop('disconnected');try{await phoneRequest('disconnect',t)}catch{}});
 document.addEventListener('visibilitychange',()=>{if(document.hidden){resetPointer(true);resetGesture();clearHold();cancelTimerHold();schedule(0)}});
 window.addEventListener('pagehide',()=>{laserLink.close();clearInterval(directTimer)});
 setInterval(()=>{if(state)$('timer').textContent=timerText(state);if(active()){message('approved');updateTools();if(state?.pauseUntil)renderPreview()}else updateHealth()},200);

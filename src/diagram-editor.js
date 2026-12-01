@@ -1,3 +1,4 @@
+import {placePopup,menuGroup,menuItem} from './application-overlays.js?v=1';
 import {NODE_TYPES,NODE_COLORS,nodeShape,nodeColor,EDGE_TYPES,PORTS,LIMITS,newNode,parseDiagram} from "./diagram-model.js?v=0.5.59";
 import {geometryFor,createScene,translateKind} from "./diagram-view.js?v=0.5.59";
 import {port,autoArrange,labelPoint} from "./diagram-engine.js?v=0.5.59";
@@ -121,7 +122,7 @@ export function diagramEditor(block,{h,icon,tr,language,onChange}){
  mainMenu.addEventListener("pointerleave",cancelHover);
  function resetMenu(){dismiss?.abort();dismiss=null;closeSub();menuNode=null}
  function closeNodeMenu(){if(nodeMenu.matches(":popover-open"))nodeMenu.hidePopover();resetMenu()}
- function place(panel,x,y){const gap=8,r=panel.getBoundingClientRect();panel.style.left=Math.max(gap,Math.min(x,innerWidth-r.width-gap))+"px";panel.style.top=Math.max(gap,Math.min(y,innerHeight-r.height-gap))+"px"}
+ const place=placePopup;
  function placeSub(trigger){
   subMenu.style.removeProperty("max-height");
   const p=mainMenu.getBoundingClientRect(),r=trigger.getBoundingClientRect(),s=subMenu.getBoundingClientRect(),right=innerWidth-p.right-8,left=p.left-8;
@@ -140,9 +141,9 @@ export function diagramEditor(block,{h,icon,tr,language,onChange}){
   }
  }
  function finish(fn){closeNodeMenu();fn()}
- const group=(...children)=>h("div",{class:"studio-menu-group"},children);
+ const group=(...children)=>menuGroup(h,...children);
  function action(it,en,ico,fn,extra=null,attrs={}){
-  const el=h("button",{type:"button",class:"studio-menu-item",onClick:fn,...attrs},ico?icon(ico):null,h("span",{},tr(it,en)),extra);
+  const el=menuItem(h,icon,tr(it,en),ico,fn,attrs,extra);
   el.addEventListener("pointerenter",ev=>{if(ev.pointerType!=="touch"&&mainMenu.contains(el)&&!el.hasAttribute("aria-haspopup"))queueHover(closeSub)});return el
  }
  function submenu(it,en,ico,preview,build){
