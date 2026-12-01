@@ -68,7 +68,7 @@ try{
  const headerTitle=page.locator('.page-heading h1').first();
  const beforeBack=await pageBack.boundingBox(),beforeTitle=await headerTitle.boundingBox();
  assert.ok(Math.abs(beforeBack.width-beforeBack.height)<2,'resting back control is circular');
- assert.ok(await pageBack.evaluate(e=>Math.abs(e.getBoundingClientRect().height-2.5*parseFloat(getComputedStyle(document.documentElement).fontSize))<1),'page back uses 2.5rem diameter');
+ assert.ok(await pageBack.evaluate(e=>Math.abs(e.getBoundingClientRect().height-2.35*parseFloat(getComputedStyle(document.documentElement).fontSize))<1),'page back uses 2.35rem diameter');
  assert.ok(beforeTitle.x-(beforeBack.x+beforeBack.width)>=15,'page back has increased title clearance');
  await pageBack.hover();
  await page.waitForFunction(()=>{const b=document.querySelector('.page-back-slot>.back-link');return b&&b.getBoundingClientRect().width>b.getBoundingClientRect().height+12});
