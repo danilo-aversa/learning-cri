@@ -1,3 +1,4 @@
+import {createApplicationUI} from './application-ui.js?v=1';
 import {createWikiCloud,makeWikiPayload,normalizeCloudPayload} from './wiki-cloud.js?v=3';
 import {createWikiUI} from './wiki-ui.js?v=wiki9';
 import {renderWikiEditor} from './wiki-editor.js?v=wiki8';
@@ -10,7 +11,8 @@ export function createWikiCloudUI(ctx,{cloud=createWikiCloud()}={}){
  const path=()=>location.hash.slice(1);
  const inTeacher=()=>ctx.teacherMode?.()===true;
  const nav=(route,label,ico='arrow-right',primary=false)=>h('a',{class:'btn'+(primary?' primary':'')+(ico==='arrow-left'||label===tr('Indietro','Back')?' teacher-command back-link':''),href:'#'+route},icon(label===tr('Indietro','Back')?'arrow-left':ico),label);
- const button=(label,fn,ico,primary=false)=>h('button',{type:'button',class:'btn'+(primary?' primary':''),onClick:fn},icon(ico),label);
+ const ui=createApplicationUI({h,icon});
+ const button=(label,fn,ico,primary=false)=>ui.btn(label,fn,primary,ico,{class:'btn'+(primary?' primary':'')});
  const frame=(title,body,back='library')=>h('section',{class:'wiki-index reading reader2 lesson-view stack'},heading(inTeacher()?tr('Enciclopedia','Encyclopaedia'):tr('Enciclopedia condivisa','Shared encyclopedia'),inTeacher()&&back==='library'?'teacher':back),readerStage(readerDocument(readerHeader(title),body,{class:'wiki-catalog-main'}),null,null,'wiki-frame'));
  const account=()=>h('a',{class:'btn primary',href:'./account.html'},icon('user-round'),tr('Accedi','Sign in'));
  const statusText=(s)=>({draft:tr('Bozza','Draft'),submitted:tr('Bozza precedente','Legacy draft'),approved:tr('Bozza precedente','Legacy draft'),published:tr('Pubblicata','Published')})[s]||s;
@@ -77,7 +79,7 @@ export function createWikiCloudUI(ctx,{cloud=createWikiCloud()}={}){
   return frame(tr('Gestione delle voci','Manage entries'),[
    h('div',{class:'actions'},nav(base,tr('Catalogo pubblicato','Published catalogue'),'library-big'),editor?nav(base+'/manage/new',tr('Nuova voce','New entry'),'plus',true):null,button(tr('Aggiorna','Refresh'),()=>{leave();refreshIfHere()},'refresh-cw')),
    cat.bad.length?h('p',{role:'alert'},cat.bad.length+' '+tr('voci non valide: escluse dalla consultazione.','invalid entries: excluded from browsing.')):null,
-   importer,h('div',{class:'search-box'},h('span',{class:'search-icon'},icon('search')),search),notice,list],inTeacher()?'teacher':base);
+   importer,ui.searchControl(search),notice,list],inTeacher()?'teacher':base);
  }
  function edit(s,base,k=null){
   if(!s.roles.some(r=>['teacher','admin'].includes(r)))return frame(tr('Accesso negato','Access denied'),nav(base+'/manage',tr('Indietro','Back')));

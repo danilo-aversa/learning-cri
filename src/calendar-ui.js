@@ -1,5 +1,7 @@
+import {createApplicationUI} from './application-ui.js?v=1';
 import {COURSE_EVENT_TYPES,dateKey,parseDate,monthGrid,addDays,occurrences,upcoming,romeClock,validateCourseEvent} from './calendar-core.js?v=homework2';
 export function createCalendar({h,btn,icon,heading,goto,course,language,refresh,cloud=null,launchClassroom=null,canLaunchClassroom=()=>false,openEdition=null,manageEdition=null,readerHeader,readerDocument,teacherMode=()=>false}){
+ const ui=createApplicationUI({h,icon});
  const tr=(it,en)=>language()==='en'?en:it,loc=v=>typeof v==='string'?v:v?.[language()]??v?.it??'';
  const names={lesson:['Teoria','Theory'],practice:['Pratica','Practical training'],exam:['Esame','Exam'],deadline:['Scadenza didattica','Course deadline']};
  const glyph={lesson:'book-open',practice:'clipboard-check',exam:'graduation-cap',deadline:'clock'};
@@ -54,7 +56,7 @@ export function createCalendar({h,btn,icon,heading,goto,course,language,refresh,
  function dayKey(e,d){const offsets={ArrowLeft:-1,ArrowRight:1,ArrowUp:-7,ArrowDown:7};let target=null;if(Object.hasOwn(offsets,e.key))target=addDays(d,offsets[e.key]);else if(e.key==='Home')target=addDays(d,-((parseDate(d).getDay()+6)%7));else if(e.key==='End')target=addDays(d,6-((parseDate(d).getDay()+6)%7));if(target){e.preventDefault();chooseDay(target,true)}}
  function create(id){if(writing||!editionFor(id)?.staff)return;management=true;editionEditor=null;rosterState=null;detail=null;error='';editor={id:crypto.randomUUID(),title:'',type:'lesson',date:selected,start:'20:30',end:'22:30',place:'',notes:'',equipment:'',meetingUrl:'',mode:'in_person',courseId:course().id,lessons:[],repeat:1,source:'official',editionId:id,revision:null};refresh()}
  function form(){const e=editor;let fieldIndex=0;
-  const field=(name,el)=>{const id='calendar-field-'+(++fieldIndex);el.id=id;return h('div',{class:'field'},h('label',{for:id},name),el)};
+  const field=(name,el)=>ui.field(name,el,{variant:'linked',id:'calendar-field-'+(++fieldIndex)});
   const input=(key,type='text',max)=>h('input',{type,value:e[key],maxLength:max,min:type==='date'?'1900-01-01':null,max:type==='date'?'2199-12-31':null,disabled:writing,required:['title','date','start','end'].includes(key)||key==='place'&&e.mode==='in_person',onInput:x=>e[key]=x.target.value});
   const select=h('select',{disabled:writing,onChange:x=>e.type=x.target.value},[...COURSE_EVENT_TYPES,...(e.type==='deadline'?['deadline']:[])].map(t=>h('option',{value:t,selected:e.type===t},label(t))));
   const mode=h('select',{disabled:writing,onChange:x=>{e.mode=x.target.value;if(e.mode==='online')e.place='';else e.meetingUrl='';refresh()}},['in_person','online'].map(t=>h('option',{value:t,selected:e.mode===t},t==='in_person'?tr('In presenza','In person'):tr('Online','Online'))));

@@ -1,3 +1,4 @@
+import {createApplicationUI} from './application-ui.js?v=1';
 // Uses the existing Teacher Workspace components and auth-scoped service.
 export function createQuestionBankPanel({h,btn,icon,actions,language,service,org,role,current,refreshIcons,setBusy,setDirty=()=>{},courseUid=null,reviewOnly=false,showReviewQueue=true}){
  const tr=(it,en)=>language()==='en'?en:it,loc=v=>typeof v==='string'?v:v?.[language()]||v?.it||v?.en||'';
@@ -9,7 +10,8 @@ export function createQuestionBankPanel({h,btn,icon,actions,language,service,org
  const markDirty=value=>{formDirty=value;setDirty(value)};
  const discard=()=>!formDirty||confirm(tr('Abbandonare le modifiche della domanda?','Discard question edits?'));
  function closeEditor(){if(!locked&&discard()){markDirty(false);replace(editor)}}
- const notice=(v,error=false,scope=null)=>h('p',{class:'small muted',role:error?'alert':'status','data-load-scope':error?null:scope},v);
+ const ui=createApplicationUI({h,icon});
+ const {notice}=ui;
  const error=e=>e?.code==='forbidden'?tr('Accesso non autorizzato.','Access denied.'):e?.code==='revision-conflict'?tr('La revisione è cambiata. Ricarica la banca.','The revision changed. Reload the bank.'):tr('Operazione non riuscita. Riprova.','Operation failed. Retry.');
  const replace=(el,...nodes)=>{if(current()){el.replaceChildren(...nodes.flat(Infinity).filter(x=>x!=null&&x!==false));if(el===editor){const editing=!!editor.childElementCount;list.hidden=editing;courses.hidden=editing}refreshIcons(root)}};
  const editable=!reviewOnly&&(role==='admin'||role==='teacher');
@@ -52,7 +54,7 @@ export function createQuestionBankPanel({h,btn,icon,actions,language,service,org
   if(locked||!current()||!metadata||!selected||!discard())return;
   markDirty(false);
   const existing=row?.payload||{};let kind=existing.type||'single',editLang=language()==='en'?'en':'it';const feedback=h('div',{role:'status'}),suggestions=h('div',{class:'stack compact'}),optionArea=h('div',{class:'stack compact'});
-  const field=(label,value='',max=4000,multiline=false)=>{const input=h(multiline?'textarea':'input',{maxlength:max,rows:multiline?3:null,type:multiline?null:'text',onInput:()=>{markDirty(true);replace(suggestions)}});input.value=value;return {input,node:h('label',{class:'field'},h('span',{},label),input)}};
+  const field=(label,value='',max=4000,multiline=false)=>{const input=h(multiline?'textarea':'input',{maxlength:max,rows:multiline?3:null,type:multiline?null:'text',onInput:()=>{markDirty(true);replace(suggestions)}});input.value=value;return {input,node:ui.field(label,input,{variant:'wrapped'})}};
   const languageNode=(node,lang)=>{node.setAttribute('data-qb-language',lang);node.hidden=lang!==editLang;return node};
   const languageSelect=h('select',{'aria-label':tr('Lingua del contenuto','Content language'),onChange:e=>setLanguage(e.target.value)},h('option',{value:'it',selected:editLang==='it'},'Italiano'),h('option',{value:'en',selected:editLang==='en'},'English'));
   function setLanguage(lang){editLang=lang;languageSelect.value=lang;editor.querySelectorAll('[data-qb-language]').forEach(node=>{node.hidden=node.getAttribute('data-qb-language')!==lang})}

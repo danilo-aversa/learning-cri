@@ -1,3 +1,6 @@
+import {createApplicationUI} from './application-ui.js?v=1';
+import {createIcons} from './icons.js?v=teacherpolish1';
+const ui=createApplicationUI();
 import {createPortalClient} from './supabase-auth-client.js';
 import {createAccountService} from './supabase-auth-service.js';
 import {localPreferences} from './supabase-preferences.js';
@@ -20,7 +23,15 @@ const t=k=>labels[language][k]||labels.it[k]||k;
 const tr=(it,en)=>language==='en'?en:it;
 let invitations=[],invitationService=null,invitationSerial=0;
 function clearInvitations(){++invitationSerial;invitations=[];drawInvitations()}
-function drawInvitations(){const section=$('invitations'),list=$('invitation-list');if(!section||!list)return;section.hidden=!invitations.length;list.replaceChildren();$('invitation-heading').textContent=tr('Inviti ricevuti','Received invitations');for(const i of invitations){const row=document.createElement('div');row.className='account-invitation-row';const copy=document.createElement('div');const title=document.createElement('strong');title.textContent=i.course_label||i.edition_label||tr('Corso','Course');const meta=document.createElement('p');meta.className='small muted';meta.textContent=[i.kind==='collaborator'?tr('Collaborazione','Collaboration'):tr('Iscrizione al corso','Course enrollment'),i.edition_label,i.teacher_label].filter(Boolean).join(' · ');copy.append(title,meta);const actions=document.createElement('div');actions.className='actions';for(const accept of [false,true]){const btn=document.createElement('button');btn.type='button';btn.className='btn'+(accept?' primary':'');const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');svg.setAttribute('viewBox','0 0 24 24');svg.setAttribute('class','icon');svg.setAttribute('aria-hidden','true');svg.setAttribute('fill','none');svg.setAttribute('stroke','currentColor');svg.setAttribute('stroke-width','2');svg.setAttribute('stroke-linecap','round');svg.setAttribute('stroke-linejoin','round');const path=document.createElementNS('http://www.w3.org/2000/svg','path');path.setAttribute('d',accept?'M20 6 9 17l-5-5':'M18 6 6 18 M6 6l12 12');svg.append(path);btn.append(svg,document.createTextNode(accept?tr('Accetta','Accept'):tr('Rifiuta','Decline')));btn.disabled=busy;btn.addEventListener('click',()=>run(async()=>{if(state.status!=='active'||!invitationService)return;const user=state.user.id;if(accept)await invitationService.accept(user,i.id);else await invitationService.revoke(user,i.id);await refreshInvitations()}));actions.append(btn)}row.append(copy,actions);list.append(row)}}
+function drawInvitations(){
+ const section=$('invitations'),list=$('invitation-list');if(!section||!list)return;
+ section.hidden=!invitations.length;list.replaceChildren();$('invitation-heading').textContent=tr('Inviti ricevuti','Received invitations');
+ for(const i of invitations){
+  const copy=ui.h('div',{},ui.h('strong',{},i.course_label||i.edition_label||tr('Corso','Course')),ui.h('p',{class:'small muted'},[i.kind==='collaborator'?tr('Collaborazione','Collaboration'):tr('Iscrizione al corso','Course enrollment'),i.edition_label,i.teacher_label].filter(Boolean).join(' · ')));
+  const controls=ui.h('div',{class:'actions'},[false,true].map(accept=>ui.btn(accept?tr('Accetta','Accept'):tr('Rifiuta','Decline'),()=>run(async()=>{if(state.status!=='active'||!invitationService)return;const user=state.user.id;if(accept)await invitationService.accept(user,i.id);else await invitationService.revoke(user,i.id);await refreshInvitations()}),accept,accept?'check':'x',{class:'btn'+(accept?' primary':''),disabled:busy})));
+  list.append(ui.h('div',{class:'account-invitation-row'},copy,controls));
+ }createIcons(list);
+}
 async function refreshInvitations(){const ticket=++invitationSerial;if(!invitationService||state.status!=='active'||recovery)return;const user=state.user.id;try{const result=await invitationService.receivedInvitations();if(ticket!==invitationSerial||state.status!=='active'||state.user.id!==user||result.user!==user)return;invitations=result.invitations;drawInvitations()}catch{if(ticket===invitationSerial){invitations=[];drawInvitations()}}}
 const toggle=(id,visible)=>{$(id).hidden=!visible};
 function message(key,error=false,focus=false){statusKey=key;statusError=error;if(key==='loading'&&!error)$('status').dataset.loadScope=['login-view','recovery-view','account-view'].every(id=>$(id).hidden)?'page':'inline';else delete $('status').dataset.loadScope;$('status').textContent=t(key);$('status').dataset.error=String(error);if(focus)$('status').focus()}

@@ -1,8 +1,9 @@
+import {createApplicationUI} from './application-ui.js?v=1';
 import {createCourseTypePicker} from './course-type-picker.js?v=consolidation7';
 import {courseLanguages,contentLanguage,parseCourseInfo} from './course-info.js?v=1';
 import {diagnose,createDraft as lessonDraft} from './studio-core.js?v=teacherflow3';
 import {blankCourseDraft,appendCourseModule,renameCourseModule,moveCourseModule,moduleReferenced,removeCourseModule,validateCourseDraftMetadata,moveCourseLesson,renameCourseLesson,reorderCourseItem,courseModuleRecap} from './teacher-course-draft.js?v=teacherflow3';
-import {createQuestionBankPanel} from './question-bank-view.js?v=loading2';
+import {createQuestionBankPanel} from './question-bank-view.js?v=application-ui1';
 import {discardStudioDocument,applyStudioDocument,splitStudioPayload,studioDocuments} from './teacher-studio-session.js?v=teacherflow3';
 import {prepareCourseRelease} from './course-release.js?v=teacherflow3';
 // The workspace consumes the same portal DOM helpers; no separate UI framework.
@@ -10,7 +11,8 @@ export function createTeacherWorkspaceView({h,btn,heading,stack,actions,icon,ser
   let generation=0,active=null,dirty=false;
   const tr=(it,en)=>language()==='en'?en:it;
   const loc=x=>typeof x==='string'?x:x?.[language()]||x?.it||x?.en||'';
-  const notice=(message,alert=false,scope=null)=>h('p',{class:'small muted',role:alert?'alert':'status','data-load-scope':alert?null:scope},message);
+  const ui=createApplicationUI({h,icon});
+  const {notice}=ui;
   const errors=code=>({
     'signed-out':tr('Accedi con il tuo account docente.','Sign in with your teacher account.'),
     'forbidden':tr('Non disponi delle autorizzazioni richieste.','You do not have the required permissions.'),
@@ -108,7 +110,7 @@ export function createTeacherWorkspaceView({h,btn,heading,stack,actions,icon,ser
           working={...working,[key]:{...working[key],[contentLocale]:e.target.value}};markDirty();
         }});
         input.value=working[key]?.[contentLocale]||'';
-        return h('label',{class:'teacher-builder-field'+(multiline?' teacher-course-description':''),for:id},h('span',{},label),input);
+        return ui.field(label,input,{variant:'builder',id,multiline});
       };
       function paintMetadata(){
         const info=working.courseInfo||{languages:['it','en'],primaryLanguage:'it'};
@@ -116,7 +118,7 @@ export function createTeacherWorkspaceView({h,btn,heading,stack,actions,icon,ser
         const primary=h('select',{'aria-label':tr('Lingua principale','Primary language'),onChange:e=>{const key=e.target.value;const current=working.courseInfo||info;updateInfo({...current,primaryLanguage:key,languages:current.languages.length===1?[key]:['it','en']})}},allLocales.map(([key,name])=>h('option',{value:key},name)));primary.value=info.primaryLanguage;
         const multi=h('input',{type:'checkbox',onChange:e=>{const current=working.courseInfo||info;updateInfo({...current,languages:e.target.checked?['it','en']:[current.primaryLanguage]})}});multi.checked=info.languages.length>1;
         const languageSettings=h('div',{class:'teacher-language-settings'},h('label',{class:'teacher-language-primary'},h('span',{},tr('Lingua principale','Primary language')),primary),h('label',{class:'teacher-language-toggle'},multi,tr('Multilingua','Multilingual')),languageControl);
-        const infoField=(key,label)=>{const input=h('textarea',{rows:2,maxlength:12000,lang:contentLocale,'aria-label':label,onInput:e=>{const current=working.courseInfo||info;working={...working,courseInfo:{...current,[key]:{it:'',en:'',...current[key],[contentLocale]:e.target.value}}};markDirty()}});input.value=info[key]?.[contentLocale]||'';return h('label',{class:'teacher-builder-field'},label,input)};
+        const infoField=(key,label)=>{const input=h('textarea',{rows:2,maxlength:12000,lang:contentLocale,'aria-label':label,onInput:e=>{const current=working.courseInfo||info;working={...working,courseInfo:{...current,[key]:{it:'',en:'',...current[key],[contentLocale]:e.target.value}}};markDirty()}});input.value=info[key]?.[contentLocale]||'';return ui.field(label,input,{variant:'builder-plain'})};
         const duration=h('input',{type:'number',min:0,max:60000,step:1,value:info.durationMinutes||'',onInput:e=>{const next={...(working.courseInfo||info)};if(e.target.value==='')delete next.durationMinutes;else if(Number.isSafeInteger(Number(e.target.value))&&Number(e.target.value)>=0&&Number(e.target.value)<=60000)next.durationMinutes=Number(e.target.value);else return;working={...working,courseInfo:next};markDirty()}});
         const wasOpen=metadata.querySelector('.teacher-extra-metadata')?.open||false;
         const extra=accordion(tr('Altri dati del corso','Additional course details'),languageSettings,h('div',{class:'teacher-extra-grid'},infoField('audience',tr('Destinatari','Audience')),infoField('prerequisites',tr('Prerequisiti','Prerequisites')),infoField('objectives',tr('Obiettivi formativi','Learning objectives')),infoField('references',tr('Riferimenti documentali','References')),h('label',{class:'teacher-builder-field teacher-duration-field'},tr('Durata indicativa (minuti)','Estimated duration (minutes)'),duration)));extra.classList.add('teacher-extra-metadata');extra.open=wasOpen;

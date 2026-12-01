@@ -13,7 +13,8 @@ test('CRI catalogue contains 178 printed codes, two uncoded entries and unoffici
 test('Shared catalogue separates studying and teaching, with a single contextual creation action',()=>{
  const ui=read('src/course-personal-ui.js'),css=read('styles/app.css'),picker=read('src/course-type-picker.js');
  assert.doesNotMatch(ui,/teacher-course-filter-pills|personal-course-toolbar/);
- assert.match(ui,/function catalogueSection/);
+ assert.match(read('src/application-ui.js'),/const catalogueSection=/);
+ assert.match(ui,/createApplicationUI\(\{h,icon\}\)/);
  assert.match(ui,/catalogueSection\(tr\('Corsi che frequento','Courses I attend'\)/);
  assert.match(ui,/catalogueSection\(tr\('Corsi che gestisco','Courses I manage'\),\[\],actions\(newCourse,archiveControl\)\)/);
  assert.match(ui,/if\(managed.length>5\)/);
