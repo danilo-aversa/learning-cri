@@ -56,13 +56,14 @@ try{
  await page.waitForTimeout(500);
  await page.evaluate(()=>{globalThis.__qa.delayCatalogue=650});
  await page.evaluate(()=>{
-  window.__pageTrace=[];window.__traceBar=document.querySelector('.topbar');
+  window.__pageTrace=[];window.__traceBar=document.querySelector('.topbar');window.__traceGradient=getComputedStyle(window.__traceBar).backgroundImage;
   const end=performance.now()+7000;
   function sample(){
    const app=document.querySelector('#app'),bar=document.querySelector('.topbar');
    const route=app.dataset.page,target=app.querySelector(route==='home'?'.home-courses .home-tile':'.personal-catalogue-row');
    let opacity=1;if(target){for(let el=target;el&&el!==app;el=el.parentElement)opacity*=Number(getComputedStyle(el).opacity)}
-   window.__pageTrace.push({route,opacity,target:!!target,bar:bar===window.__traceBar&&getComputedStyle(bar).opacity==='1'});
+   const surface=getComputedStyle(app,'::before');
+   window.__pageTrace.push({route,opacity,target:!!target,bar:bar===window.__traceBar&&getComputedStyle(bar).opacity==='1',morph:app.dataset.headerMorph||null,path:surface.clipPath,height:parseFloat(surface.blockSize),gradient:surface.backgroundImage===window.__traceGradient&&surface.opacity==='1'});
    if(performance.now()<end)requestAnimationFrame(sample)
   }requestAnimationFrame(sample)
  });
@@ -80,6 +81,13 @@ try{
  const returnIndex=trace.findIndex(f=>f.route==='courses');
  assert.ok(returnIndex>=0&&trace.slice(returnIndex).some(f=>f.route==='home'&&f.target&&f.opacity>.05&&f.opacity<.85),'return to Home actually fades');
  assert.ok(trace.slice(returnIndex).every(f=>f.bar),'persistent fully opaque bar on return');
+ for(const [kind,route] of [['heading','courses'],['home','home']]){
+  const frames=trace.filter(f=>f.morph===kind&&f.route===route);
+  assert.ok(new Set(frames.map(f=>f.path)).size>=5,'continuous '+kind+' silhouette, not a jump');
+  assert.ok(frames.every(f=>f.gradient&&f.path.startsWith('path(')&&f.bar),'opaque unchanged gradient and persistent toolbar');
+  assert.ok(new Set(frames.map(f=>f.height)).size>=5,'intermediate '+kind+' heights');
+ }
+ console.log('PASS header morph: distinct sampled geometry in both directions; fixed opaque gradient and toolbar');
  const visibleFrames=trace.filter(f=>f.target&&f.opacity>.05&&f.opacity<.85);
  console.log('PASS route dissolve: sampled '+trace.length+' frames, '+visibleFrames.filter(f=>f.route==='home').length+' intermediate Home frames, '+visibleFrames.filter(f=>f.route==='courses').length+' intermediate Courses frames; 650ms async catalogue latency; fully opaque persistent topbar.');
  await page.evaluate(()=>{globalThis.__qa.delayCatalogue=0});

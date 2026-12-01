@@ -2444,3 +2444,11 @@ ol.content-list{list-style-type:decimal}
  :root:not([data-motion=reduce]) main[data-route-phase=enter] [data-route-fade]{animation:cri-route-enter 440ms ease-out var(--route-delay,0ms) both!important}
  :root:not([data-motion=reduce]) main[data-route-phase=exit] [data-route-fade]{animation:cri-route-exit 200ms ease-in 0ms both!important}
 }
+
+/* Persist one opaque, geometrically clipped gradient surface across route types.
+   The original Home / heading styles remain the fallback when clip-path is unavailable. */
+@media screen and (forced-colors:none){
+ #app[data-header-shape]::before{content:"";position:absolute;z-index:-1;inset:0 0 auto;block-size:var(--heading-band-height);background:linear-gradient(var(--gradient-angle),var(--header-start),var(--header-end)) 0 0 / 100vw var(--header-gradient-height) no-repeat var(--header-end);clip-path:var(--heading-band-path);opacity:1;pointer-events:none}
+ #app[data-page="home"][data-header-shape]::before{block-size:var(--heading-band-height)}
+ #app[data-header-morph="home"] .home-title{opacity:var(--home-title-morph-opacity,0)}
+}
