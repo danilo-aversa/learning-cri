@@ -2347,3 +2347,9 @@ ol.content-list{list-style-type:decimal}
  .personal-catalogue-action{grid-column:2;justify-self:start}
  .personal-catalogue-progress{max-inline-size:none}
 }
+
+/* Unified course catalogue commands belong to the managed-course heading. */
+.personal-catalogue-heading{display:flex;align-items:center;justify-content:space-between;gap:var(--space-3);flex-wrap:wrap;padding-block-end:var(--space-2);border-block-end:var(--stroke) solid var(--border)}
+.personal-catalogue-heading>h2{margin:0;min-inline-size:0}
+.personal-catalogue-heading>.actions{margin:0;gap:var(--space-2);flex-wrap:wrap}
+.personal-catalogue-section>.personal-course-create{margin-block:var(--space-2)}

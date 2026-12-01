@@ -6,7 +6,7 @@ import {createQuestionBankPanel} from './question-bank-view.js?v=teacherflow4';
 import {discardStudioDocument,applyStudioDocument,splitStudioPayload,studioDocuments} from './teacher-studio-session.js?v=teacherflow3';
 import {prepareCourseRelease} from './course-release.js?v=teacherflow3';
 // The workspace consumes the same portal DOM helpers; no separate UI framework.
-export function createTeacherWorkspaceView({h,btn,heading,stack,actions,icon,service,language,refreshIcons,enabled,onPreview,onEditLesson,takeResume,onBack,readerHeader,readerDocument,onPublished,takeStudioReceipt,loadCourseClassification,saveCourseClassification,accordion}){
+export function createTeacherWorkspaceView({h,btn,heading,stack,actions,icon,service,language,refreshIcons,enabled,onPreview,onEditLesson,takeResume,onBack,courseBackRoute,readerHeader,readerDocument,onPublished,takeStudioReceipt,loadCourseClassification,saveCourseClassification,accordion}){
   let generation=0,active=null,dirty=false;
   const tr=(it,en)=>language()==='en'?en:it;
   const loc=x=>typeof x==='string'?x:x?.[language()]||x?.it||x?.en||'';
@@ -46,7 +46,7 @@ export function createTeacherWorkspaceView({h,btn,heading,stack,actions,icon,ser
     const ticket=generation;
     const body=h('div',{class:'teacher-dashboard stack'},h('p',{class:'small muted',role:'status','data-load-scope':'page'},tr('Verifica accesso…','Checking access…')));
     active=body;
-    const view=h('section',{class:'stack teacher-workspace'},heading(mode==='bank'?tr('Banca domande','Question bank'):mode==='editor'?tr('Programma del corso','Course programme'):mode==='versions'?tr('Versioni','Versions'):mode==='reviews'?tr('Revisioni da esaminare','Reviews to inspect'):tr('Area docente','Teacher workspace'),mode==='editor'?null:mode==='legacy'?'home':mode==='reviews'?'teacher':'teacher/courses'),body);
+    const view=h('section',{class:'stack teacher-workspace'},heading(mode==='bank'?tr('Banca domande','Question bank'):mode==='editor'?tr('Programma del corso','Course programme'):mode==='versions'?tr('Versioni','Versions'):mode==='reviews'?tr('Revisioni da esaminare','Reviews to inspect'):tr('Area docente','Teacher workspace'),mode==='editor'?null:mode==='legacy'?'home':mode==='reviews'?'teacher':(courseBackRoute?.()||'courses')),body);
     const current=()=>ticket===generation&&active===body;
     const redraw=(target,...children)=>{if(current()){target.replaceChildren(...children.flat(Infinity).filter(x=>x!==null&&x!==undefined&&x!==false));refreshIcons(view)}};
     if(!enabled){redraw(body,notice(errors('forbidden'),true));return view}
