@@ -44,6 +44,26 @@ try{
  await page.setViewportSize({width:1920,height:900});
  await page.goto('http://127.0.0.1:8765/#settings');
  const pageBack=page.locator('.page-heading .page-back-slot>.back-link').first();
+ // Management field radius follows rendered rows, including a focused two-row description.
+ const radiusResults=await page.evaluate(async()=>{
+  const fixture=document.createElement('div');fixture.className='teacher-detail';
+  fixture.innerHTML='<div class="teacher-builder-metadata"><label class="teacher-builder-field"><textarea rows="2" id="qa-description">One line\\nSecond line</textarea></label><label class="teacher-builder-field"><textarea rows="1" id="qa-wrap"></textarea></label><label class="teacher-builder-field"><input type="text" id="qa-single" value="OPEM"></label></div>';
+  const main=document.querySelector('main');main.append(fixture);
+  fixture.style.width='240px';
+  const desc=fixture.querySelector('#qa-description'),wrap=fixture.querySelector('#qa-wrap'),single=fixture.querySelector('#qa-single');
+  const radius=e=>parseFloat(getComputedStyle(e).borderTopLeftRadius);
+  const settle=()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(()=>requestAnimationFrame(r))));
+  try{
+   wrap.value='Short';await settle();const short=radius(wrap),input=radius(single);
+   desc.focus();await settle();const description=radius(desc);
+   wrap.value='A long description that must wrap across several visual lines because the field is narrow.';wrap.dispatchEvent(new Event('input',{bubbles:true}));await settle();const wrapped=radius(wrap);
+   wrap.value='Short';wrap.dispatchEvent(new Event('input',{bubbles:true}));await settle();const cleared=radius(wrap);
+   return {short,input,description,wrapped,cleared,standard:parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--br-standard'))*parseFloat(getComputedStyle(document.documentElement).fontSize)};
+  }finally{fixture.remove()}
+ });
+ assert.ok(radiusResults.short>100&&radiusResults.input>100&&radiusResults.cleared>100,'single-line fields use pill radius');
+ assert.ok(Math.abs(radiusResults.description-radiusResults.standard)<1&&Math.abs(radiusResults.wrapped-radiusResults.standard)<1,'multiline fields keep standard radius including focus');
+
  await pageBack.waitFor({state:'visible'});
  const headerTitle=page.locator('.page-heading h1').first();
  const beforeBack=await pageBack.boundingBox(),beforeTitle=await headerTitle.boundingBox();

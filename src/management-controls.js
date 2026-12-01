@@ -14,7 +14,7 @@ function measure(el){
   const padding=(parseFloat(style.paddingTop)||0)+(parseFloat(style.paddingBottom)||0);
   let height=target.scrollHeight-padding;
   // Textareas intentionally configured as multi-row editors keep their existing shape.
-  const single=!(el.matches('textarea')&&el.rows>1)&&height<=line+2;
+  const single=(!el.matches('textarea')||el.rows===1)&&height<=line+1;
   const value=String(single);
   if(el.dataset.controlSingleLine!==value)el.dataset.controlSingleLine=value;
 }
