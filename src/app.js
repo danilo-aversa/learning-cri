@@ -36,7 +36,7 @@ import {createPortalClient} from './supabase-auth-client.js';
 import {createAccountService} from './supabase-auth-service.js?v=0.5.79';
 import {personalGreeting} from './personal-greeting.js?v=0.5.79';
 import {createTeacherWorkspace} from './teacher-workspace-service.js?v=qb-workflow1';
-import {createTeacherWorkspaceView} from './teacher-workspace-ui.js?v=qb-workflow1';
+import {createTeacherWorkspaceView} from './teacher-workspace-ui.js?v=qb-workflow2';
 import {createSharedPracticeService,createSharedPracticeView} from './shared-practice.js?v=qb-workflow1';
 import {verifyClassroomQuestions} from './classroom-question-bank.js?v=qb4';
 const RELEASE = '0.5.122';
