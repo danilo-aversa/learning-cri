@@ -1701,7 +1701,8 @@ ol.content-list{list-style-type:decimal}
 /* Full-width bands paint to the available viewport edges. Only their content
    and the main/footer frames retain a symmetric scrollbar reserve. */
 @media screen{
- html[data-scrollbar-frame] #app :is(.top-inner,.shell,.footer){
+ html[data-scrollbar-frame] #app>:is(.shell,.footer),
+ html[data-scrollbar-frame] #app>.topbar>.top-inner{
   --page-frame-max:var(--max-width);
   inline-size:min(var(--page-frame-max),var(--page-frame-width));
   margin-left:max(var(--page-scrollbar-size),calc((100vw - var(--page-frame-max))/2));

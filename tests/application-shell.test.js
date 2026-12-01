@@ -24,3 +24,10 @@ test('standalone controls and dynamic app use the shared command name contract',
  assert.match(read('package.json'),/sync-account-header\.mjs/);
  assert.match(read('src/application-ui.js'),/createPortalHeader\(h,\{brandLabel,nav\}\)/);
 });
+
+test('viewport scrollbar compensation belongs only to the actual portal frame',()=>{
+ const css=readFileSync(new URL('../styles/app.css',import.meta.url),'utf8');
+ assert.doesNotMatch(css, /#app\s+:is\(\.top-inner,\.shell,\.footer\)/);
+ assert.match(css, /#app>:is\(\.shell,\.footer\)/);
+ assert.match(css, /#app>\.topbar>\.top-inner/);
+});
