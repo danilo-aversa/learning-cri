@@ -19,6 +19,7 @@ export function measureSlide(el){
   const body=el.querySelector('.live-slide-body'),inner=el.querySelector('.live-slide-inner');
   delete el.dataset.bodyPlacement;delete el.dataset.layoutInvalid;delete el.dataset.headerDensity;
   const heading=el.querySelector('.live-slide-heading h2');if(heading){if(heading.clientHeight>116)el.dataset.headerDensity='long';if(heading.clientHeight>116)el.dataset.headerDensity='extended'}
+  if(el.dataset.tone==='cover'){const title=el.querySelector('.live-v2-cover h2');if(title?.clientHeight>250)el.dataset.headerDensity='long';if(title?.clientHeight>250)el.dataset.headerDensity='extended'}
   if(body&&inner){
    inner.style.removeProperty('--live-fit');inner.style.removeProperty('--live-offset-x');inner.style.removeProperty('width');
    const w=Math.max(inner.clientWidth,inner.scrollWidth);
@@ -28,6 +29,7 @@ export function measureSlide(el){
    el.dataset.fit=String(fit.scale);
    const markers=[...inner.querySelectorAll('.live-e-hotspot-marker')].map(e=>e.getBoundingClientRect());if(markers.some((a,i)=>markers.slice(i+1).some(b=>Math.min(a.right,b.right)-Math.max(a.left,b.left)>1&&Math.min(a.bottom,b.bottom)-Math.max(a.top,b.top)>1)))el.dataset.layoutInvalid='hotspot-overlap';
    if(fit.scale===1&&el.dataset.tone==='lesson'&&['text','points','comparison','sequence','timeline','chart','formula','image','recap','diagram'].includes(el.dataset.layout)&&inner.clientHeight<body.clientHeight*.65)el.dataset.bodyPlacement='balanced';
+   if(heading&&heading.clientHeight>126)el.dataset.layoutInvalid='heading-density';
    if(fit.scale<MIN_CONTENT_SCALE||el.dataset.layoutInvalid)el.dataset.dense='true';else delete el.dataset.dense;
   }
  }finally{measure.remove()}
@@ -37,8 +39,8 @@ export function planLiveFrames(lesson,pilot,questionBy,{language='it',fits=null,
  const frames=[],diagnostics=[];
  const visible=b=>b?.classroomVisible!==false;
  const titleFor=b=>b.content?Object.fromEntries(['it','en'].map(lang=>[lang,(b.content[lang]||[]).map(s=>s.text??s.label??'').join('')])):b.text;
- const keyFor=(b,legacy)=>b.type==='table'?'rows':b.type==='image'&&b.hotspots?.length?'hotspots':b.type==='sequence'&&legacy?'refs':['sequence','timeline','list','gallery','flashcards','checklist','completion','key-points','recap','comparison'].includes(b.type)?'items':null;
- const limits={sequence:3,timeline:3,list:6,table:5,gallery:1,flashcards:4,checklist:6,completion:4,'key-points':6,recap:6,comparison:6,image:20};
+ const keyFor=(b,legacy)=>b.type==='table'?'rows':b.type==='site-plan'?'zones':b.type==='bar-chart'?'items':b.type==='image'&&b.hotspots?.length?'hotspots':b.type==='sequence'&&legacy?'refs':['sequence','timeline','list','gallery','flashcards','checklist','completion','key-points','recap','comparison'].includes(b.type)?'items':null;
+ const limits={sequence:3,timeline:3,list:6,table:5,gallery:1,flashcards:4,checklist:6,completion:4,'key-points':6,recap:6,comparison:6,image:20,'bar-chart':16,'site-plan':30};
  const layouts={rich:'text',heading:'text',text:'text',concept:'text',list:'points','key-points':'points',recap:'recap',comparison:'comparison',example:'example',warning:'warning',reference:'reference',table:'table',sequence:'sequence',timeline:'timeline',image:'image',gallery:'image',diagram:'diagram',hierarchy:'diagram',flowchart:'diagram','site-plan':'diagram','bar-chart':'chart',formula:'formula',matching:'exercise',ordering:'exercise',classification:'exercise',completion:'exercise',flashcards:'exercise',checklist:'checklist'};
  const words=value=>String(value??'').trim().split(/\s+/u).filter(Boolean).length;
  const local=v=>typeof v==='string'?v:v?.[language]??v?.it??'';
@@ -61,7 +63,16 @@ export function planLiveFrames(lesson,pilot,questionBy,{language='it',fits=null,
  }
  const fit=f=>!fits||fits(f)!==false;
  const make=(block,title,legacy,step,offset=0)=>({title,block,legacy,stepId:step?.id??null,original:block,offset,part:1,total:1,sourceId:block.id??null,layout:layouts[block.type]||'content'});
+ function textBoundary(value,target){
+  // Prefer paragraph/sentence boundaries close to the midpoint, then whitespace.
+  const choices=[];for(const m of value.matchAll(/\n\s*\n|[.!?;:]\s+|\s+/gu)){const i=m.index+m[0].length;if(i>0&&i<value.length)choices.push({i,score:Math.abs(i-target)+(m[0].includes('\n')?0:/^[.!?;:]/u.test(m[0])?value.length*.06:value.length*.15)})}
+  const best=choices.sort((a,b)=>a.score-b.score)[0];return best?.i||0;
+ }
  function splitText(b){
+  if(['text','reference','example','warning'].includes(b.type)&&b.text){
+   const v=local(b.text);const cut=textBoundary(v,Math.ceil(v.length/2));if(!cut)return null;
+   return [v.slice(0,cut),v.slice(cut)].map(text=>({...b,text:typeof b.text==='string'?text:{...b.text,[language]:text}}));
+  }
   if(b.type!=='rich'||!b.content)return null;
   const segs=b.content[language]||b.content.it||[];
   const length=segs.reduce((n,s)=>n+(s.text??s.label??'').length,0);
@@ -72,9 +83,7 @@ export function planLiveFrames(lesson,pilot,questionBy,{language='it',fits=null,
    if(end<=half)left.push(s);
    else if(used>=half)right.push(s);
    else if(s.text!==undefined&&!s.href){
-    let cut=half-used;const forward=value.slice(cut).search(/\s/u);
-    if(forward>=0)cut+=forward+1;
-    else {const back=value.slice(0,cut).search(/\s+\S*$/u);if(back>=0)cut=back+1}
+    const cut=textBoundary(value,half-used);
     if(cut>0&&cut<value.length&&/\s/u.test(value[cut-1])){left.push({...s,text:value.slice(0,cut)});right.push({...s,text:value.slice(cut)})}
     else if(left.length)right.push(s);else left.push(s);
    }else if(left.length)right.push(s);else left.push(s);
@@ -95,7 +104,7 @@ export function planLiveFrames(lesson,pilot,questionBy,{language='it',fits=null,
     append({...block,[key]:block[key].slice(0,mid)},offset,depth+1);
     append({...block,[key]:block[key].slice(mid)},offset+mid,depth+1);return;
    }
-   const text=depth<12&&parts.length<63&&splitText(block);
+   const text=depth<12&&parts.length<127&&splitText(block);
    if(text){append(text[0],offset,depth+1);append(text[1],offset+1,depth+1);return}
    f.dense=true;diagnostics.push({code:'dense-content',stepId:f.stepId,sourceId:f.sourceId,type:b.type});parts.push(f);
   }
@@ -106,8 +115,34 @@ export function planLiveFrames(lesson,pilot,questionBy,{language='it',fits=null,
    if(fits&&b.type==='gallery'){let i=0;while(i<arr.length){let end=i+1,bytes=arr[i].src?.length||0;while(end<arr.length&&end-i<3&&bytes+(arr[end].src?.length||0)<300000){bytes+=arr[end].src?.length||0;end++}const group=arr.slice(i,end);const trial=make({...b,items:group},title,legacy,step,i);if(group.length>1&&fit(trial)){append(trial.block,i);i=end}else{append({...b,items:[arr[i]]},i);i++}}}
    else {const cap=fits&&b.type!=='gallery'&&b.type!=='flashcards'&&b.type!=='completion'?arr.length:size;for(let i=0;i<arr.length;i+=cap)append({...b,[key]:arr.slice(i,i+cap)},i);}
   }
-  else append(b,0);
-  return parts.map((f,i)=>({...f,part:i+1,total:parts.length}));
+  else if(fits&&['hierarchy','flowchart','diagram'].includes(b.type)){
+   const full=make(b,title,legacy,step);if(fit(full))parts.push(full);
+   else {
+    // Preserve the complete authored graph as an overview. Add readable pages of
+    // nodes and relationships instead of cutting arbitrary edges or pretending it fits.
+    const overview={...full,variant:'overview'};
+    if(fit(overview))parts.push(overview);
+    else diagnostics.push({code:'graph-detail-fallback',stepId:full.stepId,sourceId:full.sourceId,type:b.type});
+    const nodes=[],links=[];
+    if(b.type==='hierarchy'){
+     const walk=(n,parent=null)=>{nodes.push(n);if(parent)links.push({from:parent.id,to:n.id,kind:'hierarchy'});for(const child of n.children||[])walk(child,n)};
+     walk(b.root);
+    }else{
+     nodes.push(...b.nodes);
+     if(b.type==='flowchart')for(const n of b.nodes)for(const e of n.next||[])links.push({...e,from:n.id,kind:'directed'});
+     else links.push(...b.edges);
+    }
+    const records=nodes.map((n,i)=>({node:n,number:i+1})).concat(links.map(e=>({edge:e,from:nodes.findIndex(n=>n.id===e.from)+1,to:nodes.findIndex(n=>n.id===e.to)+1,fromTitle:nodes.find(n=>n.id===e.from)?.title,toTitle:nodes.find(n=>n.id===e.to)?.title})));
+    function detail(slice,offset){
+     const f={...full,variant:'graph-detail',records:slice,offset};
+     if(fit(f)){parts.push(f);return}
+     if(slice.length>1){const mid=Math.ceil(slice.length/2);detail(slice.slice(0,mid),offset);detail(slice.slice(mid),offset+mid);return}
+     f.dense=true;diagnostics.push({code:'dense-graph-detail',stepId:f.stepId,sourceId:f.sourceId,type:b.type});parts.push(f);
+    }
+    for(let i=0;i<records.length;i+=6)detail(records.slice(i,i+6),i);
+   }
+  }else append(b,0);
+  return parts.map((f,i)=>({...f,part:i+1,total:parts.length,offset:key||f.variant==='graph-detail'?f.offset:i}));
  }
  function question(ref,title,step){
   const q=questionBy(ref);
@@ -129,7 +164,7 @@ export function planLiveFrames(lesson,pilot,questionBy,{language='it',fits=null,
    if(b.type==='question'){flush();orphan();question(b.ref,title,step);continue}
    const sub=paginate(b,title,legacy,step,visible(heading)?heading:null).map(f=>({...f,sourceIndex}));
    if(heading)heading=null;
-   const eligible=groupOpen&&sub.length===1&&!sub[0].dense&&!exercise.has(b.type);
+   const eligible=groupOpen&&sub.length===1&&!sub[0].dense&&!sub[0].variant&&!exercise.has(b.type);
    if(eligible&&buffer&&fits){
     const parts=buffer.blocks||[buffer],layout=composeLayout(parts,sub[0]);
     if(layout){
@@ -186,7 +221,7 @@ export function sanitizeSlide(markup,doc=globalThis.document){
 export function previewKey(s){return s&&s.phone==='approved'?s.index+'/'+Boolean(s.revealed):null}
 export function previewDocument(markup,base,doc=globalThis.document){
  const root=new URL('.',base),origin=root.origin;
- const style=['tokens.css','app.css','diagram.css','live-cloud.css','presentation-themes.css'].map(n=>'<link rel="stylesheet" href="'+new URL('styles/'+n+'?v=hygiene2',root).href+'">').join('');
+ const style=['tokens.css','app.css','diagram.css','live-cloud.css','presentation-themes.css'].map(n=>'<link rel="stylesheet" href="'+new URL('styles/'+n+'?v=hygiene3',root).href+'">').join('');
  const csp="default-src 'none'; script-src 'none'; style-src "+origin+" 'unsafe-inline'; img-src data:; font-src "+origin+"; object-src 'none'; base-uri 'none'; form-action 'none'";
  return '<!doctype html><html class="live-preview-document"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="'+csp+'">'+style+'</head><body class="live-preview-body">'+sanitizeSlide(markup,doc)+'</body></html>';
 }
@@ -200,3 +235,13 @@ export function makePreviewFrame(host,markup,base=location.href){
 // Only the receiving phone uses the opaque server preview version. The teacher's
 // publish key remains based on slide index/reveal and local theme, preventing loops.
 export function phonePreviewKey(s){const k=previewKey(s);return k&&Object.hasOwn(s,'previewVersion')?s.previewVersion==null?null:k+'/'+String(s.previewVersion):k}
+
+// Both reveal states must fit before a frame can enter the plan. Theme paint is
+// independent, so the geometry is measured once using the canonical theme.
+export function presentationFrameFits(frame,render,prepare=()=>{}){
+ for(const revealed of (frame.q||frame.layout==='exercise')?[false,true]:[true]){
+  const el=render(frame,revealed);prepare(el);measureSlide(el);
+  if(!Number.isFinite(Number(el.dataset.fit))||Number(el.dataset.fit)<MIN_CONTENT_SCALE||el.dataset.layoutInvalid)return false;
+ }
+ return true;
+}
