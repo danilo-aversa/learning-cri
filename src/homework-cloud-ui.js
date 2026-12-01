@@ -121,7 +121,7 @@ export function createHomeworkCloudUI(ctx){
   }
   const footer=diagnostic=>{
    saveBtn=button(a.pending?tr('Riprova salvataggio','Retry save'):tr('Salva bozza','Save draft'),save,true,'check',!a.dirty&&!a.pending);
-   reviewBtn=!edition&&model.state==='DRAFT'?button(tr('Invia in revisione','Request review'),()=>{if(!a.dirty&&!a.pending&&diagnostic())void mutate(u=>api.requestReview(id,model.revision,u),v=>{model={...model,...v};author=null})},true,'clipboard-check',a.dirty||!!a.pending):null;
+   reviewBtn=!edition&&['DRAFT','IN_REVIEW'].includes(model.state)?button(tr('Pubblica','Publish'),()=>{if(!a.dirty&&!a.pending&&diagnostic()&&ctx.confirm(tr('Pubblicare questa versione del compito?','Publish this homework version?')))void mutate(u=>api.publishDocument(id,model.revision,u),v=>{model={...model,...v};author=null})},true,'upload',a.dirty||!!a.pending):null;
    return actions(button(tr('Anteprima corsista','Learner preview'),()=>{if(diagnostic()){a.preview={document:learnerDocument(a.draft),responses:{},step:0};refresh()}},false,'eye',!!a.pending),button(tr('Esporta bozza','Export draft'),exportDraft,false,'download'),saveBtn,reviewBtn);
   };
   if(busy||a.pending)return stack(status,h('p',{class:'small muted'},tr('Le modifiche sono bloccate finché il salvataggio non è confermato.','Editing is locked until the save is confirmed.')),footer(()=>false));
@@ -135,13 +135,10 @@ export function createHomeworkCloudUI(ctx){
  function documentPage(id){
   const key='homework-cloud-document/'+id,fetch=u=>get(api.getDocument(id,u),u);if(enabled())enter(key,fetch);
   return shell(tr('Documento','Document'),'homework-cloud-studio',fetch,()=>{
-   if(model.canEdit&&['DRAFT','PUBLISHED'].includes(model.state))return authorEditor(id);
-   const d=model.draft,note=area('',{maxlength:2000});
-   const decision=approve=>{const text=note.value;void mutate(u=>api.decide(id,model.revision,approve,text,u),()=>guardedGo('homework-cloud-studio'))};
+   if(model.canEdit&&['DRAFT','IN_REVIEW','PUBLISHED'].includes(model.state))return authorEditor(id);
+   const d=model.draft;
    const blocks=d.steps.map(s=>h('div',{class:'homework-exercise stack compact'},h('h3',{},s.title),s.blocks.map(b=>stack(h('p',{class:'homework-text'},b.prompt),b.type==='text'?null:h('p',{class:'small muted homework-text'},controls.solutionText(b,language()==='en'?'en':'it'))))));
-   const request=model.canEdit&&model.state==='DRAFT'?button(tr('Invia in revisione','Request review'),()=>mutate(u=>api.requestReview(id,model.revision,u),v=>model={...model,...v}),true,'check'):null;
-   const decide=model.canReview&&model.state==='IN_REVIEW'?panel(field(tr('Nota revisore','Reviewer note'),note),actions(button(tr('Approva e pubblica','Approve and publish'),()=>{if(ctx.confirm(tr('Pubblicare la revisione?','Publish this version?')))decision(true)},true,'check'),button(tr('Respingi','Reject'),()=>decision(false),false,'x'))):null;
-   return stack(teacherSection(d.title,h('small',{class:'muted'},model.state+' · r'+model.revision),blocks,model.reviewNote?h('p',{},model.reviewNote):null),actions(request),decide);
+   return teacherSection(d.title,h('small',{class:'muted'},model.state+' · r'+model.revision),blocks);
   });
  }
  function edition(id){
