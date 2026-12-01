@@ -25,7 +25,7 @@ function setup(s,enabled=true){
 }
 test('cloud staff management exposes only actions for the current editorial role',async()=>{
  const original=globalThis.location;try{
-  for(const [role,status,allowed,forbidden] of [['teacher','draft',['Nuova voce','Modifica','Invia in revisione','Importa nuove voci'],['Approva','Pubblica']],['reviewer','submitted',['Approva','Torna in bozza'],['Nuova voce','Modifica','Pubblica']],['admin','approved',['Pubblica','Torna in bozza'],['Invia in revisione']]]){
+  for(const [role,status,allowed,forbidden] of [['teacher','draft',['Nuova voce','Modifica','Pubblica','Importa nuove voci'],['Approva','Invia in revisione']],['reviewer','submitted',[],['Nuova voce','Modifica','Pubblica','Approva','Torna in bozza']],['teacher','submitted',['Pubblica','Torna in bozza'],['Invia in revisione','Approva']],['admin','approved',['Pubblica','Torna in bozza'],['Invia in revisione','Approva']]]){
    const {ui,location}=setup(snapshot(role,status));assert.ok(plain(ui.render(location.hash)).includes('Caricamento'));await wait();const view=ui.render(location.hash),names=controls(view);
    for(const a of allowed)assert.ok(names.some(x=>x.endsWith(a)),role+' missing '+a);
    for(const a of forbidden)assert.ok(!names.some(x=>x.endsWith(a)),role+' unexpectedly exposes '+a);

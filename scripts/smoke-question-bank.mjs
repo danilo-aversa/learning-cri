@@ -26,7 +26,8 @@ try{
    listBankCourses:async()=>[{id:course,courseId:'qa',type:'opem',owner:true}],listVersions:async()=>[{course_id:'qa',title:bi('Corso QA')}],listDrafts:async()=>[],
    questionBank:async()=>rows,bankMetadata:async()=>({objectives,groups}),duplicateCandidates:async(...a)=>{calls.push(['duplicates',...a]);return []},
    saveQuestion:async(o,c,v)=>{calls.push(['save',o,c,v]);const row={id:question,revisionId:revision,revision:1,format:'legacy-single',visibility:'private',authorId:uuid(8),canAuthorize:true,groupId:null,objectiveId:v.objective,difficulty:v.difficulty,source:{reference:v.source},payload:v.payload};rows.splice(0,rows.length,row);return {id:question,revisionId:revision,revision:1}},
-   setQuestionGroup:async(...a)=>{calls.push(['group',...a]);groups.push({id:group,label:a[5]});rows[0].groupId=group;return group}
+   setQuestionGroup:async(...a)=>{calls.push(['group',...a]);groups.push({id:group,label:a[5]});rows[0].groupId=group;return group},
+   shareQuestionDirect:async(o,q,r,rights)=>{calls.push(['share-direct',o,q,r,rights]);rows[0].sharedRevisionId=r;return uuid(10)}
   };
   const host=document.getElementById('qa');host.append(createQuestionBankPanel({h,btn,icon,actions,language:()=> 'it',service,org,role:'teacher',current:()=>true,refreshIcons:()=>{},setBusy:()=>{},setDirty:v=>{dirty=v}}));
   globalThis.__qb={h,icon,btn,actions,stack,bi,uuid,calls,rows,group,adoption,course,question,revision,objective,dirty:()=>dirty};
@@ -54,7 +55,11 @@ try{
  await page.waitForFunction(()=>__qb.rows[0].groupId===__qb.group);
  assert.equal(await page.evaluate(()=>__qb.calls.find(c=>c[0]==='save')[3].payload.correct),0);
  assert.deepEqual(await page.evaluate(()=>__qb.calls.find(c=>c[0]==='save')[3].newTopics),[{it:'Principi QA',en:'QA principles'}]);
- // Actual Studio module; an exact approved receipt is consumed through its injected cloud service.
+ await page.locator('details').filter({hasText:'Quanti principi?'}).locator('summary').click();
+ await page.getByRole('button',{name:'Condividi',exact:true}).click();
+ await page.waitForFunction(()=>__qb.calls.some(c=>c[0]==='share-direct'&&c[4]===true));
+ assert.equal(await page.getByRole('button',{name:'Richiedi condivisione',exact:true}).count(),0);
+ // Actual Studio module; an exact shared receipt is consumed through its injected cloud service.
  await page.evaluate(async()=>{
   const {createStudio}=await import('/src/studio.js');const {createDraft}=await import('/src/studio-core.js');
   const {h,btn,icon,stack,actions,bi,calls,question,revision,adoption}=__qb;

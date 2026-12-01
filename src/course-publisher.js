@@ -30,3 +30,31 @@ export function createCoursePublisher({verifyUser,readReview,checkAdmin,commitRe
   }
  };
 }
+
+/** Direct author publication. The trusted RPC checks the actual course staff scope
+ * again under lock; the browser can supply neither a payload nor an actor. */
+export function createDirectCoursePublisher({verifyUser,readDraft,commitRelease}){
+ if([verifyUser,readDraft,commitRelease].some(fn=>typeof fn!=='function'))throw Error('publisher-config');
+ return async function publish({token,body}){
+  if(typeof token!=='string'||!token||token.length>8192)return result(401,{code:'login-required'});
+  if(!body||typeof body!=='object'||Array.isArray(body)||Object.keys(body).some(k=>!['draftId','revision','confirmPracticeRights'].includes(k))||!uuid(body.draftId)||!Number.isSafeInteger(body.revision)||body.revision<1||body.revision>=2147483647||body.confirmPracticeRights!==true)return result(400,{code:'invalid-request'});
+  try{
+   const user=await verifyUser(token);
+   if(!uuid(user?.id)||user.is_anonymous!==false||!user.email_confirmed_at||!user.email)return result(401,{code:'login-required'});
+   const draft=await readDraft(token,body.draftId);
+   if(!draft||draft.id!==body.draftId||!uuid(draft.organization_id))return result(403,{code:'forbidden'});
+   if(draft.revision!==body.revision)return result(409,{code:'review-conflict'});
+   const prepared=prepareCourseRelease(draft.payload,'practice-only');
+   const fresh=await verifyUser(token);
+   if(fresh?.id!==user.id||fresh.is_anonymous!==false||!fresh.email_confirmed_at||!fresh.email)return result(403,{code:'forbidden'});
+   const id=await commitRelease({p_actor:user.id,p_draft:draft.id,p_expected_revision:body.revision,p_source:prepared.source,p_bundle:prepared.bundle,p_validator:prepared.validator});
+   if(!uuid(id))return result(502,{code:'publication-unconfirmed'});
+   return result(200,{releaseId:id});
+  }catch(e){
+   if(e instanceof CourseReleaseError)return result(422,{code:e.code});
+   if(e?.code==='40001'||e?.code==='23505')return result(409,{code:'review-conflict'});
+   if(e?.code==='42501')return result(403,{code:'forbidden'});
+   return result(502,{code:'publication-unconfirmed'});
+  }
+ };
+}

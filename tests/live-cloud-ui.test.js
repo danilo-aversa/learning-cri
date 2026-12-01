@@ -22,7 +22,7 @@ class Element {
 const h=(tag,attrs,...children)=>new Element(tag,attrs,children);
 async function settle(){for(let i=0;i<60;i++)await Promise.resolve()}
 const button=(view,label)=>view.all().find(e=>e.tag==='button'&&(e.textContent===label||e.attrs['aria-label']===label));
-async function startSession(view){await settle();const start=button(view,'Avvia Classroom');assert.ok(start);await start.click();await settle()}
+async function startSession(view){await settle();const start=button(view,'Avvia Classroom');if(start){await start.click();await settle()}}
 function harness({lessonScope={},organizations=[{id:'org',name:'DEV'}],user='teacher',themeEcho=false,themePreferences=createPresentationPreferences(null)}={}){
  const timers=new Map();let sequence=0,route='',network=true,stopRefresh=0,holdState=null,openCount=0;
  const schedule=(fn,delay)=>{const id=++sequence;timers.set(id,{fn,delay});return id};
@@ -101,18 +101,21 @@ test('Opening Classroom from a lesson or calendar never opens a popup; manual pr
 
 test('Classroom header omits redundant back navigation and retains end-session action',async()=>{const x=harness();const view=x.api.render('l1');await startSession(view);assert.equal(view.querySelector('.back-link'),null);const end=view.all().find(e=>e.attrs['aria-label']==='Termina sessione');assert.ok(end);assert.equal(end.disabled,false);await end.click();await settle();assert.equal(x.route,'lesson/l1');assert.equal(x.calls.at(-1).a,'end');x.api.unmount();await settle()});
 
-test('Theme selection happens before starting, persists by authenticated teacher, and all session outputs agree',async()=>{
- const prefs=createPresentationPreferences(null),x=harness({themeEcho:true,themePreferences:prefs,lessonScope:{organization:'org',user:'teacher',version:'v3'}}),view=x.api.render('l1');await settle();
- assert.equal(x.calls.some(c=>c.a==='start'),false);assert.equal(x.openCount,0);
- const choice=view.all().find(e=>e.attrs['data-theme-option']==='night');assert.ok(choice);choice.click();assert.equal(choice.attrs['aria-pressed'],'true');assert.match(view.querySelector('.live-theme-preview-grid').textContent,/Frame 0 · night/);assert.match(view.querySelector('.live-theme-preview-grid').textContent,/Frame 1 · night/);
- assert.equal(prefs.get('teacher'),'editorial');await startSession(view);assert.equal(prefs.get('teacher'),'night');assert.equal(prefs.get('other'),'editorial');assert.equal(x.calls.find(c=>c.a==='start').data.count,3);
- button(view,'Apri proiezione').click();assert.equal(x.doc.querySelector('.live-screen-content').textContent,'Frame 0 · night');
- x.state.phone='approved';x.state.revision++;await x.poll();assert.deepEqual(x.publications.at(-1).frames,{current:'Frame 0 · night',previous:null,next:'Frame 1 · night'});
- await button(view,'Continua').click();await settle();assert.equal(x.doc.querySelector('.live-screen-content').textContent,'Frame 1 · night');assert.equal(x.publications.at(-1).frames.current,'Frame 1 · night');
- assert.equal(view.all().filter(e=>e.attrs['data-theme-option']).length,0);x.api.unmount();await settle();
- const second=harness({themeEcho:true,themePreferences:prefs}),next=second.api.render('l2');await settle();assert.equal(next.all().find(e=>e.attrs['data-theme-option']==='night').attrs['aria-pressed'],'true');second.api.unmount();await settle();
+test('Theme tool changes the live presentation at the same index and reveal, and republishes to approved phone',async()=>{
+ const prefs=createPresentationPreferences(null),x=harness({themeEcho:true,themePreferences:prefs,lessonScope:{organization:'org',user:'teacher',version:'v3'}}),view=x.api.render('l1');await startSession(view);
+ assert.equal(x.calls.filter(c=>c.a==='start').length,1);assert.equal(x.openCount,0);
+ button(view,'Apri proiezione').click();assert.equal(x.doc.querySelector('.live-screen-content').textContent,'Frame 0 · editorial');
+ x.state.phone='approved';x.state.revision++;await x.poll();await button(view,'Continua').click();await settle();await button(view,'Mostra elementi nascosti').click();await settle();
+ const position=view.querySelector('.live-desktop-position').textContent,rev=x.state.revision;
+ button(view,'Strumenti').click();button(view,'Stile delle slide').click();assert.equal(view.querySelector('.live-theme-dialog').open,true);
+ view.all().find(e=>e.attrs['data-theme-option']==='night').click();await settle();
+ assert.equal(view.querySelector('.live-theme-dialog').open,false);assert.equal(view.querySelector('.live-desktop-position').textContent,position);assert.equal(x.state.revision,rev);assert.equal(x.state.revealed,true);
+ assert.equal(x.doc.querySelector('.live-screen-content').textContent,'Frame 1 answer · night');
+ assert.deepEqual(x.publications.at(-1).frames,{current:'Frame 1 answer · night',previous:'Frame 0 · night',next:'Frame 2 · night'});
+ assert.equal(prefs.get('teacher'),'night');assert.equal(prefs.get('other'),'editorial');x.api.unmount();await settle();
+ const second=harness({themeEcho:true,themePreferences:prefs}),next=second.api.render('l2');await startSession(next);button(next,'Apri proiezione').click();assert.equal(second.doc.querySelector('.live-screen-content').textContent,'Frame 0 · night');second.api.unmount();await settle();
 });
-test('Leaving theme setup does not create or end a live session',async()=>{const x=harness(),view=x.api.render('l1');await settle();button(view,'Annulla').click();assert.equal(x.route,'lesson/l1');x.api.unmount();await settle();assert.equal(x.calls.some(c=>['start','end'].includes(c.a)),false);assert.equal(x.timers.size,0)});
+test('Multiple committees retain organization choice, not a theme gate',async()=>{const x=harness({organizations:[{id:'one',name:'One'},{id:'two',name:'Two'}]}),view=x.api.render('l1');await settle();assert.equal(x.calls.some(c=>c.a==='start'),false);assert.equal(view.querySelector('.live-theme-dialog').open,false);button(view,'Annulla').click();assert.equal(x.route,'lesson/l1');x.api.unmount();await settle();assert.equal(x.calls.some(c=>['start','end'].includes(c.a)),false);assert.equal(x.timers.size,0)});
 
 test('Question Bank manifest must pass after theme choice and before starting cloud Classroom',async()=>{
  let verified=0;

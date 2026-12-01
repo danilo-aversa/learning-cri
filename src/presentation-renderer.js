@@ -1,5 +1,6 @@
-import {normalizePresentationTheme} from './presentation-themes.js?v=themes1';
-import {GRAPHIC_TYPES,renderProjectionGraphic} from './presentation-graphics.js?v=themes1';
+import {projectionImagePlacement} from './presentation-image-size.js?v=hygiene3';
+import {normalizePresentationTheme} from './presentation-themes.js?v=hygiene3';
+import {GRAPHIC_TYPES,renderProjectionGraphic} from './presentation-graphics.js?v=hygiene3';
 // Explicit, testable coverage of the authoring registry, plus historical compatibility.
 export const PROJECTION_ELEMENT_TYPES=Object.freeze(['rich','heading','list','table','reference','checklist','key-points','comparison','example','warning','recap','flashcards','sequence','timeline','hierarchy','diagram','site-plan','image','gallery','bar-chart','formula','matching','ordering','completion','flowchart','classification','text','concept','question']);
 export function renderPresentationSlide(frames,index,revealed,lessonTitle,ctx){
@@ -14,7 +15,7 @@ export function renderPresentationSlide(frames,index,revealed,lessonTitle,ctx){
   const photo=h('img',{src:b.src,alt:L(b.alt),loading:'eager'});
   const caption=L(b.caption)?h('figcaption',{},L(b.caption)):null;
   if(!b.hotspots?.length)return h('figure',{class:'live-v2-image live-e-photo'},photo,caption,source(b.source));
-  const map=h('div',{class:'live-e-hotspot-map'},photo,b.hotspots.map((p,i)=>{const n=h('span',{class:'live-e-hotspot-marker','aria-label':L(p.title)},offset+i+1);n.style.left=p.x*100+'%';n.style.top=p.y*100+'%';return n}));
+  const d=projectionImagePlacement(b.src),map=d?h('div',{class:'live-e-hotspot-map',style:'width:'+d.width+'px;height:'+d.height+'px'},photo,b.hotspots.map((p,i)=>h('span',{class:'live-e-hotspot-marker','aria-label':L(p.title),style:'left:'+(p.x*100)+'%;top:'+(p.y*100)+'%'},offset+i+1))):h('div',{class:'live-e-hotspot-map','data-image-unavailable':'true',style:'width:100%;height:240px'},tr('Posizioni non disponibili: immagine non decodificabile','Positions unavailable: image cannot be decoded'));
   return h('figure',{class:'live-e-hotspot-figure'},h('div',{class:'live-e-hotspot-photo'},map,caption,source(b.source)),h('ol',{class:'live-e-hotspot-legend',start:offset+1},b.hotspots.map((p,i)=>h('li',{},h('span',{class:'live-e-index'},offset+i+1),h('div',{},h('strong',{},L(p.title)),h('p',{},L(p.text)),p.fields?.length?h('dl',{},p.fields.flatMap(f=>[h('dt',{},L(f.label)),h('dd',{},L(f.value))])):null)))));
  };
  const points=(b,offset=0)=>{
@@ -42,13 +43,14 @@ export function renderPresentationSlide(frames,index,revealed,lessonTitle,ctx){
    case 'list':case 'key-points':case 'recap':return points(b,offset);
    case 'checklist':return h('section',{class:'live-v2-checklist'},title(b.title),points(b,offset));
    case 'comparison':
-    return h('section',{class:'live-v2-comparison'},h('h3',{class:'live-v2-component-title'},label('comparison')),h('div',{class:'live-v2-comparison-grid','data-count':b.items.length},b.items.map(x=>h('section',{class:'live-v2-comparison-card'},h('h4',{},x.icon&&icon?icon(x.icon):null,L(x.title)),h('p',{},L(x.text))))));
+    return h('section',{class:'live-v2-comparison'},h('h3',{class:'live-v2-component-title'},label('comparison')),h('div',{class:'live-v2-comparison-grid','data-count':b.items.length},b.items.map(x=>h('section',{class:'live-v2-comparison-card'},h('h4',{},x.icon&&icon?icon(x.icon):null,h('span',{},L(x.title))),h('p',{},L(x.text))))));
    case 'example':case 'warning':
     return h('section',{class:'live-v2-callout','data-kind':b.type},h('h3',{class:'live-v2-component-title'},iconFor(b.type==='warning'?'triangle-alert':'lightbulb'),label(b.type)),h('p',{},L(b.text)));
    case 'reference':
     return h('section',{class:'live-v2-reference'},title(b.title),h('p',{},L(b.text)),source(b.source));
-   case 'table':
-    return h('table',{class:'live-v2-table','data-columns':b.columns.length},h('thead',{},h('tr',{},b.columns.map(x=>h('th',{scope:'col'},L(x))))),h('tbody',{},b.rows.map(row=>h('tr',{},row.map(x=>h('td',{},L(x)))))));
+   case 'table':{
+    const original=frame.original?.rows||b.rows,weights=b.columns.map((x,i)=>Math.min(3,Math.max(1,Math.sqrt(Math.max(L(x).length,...original.map(row=>L(row[i]).length)))/4))),sum=weights.reduce((a,b)=>a+b,0);
+    return h('table',{class:'live-v2-table','data-columns':b.columns.length},h('colgroup',{},weights.map(w=>h('col',{width:(100*w/sum).toFixed(3)+'%'}))),h('thead',{},h('tr',{},b.columns.map(x=>h('th',{scope:'col'},L(x))))),h('tbody',{},b.rows.map(row=>h('tr',{},row.map(x=>h('td',{},L(x)))))))}
    case 'sequence':return stepCards(frame.legacy?(b.refs||[]).map(id=>L(concept(id)?.title)):b.items.map(L),offset,'sequence',frame.variant);
    case 'image':return figure(b,offset);
    case 'gallery':return h('section',{class:'live-v2-gallery'},title(b.title),h('div',{class:'live-e-gallery-grid','data-count':b.items.length},b.items.map(x=>figure(x))));
@@ -76,7 +78,8 @@ export function renderPresentationSlide(frames,index,revealed,lessonTitle,ctx){
   return h('div',{class:'live-e-element','data-projection-element':frame.block.type},component(frame));
  }
  const cover=f.layout==='cover',lesson=L(lessonTitle),topic=L(f.title)||lesson,exercise=f.q||f.layout==='exercise';
- return h('article',{class:'live-slide live-slide-v2 live-editorial','data-engine':engine,'data-presentation-theme':normalizePresentationTheme(ctx.theme),'data-layout':f.layout||'content','data-tone':exercise?'exercise':cover?'cover':'lesson'},
+ const prose=!f.blocks&&f.block?.type==='rich'?(f.block.content?.[language]||f.block.content?.it||[]).map(s=>s.text??s.label??'').join(''):!f.blocks&&f.block?.type==='text'?L(f.block.text):'';
+ return h('article',{class:'live-slide live-slide-v2 live-editorial','data-engine':engine,'data-presentation-theme':normalizePresentationTheme(ctx.theme),'data-layout':f.layout||'content','data-density':prose&&prose.length<=320?'short':'normal','data-tone':exercise?'exercise':cover?'cover':'lesson','data-graph-variant':f.variant==='overview'?'overview':null},
   cover?h('header',{class:'live-v2-cover-header'},h('span',{},'Learning CRI')):h('header',{class:'live-slide-heading'},h('span',{class:'live-slide-kicker'},lesson),h('h2',{},topic),f.total>1?h('span',{class:'live-slide-part'},f.part+' / '+f.total):null),
   h('div',{class:'live-slide-body'},h('div',{class:'live-slide-inner'},body(f))),
   h('footer',{class:'live-slide-footer'},h('span',{},'Learning CRI'),h('span',{},String(index+1).padStart(2,'0')+' / '+String(frames.length).padStart(2,'0'))));

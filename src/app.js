@@ -1,8 +1,8 @@
-import {createHomeworkCloud} from './homework-cloud.js?v=qb7';
-import {createHomeworkCloudUI} from './homework-cloud-ui.js?v=qb7';
+import {createHomeworkCloud} from './homework-cloud.js?v=qb-direct1';
+import {createHomeworkCloudUI} from './homework-cloud-ui.js?v=qb-direct1';
 import {createHomework} from './homework-ui.js?v=qb7';
-import {createCourseCloud} from './course-cloud.js?v=teacherarea1';
-import {createPersonalCourseView} from './course-personal-ui.js?v=qb6';
+import {createCourseCloud} from './course-cloud.js?v=coursecatalog1';
+import {createPersonalCourseView} from './course-personal-ui.js?v=qb-direct1';
 import {createTeacherOverview,createTeacherNavigation} from './teacher-area-ui.js?v=teacherpolish1';
 import {createCategoryStepper} from './category-stepper.js?v=1';
 import {createCalendarCloud} from './calendar-cloud.js?v=teacherarea2';
@@ -27,16 +27,16 @@ import {beginStudioDocument,createStudioDraftSession,previewStudioDocument} from
 import {pilotFor,compilePreview} from './studio-core.js?v=classroom2';
 import {writeSnapshot} from './storage.js?v=0.5.66';
 import {readPreferenceHandoff,clearPreferenceHandoff} from './supabase-preferences.js';
-import {createLiveCloud} from './live-cloud-ui.js?v=qb5';
-import {planLiveFrames,measureSlide,makePreviewFrame,PRESENTATION_ENGINE,MIN_CONTENT_SCALE} from './live-cloud-slides.js?v=themes1';
-import {renderPresentationSlide} from './presentation-renderer.js?v=themes1';
-import {createPresentationPreferences,createPresentationThemePicker,DEFAULT_PRESENTATION_THEME} from './presentation-themes.js?v=themes1';
+import {createLiveCloud} from './live-cloud-ui.js?v=qb-direct1';
+import {planLiveFrames,presentationFrameFits,measureSlide,makePreviewFrame,PRESENTATION_ENGINE,MIN_CONTENT_SCALE} from './live-cloud-slides.js?v=hygiene3';
+import {renderPresentationSlide} from './presentation-renderer.js?v=hygiene3';
+import {createPresentationPreferences,createPresentationThemePicker,DEFAULT_PRESENTATION_THEME} from './presentation-themes.js?v=hygiene3';
 import {loadLiveSdk} from './live-cloud-api.js?v=0.5.74';
 import {createPortalClient} from './supabase-auth-client.js';
 import {createAccountService} from './supabase-auth-service.js?v=0.5.79';
 import {personalGreeting} from './personal-greeting.js?v=0.5.79';
-import {createTeacherWorkspace} from './teacher-workspace-service.js?v=qb5';
-import {createTeacherWorkspaceView} from './teacher-workspace-ui.js?v=qb6';
+import {createTeacherWorkspace} from './teacher-workspace-service.js?v=qb-direct1';
+import {createTeacherWorkspaceView} from './teacher-workspace-ui.js?v=qb-direct1';
 import {createSharedPracticeService,createSharedPracticeView} from './shared-practice.js?v=qb6';
 import {verifyClassroomQuestions} from './classroom-question-bank.js?v=qb4';
 const RELEASE = '0.5.120';
@@ -716,7 +716,7 @@ function bootstrap({demo,validate,score,moveBlock,initialState,normalizeState,sh
      }
    })};
    function presentationSample(b,g){
-     const frames=planLiveFrames({title:g.title,blocks:[]},{steps:[{title:b.title||g.title,blocks:[b]}]},()=>null,{language:state.language,fits:f=>{const el=projectionFrame([f],0,true,g.title);createIcons(el);measureSlide(el);return Number(el.dataset.fit??0)>=MIN_CONTENT_SCALE}});
+     const frames=planLiveFrames({title:g.title,blocks:[]},{steps:[{title:b.title||g.title,blocks:[b]}]},()=>null,{language:state.language,fits:f=>presentationFrameFits(f,(frame,revealed)=>projectionFrame([frame],0,revealed,g.title),createIcons)});
      return h("div",{class:"gallery-presentation-sample"},frames.map((f,index)=>{
        const host=h("div",{class:"live-preview gallery-presentation-frame",role:"img","aria-label":loc(b.title)+" · "+(index+1)+"/"+frames.length});
        pendingSlides.set(host,{frames,index,title:g.title});return host;
@@ -810,7 +810,7 @@ function bootstrap({demo,validate,score,moveBlock,initialState,normalizeState,sh
  const classroomPlans=new WeakMap();
  function classroomPlan(l){
    const id=l.id,cached=classroomPlans.get(l);const lang=state.language;
-   const frames=cached?.course===demo&&cached.language===lang?cached.frames:planLiveFrames(l,pilotFor(demo,id),qBy,{language:lang,cover:true,fits:f=>{const el=projectionFrame([f],0,true,l.title);createIcons(el);measureSlide(el);return Number(el.dataset.fit??0)>=MIN_CONTENT_SCALE}});
+   const frames=cached?.course===demo&&cached.language===lang?cached.frames:planLiveFrames(l,pilotFor(demo,id),qBy,{language:lang,cover:true,fits:f=>presentationFrameFits(f,(frame,revealed)=>projectionFrame([frame],0,revealed,l.title),createIcons)});
    classroomPlans.set(l,{course:demo,language:lang,frames});return frames;
  }
  function cloudLesson(id){
@@ -970,8 +970,7 @@ function bootstrap({demo,validate,score,moveBlock,initialState,normalizeState,sh
    if(section==='editor')return teacherWorkspace.render({mode:'editor'});
    if(section==='versions')return teacherWorkspace.render({mode:'versions',courseScope:teacherReviewScope});
    if(section==='bank')return teacherWorkspace.render({mode:'bank',courseScope:teacherReviewScope});
-   if(section==='bank-reviews')return teacherWorkspace.render({mode:'bank-reviews'});
-   if(section==='reviews'){const view=teacherWorkspace.render({mode:'reviews'});view.append(actions(btn(tr('Revisioni banca domande','Question bank reviews'),()=>goto('teacher/bank-reviews'),false,'database')));return view}
+   if(section==='reviews'||section==='bank-reviews')return stack(heading(tr('Versioni','Versions'),'teacher'),btn(tr('I miei corsi','My courses'),()=>goto('teacher/courses'),true,'arrow-right'));
    return stack(heading(tr('Sezione non disponibile','Section unavailable'),'teacher'));
  }
  function updateTeacherButton(nav=root.querySelector('.header-actions')){
@@ -992,6 +991,8 @@ function bootstrap({demo,validate,score,moveBlock,initialState,normalizeState,sh
    try{
      const access=await teacherNavService.access();
      if(ticket!==teacherTicket)return;
+     access.organizations=access.organizations.filter(o=>['teacher','admin'].includes(o.role));
+     if(!access.organizations.length)throw Error('forbidden');
      const key=JSON.stringify([access.user,access.organizations.map(o=>[o.id,o.role])]);
      const first=!teacherAllowed,changed=teacherScopeKey!==null&&key!==teacherScopeKey;
      teacherScopeKey=key;teacherAccessSnapshot=access;teacherAllowed=true;teacherAccessKnown=true;updateTeacherButton();
@@ -1045,7 +1046,7 @@ function bootstrap({demo,validate,score,moveBlock,initialState,normalizeState,sh
    const routes={home,courses,course,lesson,teacher:teacherRoute,'homework-cloud':homeworkCloud.learnerList,'homework-cloud-run':homeworkCloud.learnerRun,'homework-cloud-studio':homeworkCloud.studio,'homework-cloud-document':homeworkCloud.documentPage,'homework-cloud-new':homeworkCloud.newDocument,'homework-cloud-edition':homeworkCloud.edition,'homework-cloud-assignment':homeworkCloud.assignment,'homework-cloud-review':homeworkCloud.review,'teacher-preview':renderTeacherPreview,'teacher-studio':renderTeacherStudio,'teacher-studio-preview':renderTeacherStudioPreview,'teacher-studio-gallery':renderTeacherStudioGallery,'cloud-courses':cloudCourses,calendar:calendar.render,"reader-gallery":studio.hub,"studio-gallery":readerGallery,"print-lesson":printLesson,library,'wiki-cloud':cloudLibrary,practice,quiz,result,profile,settings,manual,studio:studio.hub,editor:studio.editor,draft:studio.editor,"studio-preview":previewStudio,present:presentation,import:importCourse};
    const assessmentPage=["practice-level","assessment","assessment-bank","assessment-run","assessment-result","assessment-report","assessment-history","assessment-mastery","assessment-analytics","assessment-class"].includes(page);
    if(page!=='library')wiki.unmount();
-    if(routeChanged&&!(page==='teacher'&&['editor','versions','reviews','bank','bank-reviews'].includes(id)))teacherWorkspace.leave();
+    if(routeChanged&&!(page==='teacher'&&['editor','versions','bank'].includes(id)))teacherWorkspace.leave();
    if(!page.startsWith('homework-cloud'))homeworkCloud.unmount();
    if(page!=='wiki-cloud')wikiCloud.leave();
    if(routeChanged&&page!=='calendar'&&!(page==='teacher'&&id==='calendar'))calendar.leave();
