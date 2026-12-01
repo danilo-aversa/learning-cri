@@ -2408,3 +2408,15 @@ ol.content-list{list-style-type:decimal}
  #app[data-heading-band] [data-page-band-heading] .btn.back-link{background:var(--white);color:var(--red-deep);border-color:transparent}
  #app[data-heading-band] [data-page-band-heading] .btn.back-link:hover:not(:disabled){background:var(--white);color:var(--red-deep);border-color:var(--red-deep)}
 }
+
+/* Let global navigation use the available desktop width independently of the content frame. */
+@media screen and (min-width:48.001rem){
+ #app>.topbar>.top-inner,html[data-scrollbar-frame] #app>.topbar>.top-inner{max-inline-size:none;inline-size:100%;margin-inline:0;padding-inline:var(--space-5)}
+}
+@media screen and (forced-colors:none) and (min-width:64rem){
+ #app[data-heading-band]>.topbar>.top-inner{padding-block:var(--space-2)}
+ #app[data-heading-band][data-heading-band-compact] [data-page-band-heading]{
+  inline-size:min(100%,var(--heading-band-center-width));margin-inline:auto;margin-block-start:calc(-1 * var(--space-4));
+  padding-block:var(--space-1) var(--space-3);
+ }
+}
