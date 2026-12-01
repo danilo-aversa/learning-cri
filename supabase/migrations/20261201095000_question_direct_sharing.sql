@@ -10,7 +10,7 @@ declare q cri_question_private.questions;
 begin
  select * into q from cri_question_private.questions where id=new.question_id;
  if not found or q.purpose<>'practice' or q.archived_at is not null or q.custodian_id<>new.authorized_by
- or (new.approved_by=new.authorized_by and not exists(select 1 from public.cri_courses c where c.id=q.origin_course_uid and c.owner_id=new.authorized_by and c.archived_at is null and c.type_code=q.course_type))
+ or (new.approved_by=new.authorized_by and (auth.uid() is distinct from new.authorized_by or not exists(select 1 from public.cri_courses c where c.id=q.origin_course_uid and c.owner_id=new.authorized_by and c.archived_at is null and c.type_code=q.course_type)))
  or (new.approved_by<>new.authorized_by and (new.approved_by is not distinct from q.author_id
  or exists(select 1 from cri_question_private.question_revisions rv where rv.id=new.revision_id and rv.authored_by=new.approved_by)
  or not exists(select 1 from public.cri_courses c join public.cri_memberships m on m.organization_id=c.organization_id where c.id=q.origin_course_uid and m.user_id=new.approved_by and m.active and m.role in ('admin','reviewer'))))
