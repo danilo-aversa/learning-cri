@@ -66,17 +66,23 @@ try{
  assert.ok(Math.abs(radiusResults.description-radiusResults.standard)<1&&Math.abs(radiusResults.wrapped-radiusResults.standard)<1,'multiline fields keep standard radius including focus');
 
  await pageBack.waitFor({state:'visible'});
+ // Focusing the temporary textarea fixture may have scrolled the viewport.
+ // Compare document coordinates after settling scroll, not viewport positions across auto-scroll.
+ await pageBack.scrollIntoViewIfNeeded();
+ await page.evaluate(()=>window.scrollTo({top:0,left:0,behavior:'instant'}));
+ await page.waitForFunction(()=>window.scrollY===0);
  const headerTitle=page.locator('.page-heading h1').first();
- const beforeBack=await pageBack.boundingBox(),beforeTitle=await headerTitle.boundingBox();
+ const documentBox=locator=>locator.evaluate(el=>{const r=el.getBoundingClientRect();return {x:r.x+scrollX,y:r.y+scrollY,width:r.width,height:r.height}});
+ const beforeBack=await documentBox(pageBack),beforeTitle=await documentBox(headerTitle);
  assert.ok(Math.abs(beforeBack.width-beforeBack.height)<2,'resting back control is circular');
  assert.ok(await pageBack.evaluate(e=>Math.abs(e.getBoundingClientRect().height-2.35*parseFloat(getComputedStyle(document.documentElement).fontSize))<1),'page back uses 2.35rem diameter');
  assert.ok(beforeTitle.x-(beforeBack.x+beforeBack.width)>=15,'page back has increased title clearance');
  await pageBack.hover();
  await page.waitForFunction(()=>{const b=document.querySelector('.page-back-slot>.back-link');return b&&b.getBoundingClientRect().width>b.getBoundingClientRect().height+12});
  await page.waitForTimeout(220);
- const afterBack=await pageBack.boundingBox(),afterTitle=await headerTitle.boundingBox();
+ const afterBack=await documentBox(pageBack),afterTitle=await documentBox(headerTitle);
  assert.ok(afterBack.x<beforeBack.x&&Math.abs(afterBack.x+afterBack.width-beforeBack.x-beforeBack.width)<2,'back expands outward only');
- assert.ok(Math.abs(afterTitle.x-beforeTitle.x)<1&&Math.abs(afterTitle.y-beforeTitle.y)<1,'title remains stationary');
+ assert.ok(Math.abs(afterTitle.x-beforeTitle.x)<1&&Math.abs(afterTitle.y-beforeTitle.y)<1,'title remains stationary: '+JSON.stringify({beforeTitle,afterTitle}));
  assert.ok(await pageBack.evaluate(e=>e.querySelector('.icon').getBoundingClientRect().right<=e.querySelector('.page-back-label').getBoundingClientRect().left+1),'expanded back icon precedes its label');
  await page.mouse.move(0,0);
  await page.setViewportSize({width:390,height:844});
