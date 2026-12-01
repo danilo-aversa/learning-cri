@@ -210,6 +210,42 @@ try{
  await tools.getByRole('button',{name:'Programma',exact:true}).click();
  await page.getByRole('button',{name:'Modifica programma',exact:true}).click();
  await page.locator('.teacher-editor-form').waitFor();
+ // Open an actual teacher draft and exercise the cloud leave guard.
+ await page.getByRole('button',{name:'Modifica lezione',exact:true}).first().click();
+ await page.locator('.editor-view').waitFor();
+ const lessonTitle=page.locator('#studio-lesson-title');
+ const originalTitle=await lessonTitle.inputValue();
+ assert.equal(await page.locator('#studio-save').textContent(),'');
+ assert.equal(await page.locator('.studio-check-command').textContent(),'');
+ assert.equal(await page.getByRole('button',{name:'Salva e torna',exact:true}).count(),0);
+ await lessonTitle.fill(originalTitle+' QA uscita');
+ await page.locator('.editor-view .page-heading .back-link').click();
+ const leave=page.getByRole('dialog',{name:'Salvare le modifiche?'});
+ await leave.waitFor();await leave.getByRole('button',{name:'Annulla',exact:true}).click();
+ assert.equal(await lessonTitle.inputValue(),originalTitle+' QA uscita');
+ await page.locator('.editor-view .page-heading .back-link').click();await leave.waitFor();
+ await leave.getByRole('button',{name:'Non salvare',exact:true}).click();
+ await page.locator('.teacher-editor-form').waitFor();
+ await page.getByRole('button',{name:'Modifica lezione',exact:true}).first().click();
+ await lessonTitle.waitFor();assert.equal(await lessonTitle.inputValue(),originalTitle);
+ // Explicit save stays in the editor and survives later discarded changes.
+ await lessonTitle.fill(originalTitle+' QA saved');
+ const editingRoute=new URL(page.url()).hash;
+ await page.locator('#studio-save').click();
+ await page.locator('#studio-save-state').filter({hasText:'Salvato su cloud'}).waitFor({state:'attached'});
+ assert.equal(new URL(page.url()).hash,editingRoute);
+ await lessonTitle.fill(originalTitle+' QA discarded');
+ await page.locator('.editor-view .page-heading .back-link').click();await leave.waitFor();
+ await leave.getByRole('button',{name:'Non salvare',exact:true}).click();
+ await page.locator('.teacher-editor-form').waitFor();
+ await page.getByRole('button',{name:'Modifica lezione',exact:true}).first().click();
+ await lessonTitle.waitFor();assert.equal(await lessonTitle.inputValue(),originalTitle+' QA saved');
+ // Restore the original title using Save in the exit dialog.
+ await lessonTitle.fill(originalTitle);
+ await page.locator('.editor-view .page-heading .back-link').click();await leave.waitFor();
+ await leave.getByRole('button',{name:'Salva',exact:true}).click();
+ await page.locator('.teacher-editor-form').waitFor();
+ console.log('PASS teacher Studio icon toolbar, cancel, discard, save in place and save on exit');
  await page.getByRole('button',{name:'Torna al corso',exact:true}).click();
  await tools.getByRole('button',{name:'Programma',exact:true}).waitFor();
  for(const width of [1280,768,390,320]){await page.setViewportSize({width,height:800});assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=document.documentElement.clientWidth+2),'teacher responsive overflow '+width)}
