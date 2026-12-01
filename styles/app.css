@@ -2474,3 +2474,27 @@ ol.content-list{list-style-type:decimal}
  #app[data-heading-band] .page-heading:has(>.page-heading-actions>.page-command-end){gap:var(--space-2);padding-inline:var(--space-2)}
  #app[data-heading-band] [data-page-band-heading].personal-course-detail-heading:has(>.page-back-slot),#app[data-heading-band] [data-page-band-heading].teacher-builder-heading{gap:var(--space-2)}
 }
+
+/* Enlarged text must not be squeezed between symmetric command slots.
+   Keep the same native commands and full-width title in a separate row.
+   The normal-density header and didactic step headings are unchanged. */
+@media screen and (max-width:48rem){
+ :root[data-large-text=true] #app .page-heading:has(>.page-heading-actions>.page-back-slot),
+ :root[data-large-text=true] #app .personal-course-detail-heading:has(>.page-back-slot),
+ :root[data-large-text=true] #app [data-page-band-heading].teacher-builder-heading,
+ :root[data-large-text=true] #app [data-page-band-heading] .account-title{
+  display:grid;grid-template-columns:var(--page-back-size) minmax(0,1fr);gap:var(--space-2);
+ }
+ :root[data-large-text=true] #app .page-heading:has(>.page-heading-actions>.page-back-slot)>h1,
+ :root[data-large-text=true] #app .personal-course-detail-heading:has(>.page-back-slot)>h1,
+ :root[data-large-text=true] #app [data-page-band-heading].teacher-builder-heading>.teacher-builder-heading-copy,
+ :root[data-large-text=true] #app [data-page-band-heading] .account-title>h1{
+  grid-column:1/-1;grid-row:2;min-inline-size:0;text-align:center;
+ }
+ :root[data-large-text=true] #app .page-heading:has(>.page-heading-actions>.page-back-slot)>.page-heading-actions>:not(.page-back-slot),
+ :root[data-large-text=true] #app .page-heading:has(>.page-heading-actions>.page-command-end)>.page-heading-actions>.page-command-end,
+ :root[data-large-text=true] #app [data-page-band-heading] .account-title>.account-symbol{
+  grid-column:2;grid-row:1;justify-self:end;min-inline-size:0;
+ }
+ :root[data-large-text=true] #app .personal-course-detail-heading:has(>.page-back-slot)>:not(h1,.page-back-slot){grid-column:1/-1;text-align:center}
+}
