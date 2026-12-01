@@ -15,10 +15,10 @@ const records=[
  ['information','Indicatori','Indicators','shared','src/application-ui.js','styles/app.css',['tag','unofficial','progress']],
  ['topbar','Barra globale','Global toolbar','shared','src/application-ui.js','styles/app.css',['desktop','mobile','account']],
  ['reorder','Riordinamento','Reordering','shared','src/reorder-grip.js','styles/app.css',['pointer','keyboard','touch']],
- ['context-menu','Menu contestuale','Context menu','specialized','src/diagram-editor.js','styles/diagram.css',['popover','submenu','keyboard']],
+ ['context-menu','Menu contestuale','Context menu','shared','src/application-overlays.js','styles/app.css',['popover','keyboard','disabled','diagram-specific submenu']],
  ['tooltips','Suggerimenti','Tooltips','specialized','src/app.js','styles/app.css',['native title','concept card']],
- ['dialogs','Dialoghi','Dialogs','specialized','src/app.js','styles/app.css',['native confirmation','image dialog']],
- ['tabs','Schede','Tabs','specialized','src/teacher-workspace-ui.js','styles/app.css',['stepper','legacy tabs']],
+ ['dialogs','Dialoghi','Dialogs','shared','src/application-overlays.js','styles/app.css',['native modal','cancel','explicit backdrop policy']],
+ ['tabs','Schede','Tabs','shared','src/application-selection.js','styles/app.css',['selection','hidden panels','disabled']],
  ['account-shell','Account e Companion','Account and Companion','specialized','account.html','styles/account.css',['static forms','account actions','phone controls']]
 ];
 export const applicationUIRegistry=Object.freeze(records.map(([id,it,en,status,source,style,variants])=>Object.freeze({id,it,en,status,source,style,variants:Object.freeze(variants)})));

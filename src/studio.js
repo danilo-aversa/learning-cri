@@ -1,3 +1,4 @@
+import {createCommandPopover,bindAnchoredPopover,bindModalDialog} from './application-overlays.js?v=1';
 import {createReorderGrip} from './reorder-grip.js?v=1';
 import {createApplicationUI} from './application-ui.js?v=4';
 import {courseLanguages,contentLanguage} from './course-info.js?v=1';
@@ -5,7 +6,7 @@ import {normalizedPoint,positionMarker} from "./image-hotspots.js?v=0.5.87";
 import {renderSequence} from "./reader-sequence.js?v=0.5.69";
 import {visualEditor} from "./studio-visual.js?v=0.5.97";
 import {componentGroups} from "./component-registry.js?v=0.5.95";
-import {diagramEditor} from "./diagram-editor.js?v=0.5.59";
+import {diagramEditor} from "./diagram-editor.js?v=application-overlays1";
 import {renderComparison} from "./reader-comparison.js?v=0.5.30";
 import {iconNames} from "./icons.js?v=0.5.22";
 import {guardDelete} from "./studio-delete.js?v=0.5.11";
@@ -32,19 +33,8 @@ export function createStudio(ctx){
  const button=(it,en,fn,ico=null,attrs={})=>btn(tr(it,en),ico==="trash-2"?guardDelete(fn,tr):fn,false,ico,attrs);
  const small=(it,en,fn,ico=null,attrs={})=>button(it,en,fn,ico,{...attrs,class:'btn studio-tool'});
  const iconButton=(it,en,ico,fn,attrs={})=>appUI.iconButton(tr(it,en),ico,ico==='trash-2'?guardDelete(fn,tr):fn,{class:'btn studio-icon-button',...attrs});
- // Native popovers escape scrolling containers and close on outside click/Escape.
  function dropdown(trigger,groups,name){
-   const menu=h('div',{id:'studio-dropdown-'+(++menuSerial),class:'studio-dropdown',popover:'auto','aria-label':name},groups.filter(g=>g.length).map(g=>h('div',{class:'studio-menu-group'},g.map(([label,ico,fn,disabled])=>{
-    const invoke=()=>{menu.hidePopover();trigger.focus({preventScroll:true});fn()};
-    return h('button',{type:'button',class:'studio-menu-item',disabled:!!disabled,onClick:ico==='trash-2'?guardDelete(invoke,tr):invoke},icon(ico),h('span',{},label));
-   }))));
-   trigger.setAttribute('popovertarget',menu.id);
-   trigger.setAttribute('aria-expanded','false');
-   const position=()=>{const r=trigger.getBoundingClientRect(),m=menu.getBoundingClientRect(),g=8;menu.style.left=Math.max(g,Math.min(r.left,innerWidth-m.width-g))+'px';menu.style.top=Math.max(g,Math.min(r.bottom+g,innerHeight-m.height-g))+'px'};
-   menu.addEventListener('beforetoggle',e=>{if(e.newState==='open'){const r=trigger.getBoundingClientRect();menu.style.left=r.left+'px';menu.style.top=r.bottom+8+'px'}});
-   menu.addEventListener('toggle',()=>{const open=menu.matches(':popover-open');trigger.setAttribute('aria-expanded',String(open));if(open){position();menu.querySelector('button:not(:disabled)')?.focus({preventScroll:true})}});
-   menu.addEventListener('keydown',e=>{if(e.key==='Escape'){e.preventDefault();menu.hidePopover();trigger.focus({preventScroll:true})}else if(['ArrowDown','ArrowUp','Home','End'].includes(e.key)){const items=[...menu.querySelectorAll('button:not(:disabled)')];if(!items.length)return;e.preventDefault();const i=items.indexOf(document.activeElement);items[e.key==='Home'?0:e.key==='End'?items.length-1:(i+(e.key==='ArrowDown'?1:-1)+items.length)%items.length].focus()}});
-   return menu;
+   return createCommandPopover({h,icon,trigger,id:'studio-dropdown-'+(++menuSerial),label:name,groups,guard:(fn,glyph)=>glyph==='trash-2'?guardDelete(fn,tr):fn});
  }
  function select(name,options,value,fn,attrs={}){
    const el=h('select',{'aria-label':name,onChange:e=>fn(e.target.value),...attrs},options.map(([v,txt])=>h('option',{value:v},txt)));el.value=value??'';return h('label',{class:'field'},name,el)
@@ -165,10 +155,7 @@ export function createStudio(ctx){
     search.addEventListener('input',()=>{const q=search.value.trim().toLowerCase();let visible=0;for(const choice of choices.children){choice.hidden=!choice.dataset.iconName.includes(q);if(!choice.hidden)visible++}empty.hidden=visible!==0});
     const close=iconButton('Chiudi','Close','x',()=>{menu.hidePopover();trigger.focus({preventScroll:true})});
     menu.append(h('div',{class:'studio-comparison-picker-head'},h('strong',{},tr('Scegli icona','Choose icon')),close),search,choices,empty);
-    trigger.setAttribute('popovertarget',menu.id);trigger.setAttribute('aria-controls',menu.id);
-    menu.addEventListener('beforetoggle',e=>{if(e.newState==='open'){const r=trigger.getBoundingClientRect();menu.style.left=r.left+'px';menu.style.top=r.bottom+'px'}});
-    menu.addEventListener('toggle',()=>{const open=menu.matches(':popover-open');trigger.setAttribute('aria-expanded',String(open));if(!open)return;const r=trigger.getBoundingClientRect(),m=menu.getBoundingClientRect(),gap=8;menu.style.left=Math.max(gap,Math.min(r.left,innerWidth-m.width-gap))+'px';const below=r.bottom+gap,above=r.top-m.height-gap;menu.style.top=Math.max(gap,Math.min(below+m.height<=innerHeight-gap?below:above,innerHeight-m.height-gap))+'px';search.focus({preventScroll:true})});
-    menu.addEventListener('keydown',e=>{if(e.key==='Escape'){e.preventDefault();e.stopPropagation();menu.hidePopover();trigger.focus({preventScroll:true})}});
+    bindAnchoredPopover(trigger,menu,{focusTarget:'input[type=search]',preferAbove:true,initialGap:0});
     return [trigger,menu];
    }
    const editCell=(item,k)=>{
@@ -382,13 +369,14 @@ export function createStudio(ctx){
   const diagnostics=ui.diagnostic?h('section',{class:'studio-diagnostics panel stack compact',role:'region','aria-label':tr('Verifica lezione','Lesson validation')},h('div',{class:'studio-panel-title'},h('h2',{},tr('Verifica lezione','Lesson validation')),small('Chiudi','Close',()=>{ui.diagnostic=false;redraw()},'x')),h('p',{class:errors?'studio-error':'studio-success'},errors+' '+tr('errori','errors')+' · '+(problems.length-errors)+' '+tr('avvisi','warnings')),problems.length?problems.map(p=>h('button',{type:'button',class:'studio-diagnostic '+p.severity,onClick:()=>navigateIssue(p)},icon(p.severity==='error'?'x':'triangle-alert'),h('span',{},messages[p.code]||p.code,h('small',{class:'muted'},(d.steps.find(s=>s.id===p.step)?stepName(d.steps.find(s=>s.id===p.step))+' · ':'')+p.path)))):h('p',{},tr('Nessun problema strutturale rilevato.','No structural issues detected.')),h('p',{class:'small muted'},tr('La verifica strutturale non sostituisce la revisione didattica.','Structural validation does not replace editorial review.'))):null;
   const selected=ui.tab==='lesson'&&step;
   const typeDialog=selected?h('dialog',{class:'studio-step-type-dialog','aria-label':tr('Cambia tipo di step','Change step type')}):null;
+  const typeModal=typeDialog?bindModalDialog(typeDialog):null;
   if(typeDialog){
    const typeControl=select(tr('Tipo di step','Step type'),Object.keys(stepTypes).filter(k=>k===step.type||k!=='final'||!d.steps.some(s=>s.type==='final')).map(k=>[k,t('step_'+k)]),step.type,()=>{});
    const input=typeControl.querySelector('select');
-   typeDialog.append(h('div',{class:'stack compact'},h('h2',{},tr('Cambia tipo di step','Change step type')),h('p',{},tr('Cambiare tipo sostituisce i contenuti incompatibili.','Changing type replaces incompatible content.')),typeControl,actions(button('Annulla','Cancel',()=>typeDialog.close()),button('Applica','Apply',()=>{const v=input.value;typeDialog.close();if(v!==step.type)mutate(()=>{const n=createStep(v);n.id=step.id;n.title=step.title;d.steps[index]=n})}))));
+   typeDialog.append(h('div',{class:'stack compact'},h('h2',{},tr('Cambia tipo di step','Change step type')),h('p',{},tr('Cambiare tipo sostituisce i contenuti incompatibili.','Changing type replaces incompatible content.')),typeControl,actions(button('Annulla','Cancel',()=>typeModal.close()),button('Applica','Apply',()=>{const v=input.value;typeModal.close();if(v!==step.type)mutate(()=>{const n=createStep(v);n.id=step.id;n.title=step.title;d.steps[index]=n})}))));
   }
   const stepActions=selected?[
-   [[tr('Cambia tipo di step','Change step type'),stepTypes[step.type],()=>typeDialog.showModal()]],
+   [[tr('Cambia tipo di step','Change step type'),stepTypes[step.type],()=>typeModal.open()]],
    [[tr('Sposta step a sinistra','Move step left'),'arrow-left',()=>reorder(index,index-1),index===0],[tr('Sposta step a destra','Move step right'),'arrow-right',()=>reorder(index,index+1),index===d.steps.length-1]],
    [[tr('Duplica step','Duplicate step'),'copy-plus',()=>mutate(()=>{const n=duplicateStep(step);d.steps.splice(index+1,0,n);ui.step=n.id}),step.type==='final'||d.steps.length>=50],[tr('Copia step','Copy step'),'copy',()=>{ui.clipboard={kind:'step',value:clone(step)};redraw()}],[tr('Elimina step','Delete step'),'trash-2',removeStep]]
   ]:[];

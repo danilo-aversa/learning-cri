@@ -1,3 +1,5 @@
+import {createCommandPopover,bindModalDialog} from './application-overlays.js?v=1';
+import {createSectionSelection} from './application-selection.js?v=1';
 import {createReorderGrip} from './reorder-grip.js?v=1';
 // Technical gallery: no authentication, external calls, storage or real learner/course data.
 import {createApplicationUI} from './application-ui.js?v=4';
@@ -6,7 +8,7 @@ import {createCourseTypePicker} from './course-type-picker.js?v=consolidation7';
 import {createCategoryStepper} from './category-stepper.js?v=1';
 import {createTeacherNavigation} from './teacher-area-ui.js?v=1';
 import {createIcons} from './icons.js?v=teacherpolish1';
-import {applicationUIRegistry,galleryComponents} from './application-ui-registry.js?v=2';
+import {applicationUIRegistry,galleryComponents} from './application-ui-registry.js?v=3';
 const root=document.querySelector('#app'),html=document.documentElement;
 const state={language:'it',theme:'light',scale:'100',contrast:false,motion:false,category:'all'};
 const tr=(it,en)=>state.language==='en'?en:it;
@@ -40,6 +42,16 @@ function specimens(){
   const grip=createReorderGrip({h,icon,label:tr('Trascina per riordinare','Drag to reorder'),className:'teacher-builder-grip',findTarget:e=>{const el=document.elementFromPoint(e.clientX,e.clientY)?.closest('[data-qa-item]');return el&&orderHost.contains(el)?el:null},onDrop:target=>shift(i,order.indexOf(target.dataset.qaItem))});
   return h('div',{class:'stack compact','data-qa-item':id},actions(grip,h('strong',{},tr('Elemento ','Item ')+id),iconButton(tr('Sposta sopra','Move up'),'arrow-up',()=>shift(i,i-1,true),{disabled:i===0}),iconButton(tr('Sposta sotto','Move down'),'arrow-down',()=>shift(i,i+1,true),{disabled:i===order.length-1})));
  }));createIcons(orderHost)};drawOrder();
+ const menuTrigger=btn(tr('Azioni','Actions'),null,false,'ellipsis');
+ const menu=createCommandPopover({h,icon,trigger:menuTrigger,id:'qa-command-popover',label:tr('Comandi di esempio','Example commands'),groups:[[
+  [tr('Modifica','Edit'),'pencil',act('Edit')],[tr('Non disponibile','Unavailable'),'lock',act('Unavailable'),true],[tr('Duplica','Duplicate'),'copy',act('Duplicate')]
+ ]]});
+ const modal=h('dialog',{class:'studio-step-type-dialog','aria-label':tr('Dialogo di esempio','Example dialog')});
+ const modalController=bindModalDialog(modal);
+ modal.append(stack(h('h2',{},tr('Conferma operazione','Confirm operation')),h('p',{},tr('Nessuna modifica ai dati.','No data will change.')),actions(btn(tr('Annulla','Cancel'),modalController.close),btn(tr('Applica','Apply'),()=>{modalController.close();setStatus(result,'Applied')},true,'check'))));
+ const panels={first:h('section',{id:'qa-tab-first'},tr('Contenuto A','Content A')),second:h('section',{id:'qa-tab-second'},tr('Contenuto B','Content B')),third:h('section',{id:'qa-tab-third'},tr('Contenuto C','Content C'))};
+ const selection=createSectionSelection({button:btn,sections:panels,onSelect:key=>selection.select(key)});
+ const nav=h('nav',{class:'teacher-tabs','aria-label':tr('Schede di esempio','Example tabs')},selection.control('first',tr('Prima','First'),'book-open'),selection.control('second',tr('Seconda','Second'),'users'),selection.control('third',tr('Terza','Third'),'settings',{disabled:true}));selection.select('first');
  const content={
   commands:()=>stack(actions(btn(tr('Salva','Save'),act('Save'),true,'save'),btn(tr('Modifica','Edit'),act('Edit'),false,'pencil'),btn(tr('Continua','Continue'),act('Continue'),true,'arrow-right'),command(tr('Pubblica','Publish'),act('Publish'),true,'upload',{disabled:true}),iconButton(tr('Impostazioni','Settings'),'settings',act('Settings')))),
   fields:()=>stack(fields,h('div',{class:'ui-gallery-scope-probe','data-didactic-surface':'true'},h('p',{class:'small muted'},tr('Controllo didattico escluso','Excluded didactic control')),field(tr('Risposta','Answer'),h('textarea',{rows:1,id:'qa-didactic','aria-label':tr('Risposta','Answer')},'Test')))),
@@ -54,6 +66,9 @@ function specimens(){
   feedback:()=>stack(notice(tr('Operazione completata','Operation complete')),notice(tr('Errore di esempio','Example error'),true),actions(btn(tr('Loading inline','Inline loading'),()=>toggleLoading('inline')),btn(tr('Loading pagina','Page loading'),()=>toggleLoading('page'))),statusHost),
   information:()=>stack(actions(tag('OPEM'),tag(tr('Non ufficiale','Unofficial'),{'data-unofficial':'true'})),progress(45,100,tr('Avanzamento','Progress'))),
   reorder:()=>orderHost,
+  'context-menu':()=>actions(menuTrigger,menu),
+  dialogs:()=>actions(btn(tr('Apri dialogo','Open dialog'),modalController.open,false,'plus'),modal),
+  tabs:()=>h('div',{class:'teacher-workspace stack compact'},nav,Object.values(panels)),
   topbar:()=>h('p',{class:'muted'},tr('La barra in alto è il componente reale.','The toolbar above is the actual component.'))
  };
  return {content,topbarControls,result};

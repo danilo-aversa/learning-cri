@@ -1,3 +1,4 @@
+import {createSectionSelection} from './application-selection.js?v=1';
 import {createReorderGrip} from './reorder-grip.js?v=1';
 import {createApplicationUI} from './application-ui.js?v=4';
 import {createCourseTypePicker} from './course-type-picker.js?v=consolidation7';
@@ -62,7 +63,8 @@ export function createTeacherWorkspaceView({h,btn,heading,stack,actions,icon,ser
     const releaseSection=h('section',{id:'teacher-courses',class:'teacher-section stack compact','aria-labelledby':'teacher-courses-title'});
     const reviewSection=h('section',{id:'teacher-reviews',class:'teacher-section stack compact','aria-labelledby':'teacher-reviews-title'});
     const sections={courses:releaseSection,drafts:draftSection,reviews:reviewSection};
-    const tabButtons={};
+    const selection=createSectionSelection({button:btn,sections,onSelect:key=>selectSection(key)});
+    const tabButtons=selection.controls;
     let selected='courses',contentLocale=language()==='en'?'en':'it';
     const newDraft=btn(tr('Nuovo corso','New course'),()=>openForm(null),true,'plus',{disabled:true,class:'btn primary teacher-command'});
     const sectionTitle=(id,label,description)=>h('div',{class:'teacher-section-heading'},h('h2',{id},label),h('p',{class:'small muted'},description));
@@ -74,13 +76,10 @@ export function createTeacherWorkspaceView({h,btn,heading,stack,actions,icon,ser
       if(!internal&&(busy||!canLeave()))return false;
       if(!internal){editing=null;dirty=false;redraw(editor);redraw(reviewDetail)}
       selected=key;
-      for(const [name,section] of Object.entries(sections)){
-        section.hidden=name!==key;
-        tabButtons[name]?.setAttribute('aria-pressed',String(name===key));
-      }
+      selection.select(key);
       return true;
     }
-    const navButton=(key,label,glyph)=>{const control=btn(label,()=>selectSection(key),false,glyph,{class:'btn teacher-tab','aria-controls':'teacher-'+key,'aria-pressed':'false'});tabButtons[key]=control;return control;};
+    const navButton=selection.control;
     const cardAction=(label,fn,glyph)=>btn(label,fn,false,glyph,{class:'btn teacher-command teacher-row-command'});
     const statusChip=(label,tone)=>h('span',{class:'teacher-status-chip','data-tone':tone},h('span',{class:'teacher-status-dot','aria-hidden':'true'}),label);
     const courseCard=(label,detail,glyph,status,tone,control)=>h('article',{class:'teacher-course-row'},h('span',{class:'teacher-symbol','aria-hidden':'true'},icon(glyph)),h('div',{class:'teacher-course-copy'},h('h3',{},label),h('div',{class:'teacher-course-meta'},statusChip(status,tone),h('span',{class:'small muted'},detail))),control);
