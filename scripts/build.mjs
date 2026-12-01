@@ -7,3 +7,6 @@ await cp('styles/live-cloud.css','dist/styles/live-cloud.css');
 await cp('styles/wiki.css','dist/styles/wiki.css');
 
 await cp('styles/presentation-themes.css','dist/styles/presentation-themes.css');
+
+// Shared field treatment also applies to standalone pages in the cloud build.
+await cp('styles/text-entry.css','dist/styles/text-entry.css');
