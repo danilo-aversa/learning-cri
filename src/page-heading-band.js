@@ -4,12 +4,73 @@
  'use strict';
  const root=document.getElementById('app');
  if(!root||typeof ResizeObserver!=='function'||!CSS.supports('clip-path','path("M0 0H1V1H0Z")'))return;
- const forced=matchMedia('(forced-colors: active)'),desktop=matchMedia('(min-width: 64rem)');
- let bar=null,heading=null;
+ const forced=matchMedia('(forced-colors: active)'),desktop=matchMedia('(min-width: 64rem)'),reduced=matchMedia('(prefers-reduced-motion: reduce)');
+ const DURATION=440;
+ let bar=null,heading=null,homeTitle=null,shown=null,target=null,targetKind=null,frame=0;
  const number=n=>Math.round(n*100)/100;
- function clear(){delete root.dataset.headingBand;delete root.dataset.headingBandCompact;root.style.removeProperty('--heading-band-height');root.style.removeProperty('--heading-band-path');root.style.removeProperty('--heading-band-center-width')}
+ const clamp=n=>Math.max(0,Math.min(1,n));
+ const rect=(w,bottom)=>[w,bottom,bottom,0,w,0,0];
+ // All three silhouettes use identical cubic path topology, including the flat
+ // rectangle (degenerate curves). Interpolate numbers, not colors or transforms.
+ function shapePath([w,y,bottom,l,r,outer,inner]){
+  const depth=(bottom-y)/2;
+  return `M0 0H${w}V${y}H${r+outer}C${r+outer*.35} ${y} ${r+outer*.15} ${y+depth*.45} ${r} ${y+depth}C${r-inner*.15} ${bottom-depth*.45} ${r-inner*.35} ${bottom} ${r-inner} ${bottom}H${l+inner}C${l+inner*.35} ${bottom} ${l+inner*.15} ${bottom-depth*.45} ${l} ${y+depth}C${l-outer*.15} ${y+depth*.45} ${l-outer*.35} ${y} ${l-outer} ${y}H0Z`;
+ }
+ const equal=(a,b)=>a&&b&&a.every((n,i)=>Math.abs(n-b[i])<.1);
+ function draw(shape){
+  shown=shape;
+  root.style.setProperty('--heading-band-height',shape[2]+'px');
+  root.style.setProperty('--heading-band-path',`path("${shapePath(shape)}")`);
+  if(root.dataset.headerMorph==='home'&&homeTitle?.isConnected){
+   const h=homeTitle.getBoundingClientRect(),base=root.getBoundingClientRect();
+   // Reveal the returning white title only after its red background covers it.
+   root.style.setProperty('--home-title-morph-opacity',String(clamp((shape[1]-(h.bottom-base.top))/24)));
+  }
+ }
+ function stop(){
+  if(frame)cancelAnimationFrame(frame);frame=0;
+  delete root.dataset.headerMorph;root.style.removeProperty('--home-title-morph-opacity');
+ }
+ function clearHeading(){delete root.dataset.headingBand;delete root.dataset.headingBandCompact;root.style.removeProperty('--heading-band-center-width')}
+ function clear(){stop();clearHeading();shown=null;target=null;targetKind=null;delete root.dataset.headerShape;root.style.removeProperty('--heading-band-height');root.style.removeProperty('--heading-band-path')}
+ function setShape(next,kind){
+  const previousKind=targetKind;
+  const changed=kind!==previousKind;
+  const inFlight=!!frame;
+  const widthChanged=shown&&Math.abs(shown[0]-next[0])>.1;
+  const disabled=forced.matches||reduced.matches||document.documentElement.dataset.motion==='reduce'||document.hidden;
+  if(equal(next,target)&&!changed&&!(disabled&&inFlight))return;
+  target=next;targetKind=kind;
+  const canMorph=shown&&!disabled&&(changed||inFlight);
+  if(!canMorph){stop();draw(next);root.dataset.headerShape='true';return}
+  // Keep the full-width edge aligned even if a classic scrollbar appears.
+  const from=shown.slice();
+  if(widthChanged){const scale=next[0]/from[0];for(const i of [0,3,4,5,6])from[i]*=scale}
+  if(equal(from,next)){stop();draw(next);return}
+  stop();root.dataset.headerMorph=kind;
+  draw(from);const begin=performance.now();
+  function tick(now){
+   const p=clamp((now-begin)/DURATION),e=p*p*(3-2*p);
+   draw(from.map((v,i)=>number(v+(next[i]-v)*e)));
+   if(p<1)frame=requestAnimationFrame(tick);
+   else{draw(next);stop()}
+  }
+  frame=requestAnimationFrame(tick);
+ }
  function paint(){
-  if(forced.matches||!bar?.isConnected||!heading?.isConnected||!heading.getClientRects().length){clear();return}
+  if(forced.matches||!bar?.isConnected){clear();return}
+  const bounds=root.getBoundingClientRect(),b=bar.getBoundingClientRect();
+  const w=number(bounds.width),barBottom=number(b.bottom-bounds.top);
+  if(w<=0||barBottom<=0){clear();return}
+  if(root.dataset.page==='home'){
+   clearHeading();
+   const length=getComputedStyle(root).getPropertyValue('--header-gradient-height').trim();
+   const rem=parseFloat(getComputedStyle(document.documentElement).fontSize)||16;
+   const pixels=parseFloat(length)*(length.endsWith('rem')?rem:1);
+   const titleBottom=homeTitle?.isConnected?homeTitle.getBoundingClientRect().bottom-bounds.top:0;
+   setShape(rect(w,number(Math.max(barBottom,pixels||0,titleBottom))), 'home');return;
+  }
+  if(!heading?.isConnected||!heading.getClientRects().length){clearHeading();setShape(rect(w,barBottom),'plain');return}
   root.dataset.headingBand='true';
   // Center the heading only if the actual brand and toolbar leave enough room.
   // A long account label, wrapped toolbar, RTL or enlarged text must not overlap it.
@@ -25,25 +86,26 @@
   }
   if(room>0){root.style.setProperty('--heading-band-center-width',room+'px');root.dataset.headingBandCompact='true'}
   else{delete root.dataset.headingBandCompact;root.style.removeProperty('--heading-band-center-width')}
-  const bounds=root.getBoundingClientRect(),b=bar.getBoundingClientRect(),h=heading.getBoundingClientRect();
-  const w=number(bounds.width),y=number(b.bottom-bounds.top),bottom=number(h.bottom-bounds.top),l=number(h.left-bounds.left),r=number(h.right-bounds.left);
-  if(w<=0||y<=0||bottom<=y||l<0||r>w+.1||r<=l){clear();return}
+  const h=heading.getBoundingClientRect();
+  const y=barBottom,bottom=number(h.bottom-bounds.top),l=number(h.left-bounds.left),r=number(h.right-bounds.left);
+  if(bottom<=y||l<0||r>w+.1||r<=l){clearHeading();setShape(rect(w,barBottom),'plain');return}
   const radius=parseFloat(getComputedStyle(heading).borderBottomLeftRadius)||0;
   // Separate horizontal and vertical radii: a shallow extension can still have
   // broad, smoothly curved shoulders and a rounded belly.
   const outer=Math.max(0,number(Math.min(radius,l,w-r,(r-l)/4)));
   const inner=Math.max(0,number(Math.min(radius,(r-l)/4)));
-  const depth=number((bottom-y)/2);
-  const d=`M0 0H${w}V${y}H${r+outer}C${r+outer*.35} ${y} ${r+outer*.15} ${y+depth*.45} ${r} ${y+depth}C${r-inner*.15} ${bottom-depth*.45} ${r-inner*.35} ${bottom} ${r-inner} ${bottom}H${l+inner}C${l+inner*.35} ${bottom} ${l+inner*.15} ${bottom-depth*.45} ${l} ${y+depth}C${l-outer*.15} ${y+depth*.45} ${l-outer*.35} ${y} ${l-outer} ${y}H0Z`;
-  root.style.setProperty('--heading-band-height',bottom+'px');root.style.setProperty('--heading-band-path',`path("${d}")`);
+  setShape([w,y,bottom,l,r,outer,inner],'heading');
  }
  const sizes=new ResizeObserver(paint);
  function refresh(){
   const nextBar=root.querySelector(':scope > .topbar');
   const nextHeading=root.querySelector(':scope > .shell [data-page-band-heading]');
-  if(nextBar!==bar||nextHeading!==heading){sizes.disconnect();bar=nextBar;heading=nextHeading;if(bar&&heading){sizes.observe(root);sizes.observe(bar);sizes.observe(heading);for(const el of bar.querySelectorAll('.brand,.header-actions'))sizes.observe(el)}}
+  const nextHomeTitle=root.querySelector(':scope > .shell .home-title');
+  if(nextBar!==bar||nextHeading!==heading||nextHomeTitle!==homeTitle){sizes.disconnect();bar=nextBar;heading=nextHeading;homeTitle=nextHomeTitle;if(bar){sizes.observe(root);sizes.observe(bar);if(heading)sizes.observe(heading);if(homeTitle)sizes.observe(homeTitle);for(const el of bar.querySelectorAll('.brand,.header-actions'))sizes.observe(el)}}
   paint();
  }
- new MutationObserver(refresh).observe(root,{subtree:true,childList:true,attributes:true,attributeFilter:['hidden','data-page-band-heading']});
- window.addEventListener('resize',paint,{passive:true});forced.addEventListener('change',paint);desktop.addEventListener('change',paint);document.fonts?.ready.then(paint);refresh();
+ new MutationObserver(refresh).observe(root,{subtree:true,childList:true,attributes:true,attributeFilter:['hidden','data-page-band-heading','data-page']});
+ window.addEventListener('resize',paint,{passive:true});forced.addEventListener('change',paint);desktop.addEventListener('change',paint);reduced.addEventListener('change',paint);
+ new MutationObserver(paint).observe(document.documentElement,{attributes:true,attributeFilter:['data-motion','data-large-text']});
+ document.addEventListener('visibilitychange',paint);document.fonts?.ready.then(paint);refresh();
 })();

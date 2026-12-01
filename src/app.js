@@ -1,5 +1,6 @@
 import {createReaderFrame} from './reader-frame.js?v=1';
 import {isManagementPage} from './management-ui.js?v=1';
+import {PAGE_EXIT_MS,PAGE_ENTER_MS,markPageTransition,clearPageTransition} from './page-transition.js?v=1';
 import {contentLanguage} from './course-info.js?v=1';
 import {createHomeworkCloud} from './homework-cloud.js?v=qb-direct1';
 import {createHomeworkCloudUI} from './homework-cloud-ui.js?v=application-ui3';
@@ -23,7 +24,7 @@ import {renderSequence,mountSequences} from "./reader-sequence.js?v=0.5.69";
 import {visualTypes} from "./reader-visual-schema.js?v=0.5.87";
 import {renderVisual,renderReaderImage} from "./reader-visual.js?v=classroom2";
 import {readerGalleryGroups,gallerySampleId} from "./reader-visual-demo.js?v=0.5.96";
-import {demo} from './demo.js?v=0.5.66';import {validate,score,moveBlock,initialState,normalizeState,shuffled,stableOrder} from './core.js?v=0.5.66';import {translate,direction} from './i18n.js?v=0.5.81';
+import {demo} from './demo.js?v=0.5.66';import {validate,score,moveBlock,initialState,normalizeState,shuffled,stableOrder} from './core.js?v=motion-bool1';import {translate,direction} from './i18n.js?v=0.5.81';
 import {parseCoursePackage,questionOrder} from './course-package.js?v=teacherflow4';
 import {createIcons} from './icons.js?v=teacherpolish1';
 import {createApplicationUI} from './application-ui.js?v=4';
@@ -45,7 +46,7 @@ import {createTeacherWorkspace} from './teacher-workspace-service.js?v=teacherfl
 import {createTeacherWorkspaceView} from './teacher-workspace-ui.js?v=application-ui4';
 import {createSharedPracticeService,createSharedPracticeView} from './shared-practice.js?v=qb-workflow1';
 import {verifyClassroomQuestions} from './classroom-question-bank.js?v=qb4';
-const RELEASE = '0.6.1';
+const RELEASE = '0.6.3';
 const cloudAccountEnabled=document.querySelector('meta[name=cloud-auth]')?.content==='enabled';
 const homeworkCloudEnabled=cloudAccountEnabled&&document.querySelector('meta[name=homework-cloud]')?.content==='enabled';
 function bootstrap({demo,validate,score,moveBlock,initialState,normalizeState,shuffled,translate,direction}){
@@ -617,7 +618,8 @@ function bootstrap({demo,validate,score,moveBlock,initialState,normalizeState,sh
        field(t("theme"),select([["light",t("light")],["dark",t("dark")],["system",t("system")]],state.theme,v=>change("theme",v)))),
      group("accessibility",t("accessibility"),"accessibility",
        field(t("fontSize"),select([100,115,130,150,175,200].map(n=>[n,n+"%"]),state.scale,v=>change("scale",Number(v)))),
-       toggle("contrast",t("contrast")),toggle("strongFocus",t("strongFocus")),toggle("motion",t("motion"))),
+       toggle("contrast",t("contrast")),toggle("strongFocus",t("strongFocus")),toggle("motion",t("motion")),
+       matchMedia('(prefers-reduced-motion: reduce)').matches?h('p',{class:'small muted settings-note'},tr('Le animazioni sono disattivate anche dalle preferenze di movimento del sistema operativo o del browser.','Animations are also disabled by your operating system or browser motion preferences.')):null),
      group("reader",t("readerTerms"),"book-open",
        toggle("termBackground",t("termBackground")),toggle("termBorder",t("termBorder"))),
      group("data",tr("Account e dati","Account and data"),"settings",
@@ -810,25 +812,35 @@ function bootstrap({demo,validate,score,moveBlock,initialState,normalizeState,sh
    return view;
  }
  let previousRoute=null,unmountSequences=()=>{},galleryNavigation=null;
- let pageExitTimer=null;
+ let pageExitTimer=null,pageEntryTimer=null,entryRoute=null,entryStarted=0;
  function cancelPageExit(){
    if(pageExitTimer!==null){clearTimeout(pageExitTimer);pageExitTimer=null}
    const leaving=root.querySelector(':scope > main[data-page-leaving]');
-   if(leaving){leaving.inert=false;delete leaving.dataset.pageLeaving;document.dispatchEvent(new Event('cri:page-exit-cancel'))}
+   if(leaving){leaving.inert=false;delete leaving.dataset.pageLeaving;clearPageTransition(leaving)}
  }
  function navigatePage(target){
    const oldMain=root.querySelector(':scope > main');
    const galleryPrefix=galleryNavigation?.teacherMode?'teacher-studio-gallery/':'studio-gallery/';
    const special=galleryNavigation?.view.isConnected&&target.startsWith(galleryPrefix)||
      [previousRoute,target].some(r=>/^(?:live|present|classroom|print-lesson)(?:\/|$)/.test(r||''));
-   if(!oldMain||!previousRoute||target===previousRoute||special||state.motion||matchMedia('(prefers-reduced-motion: reduce)').matches||document.hidden){render(true);return}
-   // Fade the outgoing content before replacing its DOM. Navigation guards have
-   // already accepted the target. Keep the title, global header and backdrop live.
-   const request={root:oldMain,duration:140,animated:false};
-   document.dispatchEvent(new CustomEvent('cri:page-leave',{detail:request}));
-   if(!request.animated){render(true);return}
+   if(!oldMain||!previousRoute||target===previousRoute||special||state.motion===true||matchMedia('(prefers-reduced-motion: reduce)').matches||document.hidden){render(true);return}
+   clearTimeout(pageEntryTimer);
+   if(!markPageTransition(oldMain,'exit')){render(true);return}
    oldMain.dataset.pageLeaving='true';oldMain.inert=true;
-   pageExitTimer=setTimeout(()=>{pageExitTimer=null;render(true)},request.duration);
+   // Background refreshes must not interrupt an accepted navigation.
+   void oldMain.offsetWidth;
+   pageExitTimer=setTimeout(()=>{pageExitTimer=null;render(true)},PAGE_EXIT_MS+24);
+ }
+ function enterPage(main,route,changed){
+   clearTimeout(pageEntryTimer);
+   const enabled=state.motion!==true&&!matchMedia('(prefers-reduced-motion: reduce)').matches&&!document.hidden;
+   if(!enabled){entryRoute=null;return false}
+   if(changed){entryRoute=route;entryStarted=performance.now()}
+   const elapsed=performance.now()-entryStarted;
+   if(entryRoute!==route||elapsed>=PAGE_ENTER_MS){entryRoute=null;return false}
+   if(!markPageTransition(main,'enter',elapsed))return false;
+   pageEntryTimer=setTimeout(()=>{clearPageTransition(main);if(entryRoute===route)entryRoute=null},PAGE_ENTER_MS-elapsed+50);
+   return true;
  }
  const assessment=createAssessment({h,btn,panel,stack,actions,heading,goto,icon,ring,readerHeader,readerNavButton,questionChoice,questionPresentation,feedbackPresentation,sourceDisclosure,course:()=>demo,language:()=>courseLang(),refresh:()=>render(false),storage:courseStorage,scopeKey:()=>cloudActive?assessmentScope(cloudActive):'local'});
  const wiki=createWikiUI({h,icon,t,loc,heading,readerHeader,readerDocument,readerStage,searchBox,course:()=>demo,language:()=>state.language,readPrefs:()=>state.wiki,
@@ -1073,6 +1085,7 @@ function bootstrap({demo,validate,score,moveBlock,initialState,normalizeState,sh
    }
  }
  function render(focus=false,fadeReader=false){
+   if(pageExitTimer!==null&&!focus)return;
    cancelPageExit();
    // Same catalogue component, distinct navigation contexts (including reload/back).
    if(location.hash==='#cloud-courses')history.replaceState(history.state,'','#courses');
@@ -1165,7 +1178,8 @@ function bootstrap({demo,validate,score,moveBlock,initialState,normalizeState,sh
    const newStep=root.querySelector(".reader-step"),stepChanged=sameRoute&&oldStep&&newStep&&oldStep!==newStep.dataset.readerStep;
    const motion=!state.motion&&!matchMedia("(prefers-reduced-motion: reduce)").matches;
    const duration=timeToken("--reader-transition");
-   if(motion&&(routeChanged||!sameRoute)){main.classList.add("page-enter");document.dispatchEvent(new Event('cri:page-enter'))}else if(motion&&newStep&&(stepChanged||fadeReader)){newStep.querySelector(".reader-step-content")?.classList.add("step-enter");const header=newStep.querySelector(".reader-step-header-content");if(header&&oldHeaderText!==header.textContent)header.classList.add("step-enter")}
+   const entering=enterPage(main,route,routeChanged||!sameRoute);
+   if(!entering&&motion&&newStep&&(stepChanged||fadeReader)){newStep.querySelector(".reader-step-content")?.classList.add("step-enter");const header=newStep.querySelector(".reader-step-header-content");if(header&&oldHeaderText!==header.textContent)header.classList.add("step-enter")}
    if(motion&&duration&&stepChanged){
      const stepDuration=timeToken("--step-selected-duration");
      root.querySelectorAll(".step-tile").forEach((el,i)=>{

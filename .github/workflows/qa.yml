@@ -72,3 +72,15 @@ jobs:
       - name: Live phone companion
         if: success() || failure()
         run: node scripts/smoke-live-phone.mjs
+      - name: Published Pages route transition smoke
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main' && !cancelled()
+        env:
+          CRI_PUBLIC_BASE: https://danilo-aversa.github.io/learning-cri
+        run: node scripts/smoke-personal-courses.mjs
+      - name: Public route transition recording
+        if: always() && github.event_name == 'push'
+        uses: actions/upload-artifact@v4
+        with:
+          name: public-route-transition-recording
+          path: qa/public-route-video
+          if-no-files-found: ignore

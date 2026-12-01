@@ -5,11 +5,22 @@ import {readFile} from 'node:fs/promises';
 import {resolve,sep,extname} from 'node:path';
 const root=resolve('dist'),mime={'.html':'text/html','.js':'text/javascript','.css':'text/css','.svg':'image/svg+xml'};
 const server=createServer(async(req,res)=>{try{const p=decodeURIComponent(new URL(req.url,'http://127.0.0.1').pathname);const target=resolve(root,'.'+(p.endsWith('/')?p+'index.html':p));if(!target.startsWith(root+sep))throw Error('path');res.setHeader('content-type',mime[extname(target)]||'application/octet-stream');res.end(await readFile(target))}catch{res.statusCode=404;res.end('Not found')}});
-await new Promise(r=>server.listen(0,'127.0.0.1',r));const base='http://127.0.0.1:'+server.address().port;
+const publicBase=process.env.CRI_PUBLIC_BASE?.replace(/\/$/,'');
+if(publicBase){
+ const expected=JSON.parse(await readFile(new URL('../package.json',import.meta.url),'utf8')).version;
+ const deadline=Date.now()+180000;let verified=false;
+ while(Date.now()<deadline){
+  try{const response=await fetch(publicBase+'/?qa='+encodeURIComponent(expected)+'-'+Date.now(),{cache:'no-store',signal:AbortSignal.timeout(10000)});const body=await response.text();if(response.ok&&body.includes('name="application-version" content="'+expected+'"')){verified=true;break}}catch{}
+  await new Promise(r=>setTimeout(r,5000));
+ }
+ assert.ok(verified,'GitHub Pages did not serve expected release '+expected);
+ console.log('Verified public GitHub Pages HTML release '+expected);
+}
+await new Promise(r=>server.listen(0,'127.0.0.1',r));const base=publicBase||'http://127.0.0.1:'+server.address().port;
 let browser;
 try{
  browser=await chromium.launch({headless:true});
- const page=await browser.newPage({viewport:{width:1280,height:800},locale:'it-IT'}),errors=[];
+ const page=await browser.newPage({viewport:{width:1280,height:800},locale:'it-IT',...(publicBase?{recordVideo:{dir:'qa/public-route-video',size:{width:1280,height:800}}}:{})}),errors=[];
  page.on('pageerror',e=>errors.push(String(e)));
  await page.route('https://prcsqoiewfxjglwwipbi.supabase.co/**',r=>r.abort());
  await page.addInitScript(()=>{
@@ -25,12 +36,14 @@ try{
   const rows=t=>({cri_memberships:[{organization_id:org,user_id:student,role:'learner',active:true}],cri_organizations:[{id:org,name:'Comitato QA'}],cri_profiles:[{display_name:'QA'}],cri_course_types:[{code:'opem',label:'OPEM'}],cri_course_invitations:[{...invitation,status:enrolled?'accepted':'pending'}],cri_course_versions:enrolled?[release]:[],cri_course_editions:enrolled?[ed]:[],cri_course_enrollments:enrolled?[{edition_id:edition,user_id:student}]:[],cri_course_units:enrolled?[unit]:[],cri_course_progress:[]}[t]||[]);
   const ok=data=>({data,error:null});
   const from=t=>{let filters=[],a=0,b=Infinity,single=false;const q={select(){return q},eq(k,v){filters.push(r=>r[k]===v);return q},is(k,v){filters.push(r=>(r[k]??null)===v);return q},in(k,vs){filters.push(r=>vs.includes(r[k]));return q},order(){return q},limit(n){b=n;return q},range(x,y){a=x;b=y+1;return q},maybeSingle(){single=true;return q},then(resolve,reject){const r=rows(t).filter(x=>filters.every(f=>f(x))).slice(a,b);return Promise.resolve(ok(single?r[0]||null:r)).then(resolve,reject)}};return q};
-  const rpc=async(name,args)=>{calls.push({name,args});if(name==='cri_account_access')return ok(true);if(name==='cri_course_personal_catalog')return ok(enrolled?[catalogue]:[]);if(name==='cri_course_invite_accept'){if(args.p_invite!==inv)return {error:{code:'42501'}};enrolled=true;return ok(course)}if(name==='cri_course_access_scope')return ok(enrolled&&args.p_version===version&&args.p_edition===edition?{course_uid:course,organization:org,status:'published',staff:false,owner:false,archived:false,edition,edition_title:ed.title}:null);if(name==='cri_homework_learner_list')return ok(enrolled?[assignment]:[]);return ok(null)};
-  globalThis.__qa={calls};
+  const rpc=async(name,args)=>{calls.push({name,args});if(name==='cri_account_access')return ok(true);if(name==='cri_course_personal_catalog'){if(globalThis.__qa.delayCatalogue)await new Promise(r=>setTimeout(r,globalThis.__qa.delayCatalogue));return ok(enrolled?[catalogue]:[])}if(name==='cri_course_invite_accept'){if(args.p_invite!==inv)return {error:{code:'42501'}};enrolled=true;return ok(course)}if(name==='cri_course_access_scope')return ok(enrolled&&args.p_version===version&&args.p_edition===edition?{course_uid:course,organization:org,status:'published',staff:false,owner:false,archived:false,edition,edition_title:ed.title}:null);if(name==='cri_homework_learner_list')return ok(enrolled?[assignment]:[]);return ok(null)};
+  globalThis.__qa={calls,delayCatalogue:0};
   globalThis.supabase={createClient:()=>({auth:{getUser:async()=>ok({user}),stopAutoRefresh:async()=>{},onAuthStateChange(cb){queueMicrotask(()=>cb('INITIAL_SESSION',{user}));return {data:{subscription:{unsubscribe(){}}}}}},from,rpc})};
  });
  await page.goto(base+'/#courses');
  assert.equal(new URL(page.url()).hash,'#courses');
+ const expectedRelease=JSON.parse(await readFile(new URL('../package.json',import.meta.url),'utf8')).version;
+ await page.waitForFunction(v=>document.querySelector('#release-version')?.textContent==='v'+v,expectedRelease);
  await page.getByRole('heading',{name:'I miei corsi',exact:true}).waitFor();
  await page.locator('#account-invitation-count:not([hidden])').waitFor();
  assert.equal(await page.getByRole('button',{name:'Apri corso',exact:true}).count(),0,'no course before invitation acceptance');
@@ -41,14 +54,16 @@ try{
  await page.emulateMedia({reducedMotion:'no-preference'});
  await page.locator('.home-courses .home-tile').waitFor();
  await page.waitForTimeout(500);
+ await page.evaluate(()=>{globalThis.__qa.delayCatalogue=650});
  await page.evaluate(()=>{
-  window.__pageTrace=[];window.__traceBar=document.querySelector('.topbar');
-  const end=performance.now()+4000;
+  window.__pageTrace=[];window.__traceBar=document.querySelector('.topbar');window.__traceGradient=getComputedStyle(window.__traceBar).backgroundImage;
+  const end=performance.now()+7000;
   function sample(){
    const app=document.querySelector('#app'),bar=document.querySelector('.topbar');
    const route=app.dataset.page,target=app.querySelector(route==='home'?'.home-courses .home-tile':'.personal-catalogue-row');
    let opacity=1;if(target){for(let el=target;el&&el!==app;el=el.parentElement)opacity*=Number(getComputedStyle(el).opacity)}
-   window.__pageTrace.push({route,opacity,target:!!target,bar:bar===window.__traceBar&&getComputedStyle(bar).opacity==='1'});
+   const surface=getComputedStyle(app,'::before');
+   window.__pageTrace.push({route,opacity,target:!!target,bar:bar===window.__traceBar&&getComputedStyle(bar).opacity==='1',morph:app.dataset.headerMorph||null,path:surface.clipPath,height:parseFloat(surface.blockSize),gradient:surface.backgroundImage===window.__traceGradient&&surface.opacity==='1'});
    if(performance.now()<end)requestAnimationFrame(sample)
   }requestAnimationFrame(sample)
  });
@@ -65,6 +80,17 @@ try{
  trace=await page.evaluate(()=>window.__pageTrace);
  const returnIndex=trace.findIndex(f=>f.route==='courses');
  assert.ok(returnIndex>=0&&trace.slice(returnIndex).some(f=>f.route==='home'&&f.target&&f.opacity>.05&&f.opacity<.85),'return to Home actually fades');
+ assert.ok(trace.slice(returnIndex).every(f=>f.bar),'persistent fully opaque bar on return');
+ for(const [kind,route] of [['heading','courses'],['home','home']]){
+  const frames=trace.filter(f=>f.morph===kind&&f.route===route);
+  assert.ok(new Set(frames.map(f=>f.path)).size>=5,'continuous '+kind+' silhouette, not a jump');
+  assert.ok(frames.every(f=>f.gradient&&f.path.startsWith('path(')&&f.bar),'opaque unchanged gradient and persistent toolbar');
+  assert.ok(new Set(frames.map(f=>f.height)).size>=5,'intermediate '+kind+' heights');
+ }
+ console.log('PASS header morph: distinct sampled geometry in both directions; fixed opaque gradient and toolbar');
+ const visibleFrames=trace.filter(f=>f.target&&f.opacity>.05&&f.opacity<.85);
+ console.log('PASS route dissolve: sampled '+trace.length+' frames, '+visibleFrames.filter(f=>f.route==='home').length+' intermediate Home frames, '+visibleFrames.filter(f=>f.route==='courses').length+' intermediate Courses frames; 650ms async catalogue latency; fully opaque persistent topbar.');
+ await page.evaluate(()=>{globalThis.__qa.delayCatalogue=0});
  // Restore catalogue for the remaining enrollment assertions.
  await page.locator('.home-courses .home-tile').click();
  await page.getByRole('button',{name:'Apri corso',exact:true}).waitFor();
