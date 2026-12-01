@@ -41,7 +41,8 @@ try{
  await page.evaluate(()=>location.hash='courses');
  await page.locator('#teacher-workspace-link').waitFor();
  await button('Gestisci').waitFor();await button('Gestisci').click();
- await page.locator('.teacher-area-stepper').waitFor();
+ await page.locator('.teacher-course-stepper').waitFor();
+ assert.equal(await page.locator('.teacher-area-stepper').isVisible(),false,'parent navigation is intentionally hidden in course detail');
  await button('Anteprima').waitFor();await button('Anteprima').click();
  await page.getByText('Lezione QA',{exact:true}).first().waitFor();
  await page.getByText('Anteprima docente. I progressi e le risposte non vengono salvati.',{exact:true}).waitFor();

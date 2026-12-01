@@ -52,6 +52,9 @@ assert.deepEqual(await query(learner,'cri_course_versions?select=id&id=eq.'+vers
 const registry=(await query(teacher,'cri_courses?select=id&organization_id=eq.'+org+'&course_id=eq.'+courseId))[0];
 const ed=(await http('/rest/v1/cri_course_editions?select=id',{token:teacher.token,body:{organization_id:org,course_id:courseId,course_version:1,title:'Edizione sintetica QA'},headers:{Prefer:'return=representation'},expected:201}))[0];
 const edition=ed.id;
+const progressPath='/rest/v1/cri_course_progress';
+const progressFilter='version_id=eq.'+version+'&edition_id=eq.'+edition+'&kind=eq.reader';
+const readerProgress=()=>query(learner,'cri_course_progress?'+progressFilter+'&select=revision,payload');
 // Real JWT-bound Classroom session, restricted to this teacher-owned version.
 const live=(actor,action,session,data,expected=200)=>rpc(actor,'cri_live_teacher',{p_action:action,p_session:session,p_data:data},expected);
 const launch={organization:org,count:2,course_version_id:version};
@@ -97,6 +100,31 @@ try{
  await page.getByText('l1',{exact:true}).first().waitFor();
  assert.deepEqual(errors,[]);
  console.log('PASS Chromium real SDK login, invitation acceptance, course access');
+ // Use the real browser SDK and RLS, but inject two deterministic transport faults.
+ // A failed request must retain the learner's state; a lost response must reconcile
+ // the committed revision without overwriting a newer state or creating a duplicate.
+ let fault='before-write',lostStatus=null;
+ const progressRoute=url=>url.origin===base&&url.pathname===progressPath;
+ await page.route(progressRoute,async route=>{
+  const method=route.request().method();
+  if(!['POST','PATCH'].includes(method)||!fault)return route.continue();
+  if(fault==='before-write')return route.abort('failed');
+  if(fault==='lost-ack'){fault=null;const response=await route.fetch();lostStatus=response.status();return route.abort('failed')}
+  return route.continue();
+ });
+ const failedSave=()=>page.waitForFunction(()=>document.querySelector('#cloud-progress-status')?.textContent.includes('Salvataggio cloud non riuscito'));
+ const synced=()=>page.waitForFunction(()=>document.querySelector('#cloud-progress-status')?.textContent==='Avanzamento sincronizzato');
+ const retry=page.getByRole('button',{name:'Riprova salvataggio',exact:true});
+ await page.locator('.lesson-row').filter({hasText:'l1'}).getByRole('button',{name:'Apri',exact:true}).click();
+ await failedSave();assert.equal((await readerProgress()).length,0);assert.ok(await retry.isVisible());
+ fault=null;await retry.click();await synced();
+ const firstProgress=await readerProgress();assert.equal(firstProgress.length,1);assert.equal(firstProgress[0].payload.last,'l1');assert.deepEqual(firstProgress[0].payload.completed,[]);
+ fault='lost-ack';await page.evaluate(()=>location.hash='lesson/l2');await failedSave();
+ assert.ok(lostStatus>=200&&lostStatus<300,'the write was committed before the acknowledgement was lost');
+ const committed=await readerProgress();assert.equal(committed.length,1);assert.equal(committed[0].payload.last,'l2');assert.ok(committed[0].revision>firstProgress[0].revision);
+ await retry.click();await synced();const recovered=await readerProgress();assert.equal(recovered.length,1);assert.equal(recovered[0].payload.last,'l2');assert.ok(recovered[0].revision>=committed[0].revision);assert.deepEqual(recovered[0].payload.completed,[]);
+ await page.unroute(progressRoute);
+ console.log('PASS Chromium real SDK progress retry and lost acknowledgement reconciliation');
  await page.goto(portal+'/account.html');await page.locator('#logout').click();await page.locator('#login-view').waitFor();
  await page.goto(portal+'/#courses');await page.getByText('Accesso non disponibile. Verifica account e connessione.',{exact:true}).waitFor();
  assert.equal(await page.getByRole('button',{name:'Apri corso',exact:true}).count(),0);
@@ -177,6 +205,9 @@ try{
  for(const width of [1280,768,390,320]){await page.setViewportSize({width,height:800});assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=document.documentElement.clientWidth+2),'teacher responsive overflow '+width)}
  assert.deepEqual(errors,[]);
  await page.setViewportSize({width:1280,height:800});
+ // The course detail intentionally hides the parent Area docente navigation.
+ await page.locator('.personal-course-detail-heading').getByRole('button',{name:'I miei corsi',exact:true}).click();
+ await menu.waitFor();
  await menu.getByRole('button',{name:'Compiti',exact:true}).click();
  await page.getByRole('heading',{name:'Documenti',exact:true}).waitFor();
  assert.equal(await page.locator('.teacher-reader-section .reader-step-header').count(),2);
@@ -195,11 +226,9 @@ await signIn(learner);
 assert.equal((await query(learner,'cri_course_versions?select=id&id=eq.'+version)).length,1);
 await rpc(learner,'cri_course_invite_accept',{p_invite:invite},403);
 assert.deepEqual(await query(peer,'cri_course_versions?select=id&id=eq.'+version),[]);
-const progressPath='/rest/v1/cri_course_progress';
-const progressFilter='version_id=eq.'+version+'&edition_id=eq.'+edition+'&kind=eq.reader';
-const progress=await http(progressPath+'?select=revision',{token:learner.token,body:{version_id:version,edition_id:edition,kind:'reader',payload:{schemaVersion:1,completed:[]}},headers:{Prefer:'return=representation'},expected:201});assert.equal(progress[0].revision,1);
-const saved=await http(progressPath+'?'+progressFilter+'&revision=eq.1&select=revision',{token:learner.token,method:'PATCH',body:{revision:2,payload:{schemaVersion:1,completed:['l1']}},headers:{Prefer:'return=representation'}});assert.equal(saved[0].revision,2);
-assert.deepEqual(await http(progressPath+'?'+progressFilter+'&revision=eq.1&select=revision',{token:learner.token,method:'PATCH',body:{revision:2,payload:{}},headers:{Prefer:'return=representation'}}),[]);
+const progress=await readerProgress();assert.equal(progress.length,1);const previousRevision=progress[0].revision;assert.ok(previousRevision>=2);
+const saved=await http(progressPath+'?'+progressFilter+'&revision=eq.'+previousRevision+'&select=revision',{token:learner.token,method:'PATCH',body:{revision:previousRevision+1,payload:{...progress[0].payload,completed:['l1']}},headers:{Prefer:'return=representation'}});assert.equal(saved[0].revision,previousRevision+1);
+assert.deepEqual(await http(progressPath+'?'+progressFilter+'&revision=eq.'+previousRevision+'&select=revision',{token:learner.token,method:'PATCH',body:{revision:previousRevision+1,payload:{}},headers:{Prefer:'return=representation'}}),[]);
 assert.equal((await query(learner,'cri_course_progress?'+progressFilter+'&select=payload'))[0].payload.completed[0],'l1');
 assert.deepEqual(await query(peer,'cri_course_progress?'+progressFilter+'&select=revision'),[]);
 assert.deepEqual(await query(admin,'cri_course_progress?'+progressFilter+'&select=revision'),[]);
