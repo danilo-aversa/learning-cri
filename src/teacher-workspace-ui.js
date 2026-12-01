@@ -1,3 +1,4 @@
+import {createCourseTypePicker} from './course-type-picker.js?v=1';
 import {courseLanguages,contentLanguage,parseCourseInfo} from './course-info.js?v=1';
 import {diagnose,createDraft as lessonDraft} from './studio-core.js?v=teacherflow3';
 import {blankCourseDraft,appendCourseModule,renameCourseModule,moveCourseModule,moduleReferenced,removeCourseModule,validateCourseDraftMetadata,moveCourseLesson,renameCourseLesson,reorderCourseItem,courseModuleRecap} from './teacher-course-draft.js?v=teacherflow3';
@@ -5,7 +6,7 @@ import {createQuestionBankPanel} from './question-bank-view.js?v=teacherflow4';
 import {discardStudioDocument,applyStudioDocument,splitStudioPayload,studioDocuments} from './teacher-studio-session.js?v=teacherflow3';
 import {prepareCourseRelease} from './course-release.js?v=teacherflow3';
 // The workspace consumes the same portal DOM helpers; no separate UI framework.
-export function createTeacherWorkspaceView({h,btn,heading,stack,actions,icon,service,language,refreshIcons,enabled,onPreview,onEditLesson,takeResume,onBack,readerHeader,readerDocument,onPublished,takeStudioReceipt,loadCourseClassification,saveCourseClassification}){
+export function createTeacherWorkspaceView({h,btn,heading,stack,actions,icon,service,language,refreshIcons,enabled,onPreview,onEditLesson,takeResume,onBack,readerHeader,readerDocument,onPublished,takeStudioReceipt,loadCourseClassification,saveCourseClassification,accordion}){
   let generation=0,active=null,dirty=false;
   const tr=(it,en)=>language()==='en'?en:it;
   const loc=x=>typeof x==='string'?x:x?.[language()]||x?.it||x?.en||'';
@@ -115,12 +116,37 @@ export function createTeacherWorkspaceView({h,btn,heading,stack,actions,icon,ser
         const updateInfo=next=>{working={...working,courseInfo:parseCourseInfo(next)};dirty=true;locales=allLocales.filter(([key])=>next.languages.includes(key));contentLocale=contentLanguage(working,contentLocale);languageSelect.replaceChildren(...locales.map(([key,name])=>h('option',{value:key},name)));languageSelect.value=contentLocale;languageControl.hidden=locales.length===1;paintMetadata();paintModules();paintLessons()};
         const primary=h('select',{'aria-label':tr('Lingua principale','Primary language'),onChange:e=>{const key=e.target.value;const current=working.courseInfo||info;updateInfo({...current,primaryLanguage:key,languages:current.languages.length===1?[key]:['it','en']})}},allLocales.map(([key,name])=>h('option',{value:key},name)));primary.value=info.primaryLanguage;
         const multi=h('input',{type:'checkbox',onChange:e=>{const current=working.courseInfo||info;updateInfo({...current,languages:e.target.checked?['it','en']:[current.primaryLanguage]})}});multi.checked=info.languages.length>1;
-        const languageSettings=h('div',{class:'teacher-language-settings'},h('label',{class:'teacher-builder-field'},tr('Lingua principale','Primary language'),primary),h('label',{class:'teacher-language-toggle'},multi,tr('Corso multilingua (italiano e inglese)','Multilingual course (Italian and English)')),h('p',{class:'small muted'},tr('Le lingue disattivate non sono obbligatorie; le traduzioni già scritte vengono conservate.','Disabled languages are optional; existing translations are retained.')));
+        const languageSettings=h('div',{class:'teacher-language-settings'},h('label',{class:'teacher-language-primary'},h('span',{},tr('Lingua principale','Primary language')),primary),h('label',{class:'teacher-language-toggle'},multi,tr('Multilingua','Multilingual')));
         const infoField=(key,label)=>{const input=h('textarea',{rows:2,maxlength:12000,lang:contentLocale,'aria-label':label,onInput:e=>{const current=working.courseInfo||info;working={...working,courseInfo:{...current,[key]:{it:'',en:'',...current[key],[contentLocale]:e.target.value}}};dirty=true}});input.value=info[key]?.[contentLocale]||'';return h('label',{class:'teacher-builder-field'},label,input)};
         const duration=h('input',{type:'number',min:0,max:60000,step:1,value:info.durationMinutes||'',onInput:e=>{const next={...(working.courseInfo||info)};if(e.target.value==='')delete next.durationMinutes;else if(Number.isSafeInteger(Number(e.target.value))&&Number(e.target.value)>=0&&Number(e.target.value)<=60000)next.durationMinutes=Number(e.target.value);else return;working={...working,courseInfo:next};dirty=true}});
-        redraw(metadata,classification,languageSettings,field('title',tr('Titolo del corso','Course title')),field('description',tr('Descrizione','Description'),true),h('details',{class:'teacher-extra-metadata'},h('summary',{},tr('Altri dati del corso','Additional course details')),infoField('audience',tr('Destinatari','Audience')),infoField('prerequisites',tr('Prerequisiti','Prerequisites')),infoField('objectives',tr('Obiettivi formativi','Learning objectives')),h('label',{class:'teacher-builder-field'},tr('Durata indicativa (minuti)','Estimated duration (minutes)'),duration),infoField('references',tr('Riferimenti documentali','References'))));
+        const wasOpen=metadata.querySelector('.teacher-extra-metadata')?.open||false;
+        const extra=accordion(tr('Altri dati del corso','Additional course details'),languageSettings,infoField('audience',tr('Destinatari','Audience')),infoField('prerequisites',tr('Prerequisiti','Prerequisites')),infoField('objectives',tr('Obiettivi formativi','Learning objectives')),h('label',{class:'teacher-builder-field'},tr('Durata indicativa (minuti)','Estimated duration (minutes)'),duration),infoField('references',tr('Riferimenti documentali','References')));extra.classList.add('teacher-extra-metadata');extra.open=wasOpen;
+        redraw(metadata,classification,field('title',tr('Titolo del corso','Course title')),field('description',tr('Descrizione','Description'),true),extra);
       }
-      if(row&&loadCourseClassification){classification.append(notice(tr('Caricamento classificazione…','Loading classification…')));void loadCourseClassification(org,courseId,user).then(({course,types})=>{if(!current()||editing?.id!==row.id)return;const input=h('input',{type:'search',placeholder:tr('Cerca sigla o nome…','Search code or name…'),'aria-label':tr('Cerca corso CRI','Search CRI course')});const select=h('select',{'aria-label':tr('Corso di riferimento CRI','CRI reference course'),disabled:!course.owner});let selectedCode=course.type_code;const draw=()=>{const q=input.value.trim().toLowerCase();select.replaceChildren(...types.filter(t=>t.code===selectedCode||!q||(t.code+' '+t.label).toLowerCase().includes(q)).map(t=>h('option',{value:t.code},t.label)));select.value=selectedCode};input.addEventListener('input',draw);select.addEventListener('change',()=>{selectedCode=select.value});draw();const feedback=h('p',{class:'small muted',role:'status'});const saveTag=command(tr('Salva classificazione','Save classification'),'check',async()=>{if(busy||!current())return;busy=true;saveTag.disabled=true;try{await saveCourseClassification(user,course.id,selectedCode);feedback.textContent=tr('Classificazione salvata.','Classification saved.')}catch{feedback.textContent=tr('Classificazione non salvata.','Classification not saved.')}finally{busy=false;saveTag.disabled=false}});redraw(classification,h('label',{class:'teacher-builder-field'},tr('Corso di riferimento CRI','CRI reference course'),input,select),course.owner?saveTag:null,feedback)}).catch(()=>{if(current())redraw(classification,notice(tr('Classificazione non disponibile.','Classification unavailable.')))});}
+      if(row&&loadCourseClassification){
+        const loadingOrg=org,loadingUser=user,loadingRequest=request;
+        const live=()=>same(loadingOrg,loadingRequest)&&editing===row;
+        async function loadClassification(){
+          redraw(classification,notice(tr('Caricamento classificazione…','Loading classification…')));
+          try{
+            const {course,types}=await loadCourseClassification(loadingOrg,courseId,loadingUser);
+            if(!live())return;
+            let savedCode=course.type_code;
+            const feedback=h('p',{class:'small muted',role:'status',hidden:true});
+            const saveTag=command(tr('Salva classificazione','Save classification'),'check',async()=>{
+              if(busy||!live()||!picker.value||picker.value===savedCode)return;
+              const code=picker.value;busy=true;saveTag.disabled=true;picker.node.inert=true;feedback.hidden=true;
+              try{await saveCourseClassification(loadingUser,course.id,code);if(live()){savedCode=code;feedback.textContent=tr('Classificazione salvata.','Classification saved.');feedback.hidden=false}}
+              catch{if(live()){feedback.textContent=tr('Classificazione non salvata. Verifica le autorizzazioni e le domande associate al corso.','Classification not saved. Check permissions and questions associated with this course.');feedback.hidden=false}}
+              finally{if(live()){busy=false;picker.node.inert=false;saveTag.disabled=false;saveTag.hidden=picker.value===savedCode}}
+            });
+            saveTag.hidden=true;
+            const picker=createCourseTypePicker({h,icon,tr,types,value:savedCode,disabled:!course.owner,onChange:code=>{saveTag.hidden=code===savedCode;feedback.hidden=true}});
+            redraw(classification,picker.node,course.owner?saveTag:null,feedback);
+          }catch{if(live())redraw(classification,notice(tr('Classificazione non disponibile.','Classification unavailable.'),true),command(tr('Riprova','Retry'),'refresh-cw',loadClassification))}
+        }
+        void loadClassification();
+      }
       function dragHandle(kind,id,moduleId=null){
         let drag=null;
         const rowSelector=kind==='module'?'.teacher-module-head':'.teacher-lesson-row';
