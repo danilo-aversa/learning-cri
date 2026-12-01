@@ -41,7 +41,7 @@ export function createPersonalCourseView({h,btn,stack,actions,heading,sectionHea
  function courseRow(c){const latest=c.versions[0],editable=c.staff&&!c.archived;
  if(teacherMode){
   const published=c.versions.some(v=>v.status==='published');
-  const open=()=>{if(busy)return;selected=c.id;courseTab='program';onCourseSelected?.(selected,courseTab);managedRoster=null;report=null;questionData=null;detailTicket++;render()};
+  const open=()=>{if(busy)return;selected=c.id;selectedEdition=null;courseTab='program';onCourseSelected?.(selected,courseTab);managedRoster=null;report=null;questionData=null;detailTicket++;render()};
   return h('article',{class:'list-row teacher-action-row personal-course-row'},h('span',{class:'symbol','aria-hidden':'true'},icon('book-open')),
    h('div',{class:'teacher-overview-copy personal-course-copy'},h('h3',{},label(c)),
     h('div',{class:'personal-course-tags'},typeTag(c.type_code),h('span',{class:'teacher-status-chip','data-tone':c.archived?'neutral':published?'success':'draft'},courseStatus(c))),
@@ -108,7 +108,7 @@ export function createPersonalCourseView({h,btn,stack,actions,heading,sectionHea
   }else if(courseTab==='versions'){
     body.push(c.versions.length?c.versions.map(v=>h('div',{class:'list-row'},h('strong',{},'v'+v.course_version),h('span',{class:'small muted'},v.status==='published'?tr('Pubblicato','Published'):tr('Bozza','Draft')))):h('p',{class:'muted'},tr('Nessuna versione pubblicata.','No published versions.')),onVersions?action(tr('Apri storico','Open history'),()=>onVersions(c,snapshot.user),true,'history'):null);
   }else if(courseTab==='settings'){body.push(settings,collaborators,onVersions?action(tr('Storico delle versioni','Version history'),()=>onVersions(c,snapshot.user),false,'history'):null)}
-  return h('section',{class:'stack teacher-course-detail'},header,tabs,teacherSection(tr(title[1],title[2]),body));
+  if(courseTab==='editions'&&selectedEdition){const ed=c.editions.find(e=>e.id===selectedEdition);if(ed){return h('section',{class:'stack teacher-course-detail'},h('div',{class:'personal-course-detail-heading'},action(tr('Torna alle edizioni','Back to editions'),()=>{selectedEdition=null;managedRoster=null;report=null;render()},false,'arrow-left'),h('h1',{},ed.title),h('p',{class:'small muted'},label(c)+' · '+tr('Versione ','Version ')+ed.course_version)),teacherSection(tr('Organizzazione didattica','Teaching operations'),body.slice(1)))}}return h('section',{class:'stack teacher-course-detail'},header,tabs,teacherSection(tr(title[1],title[2]),body));
  }
  function render(){if(!alive()||!snapshot)return;body.replaceChildren(notice);notice.textContent=busy?tr('Salvataggio…','Saving…'):'';
  const c=snapshot.courses.find(c=>c.id===selected&&c.staff);
