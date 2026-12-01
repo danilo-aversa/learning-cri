@@ -1,14 +1,15 @@
+import {commandLabel,updateCommandLabel,createPortalHeader} from './application-shell.js?v=1';
 import {createCommandPopover,bindModalDialog} from './application-overlays.js?v=1';
 import {createSectionSelection} from './application-selection.js?v=1';
 import {createReorderGrip} from './reorder-grip.js?v=1';
 // Technical gallery: no authentication, external calls, storage or real learner/course data.
-import {createApplicationUI} from './application-ui.js?v=4';
+import {createApplicationUI} from './application-ui.js?v=5';
 import {createReaderFrame} from './reader-frame.js?v=1';
 import {createCourseTypePicker} from './course-type-picker.js?v=consolidation7';
 import {createCategoryStepper} from './category-stepper.js?v=1';
 import {createTeacherNavigation} from './teacher-area-ui.js?v=1';
 import {createIcons} from './icons.js?v=teacherpolish1';
-import {applicationUIRegistry,galleryComponents} from './application-ui-registry.js?v=3';
+import {galleryComponents,specializedExceptions} from './application-ui-registry.js?v=4';
 const root=document.querySelector('#app'),html=document.documentElement;
 const state={language:'it',theme:'light',scale:'100',contrast:false,motion:false,category:'all'};
 const tr=(it,en)=>state.language==='en'?en:it;
@@ -52,6 +53,11 @@ function specimens(){
  const panels={first:h('section',{id:'qa-tab-first'},tr('Contenuto A','Content A')),second:h('section',{id:'qa-tab-second'},tr('Contenuto B','Content B')),third:h('section',{id:'qa-tab-third'},tr('Contenuto C','Content C'))};
  const selection=createSectionSelection({button:btn,sections:panels,onSelect:key=>selection.select(key)});
  const nav=h('nav',{class:'teacher-tabs','aria-label':tr('Schede di esempio','Example tabs')},selection.control('first',tr('Prima','First'),'book-open'),selection.control('second',tr('Seconda','Second'),'users'),selection.control('third',tr('Terza','Third'),'settings',{disabled:true}));selection.select('first');
+ const hintButton=iconButton(tr('Riprova','Retry'),'refresh-cw',act('Retry'));
+ const hintToggle=btn(tr('Aggiorna suggerimento','Update hint'),()=>updateCommandLabel(hintButton,tr('Ricarica','Reload')),false,'pencil');
+ const accountControl=iconButton(tr('Salva profilo','Save profile'),'save',act('Profile'),{class:'btn atelier-icon-button account-icon-only primary'});
+ const phoneControl=h('button',{type:'button',class:'btn live-round-control',...commandLabel(tr('Connessione','Connection')),onClick:act('Connection')},icon('smartphone'));
+ const standaloneHeader=createPortalHeader(h,{brandLabel:tr('Formazione','Learning'),brandHref:'#home',brandId:'qa-portal-link',brandLabelAttrs:{'data-qa-brand':'true'},nav:h('nav',{class:'header-actions','aria-label':tr('Account','Account')},h('span',{},tr('Account','Account')))});
  const content={
   commands:()=>stack(actions(btn(tr('Salva','Save'),act('Save'),true,'save'),btn(tr('Modifica','Edit'),act('Edit'),false,'pencil'),btn(tr('Continua','Continue'),act('Continue'),true,'arrow-right'),command(tr('Pubblica','Publish'),act('Publish'),true,'upload',{disabled:true}),iconButton(tr('Impostazioni','Settings'),'settings',act('Settings')))),
   fields:()=>stack(fields,h('div',{class:'ui-gallery-scope-probe','data-didactic-surface':'true'},h('p',{class:'small muted'},tr('Controllo didattico escluso','Excluded didactic control')),field(tr('Risposta','Answer'),h('textarea',{rows:1,id:'qa-didactic','aria-label':tr('Risposta','Answer')},'Test')))),
@@ -69,6 +75,8 @@ function specimens(){
   'context-menu':()=>actions(menuTrigger,menu),
   dialogs:()=>actions(btn(tr('Apri dialogo','Open dialog'),modalController.open,false,'plus'),modal),
   tabs:()=>h('div',{class:'teacher-workspace stack compact'},nav,Object.values(panels)),
+  tooltips:()=>stack(h('p',{class:'small muted'},tr('Il suggerimento nativo integra il nome accessibile, non lo sostituisce.','Native hints supplement the accessible name, not replace it.')),actions(hintButton,hintToggle)),
+  'account-shell':()=>stack(standaloneHeader,actions(accountControl,h('div',{class:'live-phone'},phoneControl)),h('p',{class:'small muted'},tr('Struttura e nomi comuni; dimensioni e gesti del telefono restano specifici.','Shared structure and names; phone sizing and gestures remain specific.'))),
   topbar:()=>h('p',{class:'muted'},tr('La barra in alto è il componente reale.','The toolbar above is the actual component.'))
  };
  return {content,topbarControls,result};
@@ -81,7 +89,7 @@ function render(){
  const toolbar=h('div',{class:'ui-gallery-toolbar'},select(tr('Lingua','Language'),'language',[['it','Italiano'],['en','English']]),select(tr('Tema','Theme'),'theme',[['light',tr('Chiaro','Light')],['dark',tr('Scuro','Dark')]]),select(tr('Dimensione testo','Text size'),'scale',[['100','100%'],['150','150%'],['200','200%']]),select(tr('Componente','Component'),'category',[['all',tr('Tutti','All')],...galleryComponents.map(c=>[c.id,tr(c.it,c.en)])]),toggle(tr('Contrasto elevato','High contrast'),'contrast'),toggle(tr('Riduci animazioni','Reduce motion'),'motion'));
  const head=ui.heading(tr('Libreria UI — QA','UI library — QA'),'home');head.dataset.pageBandHeading='true';
  const list=h('div',{class:'ui-gallery-specimens'},galleryComponents.filter(c=>state.category==='all'||state.category===c.id).map(c=>h('section',{class:'ui-gallery-specimen','data-ui-specimen':c.id},h('h2',{},tr(c.it,c.en)),h('p',{class:'small muted'},c.status+' · ',h('code',{},c.source)),h('div',{class:'ui-gallery-demo'},content[c.id]()))));
- const pending=h('details',{class:'wb-accordion ui-gallery-pending'},h('summary',{},tr('Componenti specialistici da consolidare','Specialized components to consolidate')),h('ul',{},applicationUIRegistry.filter(c=>c.status==='specialized').map(c=>h('li',{},tr(c.it,c.en),' — ',h('code',{},c.source)))));
+ const pending=h('details',{class:'wb-accordion ui-gallery-pending'},h('summary',{},tr('Eccezioni specialistiche mantenute','Retained specialized exceptions')),h('ul',{},specializedExceptions.map(c=>h('li',{},tr(c.it,c.en),' — ',h('code',{},c.source)))));
  root.replaceChildren(ui.header(tr('Formazione','Learning'),topbarControls),h('main',{id:'main',class:'shell',tabindex:'-1'},h('div',{class:'ui-gallery stack'},head,h('p',{id:'home',class:'small muted'},tr('Pagina tecnica, nessun dato reale. I campioni usano gli stessi moduli e CSS del sito.','Technical page, no real data. Specimens use the same site modules and CSS.')),toolbar,result,list,pending)));createIcons(root);
 }
 render();

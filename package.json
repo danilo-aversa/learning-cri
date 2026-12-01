@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "test": "node --test",
-    "check": "node scripts/check-syntax.mjs && node scripts/sync-management-ui.mjs",
+    "check": "node scripts/check-syntax.mjs && node scripts/sync-management-ui.mjs && node scripts/sync-account-header.mjs",
     "dev": "python -m http.server 8080",
     "build": "node scripts/build.mjs",
     "smoke": "node scripts/smoke-calendar.mjs && node scripts/smoke-browser.mjs",
@@ -22,7 +22,7 @@
     "qa:browser:offline": "npm run build && npm run smoke:wiki && npm run smoke && node scripts/smoke-homework.mjs && node scripts/smoke-management-controls.mjs && npm run smoke:ui",
     "qa:browser:cloud": "npm run build:cloud && node scripts/smoke-classroom-v2.mjs && node scripts/smoke-classroom-elements.mjs && node scripts/smoke-auth.mjs && node scripts/smoke-personal-courses.mjs && node scripts/smoke-question-bank.mjs && npm run smoke:calendar-cloud && node scripts/smoke-live-phone.mjs",
     "qa:local": "npm run check && npm test && npm run qa:browser:offline && npm run qa:browser:cloud",
-    "ui:sync": "node scripts/sync-management-ui.mjs --write",
+    "ui:sync": "node scripts/sync-management-ui.mjs --write && node scripts/sync-account-header.mjs --write",
     "smoke:ui": "node scripts/smoke-design-system.mjs",
     "ui:inventory": "node scripts/ui-inventory.mjs"
   },

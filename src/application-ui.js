@@ -1,3 +1,4 @@
+import {commandLabel,createPortalHeader} from './application-shell.js?v=1';
 // Canonical application UI constructors. Preserve established selectors and native semantics.
 // Inject h/icon for deterministic domain UI tests; no global DOM is read on import.
 import {h as defaultH,icon as defaultIcon} from './ui-dom.js?v=1';
@@ -14,8 +15,7 @@ export function createApplicationUI({h=defaultH,icon=defaultIcon,t=key=>key,butt
  const command=(label,fn,primary=false,ico=null,attrs={})=>(buttonFactory||btn)(label,fn,primary,ico,{class:'btn teacher-command'+(primary?' primary':''),...attrs});
  // Icon-only controls have an explicit accessible name; the visual variant is contextual.
  const iconButton=(label,glyph,fn,attrs={})=>{
-  const options={class:'btn atelier-icon-button','aria-label':label,title:label,...attrs};
-  if(typeof options['aria-label']!=='string'||!options['aria-label'].trim())throw Error('icon-only command requires an accessible label');
+  const options={class:'btn atelier-icon-button',...commandLabel(Object.hasOwn(attrs,'aria-label')?attrs['aria-label']:label,Object.hasOwn(attrs,'title')?attrs.title:label),...attrs};
   return buttonFactory?buttonFactory('',fn,false,glyph,options):h('button',{type:'button',onClick:fn,...options},icon(glyph));
  };
  const tag=(label,attrs={})=>h('span',{class:'personal-course-tag',...attrs},label);
@@ -43,6 +43,6 @@ export function createApplicationUI({h=defaultH,icon=defaultIcon,t=key=>key,butt
  const teacherRow=(glyph,title,description,control)=>h('div',{class:'list-row teacher-action-row'},h('span',{class:'symbol'},icon(glyph)),h('div',{class:'stack compact teacher-overview-copy'},h('strong',{},title),description?h('small',{class:'muted'},description):null),control);
  // Management sections reuse the Reader's established visual frame, not its didactic content.
  const teacherSection=(readerHeader,readerDocument,title,content,subtitle=null)=>readerDocument(subtitle===null?readerHeader(title):readerHeader(title,subtitle),content,{class:'teacher-reader-section'});
- const header=(brandLabel,nav)=>h('header',{class:'topbar screen-only'},h('div',{class:'top-inner flex items-center justify-between'},h('a',{href:'#home',class:'brand'},h('img',{class:'brand-mark',src:'./src/brand-emblem.svg?v=0.5.86',alt:'','aria-hidden':'true',width:48,height:48}),h('span',{id:'header-brand-label'},brandLabel)),nav));
+ const header=(brandLabel,nav)=>createPortalHeader(h,{brandLabel,nav});
  return Object.freeze({h,icon,btn,link,stack,panel,actions,accordion,heading,sectionHead,command,iconButton,tag,progress,field,choice,notice,searchControl,catalogueRow,catalogueSection,teacherRow,teacherSection,header});
 }

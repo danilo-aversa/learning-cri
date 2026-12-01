@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {existsSync,readFileSync} from 'node:fs';
 import {createApplicationUI} from '../src/application-ui.js';
 import {createReaderFrame} from '../src/reader-frame.js';
-import {applicationUIRegistry,galleryComponents} from '../src/application-ui-registry.js';
+import {applicationUIRegistry,galleryComponents,specializedExceptions} from '../src/application-ui-registry.js';
 import {DIDACTIC_SURFACES,MANAGEMENT_SCOPE,GEOMETRY_EXCLUSIONS} from '../src/management-scope.js';
 const h=(tag,attrs={},...children)=>({tag,attrs,children:children.flat(Infinity).filter(x=>x!=null&&x!==false)});
 const icon=n=>h('i',{'data-lucide':n,'aria-hidden':'true'});
@@ -35,7 +35,7 @@ test('management frame reuses exact Reader visual frame and does not change cont
 test('registry records actual sources, variants and explicit specialized backlog',()=>{
  assert.equal(new Set(applicationUIRegistry.map(c=>c.id)).size,applicationUIRegistry.length);
  for(const c of applicationUIRegistry){assert.ok(existsSync(new URL('../'+c.source,import.meta.url)),c.source);assert.ok(existsSync(new URL('../'+c.style,import.meta.url)),c.style);assert.ok(c.variants.length);assert.ok(['shared','style','specialized'].includes(c.status))}
- assert.ok(galleryComponents.length>=12);assert.ok(applicationUIRegistry.some(c=>c.status==='specialized'));
+ assert.equal(galleryComponents.length,applicationUIRegistry.length);assert.ok(specializedExceptions.length>=4);for(const c of specializedExceptions)assert.ok(existsSync(new URL('../'+c.source,import.meta.url)),c.source);
  assert.equal(new Set(DIDACTIC_SURFACES).size,DIDACTIC_SURFACES.length);assert.match(MANAGEMENT_SCOPE,/body\[data-management-ui=true\]/);assert.ok(DIDACTIC_SURFACES.includes('[data-didactic-surface]'));assert.ok(GEOMETRY_EXCLUSIONS.includes('.diagram-inline-text'));
 });
 test('canonical ownership: migrated views cannot silently reintroduce the removed duplicate constructors',()=>{

@@ -1,3 +1,4 @@
+import {updateCommandLabel} from './application-shell.js?v=1';
 import {bindModalDialog} from './application-overlays.js?v=1';
 import {withBreakClock,breakText,attachBreakControl} from './live-cloud-break.js?v=commandpill2';
 import {createInkModel,paintInk,inkKey,pinchViewport,clampViewport,slidePoint,connectionHealth} from './live-cloud-ink.js?v=0.5.80';
@@ -14,7 +15,7 @@ const key='learning-cri-live-phone-v1',buttons=[...document.querySelectorAll('[d
 function tr(k){return labels[lang][k]||k}
 const extra={it:{connection:'Connessione',close:'Chiudi',pen:'Penna',penUnavailable:'Penna — richiede WebRTC',undo:'Annulla tratto',clear:'Cancella disegno',preview:'Anteprima proiezione',timerStart:'Avvia timer',timerPause:'Pausa timer',timerReset:'Azzera timer'},en:{connection:'Connection',close:'Close',pen:'Pen',penUnavailable:'Pen — requires WebRTC',undo:'Undo stroke',clear:'Clear drawing',preview:'Projection preview',timerStart:'Start timer',timerPause:'Pause timer',timerReset:'Reset timer'}};
 Object.assign(labels.it,extra.it);Object.assign(labels.en,extra.en);
-const labelButton=(id,key)=>{const b=$(id),l=tr(key);b.title=l;b.setAttribute('aria-label',l)};
+const labelButton=(id,key)=>updateCommandLabel($(id),tr(key));
 function translate(){document.documentElement.lang=lang;for(const e of document.querySelectorAll('[data-label]'))e.textContent=tr(e.dataset.label);$('lang-label').textContent=lang==='it'?'English':'Italiano';pad.setAttribute('aria-label',tr('preview'));for(const [id,k] of Object.entries({'connection':'connection','connection-close':'close','pointer-tool':'laser','pen-tool':'pen','reveal-tool':'reveal','undo-ink':'undo','clear-ink':'clear'}))labelButton(id,k);message(status);renderPreview(true);updateTools()}
 function message(k){
  const label=tr(k)+(k==='approved'?(laserLink.ready()?' · WebRTC':lang==='it'?' · Compatibilità HTTP':' · HTTP fallback'):'');
@@ -33,7 +34,7 @@ function updateTools(){
  const running=!!state?.timerStarted;document.querySelector('.live-timer-play').hidden=running;document.querySelector('.live-timer-pause').hidden=!running;
  $('timer-tool').setAttribute('aria-pressed',String(running));labelButton('timer-tool',running?'timerPause':'timerStart');
  $('reveal-tool').setAttribute('aria-pressed',String(!!state?.revealed));
- $('break-tool').setAttribute('aria-pressed',String(!!state?.pauseUntil));$('break-tool').disabled=!active();$('break-tool').title=state?.pauseUntil?(lang==='it'?'Termina pausa':'End break'):(lang==='it'?'Pausa':'Break')+' · '+(state?.pauseMinutes||5)+' min';$('break-tool').setAttribute('aria-label',$('break-tool').title);$('break-preset').textContent=state?.pauseUntil?breakText(state):(state?.pauseMinutes||5)+'′';
+ $('break-tool').setAttribute('aria-pressed',String(!!state?.pauseUntil));$('break-tool').disabled=!active();updateCommandLabel($('break-tool'),state?.pauseUntil?(lang==='it'?'Termina pausa':'End break'):(lang==='it'?'Pausa':'Break')+' · '+(state?.pauseMinutes||5)+' min');$('break-preset').textContent=state?.pauseUntil?breakText(state):(state?.pauseMinutes||5)+'′';
 }
 function remember(v){try{if(v)sessionStorage.setItem(key,v);else sessionStorage.removeItem(key)}catch{}}
 function active(){return state?.phone==='approved'&&!stopped&&!offline}
