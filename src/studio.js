@@ -1,3 +1,4 @@
+import {createReorderGrip} from './reorder-grip.js?v=1';
 import {createApplicationUI} from './application-ui.js?v=4';
 import {courseLanguages,contentLanguage} from './course-info.js?v=1';
 import {normalizedPoint,positionMarker} from "./image-hotspots.js?v=0.5.87";
@@ -171,14 +172,12 @@ export function createStudio(ctx){
     return [trigger,menu];
    }
    const editCell=(item,k)=>{
-    let pointerDrag=null;
     const findTarget=e=>{const target=document.elementFromPoint(e.clientX,e.clientY)?.closest('.studio-comparison-cell');return target&&target.closest('.studio-comparison-editor')===grip.closest('.studio-comparison-editor')?target:null};
-    const clearDrag=()=>{const editor=grip.closest('.studio-comparison-editor');editor?.querySelectorAll('.studio-dragging,.studio-drop-target').forEach(el=>el.classList.remove('studio-dragging','studio-drop-target'));pointerDrag=null};
-    const grip=h('span',{class:'studio-grip studio-comparison-grip',title:tr('Trascina per riordinare','Drag to reorder'),'aria-hidden':'true',
-     onPointerDown:e=>{if(!e.isPrimary||e.button!==0)return;e.preventDefault();e.stopPropagation();pointerDrag={id:e.pointerId,x:e.clientX,y:e.clientY,moved:false};grip.setPointerCapture(e.pointerId)},
-     onPointerMove:e=>{if(pointerDrag?.id!==e.pointerId)return;if(!pointerDrag.moved&&Math.hypot(e.clientX-pointerDrag.x,e.clientY-pointerDrag.y)<5)return;pointerDrag.moved=true;grip.closest('.studio-comparison-cell')?.classList.add('studio-dragging');const target=findTarget(e),editor=grip.closest('.studio-comparison-editor');editor?.querySelectorAll('.studio-drop-target').forEach(el=>el.classList.remove('studio-drop-target'));if(target&&Number(target.dataset.comparisonIndex)!==k)target.classList.add('studio-drop-target')},
-     onPointerUp:e=>{if(pointerDrag?.id!==e.pointerId)return;const target=pointerDrag.moved?findTarget(e):null,to=target?Number(target.dataset.comparisonIndex):-1;clearDrag();if(grip.hasPointerCapture(e.pointerId))grip.releasePointerCapture(e.pointerId);if(Number.isInteger(to)&&to>=0)reorderItem(k,to)},
-     onPointerCancel:clearDrag,onLostPointerCapture:clearDrag},icon('grip-vertical'));
+    const clearDrag=()=>{const editor=grip.closest('.studio-comparison-editor');editor?.querySelectorAll('.studio-dragging,.studio-drop-target').forEach(el=>el.classList.remove('studio-dragging','studio-drop-target'))};
+    const grip=createReorderGrip({h,icon,label:tr('Trascina per riordinare','Drag to reorder'),className:'studio-comparison-grip',findTarget,onClear:clearDrag,
+     onMove:e=>{grip.closest('.studio-comparison-cell')?.classList.add('studio-dragging');const target=findTarget(e),editor=grip.closest('.studio-comparison-editor');editor?.querySelectorAll('.studio-drop-target').forEach(el=>el.classList.remove('studio-drop-target'));if(target&&Number(target.dataset.comparisonIndex)!==k)target.classList.add('studio-drop-target')},
+     onDrop:target=>{const to=Number(target.dataset.comparisonIndex);if(Number.isInteger(to)&&to>=0)reorderItem(k,to)}
+    });
     const controls=h('div',{class:'studio-comparison-tools',role:'group','aria-label':tr('Comandi voce','Item controls')+' '+(k+1)},grip,
      iconButton('Sposta a sinistra','Move left','arrow-left',()=>reorderItem(k,k-1,'.studio-comparison-icon'),{disabled:k===0}),
      iconButton('Sposta a destra','Move right','arrow-right',()=>reorderItem(k,k+1,'.studio-comparison-icon'),{disabled:k===b.items.length-1}),

@@ -1,3 +1,4 @@
+import {createReorderGrip} from './reorder-grip.js?v=1';
 // Technical gallery: no authentication, external calls, storage or real learner/course data.
 import {createApplicationUI} from './application-ui.js?v=4';
 import {createReaderFrame} from './reader-frame.js?v=1';
@@ -5,7 +6,7 @@ import {createCourseTypePicker} from './course-type-picker.js?v=consolidation7';
 import {createCategoryStepper} from './category-stepper.js?v=1';
 import {createTeacherNavigation} from './teacher-area-ui.js?v=1';
 import {createIcons} from './icons.js?v=teacherpolish1';
-import {applicationUIRegistry,galleryComponents} from './application-ui-registry.js?v=1';
+import {applicationUIRegistry,galleryComponents} from './application-ui-registry.js?v=2';
 const root=document.querySelector('#app'),html=document.documentElement;
 const state={language:'it',theme:'light',scale:'100',contrast:false,motion:false,category:'all'};
 const tr=(it,en)=>state.language==='en'?en:it;
@@ -33,6 +34,12 @@ function specimens(){
  const native=pair(field(tr('Selezione','Select'),choice([['it','Italiano'],['en','English']],'it')),h('label',{class:'field'},h('input',{type:'checkbox',checked:true}),tr('Opzione selezionata','Checked option')),h('label',{class:'field'},h('input',{type:'radio',name:'qa-radio',checked:true}),tr('Scelta singola','Single choice')),field(tr('Selezione multipla','Multiple select'),h('select',{multiple:true,'aria-label':tr('Selezione multipla','Multiple select')},h('option',{selected:true},'A'),h('option',{},'B'))));
  const topbarControls=h('nav',{class:'header-actions','aria-label':tr('Strumenti di esempio','Example tools')},h('button',{type:'button',class:'header-button','aria-label':tr('Area personale','Account'),onClick:act('Account')},icon('user-round'),h('span',{},tr('Area personale','Account'))),h('button',{type:'button',class:'header-button header-button-icon','aria-label':tr('Impostazioni','Settings'),onClick:act('Settings')},icon('settings')));
  const course=()=>catalogueRow('book-open',tr('Corso di esempio','Example course'),tr('12 lezioni','12 lessons'),btn(tr('Continua','Continue'),act('Continue'),true,'arrow-right'));
+ let order=['A','B','C'];const orderHost=h('div',{class:'stack compact','data-qa-reorder':'true'});
+ const shift=(from,to,focus=false)=>{if(to<0||to>=order.length||from===to)return;const item=order.splice(from,1)[0];order.splice(to,0,item);drawOrder();if(focus)orderHost.querySelector('[data-qa-item="'+item+'"] button:not(:disabled)')?.focus()};
+ const drawOrder=()=>{orderHost.replaceChildren(...order.map((id,i)=>{
+  const grip=createReorderGrip({h,icon,label:tr('Trascina per riordinare','Drag to reorder'),className:'teacher-builder-grip',findTarget:e=>{const el=document.elementFromPoint(e.clientX,e.clientY)?.closest('[data-qa-item]');return el&&orderHost.contains(el)?el:null},onDrop:target=>shift(i,order.indexOf(target.dataset.qaItem))});
+  return h('div',{class:'stack compact','data-qa-item':id},actions(grip,h('strong',{},tr('Elemento ','Item ')+id),iconButton(tr('Sposta sopra','Move up'),'arrow-up',()=>shift(i,i-1,true),{disabled:i===0}),iconButton(tr('Sposta sotto','Move down'),'arrow-down',()=>shift(i,i+1,true),{disabled:i===order.length-1})));
+ }));createIcons(orderHost)};drawOrder();
  const content={
   commands:()=>stack(actions(btn(tr('Salva','Save'),act('Save'),true,'save'),btn(tr('Modifica','Edit'),act('Edit'),false,'pencil'),btn(tr('Continua','Continue'),act('Continue'),true,'arrow-right'),command(tr('Pubblica','Publish'),act('Publish'),true,'upload',{disabled:true}),iconButton(tr('Impostazioni','Settings'),'settings',act('Settings')))),
   fields:()=>stack(fields,h('div',{class:'ui-gallery-scope-probe','data-didactic-surface':'true'},h('p',{class:'small muted'},tr('Controllo didattico escluso','Excluded didactic control')),field(tr('Risposta','Answer'),h('textarea',{rows:1,id:'qa-didactic','aria-label':tr('Risposta','Answer')},'Test')))),
@@ -46,6 +53,7 @@ function specimens(){
   rows:()=>stack(catalogueSection(tr('I miei corsi','My courses'),[course()],actions(btn(tr('Nuovo corso','New course'),act('New'),true,'plus'))),teacherSection(frame.readerHeader,frame.readerDocument,tr('Attività','Activities'),teacherRow('clipboard-check',tr('Compito dimostrativo','Example homework'),tr('In preparazione','In preparation'),btn(tr('Apri','Open'),act('Open'),false,'chevron-right')))),
   feedback:()=>stack(notice(tr('Operazione completata','Operation complete')),notice(tr('Errore di esempio','Example error'),true),actions(btn(tr('Loading inline','Inline loading'),()=>toggleLoading('inline')),btn(tr('Loading pagina','Page loading'),()=>toggleLoading('page'))),statusHost),
   information:()=>stack(actions(tag('OPEM'),tag(tr('Non ufficiale','Unofficial'),{'data-unofficial':'true'})),progress(45,100,tr('Avanzamento','Progress'))),
+  reorder:()=>orderHost,
   topbar:()=>h('p',{class:'muted'},tr('La barra in alto è il componente reale.','The toolbar above is the actual component.'))
  };
  return {content,topbarControls,result};

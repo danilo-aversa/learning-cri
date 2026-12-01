@@ -7,10 +7,11 @@ Keep the existing Learning CRI identity. This is a shared implementation, not a 
 ## Sources of truth
 
 - `src/ui-dom.js`: safe text nodes, native events and attributes, existing semantic icon decorator. No state/network.
-- `src/application-ui.js`: button/link/command, containers, heading, toolbar, accordion, field variants, native choice, search, explicit notice, catalogue/teacher row and section. Use these constructors in new management views; do not copy their markup. Existing domain-specific class overrides remain compatible, but new variants must have a documented semantic purpose.
+- `src/application-ui.js`: button/link/command, containers, heading, toolbar, accordion, field variants, native choice, search, explicit notice, icon-only commands, tags, native progress, catalogue/teacher row and section. Use these constructors in new management views; do not copy their markup. Existing domain-specific class overrides remain compatible, but new variants must have a documented semantic purpose.
 - `src/reader-frame.js`: existing Reader document/header/stage geometry, consumed by Reader and management section adapters without moving didactic rendering into the application UI.
 - `src/category-stepper.js`, `src/course-type-picker.js`, `src/page-back.js`, `src/page-heading-band.js`, `src/loading-ui.js`: actual shared behavior, not reimplemented in the gallery.
 - `src/management-scope.js` + `styles/text-entry.css.in`: authored scope and field rules. Run `npm run ui:sync` after changing either. The generated CSS and classic geometry selector remain checked in for direct GitHub Pages builds; `npm run check` rejects drift. No scope applies to Reader exercises, slides, visual previews or diagram inline editors.
+- `src/reorder-grip.js`: common pointer lifecycle, movement threshold, capture/cancellation and drop cleanup for course modules/lessons and Studio comparison entries; domain targets/mutations and keyboard move commands remain with their views.
 - `src/application-ui-registry.js`: explicit family, owner, CSS, variants and status. Shared means canonical constructor/behavior; style means common native/CSS treatment; specialized means not yet unified. Do not equate catalogue membership with migration completion.
 
 ## Component rules
@@ -19,7 +20,7 @@ Preserve current pill geometry, registered icons, left-side command icons except
 
 ## Migration and QA
 
-First pass migrates app shell/common constructors, I miei corsi, course builder, question bank, calendar, cloud Homework, wiki-cloud and account invitation controls. Static Account/Companion markup and specialized reorder/context menu/tooltip/dialog/tab behaviors remain inventoried, not rewritten. Existing application CSS cascade, didactic component CSS and Classroom themes are deliberately not changed wholesale. No new dependencies, backend tables or migrations.
+First pass migrates app shell/common constructors, I miei corsi, course builder, question bank, calendar, cloud Homework, wiki-cloud and account invitation controls. Static Account/Companion markup and specialized context menu/tooltip/dialog/tab behaviors remain inventoried, not rewritten. Existing application CSS cascade, didactic component CSS and Classroom themes are deliberately not changed wholesale. No new dependencies, backend tables or migrations.
 
 `design-system.html` is an unlinked, synthetic-only technical gallery, with the production modules and styles. Language, theme, scale, contrast and motion are local ephemeral controls; no real user data, account, external requests or storage. Open locally after build (or directly by URL when published). `npm run smoke:ui` checks registry coverage, keyboard navigation, states, real CSS, isolation and mobile/large text; screenshots and `npm run ui:inventory` lexical census are stored under qa/design-system/. Inventory is advisory, not a false compliance score. Native unit tests enforce canonical ownership in migrated modules; avoid blanket raw-CSS or icon rules on didactic/specialized code.
 

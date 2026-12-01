@@ -28,7 +28,7 @@ import {parseCoursePackage,questionOrder} from './course-package.js?v=teacherflo
 import {createIcons} from './icons.js?v=teacherpolish1';
 import {createApplicationUI} from './application-ui.js?v=4';
 import {stepTypes,termTypes,newSession,sessionFor,canVisit,answer,advance,finalScore} from './reader.js?v=teacherflow4';
-import {createStudio} from './studio.js?v=application-ui3';
+import {createStudio} from './studio.js?v=application-ui4';
 import {beginStudioDocument,createStudioDraftSession,previewStudioDocument,applyStudioDocument} from './teacher-studio-session.js?v=teacherflow4';
 import {pilotFor,compilePreview} from './studio-core.js?v=teacherflow4';
 import {writeSnapshot} from './storage.js?v=0.5.66';
@@ -42,7 +42,7 @@ import {createPortalClient} from './supabase-auth-client.js';
 import {createAccountService} from './supabase-auth-service.js?v=0.5.79';
 import {personalGreeting} from './personal-greeting.js?v=0.5.79';
 import {createTeacherWorkspace} from './teacher-workspace-service.js?v=teacherflow4';
-import {createTeacherWorkspaceView} from './teacher-workspace-ui.js?v=application-ui3';
+import {createTeacherWorkspaceView} from './teacher-workspace-ui.js?v=application-ui4';
 import {createSharedPracticeService,createSharedPracticeView} from './shared-practice.js?v=qb-workflow1';
 import {verifyClassroomQuestions} from './classroom-question-bank.js?v=qb4';
 const RELEASE = '0.6.1';

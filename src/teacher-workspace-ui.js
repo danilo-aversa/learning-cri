@@ -1,3 +1,4 @@
+import {createReorderGrip} from './reorder-grip.js?v=1';
 import {createApplicationUI} from './application-ui.js?v=4';
 import {createCourseTypePicker} from './course-type-picker.js?v=consolidation7';
 import {courseLanguages,contentLanguage,parseCourseInfo} from './course-info.js?v=1';
@@ -149,7 +150,6 @@ export function createTeacherWorkspaceView({h,btn,heading,stack,actions,icon,ser
         void loadClassification();
       }
       function dragHandle(kind,id,moduleId=null){
-        let drag=null;
         const rowSelector=kind==='module'?'.teacher-module-head':'.teacher-lesson-row';
         const scope=()=>handle.closest('.teacher-builder-modules');
         const target=e=>{
@@ -158,25 +158,14 @@ export function createTeacherWorkspaceView({h,btn,heading,stack,actions,icon,ser
           return {el,id:el.dataset.teacherItem,after:e.clientY>=el.getBoundingClientRect().top+el.getBoundingClientRect().height/2};
         };
         const clearMarks=()=>scope()?.querySelectorAll('[data-teacher-drop],[data-teacher-dragging]').forEach(el=>{delete el.dataset.teacherDrop;delete el.dataset.teacherDragging});
-        const clear=()=>{clearMarks();drag=null};
-        const handle=h('span',{class:'studio-grip teacher-builder-grip',title:tr('Trascina per riordinare','Drag to reorder'),'aria-hidden':'true',
-          onPointerDown:e=>{if(busy||!current()||!e.isPrimary||e.button!==0)return;e.preventDefault();e.stopPropagation();drag={pointer:e.pointerId,x:e.clientX,y:e.clientY,moved:false};handle.setPointerCapture(e.pointerId)},
-          onPointerMove:e=>{
-            if(drag?.pointer!==e.pointerId)return;
-            if(!drag.moved&&Math.hypot(e.clientX-drag.x,e.clientY-drag.y)<5)return;
-            drag.moved=true;clearMarks();
-            handle.closest(rowSelector).dataset.teacherDragging='true';
+        const handle=createReorderGrip({h,icon,label:tr('Trascina per riordinare','Drag to reorder'),className:'teacher-builder-grip',enabled:()=>!busy&&current(),findTarget:target,onClear:clearMarks,
+          onMove:e=>{
+            clearMarks();handle.closest(rowSelector).dataset.teacherDragging='true';
             if(e.clientY<48)window.scrollBy(0,-18);else if(e.clientY>window.innerHeight-48)window.scrollBy(0,18);
             const t=target(e);if(t)t.el.dataset.teacherDrop=t.after?'after':'before';
           },
-          onPointerUp:e=>{
-            if(drag?.pointer!==e.pointerId)return;
-            const t=drag.moved?target(e):null;clear();
-            if(handle.hasPointerCapture(e.pointerId))handle.releasePointerCapture(e.pointerId);
-            if(!t||busy||!current())return;
-            try{const next=reorderCourseItem(working,kind,id,t.id,t.after);if(next!==working){working=next;markDirty();paintModules();state.textContent=tr('Ordine aggiornato. Salva per confermare.','Order updated. Save to confirm.')}}catch(e){state.textContent=errors(e.code)}
-          },
-          onPointerCancel:clear,onLostPointerCapture:clear},icon('grip-vertical'));
+          onDrop:t=>{try{const next=reorderCourseItem(working,kind,id,t.id,t.after);if(next!==working){working=next;markDirty();paintModules();state.textContent=tr('Ordine aggiornato. Salva per confermare.','Order updated. Save to confirm.')}}catch(e){state.textContent=errors(e.code)}}
+        });
         return handle;
       }
       function recap(m){
