@@ -2,7 +2,8 @@ import {initialCourseInfo} from './course-info.js?v=1';
 import {parseCoursePackage} from './course-package.js?v=teacherflow3';
 import {createPortalClient} from './supabase-auth-client.js';
 import {loadLiveSdk} from './live-cloud-api.js?v=0.5.74';
-const result=r=>{if(r.error)throw Error(r.error.code||'course-cloud');return r.data};
+const transportFailure=e=>!!e&&(e.name==='AuthRetryableFetchError'||e.status===0||Number(e.status)>=500||/failed to fetch|network error|network request failed|load failed/i.test(String(e.message||'')));
+const result=r=>{if(r.error)throw Error(transportFailure(r.error)?'network-unavailable':r.error.code||'course-cloud');return r.data};
 const columns='id,organization_id,course_id,course_version,title,description,modules,unit_count,status,course_info';
 const id=x=>typeof x==='string'&&/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(x);
 export function assembleCourse(v,units){
@@ -40,7 +41,7 @@ export function studyCatalogue(courses,enrollments,progress,user){
 }
 export function pendingReceived(rows,user,email,now=Date.now()){const recipient=String(email||'').trim().toLowerCase();return recipient?rows.filter(i=>i.recipient_email===recipient&&i.invited_by!==user&&i.status==='pending'&&Date.parse(i.expires_at)>now):[]}
 export function createCourseCloud({clientFactory=async()=>createPortalClient(await loadLiveSdk())}={}){
- async function verified(c){const r=await c.auth.getUser();if(r.error||!r.data?.user||r.data.user.is_anonymous||!r.data.user.email_confirmed_at)throw Error('login-required');return r.data.user.id}
+ async function verified(c){const r=await c.auth.getUser();if(r.error&&transportFailure(r.error))throw Error('network-unavailable');if(r.error||!r.data?.user||r.data.user.is_anonymous||!r.data.user.email_confirmed_at)throw Error('login-required');return r.data.user.id}
  async function use(fn){const c=await clientFactory();try{const user=await verified(c),value=await fn(c,user);if(await verified(c)!==user)throw Error('account-changed');return value}finally{await c.auth.stopAutoRefresh?.()}}
  const find=async(c,version)=>{if(!id(version))throw Error('invalid-version');const row=result(await c.from('cri_course_versions').select(columns).eq('id',version).maybeSingle());if(!row)throw Error('course-unavailable');return row};
  async function scope(c,version,edition=null){if(!id(version)||edition!==null&&!id(edition))throw Error('invalid-scope');const s=result(await c.rpc('cri_course_access_scope',{p_version:version,p_edition:edition}));if(!s||s.edition!==edition||!id(s.course_uid)||typeof s.staff!=='boolean'||typeof s.owner!=='boolean')throw Error('course-unavailable');return s}
@@ -72,6 +73,7 @@ export function createCourseCloud({clientFactory=async()=>createPortalClient(awa
  async function verify(version,user,edition=null){return use(async(c,current)=>{if(current!==user)throw Error('account-changed');return scope(c,version,edition)})}
  async function saveProgress(version,user,kind,revision,payload,edition=null){return use(async(c,current)=>{if(current!==user||!id(version)||edition!==null&&!id(edition)||!['reader','assessment'].includes(kind)||!Number.isInteger(revision)||revision<0||!payload||typeof payload!=='object'||Array.isArray(payload))throw Error('invalid-progress');const query=revision===0?c.from('cri_course_progress').insert({version_id:version,edition_id:edition,kind,payload}):progressQuery(c.from('cri_course_progress').update({payload,revision:revision+1}).eq('version_id',version).eq('user_id',user).eq('kind',kind).eq('revision',revision),edition);const row=result(await query.select('revision').maybeSingle());if(row?.revision!==revision+1)throw Error('progress-conflict');return row.revision})}
  async function receivedInvitations(){return use(async(c,user)=>{const auth=await c.auth.getUser(),identity=auth.data?.user,email=String(identity?.email||'').trim().toLowerCase();if(auth.error||identity?.id!==user||!identity.email_confirmed_at||identity.is_anonymous||!email)throw Error('account-changed');const rows=await paged(()=>c.from('cri_course_invitations').select('id,kind,recipient_email,invited_by,course_label,edition_label,organization_label,teacher_label,status,expires_at').eq('recipient_email',email).eq('status','pending').order('created_at',{ascending:false}).order('id'));return {user,invitations:pendingReceived(rows,user,email)}})}
+ async function readProgress(version,user,kind,edition=null){return use(async(c,current)=>{if(current!==user||!id(version)||edition!==null&&!id(edition)||!['reader','assessment'].includes(kind))throw Error('invalid-progress');const row=result(await progressQuery(c.from('cri_course_progress').select('revision,payload').eq('version_id',version).eq('user_id',user).eq('kind',kind),edition).maybeSingle());if(row===null)return null;if(!Number.isInteger(row?.revision)||row.revision<1||!row.payload||typeof row.payload!=='object'||Array.isArray(row.payload))throw Error('invalid-progress');return row})}
  const asUser=(expected,fn)=>use((c,user)=>{if(user!==expected)throw Error('account-changed');return fn(c,user)});
  const rpc=(expected,name,args)=>asUser(expected,async c=>result(await c.rpc(name,args)));
  const invite=(user,course,edition,email,kind)=>rpc(user,'cri_course_invite',{p_course:course,p_edition:edition,p_email:email.trim(),p_kind:kind});
@@ -92,5 +94,5 @@ export function createCourseCloud({clientFactory=async()=>createPortalClient(awa
    const rows=result(await c.rpc('cri_personal_create_classified_draft',{p_expected_user:current,p_org:organization,p_course_id:courseId,p_payload:payload,p_type:type}));
    if(rows?.length!==1)throw Error('draft-conflict');return rows[0];
  })}
- return {list,receivedInvitations,load,verify,saveProgress,invite,accept,revoke,removeCollaborator,setType,archive,roster,editionMetrics,editionResults,removeEnrollment,createEdition,createDraft};
+ return {list,receivedInvitations,load,verify,saveProgress,readProgress,invite,accept,revoke,removeCollaborator,setType,archive,roster,editionMetrics,editionResults,removeEnrollment,createEdition,createDraft};
 }

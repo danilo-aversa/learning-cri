@@ -3,7 +3,8 @@ import {contentLanguage} from './course-info.js?v=1';
 import {createHomeworkCloud} from './homework-cloud.js?v=qb-direct1';
 import {createHomeworkCloudUI} from './homework-cloud-ui.js?v=loading1';
 import {createHomework} from './homework-ui.js?v=qb7';
-import {createCourseCloud} from './course-cloud.js?v=home-dashboard1';
+import {createCourseCloud} from './course-cloud.js?v=consolidation1';
+import {createProgressSync} from './progress-sync.js?v=1';
 import {createPersonalCourseView} from './course-personal-ui.js?v=consolidation1';
 import {createTeacherNavigation} from './teacher-area-ui.js?v=teacher-entry2';
 import {createHomeCarousel,homeTasks} from './home-dashboard.js?v=surface1';
@@ -53,12 +54,12 @@ function bootstrap({demo,validate,score,moveBlock,initialState,normalizeState,sh
  let cloudActive=null,cloudGeneration=0,cloudVerifying=false;
  const courseCloud=cloudAccountEnabled?createCourseCloud():null;
  const cloudStore=new Map();
- const progressNotice=()=>{const el=document.getElementById('cloud-progress-status');if(el&&cloudActive){const a=cloudActive;el.textContent=a.failed?tr('Salvataggio cloud non riuscito: modifiche non sincronizzate.','Cloud save failed: unsynced changes.'):a.pending?tr('Salvataggio cloud in corso…','Saving to cloud…'):tr('Avanzamento sincronizzato','Progress synced');}};
+ const progressNotice=()=>{const el=document.getElementById('cloud-progress-status'),retry=document.getElementById('cloud-progress-retry');if(el&&cloudActive){const s=cloudActive.sync.status();el.textContent=s.conflict?tr('Avanzamento modificato su un altro dispositivo. Le modifiche locali non sono sincronizzate.','Progress changed on another device. Local changes are not synced.'):s.failed==='progress-capacity'?tr('I dati superano il limite di salvataggio. Le modifiche non sono sincronizzate.','Data exceeds the save limit. Changes are not synced.'):s.failed?tr('Salvataggio cloud non riuscito: modifiche non sincronizzate.','Cloud save failed: unsynced changes.'):s.pending?tr('Salvataggio cloud in corso…','Saving to cloud…'):s.dirty?tr('Modifiche non sincronizzate.','Unsynced changes.'):tr('Avanzamento sincronizzato','Progress synced');if(retry)retry.hidden=!s.failed||s.conflict||s.failed==='progress-capacity'||s.pending;}};
  const assessmentScope=a=>'cloud/'+a.version+'/'+(a.edition||'preview')+'/'+a.user+'/'+a.activation;
  const assessmentKey=a=>'learning-cri-assessment/'+assessmentScope(a)+'/'+a.course.id+'/'+a.course.version;
- function queueProgress(kind,payload){const a=cloudActive;if(!a||a.failed)return false;const raw=JSON.stringify(payload);if(raw===a.latest[kind])return true;if(raw.length>1500000){a.failed=true;progressNotice();return false}a.latest[kind]=raw;a.pending++;progressNotice();a.queue=a.queue.then(async()=>{if(a.failed)return;try{a.revisions[kind]=await courseCloud.saveProgress(a.version,a.user,kind,a.revisions[kind],JSON.parse(raw),a.edition)}catch{a.failed=true}}).finally(()=>{a.pending--;if(cloudActive===a)progressNotice()});return true}
- function canCloseCloud(){if(!cloudActive)return true;if(cloudActive.pending){alert(tr('Attendi il completamento del salvataggio prima di chiudere il corso.','Wait for the save to finish before closing the course.'));return false}return !cloudActive.failed||confirm(tr('Alcune modifiche non sono state sincronizzate. Chiudere comunque?','Some changes were not synced. Close anyway?'))}
- window.addEventListener('beforeunload',e=>{if(cloudActive&&(cloudActive.pending||cloudActive.failed)){e.preventDefault();e.returnValue=''}});
+ function queueProgress(kind,payload){return cloudActive?.sync.enqueue(kind,payload)||false}
+ function canCloseCloud(){if(!cloudActive)return true;const s=cloudActive.sync.status();if(s.pending){alert(tr('Attendi il completamento del salvataggio prima di chiudere il corso.','Wait for the save to finish before closing the course.'));return false}return !s.dirty||confirm(tr('Alcune modifiche non sono state sincronizzate. Chiudere comunque?','Some changes were not synced. Close anyway?'))}
+ window.addEventListener('beforeunload',e=>{if(cloudActive?.sync.status().dirty){e.preventDefault();e.returnValue=''}});
  const courseStorage={getItem:k=>cloudActive?cloudStore.get(k)??null:localStorage.getItem(k),setItem:(k,v)=>{if(!cloudActive)return localStorage.setItem(k,v);if(k===assessmentKey(cloudActive)&&!queueProgress('assessment',JSON.parse(v)))throw Error('cloud-save');cloudStore.set(k,v)}};
  const privateKey=d=>"learning-cri-course-state/"+d.id+"/"+d.version;
  const isLocal=()=>demo!==publicDemo;
@@ -237,18 +238,18 @@ function bootstrap({demo,validate,score,moveBlock,initialState,normalizeState,sh
  }
  function restoreCloud(){
    ++cloudGeneration;if(!cloudActive)return;
-   const old=cloudActive.previous;homeworkCloud.unmount();live.unmount();for(const entry of [...conceptCards.values()])entry.close(false);cloudActive=null;cloudStore.clear();demo=old.demo;state=old.state;storage=old.storage;lastSaved=old.lastSaved;storageError=old.storageError;saveReason=old.saveReason;studioSandbox=null;editorId=null;editorUndo=[];editorRedo=[];calendar.invalidateCloud();
+   const old=cloudActive.previous;cloudActive.sync.dispose();homeworkCloud.unmount();live.unmount();for(const entry of [...conceptCards.values()])entry.close(false);cloudActive=null;cloudStore.clear();demo=old.demo;state=old.state;storage=old.storage;lastSaved=old.lastSaved;storageError=old.storageError;saveReason=old.saveReason;studioSandbox=null;editorId=null;editorUndo=[];editorRedo=[];calendar.invalidateCloud();
  }
- async function verifyCloud(){if(!cloudActive||cloudVerifying)return;cloudVerifying=true;const active=cloudActive;try{const checked=await courseCloud.verify(active.version,active.user,active.edition);if(cloudActive===active&&(checked.status!==active.status||checked.staff!==active.staff||checked.owner!==active.owner||checked.archived!==active.archived))throw Error('course-changed')}catch{if(cloudActive===active){restoreCloud();goto('cloud-courses')}}finally{cloudVerifying=false}}
+ async function verifyCloud(){if(!cloudActive||cloudVerifying||navigator.onLine===false)return;cloudVerifying=true;const active=cloudActive;try{const checked=await courseCloud.verify(active.version,active.user,active.edition);if(cloudActive===active&&(checked.status!==active.status||checked.staff!==active.staff||checked.owner!==active.owner||checked.archived!==active.archived))throw Error('course-changed')}catch(e){if(cloudActive===active&&e?.message!=='network-unavailable'&&navigator.onLine!==false){restoreCloud();goto('cloud-courses')}}finally{cloudVerifying=false}}
 
  async function activateCloudCourse(row,edition,user,view=null,lessonId=null,destination=null){
    if(!canCloseCloud())return;
    const selection=++cloudGeneration;
    try{const loaded=await courseCloud.load(row.id,edition);if((view&&!view.isConnected)||selection!==cloudGeneration)return;if(loaded.user!==user)throw Error('account-changed');
      restoreCloud();const previous={demo,state,storage,lastSaved,storageError,saveReason},currentPrefs=prefs();
-     cloudActive={...loaded,previous,activation:cloudGeneration,revisions:{reader:0,assessment:0},latest:{},queue:Promise.resolve(),pending:0,failed:false};
+     cloudActive={...loaded,previous,activation:cloudGeneration,sync:createProgressSync({saved:loaded.progress,write:(kind,revision,payload)=>courseCloud.saveProgress(loaded.version,loaded.user,kind,revision,payload,loaded.edition),read:kind=>courseCloud.readProgress(loaded.version,loaded.user,kind,loaded.edition),onChange:progressNotice})};
      demo=loaded.course;
-     for(const saved of loaded.progress){cloudActive.revisions[saved.kind]=saved.revision;cloudActive.latest[saved.kind]=JSON.stringify(saved.payload);if(saved.kind==='assessment')cloudStore.set(assessmentKey(cloudActive),JSON.stringify(saved.payload))}
+     for(const saved of loaded.progress){if(saved.kind==='assessment')cloudStore.set(assessmentKey(cloudActive),JSON.stringify(saved.payload))}
      const reader=loaded.progress.find(r=>r.kind==='reader');state=reader?normalizeState(reader.payload):{...initialState(),...currentPrefs};state.studioDrafts=Object.create(null);
      storage='cloud/'+loaded.version+'/'+(loaded.edition||'preview')+'/'+loaded.user;lastSaved=null;storageError=false;saveReason=null;editorId=null;editorUndo=[];editorRedo=[];calendar.invalidateCloud();
      if(destination==='home-resume'){const next=lBy(state.last)&&!state.completed.includes(state.last)?lBy(state.last):demo.lessons.find(l=>!state.completed.includes(l.id));goto(next?'lesson/'+next.id:'course')}else goto(destination||(lessonId&&lBy(lessonId)?'lesson/'+lessonId:'course'));
@@ -1139,7 +1140,7 @@ function bootstrap({demo,validate,score,moveBlock,initialState,normalizeState,sh
    const nav=h("nav",{class:"header-actions","aria-label":t("home")},h("button",{type:"button",class:"header-button",onClick:()=>{if(invitationCount){if(canCloseCloud())location.href='./account.html#invitations';return}goto("profile");refreshProfileGreeting()}},icon("user-round"),h("span",{id:"header-profile-label"},profileTitle()),h('span',{id:'account-invitation-count',class:'account-invitation-count',hidden:true})),h("button",{type:"button",class:"header-button header-button-icon","aria-label":t("settings"),title:t("settings"),onClick:()=>goto("settings")},icon("settings")));
    updateTeacherButton(nav);updateInvitationBadge(nav);
     const head=h("header",{class:"topbar screen-only"},h("div",{class:"top-inner flex items-center justify-between"},h("a",{href:"#home",class:"brand"},h("img",{class:"brand-mark",src:"./src/brand-emblem.svg?v=0.5.86",alt:"","aria-hidden":"true",width:48,height:48}),t("brand")),nav));
-   const main=h("main",{id:"main",class:"shell",tabindex:"-1"},view,cloudActive?h('p',{id:'cloud-progress-status',class:'small muted',role:'status'}):null,h("div",{id:"status",role:"status","aria-live":"polite",class:"small muted"},storageError?t(saveReason==="conflict"?"studioConflict":"localFail"):""));
+   const main=h("main",{id:"main",class:"shell",tabindex:"-1"},view,cloudActive?h('div',{class:'actions screen-only'},h('p',{id:'cloud-progress-status',class:'small muted',role:'status'}),btn(tr('Riprova salvataggio','Retry save'),()=>void cloudActive?.sync.retry(),false,'refresh-cw',{id:'cloud-progress-retry',hidden:true})):null,h("div",{id:"status",role:"status","aria-live":"polite",class:"small muted"},storageError?t(saveReason==="conflict"?"studioConflict":"localFail"):""));
    root.dataset.page=sharedRoute(route)?'practice':assessmentPage||page==="classroom"||page==="live"&&cloudAccountEnabled?page:Object.hasOwn(routes,page)?page:"home";
    document.body.dataset.managementUi=String(isManagementPage(root.dataset.page));
    unmountSequences();
