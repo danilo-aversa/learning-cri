@@ -2369,12 +2369,10 @@ ol.content-list{list-style-type:decimal}
    Both slides remain in the same grid cell, so no layout shifts occur. */
 @media(prefers-reduced-motion:no-preference){
  :root:not([data-motion=reduce]) .home-carousel-stage.home-carousel-transitioning>.home-carousel-slide{
-  transition:opacity 420ms ease,transform 420ms cubic-bezier(.22,.61,.36,1),visibility 0s linear 420ms;
-  transform:translateY(6px);
+  transition:opacity 420ms ease,visibility 0s linear 420ms;
  }
  :root:not([data-motion=reduce]) .home-carousel-stage.home-carousel-transitioning>.home-carousel-slide.home-slide-active{
-  transform:translateY(0);
-  transition-delay:0s,0s,0s;
+  transition-delay:0s,0s;
  }
 }
 .home-carousel-controls{display:flex;align-items:center;justify-content:center;gap:var(--space-1)}
