@@ -134,3 +134,13 @@ test('in-flight save refuses another editor change',async()=>{
  const p=s.commit();assert.equal(s.change({...s.read(),title:b('Late')}),false);
  finish();await p;assert.equal(s.dirty(),false);
 });
+
+for(const lang of ['it','en'])test('monolingual '+lang+' course preserves empty inactive translations through editing and release',()=>{
+ const local=s=>lang==='it'?{it:s,en:''}:{it:'',en:s},rich={it:[],en:[]};rich[lang]=[{text:'Synthetic'}];
+ const course={schemaVersion:1,id:'mono-course',version:1,courseInfo:{languages:[lang],primaryLanguage:lang,durationMinutes:90,audience:local('Volunteers')},title:local('Course'),description:local('Description'),modules:[{id:'m1',title:local('Module')}],sources:{s1:{title:local('Source'),file:'fixture',pages:'1'}},concepts:[{id:'c1',title:local('Concept'),text:local('Text'),source:'s1'}],questions:[{id:'q1',prompt:local('Question'),options:[local('A'),local('B')],correct:0,concept:'c1',moduleId:'m1'}],lessons:[{id:'l1',version:1,moduleId:'m1',title:local('Lesson'),blocks:[{id:'b1',type:'heading',text:local('Lesson')}]}],readerLessons:{l1:{schemaVersion:2,lessonId:'l1',terms:{},steps:[{id:'st1',type:'theory',title:local('Theory'),blocks:[{id:'rich1',type:'rich',content:rich}]},{id:'st2',type:'final',title:local('Final'),questions:['q1']}]}}};
+ const parsed=parseCoursePackage(JSON.stringify(course)), {document}=beginStudioDocument(parsed,{lessonId:'l1'});document.title=local('Revised');
+ const updated=applyStudioDocument(parsed,document), release=prepareCourseRelease(updated,'practice-only');
+ assert.deepEqual(release.bundle.courseInfo,course.courseInfo);
+ const other=lang==='it'?'en':'it';assert.equal(release.bundle.units[0].lesson.title[other],'');assert.deepEqual(release.bundle.units[0].reader.steps[0].blocks[0].content[other],[]);
+ assert.throws(()=>prepareCourseRelease({...updated,courseInfo:{...course.courseInfo,languages:['it','en']}},'practice-only'),{code:'invalid-course'});
+});
