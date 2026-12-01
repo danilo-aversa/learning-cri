@@ -42,6 +42,12 @@ try{
  await page.locator('.teacher-area-stepper').waitFor();
  await button('Anteprima').waitFor();await button('Anteprima').click();
  await page.getByText('Lezione QA',{exact:true}).first().waitFor();
+ await page.getByText('Anteprima docente. I progressi e le risposte non vengono salvati.',{exact:true}).waitFor();
+ await page.locator('.lesson-row').filter({hasText:'Lezione QA'}).getByRole('button',{name:'Apri',exact:true}).click();
+ await page.locator('.reader-step').waitFor();
+ await button('Continua').click();
+ assert.equal(await page.evaluate(()=>__calendarQA.data.cri_course_progress.length),0,'teacher preview must not persist study progress');
+ assert.equal(await page.locator('#cloud-progress-status').count(),0);
  // Keep the course preview active: the global home/calendar is intentionally read-only.
  await page.evaluate(()=>location.hash='calendar');
  const scopedEvent=page.locator('.calendar-agenda .calendar-event-row').filter({hasText:'Evento ufficiale QA'});
