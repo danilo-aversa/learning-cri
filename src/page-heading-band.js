@@ -1,0 +1,32 @@
+// A single gradient surface for the top bar and eligible page headings.
+// Keep headings in their original DOM position; only the background is shared.
+(()=>{
+ 'use strict';
+ const root=document.getElementById('app');
+ if(!root||typeof ResizeObserver!=='function'||!CSS.supports('clip-path','path("M0 0H1V1H0Z")'))return;
+ const forced=matchMedia('(forced-colors: active)');
+ let bar=null,heading=null;
+ const number=n=>Math.round(n*100)/100;
+ function clear(){delete root.dataset.headingBand;root.style.removeProperty('--heading-band-height');root.style.removeProperty('--heading-band-path')}
+ function paint(){
+  if(forced.matches||!bar?.isConnected||!heading?.isConnected||!heading.getClientRects().length){clear();return}
+  root.dataset.headingBand='true';
+  const bounds=root.getBoundingClientRect(),b=bar.getBoundingClientRect(),h=heading.getBoundingClientRect();
+  const w=number(bounds.width),y=number(b.bottom-bounds.top),bottom=number(h.bottom-bounds.top),l=number(h.left-bounds.left),r=number(h.right-bounds.left);
+  if(w<=0||y<=0||bottom<=y||l<0||r>w+.1||r<=l){clear();return}
+  const radius=parseFloat(getComputedStyle(heading).borderBottomLeftRadius)||0;
+  const outer=Math.max(0,number(Math.min(radius,l,w-r,(bottom-y)/2,(r-l)/4)));
+  const inner=Math.max(0,number(Math.min(radius,(bottom-y)/2,(r-l)/4)));
+  const d=`M0 0H${w}V${y}H${r+outer}Q${r} ${y} ${r} ${y+outer}V${bottom-inner}Q${r} ${bottom} ${r-inner} ${bottom}H${l+inner}Q${l} ${bottom} ${l} ${bottom-inner}V${y+outer}Q${l} ${y} ${l-outer} ${y}H0Z`;
+  root.style.setProperty('--heading-band-height',bottom+'px');root.style.setProperty('--heading-band-path',`path("${d}")`);
+ }
+ const sizes=new ResizeObserver(paint);
+ function refresh(){
+  const nextBar=root.querySelector(':scope > .topbar');
+  const nextHeading=root.querySelector(':scope > .shell [data-page-band-heading]');
+  if(nextBar!==bar||nextHeading!==heading){sizes.disconnect();bar=nextBar;heading=nextHeading;if(bar&&heading){sizes.observe(root);sizes.observe(bar);sizes.observe(heading)}}
+  paint();
+ }
+ new MutationObserver(refresh).observe(root,{subtree:true,childList:true,attributes:true,attributeFilter:['hidden','data-page-band-heading']});
+ window.addEventListener('resize',paint,{passive:true});forced.addEventListener('change',paint);document.fonts?.ready.then(paint);refresh();
+})();

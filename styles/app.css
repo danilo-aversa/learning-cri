@@ -2397,3 +2397,14 @@ ol.content-list{list-style-type:decimal}
 .home-carousel-controls{flex-wrap:wrap}
 .home-carousel-dot{min-inline-size:1.75rem;min-block-size:1.75rem}
 
+
+/* Page heading extension: one continuous gradient, no animated surface. */
+@media screen and (forced-colors:none){
+ #app[data-heading-band]::before{content:"";position:absolute;z-index:-1;inset:0 0 auto;block-size:var(--heading-band-height);background:linear-gradient(var(--gradient-angle),var(--header-start),var(--header-end));clip-path:var(--heading-band-path);pointer-events:none}
+ #app[data-heading-band]>.topbar{background:none;box-shadow:none}
+ #app[data-heading-band]>.shell{padding-block-start:0}
+ #app[data-heading-band] [data-page-band-heading]{padding:var(--space-3) var(--space-4) var(--space-4);border-radius:0 0 var(--br-large) var(--br-large);color:var(--header-text)}
+ #app[data-heading-band] [data-page-band-heading] h1{color:var(--header-text);--focus-local-ring:var(--header-text);--focus-subtle-edge:var(--header-text)}
+ #app[data-heading-band] [data-page-band-heading] .btn.back-link{background:var(--white);color:var(--red-deep);border-color:transparent}
+ #app[data-heading-band] [data-page-band-heading] .btn.back-link:hover:not(:disabled){background:var(--white);color:var(--red-deep);border-color:var(--red-deep)}
+}

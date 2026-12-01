@@ -144,6 +144,8 @@ try{
  assert.equal(new URL(page.url()).hash,'#teacher/courses');
  await page.getByRole('heading',{name:'I miei corsi',exact:true}).waitFor();
  await page.getByRole('heading',{name:'Corso sintetico QA',exact:true}).waitFor();
+ await page.locator('#app[data-heading-band]').waitFor();
+ assert.ok(await page.evaluate(()=>{const app=document.querySelector('#app'),bar=app.querySelector('.topbar'),heading=app.querySelector('[data-page-band-heading]'),surface=getComputedStyle(app,'::before');return surface.backgroundImage.startsWith('linear-gradient(')&&surface.clipPath.startsWith('path(')&&getComputedStyle(bar).backgroundImage==='none'&&Math.abs(heading.getBoundingClientRect().top-bar.getBoundingClientRect().bottom)<1}));
  for(const name of ['Corsi','Compiti','Calendario','Enciclopedia'])assert.equal(await menu.getByRole('button',{name,exact:true}).count(),1);
  assert.equal(await page.getByRole('button',{name:'Panoramica',exact:true}).count(),0);
  await page.reload();await menu.waitFor();await page.getByRole('heading',{name:'Corso sintetico QA',exact:true}).waitFor();assert.equal(new URL(page.url()).hash,'#teacher/courses');
