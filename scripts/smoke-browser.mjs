@@ -346,7 +346,7 @@ try{
  await captureVisual(page,'offline-quiz-result');
  await page.locator('.quiz-didactic>summary').click();
  await page.locator('.quiz-result-actions').getByRole('button',{name:'Analisi dettagliata',exact:true}).click();
- await page.getByRole('heading',{name:'Analisi dettagliata',exact:true}).waitFor();
+ await page.getByRole('heading',{name:'Analisi dettagliata',exact:true}).waitFor();await captureVisual(page,'offline-assessment-report');
  assert.equal(await page.locator('.quiz-report-metrics').count(),1);
  await page.goBack();await waitRendered();await page.getByRole('heading',{name:'Risultato test',exact:true}).waitFor();
  assert.equal(await page.locator('.quiz-result-page').getAttribute('data-result-phase'),'complete','reopened results must not replay');
@@ -566,7 +566,7 @@ try{
  await page.locator('.studio-check-command').click();assert.ok((await page.locator('.studio-diagnostics>p').first().innerText()).startsWith('0 errors'));
  const beforePreview=await page.evaluate(()=>localStorage.getItem('learning-cri-v01'));
  await page.screenshot({path:'qa/studio-editor.png',fullPage:true});
- await button('Preview').click();await page.locator('.studio-preview-banner').waitFor();await page.getByRole('heading',{name:'A system, not a single organisation',exact:true}).first().waitFor();
+ await button('Preview').click();await page.locator('.studio-preview-banner').waitFor();await captureVisual(page,'offline-studio-preview');await page.getByRole('heading',{name:'A system, not a single organisation',exact:true}).first().waitFor();
  const readerVisual=page.locator('.screen-only .reader-step .reader-visual[data-visual=timeline]');
  await readerVisual.waitFor();
  const readerGeometry=await readerVisual.evaluate(el=>({html:el.innerHTML,width:el.getBoundingClientRect().width,height:el.getBoundingClientRect().height,whiteSpace:getComputedStyle(el.querySelector('.visual-timeline-description')).whiteSpace}));

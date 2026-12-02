@@ -771,6 +771,7 @@ try{
  await acceptConfirm(t,t.getByRole('button',{name:'Assegna',exact:true}),/Assegnare il compito/);
  const assignmentRow=t.locator('.homework-row').filter({hasText:browserDoc.title});await assignmentRow.waitFor();
  await captureVisual(t,'teacher-homework-edition');
+ await assignmentRow.getByRole('button',{name:'Apri',exact:true}).click();await t.getByRole('heading',{name:'Corsisti assegnati',exact:true}).waitFor();await captureVisual(t,'teacher-homework-recipients');
  assert.match(await assignmentRow.innerText(),/0 \/ 1/);
  const receipt=(await hw(learner,'learner_list',list)).find(a=>a.title===browserDoc.title);assert.ok(receipt?.id);
  await hw(peer,'learner_get',{p_recipient:receipt.id},403);
@@ -819,6 +820,7 @@ try{
  assert.equal(historyBrowser[0].review.feedback,'Restituzione browser QA');assert.equal(historyBrowser[0].review.items[0].points,1);
  await mobile.reload();await mobile.getByText('Restituzione browser QA',{exact:true}).waitFor();
  console.log('PASS acceptance browser: teacher grading and release, automatic points and learner feedback readback');
+ if(process.env.CRI_VISUAL_AUDIT){const {ctx:auditCtx,p:auditPage}=await newActorPage(teacher,{width:1280,height:800});try{await auditPage.goto(acceptancePortal+'/#homework-cloud-new/'+edition);await auditPage.getByRole('heading',{name:'Nuovo compito',exact:true}).waitFor();await auditPage.locator('.homework-field').first().waitFor();await captureVisual(auditPage,'teacher-homework-new');}finally{await auditCtx.close()}}
 
  await mobile.goto(acceptancePortal+'/#courses');
  await mobile.getByRole('button',{name:/^(Apri corso|Continua)$/}).first().click();
@@ -915,7 +917,7 @@ try{
  await studio.locator('.studio-check-command').click();
  await studio.locator('.studio-diagnostics>p').first().filter({hasText:/^0 errori/}).waitFor();
  await studio.getByRole('button',{name:'Anteprima',exact:true}).click();
- await t.getByText('Anteprima lezione',{exact:true}).waitFor();
+ await t.getByText('Anteprima lezione',{exact:true}).waitFor();await captureVisual(t,'teacher-lesson-preview');
  await t.getByRole('button',{name:'Torna allo Studio',exact:true}).click();
  await studio.locator('.page-heading .back-link').click();
  await t.getByRole('dialog',{name:'Salvare le modifiche?'}).getByRole('button',{name:'Salva',exact:true}).click();
