@@ -319,9 +319,9 @@ try{
  await captureVisual(page,'teacher-question-long-text');
  for(let i=0;i<originalValues.length;i++)await growing.nth(i).fill(originalValues[i]);
  await page.setViewportSize({width:390,height:844});assert.ok(await questionDialog.locator('.course-question-dialog-body').evaluate(e=>e.scrollWidth<=e.clientWidth+2),'no mobile horizontal overflow');assert.equal(await questionDialog.locator('.course-question-editor-fields').evaluate(e=>getComputedStyle(e).gridTemplateColumns.split(' ').length),1);
+ await captureVisual(page,'teacher-question-mobile');
  await page.setViewportSize({width:1280,height:900});
  console.log('PASS grouped Programme rows and compact question editor: red headers, no desktop scrolling, responsive mobile layout');
- await captureVisual(page,'teacher-question-mobile');
  await questionDialog.getByRole('button',{name:'Annulla',exact:true}).click();
  await page.getByRole('button',{name:'Importa domanda',exact:true}).click();
  const importDialog=page.getByRole('dialog',{name:'Importa domanda'});await importDialog.waitFor();
@@ -826,8 +826,8 @@ try{
  // Enter the registered shared exam route from an activated course, not a local fallback.
  await mobile.evaluate(()=>location.hash='practice-level/exam');
  await mobile.getByRole('heading',{name:'Esercitazioni condivise',exact:true}).waitFor();
- await captureVisual(mobile,'learner-shared-practice');
  await mobile.getByRole('button',{name:'Personalizza',exact:true}).click();
+ await mobile.getByLabel('Numero domande',{exact:true}).waitFor();await captureVisual(mobile,'learner-shared-practice');
  await mobile.getByLabel('Numero domande',{exact:true}).fill('1');await mobile.getByLabel('Numero domande',{exact:true}).press('Tab');
  await mobile.getByRole('checkbox',{name:/^Obiettivo QA · /}).check();
  await mobile.getByRole('button',{name:'Avvia test configurato',exact:true}).click();
@@ -974,7 +974,7 @@ try{
  await student.locator('.personal-catalogue-row').filter({hasText:newEditionTitle}).getByRole('button',{name:'Apri corso',exact:true}).click();
  await student.locator('.lesson-row').filter({hasText:newLessonTitle}).locator('.lesson-open').click();
  const visibleReaderParagraph=student.locator('.reader-step-content .reader-paragraph:visible').filter({hasText:'La verifica sintetica controlla che il testo sia pubblicato senza perdita.'});
- await visibleReaderParagraph.waitFor();assert.equal(await visibleReaderParagraph.count(),1);assert.equal(await visibleReaderParagraph.innerText(),'La verifica sintetica controlla che il testo sia pubblicato senza perdita.');
+ await visibleReaderParagraph.waitFor();await captureVisual(student,'learner-published-reader');assert.equal(await visibleReaderParagraph.count(),1);assert.equal(await visibleReaderParagraph.innerText(),'La verifica sintetica controlla che il testo sia pubblicato senza perdita.');
  assert.equal((await query(peer,'cri_course_versions?select=id&id=eq.'+authoredVersion)).length,1);
  assert.ok(await student.evaluate(()=>document.documentElement.scrollWidth<=document.documentElement.clientWidth+2),'authored Reader mobile overflow');
  assert.deepEqual(errorsAcceptance,[]);
@@ -1002,7 +1002,7 @@ try{
  await presenter.getByRole('button',{name:'Apri proiezione',exact:true}).click();
  const projector=await popupPromise;
  await projector.locator('.live-screen-content iframe').waitFor();
- await captureVisual(projector,'classroom-projection');
+ await projector.frameLocator('.live-screen-content iframe').locator('.live-slide').first().waitFor({state:'visible'});await projector.waitForFunction(()=>[...document.querySelectorAll('link[rel=stylesheet]')].every(l=>l.sheet));await captureVisual(projector,'classroom-projection');
  await presenter.getByRole('button',{name:'Collega smartphone',exact:true}).click();
  const pairLink=presenter.getByRole('link',{name:'Apri collegamento',exact:true});
  await pairLink.waitFor();

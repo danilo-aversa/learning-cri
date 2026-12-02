@@ -32,13 +32,17 @@ export async function captureVisual(page,label,{variant='',expectedRoute=null}={
    const headers=[...modal.querySelectorAll('.course-question-editor-section>.teacher-builder-section-head')].filter(visible);
    if(headers.length>1){const heights=headers.map(e=>e.getBoundingClientRect().height);if(Math.max(...heights)-Math.min(...heights)>1)add('question-header-height',modal,{heights});}
    const body=modal.querySelector('.course-question-dialog-body');if(body&&body.scrollWidth>body.clientWidth+2)add('question-modal-horizontal-overflow',body);
+   if(body&&body.scrollHeight>body.clientHeight+2)add('question-modal-scroll-review',body,{scrollHeight:body.scrollHeight,clientHeight:body.clientHeight});
   }
+  for(const e of area.querySelectorAll('h1,h2,h3'))if(visible(e)&&getComputedStyle(e).textOverflow==='ellipsis'&&e.scrollWidth>e.clientWidth+2)add('truncated-heading-review',e,{box:rect(e)});
   const headings=[...area.querySelectorAll('h1,h2,h3')].filter(visible).slice(0,18).map(e=>({...describe(e),...style(e)}));
   return {route:location.hash.split('?')[0].replace(/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/gi,':id'),entry:location.pathname.split('/').pop()||'index.html',renderedPage:app?.dataset.page||null,renderedRoute:app?.dataset.renderedRoute?.split('?')[0]?.replace(/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/gi,':id')||null,theme:root.dataset.theme||'default',language:root.lang,modal:modal?.getAttribute('aria-label')||null,headings,metrics,findings,scrollHeight:root.scrollHeight,viewport:{width:innerWidth,height:innerHeight}};
  });
  if(expectedRoute&&data.renderedPage!==expectedRoute)data.findings.push({code:'route-fallback-review',expected:expectedRoute,actual:data.renderedPage});
  const file=key+'-'+(viewport?.width||data.viewport.width)+'x'+(viewport?.height||data.viewport.height)+'.png';
- await page.screenshot({path:dir+'/'+file,animations:'disabled',caret:'hide',fullPage:!data.modal&&data.scrollHeight<=5000});
- await writeFile(dir+'/'+file.replace(/\.png$/,'.json'),JSON.stringify({label,variant,screenshot:file,...data},null,2)+'\n');
+ await page.screenshot({path:dir+'/'+file,animations:'disabled',caret:'hide',fullPage:false});
+ const fullScreenshot=!data.modal&&data.scrollHeight>data.viewport.height+40&&data.scrollHeight<=5000?file.replace(/\.png$/, '-full.png'):null;
+ if(fullScreenshot)await page.screenshot({path:dir+'/'+fullScreenshot,animations:'disabled',caret:'hide',fullPage:true});
+ await writeFile(dir+'/'+file.replace(/\.png$/,'.json'),JSON.stringify({label,variant,screenshot:file,fullScreenshot,...data},null,2)+'\n');
  console.log('VISUAL '+JSON.stringify({label,variant,viewport:data.viewport,route:data.route,page:data.renderedPage,heading:data.headings[0]?.label||null,findings:data.findings.map(f=>f.code),screenshot:file}));
 }
