@@ -17,7 +17,7 @@ async function http(path,{token=ANON_KEY,key=ANON_KEY,body,method=body===undefin
  const response=await fetch(base+path,{method,headers:{apikey:key,Authorization:'Bearer '+token,'Content-Type':'application/json',...headers},body:body===undefined?undefined:JSON.stringify(body),signal:AbortSignal.timeout(30000)});
  const raw=await response.text();let data;try{data=JSON.parse(raw)}catch{data=raw}
  const accepted=Array.isArray(expected)?expected:[expected];
- if(!accepted.includes(response.status))throw Error(path.split('?')[0]+' HTTP '+response.status+' expected '+accepted.join('/')+' code '+(typeof data==='object'&&data?.code||'none'));
+ if(!accepted.includes(response.status))throw Error(path.split('?')[0]+' HTTP '+response.status+' expected '+accepted.join('/')+' code '+(typeof data==='object'&&data?.code||'none')+' message '+String(data?.message||'').slice(0,300));
  return data;
 }
 const rpc=(actor,name,body,expected=200)=>http('/rest/v1/rpc/'+name,{token:actor.token,body,expected});
@@ -37,6 +37,7 @@ execFileSync('psql',[DB_URL,'-v','ON_ERROR_STOP=1','-c',"insert into public.cri_
 const fixture=await readFile('supabase/tests/teacher_workspace_review_release.sql','utf8');
 const payload=JSON.parse(fixture.match(/set_config\('twqa.payload','([\s\S]*?)'::jsonb::text,true\)/)[1]);
 payload.id='qa-'+run;payload.title={it:'Corso sintetico QA',en:'Synthetic QA course'};
+for(const question of payload.questions)question.explanation={it:'Spiegazione QA',en:'QA explanation'};
 const courseId=payload.id;
 const draft=(await rpc(teacher,'cri_teacher_create_draft',{p_expected_user:teacher.id,p_org:org,p_course_id:courseId,p_base_version:null,p_payload:payload}))[0];
 assert.ok(draft.id);
@@ -62,6 +63,27 @@ assert.equal((await query(teacher,'cri_course_units?select=lesson_id&version_id=
 assert.deepEqual(await query(otherTeacher,'cri_course_versions?select=id&id=eq.'+version),[]);
 assert.deepEqual(await query(learner,'cri_course_versions?select=id&id=eq.'+version),[]);
 const registry=(await query(teacher,'cri_courses?select=id&organization_id=eq.'+org+'&course_id=eq.'+courseId))[0];
+// Independent course from another teacher: one duplicate and one distinct item.
+const foreignPayload=JSON.parse(JSON.stringify(payload));foreignPayload.id='qa-import-'+run;
+foreignPayload.title={it:'Corso importazione QA',en:'QA import course'};
+foreignPayload.questions[1].prompt={it:'Quale procedura di verifica si utilizza nel test di importazione QA?',en:'Which verification procedure is used in the QA import test?'};
+const foreignDraft=(await rpc(otherTeacher,'cri_teacher_create_draft',{p_expected_user:otherTeacher.id,p_org:org,p_course_id:foreignPayload.id,p_base_version:null,p_payload:foreignPayload}))[0];
+const foreignRegistry=(await query(otherTeacher,'cri_courses?select=id&organization_id=eq.'+org+'&course_id=eq.'+foreignPayload.id))[0];
+const importParams={p_course:registry.id,p_query:'',p_after:null,p_limit:30,p_include_similar:false};
+const visibleImports=await rpc(teacher,'cri_qb_course_import_catalog',importParams);
+assert.equal(visibleImports.length,1);assert.equal(visibleImports[0].prompt.it,foreignPayload.questions[1].prompt.it);
+assert.equal(visibleImports[0].similar,false);assert.ok(!('correct' in visibleImports[0])&&!('explanation' in visibleImports[0]));
+const allImports=await rpc(teacher,'cri_qb_course_import_catalog',{...importParams,p_include_similar:true});
+assert.equal(allImports.length,2);assert.ok(allImports.some(q=>q.similar&&q.prompt.it===foreignPayload.questions[0].prompt.it));
+await rpc(learner,'cri_qb_course_import_catalog',importParams,403);
+await rpc(otherTeacher,'cri_qb_course_import_catalog',importParams,403);
+const pick=visibleImports[0],copyParams={p_course:registry.id,p_question:pick.id,p_revision:pick.revisionId};
+await rpc(learner,'cri_qb_copy_course_question',copyParams,403);
+await rpc(otherTeacher,'cri_qb_copy_course_question',copyParams,403);
+const copyReceipt=await rpc(teacher,'cri_qb_copy_course_question',copyParams);
+assert.match(copyReceipt.id,/^question-[0-9a-f-]{36}$/);assert.equal(copyReceipt.correct,foreignPayload.questions[1].correct);
+assert.equal(copyReceipt.prompt.it,foreignPayload.questions[1].prompt.it);
+console.log('PASS automatic draft index, private import discovery, duplicate suppression and authorized editable copy');
 const ed=(await http('/rest/v1/cri_course_editions?select=id',{token:teacher.token,body:{organization_id:org,course_id:courseId,course_version:1,title:'Edizione sintetica QA'},headers:{Prefer:'return=representation'},expected:201}))[0];
 const edition=ed.id;
 const progressPath='/rest/v1/cri_course_progress';
@@ -250,17 +272,38 @@ try{
   await page.waitForFunction(()=>document.querySelector('.teacher-questions-section .reader-step-heading h2')?.dataset.pageTitleTruncated!=='true');
  }
  await page.setViewportSize({width:1280,height:900});
- await page.getByRole('button',{name:'Gestisci',exact:true}).waitFor();
+ await page.getByRole('button',{name:'Nuova domanda',exact:true}).waitFor();assert.equal(await page.getByRole('button',{name:'Gestisci',exact:true}).count(),0);
  assert.equal(await page.getByText('Domande del programma selezionato. Gestisci e condividi le domande nella banca del corso.',{exact:true}).count(),0);
  assert.equal(await page.getByRole('button',{name:'Modifica nel Teaching Studio',exact:true}).count(),0);
  assert.ok(await page.locator('.teacher-questions-section .question-list-prompt').evaluateAll(nodes=>nodes.length>0&&nodes.every(n=>getComputedStyle(n).fontWeight==='400')));
  console.log('PASS actual Programme/Questions equal fixed section heights and adaptive ellipsis at 1280/390/320');
- await page.locator('.teacher-questions-section .reader-step-header').getByRole('button',{name:'Gestisci',exact:true}).click();
- await page.getByRole('heading',{name:'Banca domande',exact:true}).waitFor();
- await page.getByRole('button',{name:'Nuova domanda',exact:true}).waitFor();
- assert.equal(await page.getByRole('searchbox',{name:'Cerca un corso'}).count(),0);
- await page.getByRole('link',{name:'Indietro',exact:true}).first().click();
- await page.getByRole('navigation',{name:'Gestione del corso',exact:true}).waitFor();
+ // Direct editing is part of the course tab, with no standalone bank route.
+ await page.locator('.teacher-questions-section .question-list-open').first().click();
+ const questionDialog=page.getByRole('dialog',{name:'Modifica domanda'});await questionDialog.waitFor();
+ assert.ok(await questionDialog.getByRole('textbox',{name:'Domanda',exact:true}).inputValue());
+ await questionDialog.getByRole('button',{name:'Annulla',exact:true}).click();
+ await page.getByRole('button',{name:'Importa domanda',exact:true}).click();
+ const importDialog=page.getByRole('dialog',{name:'Importa domanda'});await importDialog.waitFor();
+ await importDialog.getByRole('checkbox',{name:'Mostra anche domande simili'}).waitFor();
+ const candidate=importDialog.getByRole('button',{name:/Quale procedura di verifica si utilizza/});await candidate.click();
+ const importedEditor=page.getByRole('dialog',{name:'Nuova domanda'});await importedEditor.waitFor();
+ await importedEditor.getByRole('combobox',{name:'Modulo',exact:true}).selectOption('m1');
+ await importedEditor.getByRole('combobox',{name:'Concetto verificato',exact:true}).selectOption('c1');
+ await importedEditor.getByRole('textbox',{name:'Domanda',exact:true}).fill('Domanda importata e modificata QA');
+ await importedEditor.getByRole('button',{name:'Salva',exact:true}).click();
+ await importedEditor.waitFor({state:'detached'});
+ await page.getByText('Domanda importata e modificata QA',{exact:true}).waitFor();
+ const editedDraft=(await query(teacher,'cri_course_drafts?select=payload&id=eq.'+draft.id))[0].payload;
+ const edited=editedDraft.questions.find(q=>q.prompt.it==='Domanda importata e modificata QA');
+ assert.match(edited.id,/^question-[0-9a-f-]{36}$/);
+ assert.equal(editedDraft.questions.length,payload.questions.length+1);
+ const originalDraft=(await query(otherTeacher,'cri_course_drafts?select=payload&id=eq.'+foreignDraft.id))[0].payload;
+ assert.deepEqual(originalDraft.questions,foreignPayload.questions,'import edit never changes source course');
+ const releaseUnits=await query(teacher,'cri_course_units?select=questions&version_id=eq.'+version);
+ assert.ok(!releaseUnits.flatMap(u=>u.questions).some(q=>q.id===edited.id),'draft edit never rewrites published release');
+ console.log('PASS real browser import, direct editable copy, draft persistence, source isolation and immutable published course');
+ assert.match(new URL(page.url()).hash,/^#teacher\/course\//);
+ assert.equal(await page.getByRole('heading',{name:'Banca domande',exact:true}).count(),0);
  await tools.getByRole('button',{name:'Edizioni',exact:true}).click();
  await page.getByText('Edizione sintetica QA',{exact:true}).first().waitFor();
  await page.getByRole('button',{name:'Gestisci edizione',exact:true}).click();
@@ -465,18 +508,22 @@ console.log('PASS real HTTP Homework authoring, direct publication, assignment, 
  assert.equal(searched.length,1);assert.equal(searched[0].revisionId,newQuestion.revisionId);
  await qb(otherTeacher,'search_course_bank',{p_course:registry.id,p_query:'Synthetic bank question',p_after:null,p_limit:50},403);
  await qb(otherTeacher,'course_bank',{p_course:registry.id,p_after:null,p_limit:50},403);
- await qb(learner,'start_practice',{p_edition:edition,p_request:uuid(),p_mode:'training',p_count:10},400);
+ // Course questions now enter the pool automatically. The independently
+ // authored fixture is still private until its historical share RPC is called.
+ const automaticPool=await qb(learner,'practice_pool',{p_edition:edition,p_after:null,p_limit:50});
+ assert.ok(automaticPool.length>0&&automaticPool.every(x=>x.id!==newQuestion.id),'automatic course pool excludes unrelated unshared legacy authoring');
  const shareParams={p_question:newQuestion.id,p_revision:newQuestion.revisionId,p_confirm_rights:true};
  await qb(reviewer,'share_direct',shareParams,403);
  await qb(otherTeacher,'share_direct',shareParams,403);
  await qb(learner,'share_direct',shareParams,403);
  const share=await qb(teacher,'share_direct',shareParams);
  assert.equal(await qb(teacher,'share_direct',shareParams),share);
- const practiceRequest={p_edition:edition,p_request:uuid(),p_mode:'training',p_count:10};
- const attempt=await qb(learner,'start_practice',practiceRequest);
+ const legacyRow=searched[0];
+ const practiceRequest={p_edition:edition,p_request:uuid(),p_mode:'training',p_count:10,p_filters:{objectives:[legacyRow.objectiveId]}};
+ const attempt=await qb(learner,'start_filtered_practice',practiceRequest);
  assert.equal(attempt.itemCount,1);assert.equal(attempt.shortfall,9);assert.ok(!('correctIndex' in attempt.items[0]));assert.equal(attempt.items[0].revisionId,newQuestion.revisionId);
  await qb(peer,'attempt',{p_attempt:attempt.id},403);
- assert.deepEqual(await qb(learner,'start_practice',practiceRequest),attempt);
+ assert.deepEqual(await qb(learner,'start_filtered_practice',practiceRequest),attempt);
  const correct=attempt.items[0].options.findIndex(o=>o.it==='Corretta');assert.ok(correct>=0);
  await qb(learner,'answer_practice',{p_attempt:attempt.id,p_position:1,p_selected:correct});
  const result=await qb(learner,'finish_practice',{p_attempt:attempt.id});
