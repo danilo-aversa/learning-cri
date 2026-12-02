@@ -209,6 +209,9 @@ try{
  await page.getByRole('navigation',{name:'Gestione del corso',exact:true}).waitFor();
  await page.locator('.page-heading[data-page-band-heading] h1').filter({hasText:'Corso sintetico QA'}).waitFor();
  await page.locator('.personal-program-static').waitFor();
+ const headerOrder=await page.locator('.topbar .header-actions').evaluate(e=>Array.from(e.children).map(c=>c.querySelector('#header-profile-label')?'account':c.id==='teacher-workspace-link'?'teacher':c.id==='header-settings'?'settings':c.id));assert.deepEqual(headerOrder,['account','teacher','settings']);
+ const programmeFields=await page.locator('.personal-program-data').evaluate(e=>{const a=e.querySelector('.personal-program-classification'),b=e.querySelector('.personal-program-title');return [a.getBoundingClientRect().x,a.getBoundingClientRect().y,b.getBoundingClientRect().x,b.getBoundingClientRect().y]});assert.ok(programmeFields[0]<programmeFields[2]&&Math.abs(programmeFields[1]-programmeFields[3])<1,'classification precedes title on same row');
+ const moduleRadius=await page.locator('.programme-module-disclosure>summary').first().evaluate(e=>{const s=getComputedStyle(e);return [s.borderBottomLeftRadius,s.borderBottomRightRadius]});assert.deepEqual(moduleRadius,['0px','0px']);
  const finalChrome=await chromeGeometry();
  const frames=await page.evaluate(()=>{window.__chromeTrace=false;return window.__chromeFrames});
  assert.ok(frames.length>2,'sample rendered route transition');
@@ -747,7 +750,7 @@ try{
  const liveStart=await started;assert.ok(liveStart.ok(),'Classroom session start rejected');
  const realSession=await liveStart.json();assert.ok(realSession.id);
  const position=presenter.locator('.live-desktop-position');
- await presenter.waitForFunction(()=>/^1 \/ [2-9][0-9]*$|^1 \/ 1[0-9]+$/.test(document.querySelector('.live-desktop-position')?.textContent||''));
+ await presenter.waitForFunction(()=>{const match=document.querySelector('.live-desktop-position')?.textContent?.match(/^1 \/ (\d+)$/);return match&&Number(match[1])>=2});
  assert.equal(presenterContext.pages().length,1,'no projector before explicit user command');
  const popupPromise=presenter.waitForEvent('popup');
  await presenter.getByRole('button',{name:'Apri proiezione',exact:true}).click();

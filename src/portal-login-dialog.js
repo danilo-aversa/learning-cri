@@ -6,8 +6,8 @@ export function createPortalLoginDialog({h,icon,tr,btn,stack,actions,refreshIcon
  function open(){
   if(active?.open)return;
   const dialog=h('dialog',{class:'portal-login-dialog','aria-labelledby':'portal-login-title'});active=dialog;
-  const email=h('input',{id:'portal-login-email',type:'email',required:true,autocomplete:'username'});
-  const password=h('input',{id:'portal-login-password',type:'password',required:true,autocomplete:'current-password'});
+  const email=h('input',{id:'portal-login-email',type:'email',required:true,autocomplete:'username',placeholder:tr('Indirizzo email','Email address')});
+  const password=h('input',{id:'portal-login-password',type:'password',required:true,autocomplete:'current-password',placeholder:tr('Inserisci password','Enter password')});
   const status=h('p',{role:'status',class:'small muted'});
   const cancel=btn(tr('Annulla','Cancel'),()=>dialog.close(),false,'x');
   const submit=btn(tr('Accedi','Sign in'),null,true,'log-in',{type:'submit'});

@@ -2074,6 +2074,7 @@ ol.content-list{list-style-type:decimal}
 .teacher-builder-grip{display:grid;place-items:center;inline-size:var(--icon-large);min-inline-size:var(--icon-large);block-size:var(--target);touch-action:none;user-select:none;flex:none;color:var(--text-muted)}
 .teacher-builder-grip:hover{color:var(--accent)}
 .teacher-module-head,.teacher-lesson-row{position:relative;transition:background-color var(--motion) var(--motion-ease);border-radius:var(--br-small)}
+.teacher-module-head{border-radius:calc(var(--br-standard) - var(--stroke)) calc(var(--br-standard) - var(--stroke)) 0 0}
 .teacher-module-head:hover,.teacher-module-head:focus-within,.teacher-lesson-row:hover,.teacher-lesson-row:focus-within{background:var(--tint)}
 .teacher-module-head{padding:var(--space-1) var(--space-2)}
 .teacher-detail .teacher-module-name>input{background:transparent;border-color:transparent}
@@ -2263,17 +2264,21 @@ ol.content-list{list-style-type:decimal}
 
 /* Page return navigation: fixed slot, expansion towards the outer edge only.
    It shares the Reader tokens without affecting its step controls or projection. */
-:root{--page-back-size:2.35rem;--page-back-gap:var(--space-4)}
+:root{--page-back-size:2.35rem;--page-back-gap:var(--space-4);--compact-command-icon-inset:calc((var(--page-back-size) - var(--icon-size) - 2 * var(--stroke))/2);--compact-command-tail:var(--space-3)}
+/* One pill geometry, whether the text is permanently visible or progressively revealed. */
+.btn:is(.back-link,.header-command){min-block-size:var(--page-back-size);block-size:var(--page-back-size);padding-block:0;padding-inline:var(--compact-command-icon-inset) var(--compact-command-tail);gap:var(--compact-command-icon-inset);font-size:var(--font-small);line-height:var(--leading-heading);white-space:nowrap;box-shadow:none}
+.btn:is(.back-link,.header-command)>.icon{flex:none}
+.btn:is(.back-link,.header-command):not(.page-back-slot>*){overflow:hidden;text-overflow:ellipsis}
 .page-back-slot{position:relative;display:block;flex:0 0 var(--page-back-size);inline-size:var(--page-back-size);block-size:var(--page-back-size);min-inline-size:var(--page-back-size);align-self:center;overflow:visible}
-.page-back-slot>.btn.back-link{position:absolute;inset-block-start:0;top:2px;inset-inline-end:0;inline-size:var(--page-back-size);min-inline-size:var(--page-back-size);max-inline-size:var(--page-back-available,none);block-size:var(--page-back-size);min-block-size:var(--page-back-size);padding:0;gap:0;justify-content:flex-end;align-items:center;white-space:nowrap;overflow:hidden;font-size:var(--font-small);box-shadow:var(--reader-nav-shadow);transition:inline-size var(--motion) var(--motion-ease),background var(--motion),border-color var(--motion),box-shadow var(--motion)}
-.page-back-slot>.back-link>.icon{flex:none;margin-inline:calc((var(--page-back-size) - var(--icon-size) - 2 * var(--stroke))/2)}
+.page-back-slot>.btn.back-link{position:absolute;inset-block-start:0;top:2px;inset-inline-end:0;inline-size:var(--page-back-size);min-inline-size:var(--page-back-size);max-inline-size:var(--page-back-available,none);block-size:var(--page-back-size);min-block-size:var(--page-back-size);padding:0;gap:0;justify-content:flex-end;align-items:center;white-space:nowrap;overflow:hidden;transition:inline-size var(--motion) var(--motion-ease),background var(--motion),border-color var(--motion),box-shadow var(--motion)}
+.page-back-slot>.back-link>.icon{flex:none;margin-inline:var(--compact-command-icon-inset)}
 .page-back-slot>.back-link>.page-back-label{order:1;min-inline-size:0;max-inline-size:0;opacity:0;white-space:nowrap;overflow:hidden;transition:max-inline-size var(--motion) var(--motion-ease),opacity var(--motion);text-align:start}
 .page-back-slot:is(:hover,:focus-within){z-index:var(--reader-nav-z)}
 .page-back-slot[data-back-can-expand=true]>.back-link:focus-visible:not(:disabled){inline-size:var(--page-back-expanded)}
-.page-back-slot[data-back-can-expand=true]>.back-link:focus-visible:not(:disabled)>.page-back-label{max-inline-size:var(--page-back-expanded);margin-inline-end:var(--space-3);opacity:1}
+.page-back-slot[data-back-can-expand=true]>.back-link:focus-visible:not(:disabled)>.page-back-label{max-inline-size:var(--page-back-expanded);margin-inline-end:var(--compact-command-tail);opacity:1}
 @media (hover:hover) and (pointer:fine){
  .page-back-slot[data-back-can-expand=true]>.back-link:hover:not(:disabled){inline-size:var(--page-back-expanded)}
- .page-back-slot[data-back-can-expand=true]>.back-link:hover:not(:disabled)>.page-back-label{max-inline-size:var(--page-back-expanded);margin-inline-end:var(--space-3);opacity:1}
+ .page-back-slot[data-back-can-expand=true]>.back-link:hover:not(:disabled)>.page-back-label{max-inline-size:var(--page-back-expanded);margin-inline-end:var(--compact-command-tail);opacity:1}
 }
 .page-heading:has(>.page-heading-actions>.page-back-slot){display:grid;grid-template-columns:var(--page-back-size) minmax(0,1fr) auto;align-items:center;gap:var(--page-back-gap)}
 .page-heading:has(>.page-heading-actions>.page-back-slot)>.page-heading-actions{display:contents}
@@ -2512,7 +2517,11 @@ ol.content-list{list-style-type:decimal}
 .personal-program-static .teacher-module-head,.personal-program-static .teacher-lesson-row{display:flex;cursor:default}
 .personal-program-static :is(.teacher-module-head,.teacher-lesson-row):hover{background:transparent}
 .personal-program-static .teacher-module-name,.personal-program-static .teacher-lesson-name{overflow-wrap:anywhere}
-.personal-program-data{display:grid;gap:var(--space-2);margin:0;min-inline-size:0}
+.personal-program-data{display:grid;grid-template-columns:max-content minmax(0,1fr);column-gap:var(--space-4);row-gap:var(--space-2);margin:0;min-inline-size:0}
+.personal-program-data>div{grid-column:1/-1}
+.personal-program-data>.personal-program-classification{grid-column:1;align-self:start;min-inline-size:0}
+.personal-program-data>.personal-program-title{grid-column:2;min-inline-size:0}
+:root[data-large-text=true] .personal-program-data{grid-template-columns:minmax(0,1fr) minmax(0,1.5fr)}
 .personal-program-data>div{display:grid;gap:var(--space-1);min-inline-size:0}
 .personal-program-data dt{font-size:var(--font-small);color:var(--text-muted)}
 .personal-program-data dd{margin:0;white-space:pre-wrap;overflow-wrap:anywhere}

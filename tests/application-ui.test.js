@@ -94,6 +94,6 @@ test('Course commands share one constructor; only header contrast and alignment 
 
 test('management and authoring toolbar adapters delegate to canonical buttons',()=>{
  for(const p of ['studio-rich.js','studio-visual.js','diagram-editor.js','live-cloud-ui.js']){const source=read('src/'+p);assert.match(source,/createApplicationUI\(\{h,icon\}\)/);assert.match(source,/ui\.iconButton\(/)}
- const header=ui.headerTextCommand('Aggiungi modulo',()=>{},'plus');assert.equal(header.attrs.class,'btn teacher-command header-command');assert.equal(header.attrs['data-expand-command'],undefined);
+ const header=ui.headerTextCommand('Aggiungi modulo',()=>{},'plus');assert.equal(header.attrs.class,'btn teacher-command back-link header-command');assert.equal(header.attrs['data-expand-command'],'false');assert.equal(header.attrs.class,ui.headerCommand('Aggiungi modulo',()=>{},'plus').attrs.class);
  const css=read('styles/app.css');assert.doesNotMatch(css,/\.teacher-detail \.actions \.btn\[aria-label\]/);assert.doesNotMatch(css,/\.teacher-workspace \.teacher-builder-section-head \.teacher-command/);
 });

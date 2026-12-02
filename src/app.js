@@ -1,6 +1,6 @@
 import {updateCommandLabel} from './application-shell.js?v=1';
 import {bindModalDialog} from './application-overlays.js?v=1';
-import {createPortalLoginDialog} from './portal-login-dialog.js?v=2';
+import {createPortalLoginDialog} from './portal-login-dialog.js?v=3';
 import {createReaderFrame} from './reader-frame.js?v=1';
 import {isManagementPage} from './management-ui.js?v=1';
 import {PAGE_EXIT_MS,PAGE_ENTER_MS,markPageTransition,clearPageTransition} from './page-transition.js?v=1';
@@ -10,7 +10,7 @@ import {createHomeworkCloudUI} from './homework-cloud-ui.js?v=portal-login1';
 import {createHomework} from './homework-ui.js?v=qb7';
 import {createCourseCloud} from './course-cloud.js?v=consolidation6';
 import {createProgressSync} from './progress-sync.js?v=1';
-import {createPersonalCourseView} from './course-personal-ui.js?v=stable-heading1';
+import {createPersonalCourseView} from './course-personal-ui.js?v=command-parity1';
 import {createTeacherNavigation} from './teacher-area-ui.js?v=teacher-entry2';
 import {createHomeCarousel,homeTasks} from './home-dashboard.js?v=surface1';
 import {upcoming} from './calendar-core.js?v=homework2';
@@ -30,7 +30,7 @@ import {readerGalleryGroups,gallerySampleId} from "./reader-visual-demo.js?v=0.5
 import {demo} from './demo.js?v=0.5.66';import {validate,score,moveBlock,initialState,normalizeState,shuffled,stableOrder} from './core.js?v=motion-bool1';import {translate,direction} from './i18n.js?v=0.5.81';
 import {parseCoursePackage,questionOrder} from './course-package.js?v=teacherflow4';
 import {createIcons} from './icons.js?v=teacherpolish1';
-import {createApplicationUI} from './application-ui.js?v=10';
+import {createApplicationUI} from './application-ui.js?v=11';
 import {stepTypes,termTypes,newSession,sessionFor,canVisit,answer,advance,finalScore} from './reader.js?v=teacherflow4';
 import {createStudio} from './studio.js?v=canonical-command1';
 import {beginStudioDocument,createStudioDraftSession,previewStudioDocument,applyStudioDocument} from './teacher-studio-session.js?v=teacherflow4';
@@ -46,10 +46,10 @@ import {createPortalClient} from './supabase-auth-client.js';
 import {createAccountService} from './supabase-auth-service.js?v=0.5.79';
 import {personalGreeting} from './personal-greeting.js?v=0.5.79';
 import {createTeacherWorkspace} from './teacher-workspace-service.js?v=teacherflow4';
-import {createTeacherWorkspaceView} from './teacher-workspace-ui.js?v=canonical-command1';
+import {createTeacherWorkspaceView} from './teacher-workspace-ui.js?v=command-parity1';
 import {createSharedPracticeService,createSharedPracticeView} from './shared-practice.js?v=application-ui6';
 import {verifyClassroomQuestions} from './classroom-question-bank.js?v=qb4';
-const RELEASE = '0.6.13';
+const RELEASE = '0.6.15';
 const cloudAccountEnabled=document.querySelector('meta[name=cloud-auth]')?.content==='enabled';
 const homeworkCloudEnabled=cloudAccountEnabled&&document.querySelector('meta[name=homework-cloud]')?.content==='enabled';
 function bootstrap({demo,validate,score,moveBlock,initialState,normalizeState,shuffled,translate,direction}){
@@ -1088,7 +1088,8 @@ function bootstrap({demo,validate,score,moveBlock,initialState,normalizeState,sh
    if(!teacherAllowed){existing?.remove();return}
    const label=tr('Area docente','Teacher workspace');
    if(existing){updateCommandLabel(existing,label);return}
-   nav.prepend(iconButton(label,'graduation-cap',()=>{if(canCloseCloud()){restoreCloud();teacherTrail='courses';teacherCatalogueRoute='teacher/courses';goto('teacher/courses')}},{id:'teacher-workspace-link',class:'header-button header-button-icon'}));createIcons(nav);
+   const teacherControl=iconButton(label,'graduation-cap',()=>{if(canCloseCloud()){restoreCloud();teacherTrail='courses';teacherCatalogueRoute='teacher/courses';goto('teacher/courses')}},{id:'teacher-workspace-link',class:'header-button header-button-icon'});
+   nav.insertBefore(teacherControl,nav.querySelector('#header-settings'));createIcons(nav);
  }
  function updateInvitationBadge(nav=root.querySelector('.header-actions')){
    const badge=nav?.querySelector('#account-invitation-count');if(!badge)return;
