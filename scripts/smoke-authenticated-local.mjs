@@ -585,4 +585,114 @@ try{
  await qb(peer,'attempt',{p_attempt:examBrowser.id},403);
  assert.deepEqual(errorsAcceptance,[]);
  console.log('PASS acceptance browser: filtered exam from shared pool, server grading, private immutable result');
+
+ // New course acceptance: no course/lesson fixtures or authoring API writes.
+ // The UI performs every authoring action; HTTP reads independently verify the receipts.
+ const newTitle='Corso creato da zero '+run, newLessonTitle='Lezione creata da zero '+run;
+ const newEditionTitle='Edizione authoring '+run;
+ await t.goto(acceptancePortal+'/#teacher/courses');
+ await t.getByRole('button',{name:'Nuovo corso',exact:true}).click();
+ const creation=t.locator('.personal-course-create');
+ await creation.getByPlaceholder('Nome del corso',{exact:true}).fill(newTitle);
+ await creation.locator('.cri-type-picker summary').click();
+ await creation.getByRole('button',{name:'Corso non ufficiale',exact:true}).click();
+ await creation.getByRole('button',{name:'Crea corso',exact:true}).click();
+ const editor=t.locator('.teacher-editor-form');await editor.waitFor();
+ assert.equal(await editor.locator('#teacher-title').inputValue(),newTitle);
+ await editor.locator('#teacher-description').fill('Corso sintetico per il collaudo di authoring.');
+ await editor.getByRole('button',{name:'Aggiungi modulo',exact:true}).click();
+ await editor.getByRole('textbox',{name:'Titolo modulo 1',exact:true}).fill('Modulo sintetico');
+ // Publication must be refused while the course is incomplete, without a publisher request.
+ await editor.locator('button[type=submit]').click();
+ await editor.locator('.teacher-builder-status').filter({hasText:'Programma salvato.'}).waitFor();
+ const managed=(await query(teacher,'cri_courses?select=id,course_id&organization_id=eq.'+org)).filter(c=>c.id!==registry.id);
+ assert.equal(managed.length,1);const authoredCourse=managed[0];
+ assert.deepEqual(await query(otherTeacher,'cri_courses?select=id&id=eq.'+authoredCourse.id),[]);
+ assert.deepEqual(await query(teacher,'cri_course_versions?select=id&organization_id=eq.'+org+'&course_id=eq.'+authoredCourse.course_id),[]);
+ await editor.getByRole('button',{name:'Pubblica',exact:true}).click();
+ await editor.getByText('Aggiungi almeno una lezione completa.',{exact:true}).waitFor();
+ await editor.locator('.teacher-module-toggle[aria-expanded=false]').click();
+ await editor.getByRole('button',{name:'Nuova lezione',exact:true}).click();
+ await t.locator('#studio-lesson-title').waitFor();
+ await t.locator('#studio-lesson-title').fill(newLessonTitle);
+ const studio=t.locator('.editor-view'), stepRows=studio.locator('.studio-step-row');
+ const goMenu=async(name)=>{await studio.getByRole('button',{name:'Azioni',exact:true}).click();await studio.locator('.studio-dropdown:popover-open').getByRole('button',{name,exact:true}).click()};
+ await studio.getByRole('button',{name:'Passa all’editor',exact:true}).click();
+ assert.equal(await stepRows.count(),4);
+ // The guided draft begins with theory, checkpoint, recap and final assessment.
+ await stepRows.nth(0).click();
+ await studio.getByRole('textbox',{name:'Titolo dello step',exact:true}).fill('Teoria QA');
+ await studio.getByRole('textbox',{name:'Testo',exact:true}).fill('La verifica sintetica controlla che il testo sia pubblicato senza perdita.');
+ await goMenu('Fonti');
+ await studio.getByRole('button',{name:'Nuova fonte',exact:true}).click();
+ await studio.getByRole('textbox',{name:'Titolo fonte',exact:true}).fill('Fonte sintetica QA');
+ await studio.getByRole('textbox',{name:'Documento / riferimento',exact:true}).fill('Fixture originale QA');
+ await studio.getByRole('textbox',{name:'Pagine / sezione',exact:true}).fill('1');
+ await goMenu('Enciclopedia');
+ await studio.getByRole('button',{name:'Nuovo concetto',exact:true}).click();
+ await studio.getByRole('textbox',{name:'Titolo concetto',exact:true}).fill('Concetto QA authoring');
+ await studio.getByRole('textbox',{name:'Definizione',exact:true}).fill('Definizione sintetica creata nella UI.');
+ await studio.getByLabel('Fonte',{exact:true}).selectOption({label:'Fonte sintetica QA'});
+ const fillQuestion=async(n)=>{
+   const resource=studio.locator('.studio-resource-editor');
+   await resource.getByRole('textbox',{name:'Domanda',exact:true}).fill('Domanda authoring '+n+'?');
+   await resource.getByLabel('Concetto verificato',{exact:true}).selectOption({label:'Concetto QA authoring'});
+   await resource.getByRole('textbox',{name:'Opzione 1',exact:true}).fill('Corretta '+n);
+   await resource.getByRole('textbox',{name:'Opzione 2',exact:true}).fill('Errata '+n);
+   await resource.getByRole('textbox',{name:'Spiegazione della risposta',exact:true}).fill('Spiegazione sintetica '+n);
+ };
+ await stepRows.nth(1).click();
+ await studio.getByRole('textbox',{name:'Titolo dello step',exact:true}).fill('Verifica QA');
+ await studio.getByRole('button',{name:'Crea una domanda',exact:true}).click();await fillQuestion(1);
+ await stepRows.nth(2).click();
+ await studio.getByRole('textbox',{name:'Titolo dello step',exact:true}).fill('Riepilogo QA');
+ await studio.getByRole('textbox',{name:'Voce 1',exact:true}).fill('Riepilogo sintetico.');
+ for(let n=2;n<=4;n++){
+   await stepRows.nth(3).click();
+   await studio.getByRole('button',{name:'Crea una domanda',exact:true}).click();await fillQuestion(n);
+ }
+ await stepRows.nth(3).click();
+ await studio.locator('.studio-check-command').click();
+ await studio.locator('.studio-diagnostics>p').first().filter({hasText:/^0 errori/}).waitFor();
+ await studio.getByRole('button',{name:'Anteprima',exact:true}).click();
+ await t.getByText('Anteprima lezione',{exact:true}).waitFor();
+ await t.getByRole('button',{name:'Torna allo Studio',exact:true}).click();
+ await studio.locator('.page-heading .back-link').click();
+ await t.getByRole('dialog',{name:'Salvare le modifiche?'}).getByRole('button',{name:'Salva',exact:true}).click();
+ await editor.locator('.teacher-validation-ready').waitFor();
+ // Reopen the persisted course rather than relying on browser-local editor state.
+ await editor.getByRole('button',{name:'Torna al corso',exact:true}).click();
+ await t.getByRole('button',{name:'Modifica programma',exact:true}).click();
+ await editor.locator('.teacher-validation-ready').waitFor();
+ await acceptConfirm(t,editor.getByRole('button',{name:'Pubblica',exact:true}),/Confermi che il materiale è autorizzato/);
+ await t.getByText(/Versione pubblicata\. Le edizioni esistenti/).waitFor();
+ const authoredVersions=await query(teacher,'cri_course_versions?select=id,status,unit_count&organization_id=eq.'+org+'&course_id=eq.'+authoredCourse.course_id);
+ assert.equal(authoredVersions.length,1);assert.equal(authoredVersions[0].status,'published');assert.equal(authoredVersions[0].unit_count,1);
+ const authoredVersion=authoredVersions[0].id;
+ const authoredUnits=await query(teacher,'cri_course_units?select=lesson_id,lesson,reader&version_id=eq.'+authoredVersion);
+ assert.equal(authoredUnits.length,1);assert.equal(authoredUnits[0].lesson.title.it,newLessonTitle);
+ assert.deepEqual(authoredUnits[0].reader.steps.map(s=>s.type),['theory','checkpoint','recap','final']);
+ assert.equal(authoredUnits[0].reader.steps.at(-1).questions.length,3);
+ assert.deepEqual(await query(peer,'cri_course_versions?select=id&id=eq.'+authoredVersion),[]);
+ await t.getByRole('button',{name:'Torna al corso',exact:true}).click();
+ await t.getByRole('button',{name:'Crea un’edizione',exact:true}).click();
+ await t.getByRole('textbox',{name:'Nome edizione',exact:true}).fill(newEditionTitle);
+ await t.getByRole('button',{name:'Crea edizione',exact:true}).click();
+ await t.getByRole('button',{name:'Invita studente',exact:true}).waitFor();
+ await t.getByLabel('E-mail account',{exact:true}).fill(peer.email);
+ await t.getByRole('button',{name:'Invita studente',exact:true}).click();
+ await t.getByText(peer.email,{exact:true}).waitFor();
+ const authoredEdition=(await query(teacher,'cri_course_editions?select=id&course_id=eq.'+authoredCourse.course_id))[0];assert.ok(authoredEdition?.id);
+ const {p:student}=await newActorPage(peer,{width:390,height:844});
+ await student.getByRole('button',{name:'Accetta',exact:true}).click();
+ await student.getByRole('button',{name:'Accetta',exact:true}).waitFor({state:'hidden'});
+ await student.goto(acceptancePortal+'/#courses');
+ await student.locator('.personal-catalogue-row').filter({hasText:newEditionTitle}).getByRole('button',{name:'Apri corso',exact:true}).click();
+ await student.locator('.lesson-row').filter({hasText:newLessonTitle}).locator('.lesson-open').click();
+ await student.getByText('La verifica sintetica controlla che il testo sia pubblicato senza perdita.',{exact:true}).waitFor();
+ assert.equal((await query(peer,'cri_course_versions?select=id&id=eq.'+authoredVersion)).length,1);
+ assert.ok(await student.evaluate(()=>document.documentElement.scrollWidth<=document.documentElement.clientWidth+2),'authored Reader mobile overflow');
+ assert.deepEqual(errorsAcceptance,[]);
+ console.log('PASS acceptance browser: complete new course, guided lesson, source, concept, four questions, publication, edition, invitation, independent mobile Reader');
+
 }catch(e){for(const context of acceptedBrowser.contexts())for(const p of context.pages()){const route=new URL(p.url()).hash;const visible=await p.locator('main').innerText({timeout:1500}).catch(()=>'(no main)');console.error('Acceptance diagnostic route '+route+': '+visible.slice(0,1200))}throw e}finally{await acceptedBrowser.close();await new Promise(r=>server.close(r))}
