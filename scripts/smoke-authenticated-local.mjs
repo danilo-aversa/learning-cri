@@ -474,3 +474,103 @@ console.log('PASS real HTTP Homework authoring, direct publication, assignment, 
  const gradedTyped=await hw(teacher,'review_start',{p_recipient:mixedHomework.id,p_expected:2,p_correction_reason:null});
  assert.equal(gradedTyped.review.items.length,5);assert.ok(gradedTyped.review.items.every(x=>x.points===1));
  console.log('PASS real HTTP five-format immutable Homework adoption, direct publication/assignment, secret-free learner projection and automatic grading');
+
+
+// Integrated acceptance: independent browser contexts, actual UI and real server receipts.
+// All identities and documents belong to this disposable, loopback-only stack.
+const browserDoc={schema:1,id:'acceptance-'+run,courseId,title:'Compito browser QA',instructions:'Compito sintetico',minutes:5,scored:true,modules:[],steps:[{id:'acceptance-step',title:'Sezione QA',blocks:[{id:'acceptance-answer',type:'single',prompt:'Scegli una risposta QA',required:true,points:1,options:[{id:'yes',text:'Risposta QA corretta'},{id:'no',text:'Risposta QA errata'}],correct:['yes']}]}]};
+const browserDocId=(await hw(teacher,'document_create',{p_edition:edition,p_draft:browserDoc})).id;
+const errorsAcceptance=[];
+const acceptedBrowser=await chromium.launch({headless:true});
+await new Promise(r=>server.listen(0,'127.0.0.1',r));
+const acceptancePortal='http://127.0.0.1:'+server.address().port;
+const newActorPage=async(actor,viewport)=>{
+ const ctx=await acceptedBrowser.newContext({viewport,locale:'it-IT',reducedMotion:'reduce'});
+ const p=await ctx.newPage();p.on('pageerror',()=>errorsAcceptance.push('pageerror'));
+ await p.route('https://prcsqoiewfxjglwwipbi.supabase.co/**',r=>r.abort());
+ await p.goto(acceptancePortal+'/account.html');await p.locator('#login-view').waitFor();
+ await p.locator('#email').fill(actor.email);await p.locator('#password').fill(actor.password);
+ await p.getByRole('button',{name:'Accedi',exact:true}).click();
+ await p.locator('#account-view').waitFor();assert.equal(await p.locator('#account-email').textContent(),actor.email);
+ return {ctx,p};
+};
+const acceptConfirm=async(p,button,expected)=>{
+ const confirmation=p.waitForEvent('dialog').then(async d=>{assert.equal(d.type(),'confirm');assert.match(d.message(),expected);await d.accept()});
+ await Promise.all([confirmation,button.click()]);
+};
+try{
+ const {p:t}=await newActorPage(teacher,{width:1280,height:800});
+ await t.goto(acceptancePortal+'/#homework-cloud-document/'+browserDocId);
+ const publishBtn=t.getByRole('button',{name:'Pubblica',exact:true});
+ await publishBtn.waitFor();await acceptConfirm(t,publishBtn,/Pubblicare questa versione/);
+ await publishBtn.waitFor({state:'detached'});
+ await t.goto(acceptancePortal+'/#homework-cloud-edition/'+edition);
+ const selectVersion=t.getByLabel('Versione pubblicata',{exact:true});
+ await selectVersion.waitFor();await selectVersion.selectOption({label:browserDoc.title+' · v1'});
+ await acceptConfirm(t,t.getByRole('button',{name:'Assegna',exact:true}),/Assegnare il compito/);
+ const assignmentRow=t.locator('.homework-row').filter({hasText:browserDoc.title});await assignmentRow.waitFor();
+ assert.match(await assignmentRow.innerText(),/0 \/ 1/);
+ const receipt=(await hw(learner,'learner_list',list)).find(a=>a.title===browserDoc.title);assert.ok(receipt?.id);
+ await hw(peer,'learner_get',{p_recipient:receipt.id},403);
+ console.log('PASS acceptance browser: teacher direct Homework publication and assignment, real learner receipt and foreign denial');
+
+ const {ctx:firstContext,p:l}=await newActorPage(learner,{width:1280,height:800});
+ await l.goto(acceptancePortal+'/#courses');
+ await l.getByRole('button',{name:/^(Apri corso|Continua)$/}).first().click();
+ await l.locator('.course-summary').waitFor();assert.match(await l.locator('.course-summary').innerText(),/1 \/ 2/);
+ assert.equal(await l.locator('.lesson-row .lesson-index.is-complete').count(),1);
+ await l.getByRole('button',{name:'Compiti',exact:true}).click();
+ await l.locator('.homework-row').filter({hasText:browserDoc.title}).getByRole('button',{name:'Apri',exact:true}).click();
+ const answer=l.getByRole('radio',{name:'Risposta QA corretta',exact:true});
+ await answer.check();
+ await l.getByRole('button',{name:'Salva risposte',exact:true}).click();
+ await l.getByText('Risposte salvate sul server',{exact:true}).waitFor();
+ const persisted=await hw(learner,'learner_get',{p_recipient:receipt.id});
+ assert.equal(persisted.responses['acceptance-answer'],'yes');
+ await firstContext.close();
+
+ const {p:mobile}=await newActorPage(learner,{width:390,height:844});
+ await mobile.goto(acceptancePortal+'/#homework-cloud-run/'+receipt.id);
+ const restored=mobile.getByRole('radio',{name:'Risposta QA corretta',exact:true});await restored.waitFor();assert.ok(await restored.isChecked());
+ assert.ok(await mobile.evaluate(()=>document.documentElement.scrollWidth<=document.documentElement.clientWidth+2),'mobile Homework overflow');
+ await mobile.getByRole('navigation',{name:'Sezioni'}).getByRole('button',{name:'Riepilogo',exact:true}).click();
+ await mobile.getByText('0 obbligatori mancanti',{exact:true}).waitFor();
+ await acceptConfirm(mobile,mobile.getByRole('button',{name:'Consegna',exact:true}),/Confermare la consegna/);
+ await mobile.getByRole('heading',{name:'Consegnato',exact:true}).waitFor();
+ const submittedBrowser=await hw(learner,'learner_get',{p_recipient:receipt.id});
+ assert.equal(submittedBrowser.state,'SUBMITTED');assert.ok(submittedBrowser.receipt.id);
+ console.log('PASS acceptance browser: persisted course progress, saved Homework answer in separate mobile session, immutable submission receipt');
+
+ await t.goto(acceptancePortal+'/#homework-cloud-review/'+receipt.id);
+ await t.getByRole('button',{name:'Avvia correzione',exact:true}).click();
+ const general=t.getByLabel('Feedback generale',{exact:true});await general.waitFor();
+ await general.fill('Restituzione browser QA');
+ await t.getByRole('button',{name:'Salva valutazione',exact:true}).click();
+ const releaseReview=t.getByRole('button',{name:'Rilascia valutazione',exact:true});
+ await releaseReview.waitFor();await acceptConfirm(t,releaseReview,/Rilasciare la valutazione/);
+ await t.getByText('Valutato',{exact:true}).waitFor();
+ const historyBrowser=await hw(learner,'learner_history',{p_recipient:receipt.id});
+ assert.equal(historyBrowser[0].review.feedback,'Restituzione browser QA');assert.equal(historyBrowser[0].review.items[0].points,1);
+ await mobile.reload();await mobile.getByText('Restituzione browser QA',{exact:true}).waitFor();
+ console.log('PASS acceptance browser: teacher grading and release, automatic points and learner feedback readback');
+
+ await mobile.goto(acceptancePortal+'/#courses');
+ await mobile.getByRole('button',{name:/^(Apri corso|Continua)$/}).first().click();
+ await mobile.locator('.course-summary').waitFor();
+ // Enter the registered shared exam route from an activated course, not a local fallback.
+ await mobile.evaluate(()=>location.hash='practice-level/exam');
+ await mobile.getByRole('heading',{name:'Esercitazioni condivise',exact:true}).waitFor();
+ await mobile.getByRole('button',{name:'Personalizza',exact:true}).click();
+ await mobile.getByLabel('Numero domande',{exact:true}).fill('1');await mobile.getByLabel('Numero domande',{exact:true}).press('Tab');
+ await mobile.getByRole('checkbox',{name:/^Obiettivo QA · /}).check();
+ await mobile.getByRole('button',{name:'Avvia test configurato',exact:true}).click();
+ await mobile.getByText('Domanda sintetica per la banca?',{exact:true}).waitFor();
+ await mobile.getByRole('radio',{name:'Corretta',exact:true}).check();
+ await mobile.getByRole('button',{name:'Concludi',exact:true}).click();
+ await mobile.getByRole('heading',{name:'Risultato',exact:true}).waitFor();
+ const examBrowser=await qb(learner,'latest_practice',{p_edition:edition});
+ assert.equal(examBrowser.mode,'exam');assert.equal(examBrowser.itemCount,1);assert.equal(examBrowser.correctCount,1);assert.equal(examBrowser.items[0].revisionId,newQuestion.revisionId);
+ await qb(peer,'attempt',{p_attempt:examBrowser.id},403);
+ assert.deepEqual(errorsAcceptance,[]);
+ console.log('PASS acceptance browser: filtered exam from shared pool, server grading, private immutable result');
+}finally{await acceptedBrowser.close();await new Promise(r=>server.close(r))}
