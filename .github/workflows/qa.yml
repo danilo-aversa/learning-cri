@@ -22,6 +22,21 @@ jobs:
       - run: npx playwright install --with-deps chromium
       - run: npm run smoke:wiki
       - run: npm run smoke
+      - name: Actual A4 PDF preflight and render evidence
+        if: success()
+        run: |
+          command -v pdftotext >/dev/null || (sudo apt-get update && sudo apt-get install -y poppler-utils)
+          python3 scripts/qa-print-pdf.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: print-pdf-qa
+          path: |
+            qa/print/
+            qa/manual-a4.pdf
+            qa/lesson-complete-a4.pdf
+            qa/reader-components.pdf
+          if-no-files-found: warn
       - name: Homework offline browser smoke
         if: success() || failure()
         run: node scripts/smoke-homework.mjs
