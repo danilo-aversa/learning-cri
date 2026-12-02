@@ -49,7 +49,7 @@ export function createTeacherWorkspaceView({h,btn,heading,stack,actions,icon,ser
   function render({mode='legacy',courseScope=null,programmeCallbacks=null}={}){
     leave();
     const ticket=generation,embedded=mode==='programme';
-    const body=h('div',{class:'teacher-dashboard stack'},h('p',{class:'small muted',role:'status','data-load-scope':'page'},tr('Verifica accesso…','Checking access…')));
+    const body=h('div',{class:'teacher-dashboard stack'},h('p',{class:'small muted',role:'status','data-load-scope':embedded?'inline':'page'},tr('Verifica accesso…','Checking access…')));
     active=body;
     const view=embedded?h('div',{class:'teacher-programme-editor'},body):h('section',{class:'stack teacher-workspace'},heading(mode==='bank'?tr('Banca domande','Question bank'):mode==='editor'?tr('Programma del corso','Course programme'):mode==='versions'?tr('Versioni','Versions'):mode==='reviews'?tr('Revisioni da esaminare','Reviews to inspect'):tr('Area docente','Teacher workspace'),mode==='editor'?null:mode==='legacy'?'home':mode==='reviews'?'teacher':(courseBackRoute?.()||'courses')),body);
     const current=()=>ticket===generation&&active===body;
