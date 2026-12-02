@@ -7,7 +7,6 @@ const selectors=[
  '.personal-course-detail-heading>.back-link',
  '.personal-course-learner-heading>.back-link',
  '.teacher-builder-heading>.back-link',
- '[data-expand-command=true]:not(.page-back-slot>*)',
  '.account-title>.back-link',
  '.studio-toolbar-title>.back-link',
  '.wiki-article .reader-step-heading>.back-link'
@@ -50,13 +49,49 @@ function enhance(){
    measure(slot);
  }
 }
-function refresh(){enhance();document.querySelectorAll('.page-back-slot').forEach(measure)}
+function measureCommand(slot){
+ const btn=slot.firstElementChild,label=btn?.querySelector('.command-expand-label'),glyph=btn?.querySelector('.icon,svg,i[data-lucide]');
+ if(!label||!glyph||!slot.getClientRects().length)return;
+ const rect=slot.getBoundingClientRect(),style=getComputedStyle(btn),rtl=style.direction==='rtl';
+ let available=rtl?document.documentElement.clientWidth-rect.left:rect.right;
+ for(let p=slot.parentElement;p&&p!==document.body;p=p.parentElement){
+   if(/hidden|clip|auto|scroll/.test(getComputedStyle(p).overflowX)){
+     const bounds=p.getBoundingClientRect();available=Math.min(available,rtl?bounds.right-rect.left:rect.right-bounds.left);
+   }
+ }
+ // The real label and glyph determine the natural width. Resolve the common
+ // spacing tokens without changing styles or inserting a second button.
+ const range=document.createRange();range.selectNodeContents(label);
+ const width=Math.max(label.scrollWidth,range.getBoundingClientRect().width),iconWidth=glyph.getBoundingClientRect().width;
+ const set=(key,value)=>{if(slot.style.getPropertyValue(key)!==value)slot.style.setProperty(key,value)};
+ set('--expand-label-width',Math.ceil(width)+'px');set('--expand-icon-width',iconWidth+'px');
+ // Resolve the expanded CSS width using a temporary measurement property on
+ // the slot itself, not a visual variant or a duplicate DOM control.
+ const rem=parseFloat(getComputedStyle(document.documentElement).fontSize)||16;
+ const length=key=>{const v=style.getPropertyValue(key).trim();return (parseFloat(v)||0)*(v.endsWith('rem')?rem:1)};
+ const required=Math.ceil(width)+iconWidth+2*length('--command-padding-inline')+length('--command-gap')+parseFloat(style.borderInlineStartWidth)+parseFloat(style.borderInlineEndWidth);
+ const can=String(available>=required+2);if(slot.dataset.canExpand!==can)slot.dataset.canExpand=can;
+}
+function enhanceCommands(){
+ for(const btn of document.querySelectorAll('.btn[data-expand-command=true]:not(.command-expand-slot>*)')){
+   const name=btn.textContent.trim();if(!name)continue;
+   const label=document.createElement('span');label.className='command-expand-label';
+   for(const node of [...btn.childNodes])if(node.nodeType===Node.TEXT_NODE){label.append(node)}
+   if(!label.textContent.trim())continue;
+   btn.append(label);
+   const slot=document.createElement('span');slot.className='command-expand-slot screen-only';
+   btn.before(slot);slot.append(btn);measureCommand(slot);
+ }
+}
+function refresh(){enhance();enhanceCommands();document.querySelectorAll('.page-back-slot').forEach(measure);document.querySelectorAll('.command-expand-slot').forEach(measureCommand)}
 let queued=false;
 function schedule(){if(!queued){queued=true;queueMicrotask(()=>{queued=false;refresh()})}}
 new MutationObserver(schedule).observe(document.body,{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:['hidden','dir','lang']});
 window.addEventListener('resize',schedule);
 document.addEventListener('pointerover',e=>{const slot=e.target.closest?.('.page-back-slot');if(slot&&!slot.contains(e.relatedTarget))measure(slot)},true);
 document.addEventListener('focusin',e=>{const slot=e.target.closest?.('.page-back-slot');if(slot)measure(slot)});
+document.addEventListener('pointerover',e=>{const slot=e.target.closest?.('.command-expand-slot');if(slot&&!slot.contains(e.relatedTarget))measureCommand(slot)},true);
+document.addEventListener('focusin',e=>{const slot=e.target.closest?.('.command-expand-slot');if(slot)measureCommand(slot)});
 document.fonts?.ready.then(schedule);
 refresh();
 })();

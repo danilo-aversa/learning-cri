@@ -16,7 +16,7 @@ export function createApplicationUI({h=defaultH,icon=defaultIcon,t=key=>key,butt
 
  const command=(label,fn,primary=false,ico=null,attrs={})=>(buttonFactory||btn)(label,fn,primary,ico,{class:'btn teacher-command'+(primary?' primary':''),...attrs});
  // One command family. Header presentation changes only contrast and compact expansion.
- const headerCommand=(label,fn,ico,attrs={})=>command(label,fn,false,ico,{class:'btn teacher-command back-link header-command','data-expand-command':'true',...commandLabel(label),...attrs});
+ const headerCommand=(label,fn,ico,attrs={})=>command(label,fn,false,ico,{'data-expand-command':'true',...commandLabel(label),...attrs});
  const headerTextCommand=(label,fn,ico,attrs={})=>headerCommand(label,fn,ico,{'data-expand-command':'false',...attrs});
  const submitCommand=(label,ico,attrs={})=>command(label,null,true,ico,{type:'submit',...attrs});
  // Icon-only controls have an explicit accessible name; the visual variant is contextual.
