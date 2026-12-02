@@ -66,3 +66,7 @@ test('fractional bars are normalized to their actual maximum',()=>{
 test('direct line labels are used only when they fit the horizontal axis',()=>{
  assert.deepEqual(chartAxisLabels(['Day 1','Day 2','Day 3']),['Day 1','Day 2','Day 3']);assert.equal(chartAxisLabels(Array(16).fill('Long date')),null);assert.equal(chartAxisLabels(['','B']),null);
 });
+
+import {hierarchyProfile,formatFormulaValue} from "../src/reader-visual.js";
+test("hierarchy profile counts leaves and depth without changing the tree",()=>{const root={children:[{children:[{},{}]},{},{}]};assert.deepEqual(hierarchyProfile(root),{leaves:4,depth:2});});
+test("nonzero tiny formula results are not rendered as zero",()=>{assert.match(formatFormulaValue(.0000001,"en"),/E-7/);assert.match(formatFormulaValue(1e10,"it"),/E10/);assert.equal(formatFormulaValue(0,"en"),"0");});

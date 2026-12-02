@@ -1,11 +1,13 @@
 import {renderEquation,formulaSymbols} from "./formula-expression.js?v=0.5.87";
-import {renderHotspotImage} from "./image-hotspots.js?v=0.5.87";
+import {renderHotspotImage} from "./image-hotspots.js?v=0.7.8-2";
 import {renderChartGraphic} from "./reader-chart.js?v=0.7.4";
 import {practiceOrder,practiceFeedback} from "./reader-practice.js?v=0.7.4";
 import {renderPractice} from "./reader-practice.js?v=0.7.4";
-import {renderDiagram} from "./diagram-view.js?v=0.5.83";
+import {renderDiagram} from "./diagram-view.js?v=0.7.8";
 import {createIcons} from "./icons.js?v=0.5.15";
 import {calculateFormula} from "./reader-visual-schema.js?v=0.5.87";
+export function hierarchyProfile(root){const walk=(n,depth)=>{const children=n.children||[];return children.length?children.map(c=>walk(c,depth+1)).reduce((a,b)=>({leaves:a.leaves+b.leaves,depth:Math.max(a.depth,b.depth)}),{leaves:0,depth}):{leaves:1,depth}};return walk(root,0)}
+export function formatFormulaValue(n,language){const options=n!==0&&(Math.abs(n)<.0001||Math.abs(n)>=1e9)?{notation:"scientific",maximumSignificantDigits:6}:{maximumFractionDigits:4};return new Intl.NumberFormat(language==="en"?"en":"it",options).format(n)}
 export function renderVisual(b,{h,loc,icon,language,sourceDisclosure,printing=false,projection=false,revealed=false}){
  if(b.type==="classification"&&!printing&&!projection)return renderVisual({...b,type:"matching",pairs:b.groups.flatMap(g=>g.items.map(x=>({id:x.id,prompt:x.text,answer:g.title})))},{h,loc,icon,language,sourceDisclosure,printing,projection,revealed});
  if(["reference","classification","flashcards","checklist","completion"].includes(b.type))return renderPractice(b,{h,loc,icon,language,sourceDisclosure,printing,projection,revealed});
@@ -17,13 +19,14 @@ export function renderVisual(b,{h,loc,icon,language,sourceDisclosure,printing=fa
  const status=()=>h("p",{class:"visual-status",role:"status","aria-live":"polite"});
  if(b.type==="timeline")return section(h("ol",{class:"visual-timeline"},b.items.map(x=>h("li",{},h("span",{class:"visual-timeline-marker","aria-hidden":"true"},icon(x.icon||"history")),h("span",{class:"visual-date"},loc(x.date)),h("strong",{class:"visual-timeline-heading"},loc(x.title)),h("p",{class:"visual-timeline-description"},loc(x.text))))));
  if(b.type==="hierarchy"){
+  const profile=hierarchyProfile(b.root);
   function node(x,depth=0){
    const children=x.children||[];
    return h("li",{class:"visual-org-branch","data-org-depth":depth,"data-org-leaf":String(!children.length)},
     h("div",{class:"visual-node visual-org-node","data-org-id":x.id},h("strong",{},loc(x.title)),loc(x.text)?h("p",{},loc(x.text)):null),
     children.length?h("ul",{class:"visual-org-children",role:"list"},children.map(y=>node(y,depth+1))):null);
   }
-  return section(h("div",{class:"visual-org-frame"},h("div",{class:"visual-org-scroll",tabindex:printing?null:"0",role:"region","aria-label":loc(b.title)},h("ul",{class:"visual-tree visual-org-tree",role:"list"},node(b.root)))),"visual-organisation");
+  return section(h("div",{class:"visual-org-frame"},h("div",{class:"visual-org-scroll",tabindex:printing?null:"0",role:"region","aria-label":loc(b.title)},h("ul",{class:"visual-tree visual-org-tree","data-org-dense":String(profile.leaves>4||profile.depth>2),role:"list"},node(b.root)))),"visual-organisation");
  }
  if(b.type==="flowchart"){
   const all=h("ol",{class:"visual-flow-index"},b.nodes.map(n=>h("li",{},details(n),n.next.length?h("ul",{class:"visual-flow-links"},n.next.map(e=>h("li",{},icon("arrow-right"),h("span",{},loc(e.label)+" → "+loc(b.nodes.find(x=>x.id===e.to).title))))):h("p",{class:"small muted"},tr("Fine del percorso","End of path")))));
@@ -46,13 +49,22 @@ export function renderVisual(b,{h,loc,icon,language,sourceDisclosure,printing=fa
   return section([h("p",{class:"muted small"},loc(b.caption)),h("div",{class:"visual-plan-scroll",tabindex:printing?null:"0",role:"region","aria-label":loc(b.title)},grid),printing?null:info,printing?legend:h("details",{class:"quiz-answer-card visual-plan-accordion"},h("summary",{class:"quiz-answer-toggle"},h("span",{class:"quiz-answer-prompt"},tr("Elenco delle aree","Area index")),icon("chevron-down")),h("div",{class:"quiz-answer-body"},legend))]);
  }
  if(b.type==="formula"){
-  const values=b.variables.map(x=>x.value),result=h("output",{class:"visual-formula-result","aria-live":"polite"});
-  const refresh=()=>{const n=calculateFormula(b.operation,values,b.expression,formulaSymbols(b));result.textContent=n===null?tr("Valore non valido","Invalid value"):number(n)+(loc(b.unit)?" "+loc(b.unit):"")};refresh();
+  const values=b.variables.map(x=>x.value),result=h("output",{class:"visual-formula-result","aria-live":"polite"}),fields=[];
+  const message=h("p",{class:"visual-formula-message",hidden:true});
+  const refresh=()=>{
+   const n=calculateFormula(b.operation,values,b.expression,formulaSymbols(b)),invalid=values.some(v=>!Number.isFinite(v));
+   result.textContent=n===null?"—":formatFormulaValue(n,language)+(loc(b.unit)?" "+loc(b.unit):"");
+   message.hidden=n!==null;message.textContent=n===null?(invalid?tr("Controlla i valori indicati.","Check the marked values."):tr("La formula non è definita per questi valori.","The formula is undefined for these values.")):"";
+   result.dataset.invalid=String(n===null);
+  };
   const inputs=b.variables.map((v,i)=>{const label=(b.operation==="expression"&&v.symbol!==loc(v.label)?v.symbol+" — ":"")+loc(v.label);
-   if(printing)return h("div",{},label+": "+number(v.value)+" "+loc(v.unit));
-   const input=h("input",{type:"number",min:v.min,max:v.max,step:v.step,value:v.value,onInput:e=>{values[i]=e.target.validity.valid&&Number.isFinite(e.target.valueAsNumber)?e.target.valueAsNumber:NaN;refresh()}});
-   return h("label",{class:"visual-variable"},h("span",{},label),input,h("span",{class:"small muted"},loc(v.unit)))});
-  return section([loc(b.text)?h("p",{},loc(b.text)):null,renderEquation(b,{h,loc}),h("div",{class:"visual-variables"},inputs),h("div",{class:"visual-result"},h("span",{class:"visual-result-label"},loc(b.resultLabel)),result)]);
+   if(printing||projection)return h("div",{},label+": "+number(v.value)+" "+loc(v.unit));
+   const hint=tr("Intervallo","Range")+": "+number(v.min)+" – "+number(v.max)+" · "+tr("Passo","Step")+" "+number(v.step);
+   const input=h("input",{type:"number",min:v.min,max:v.max,step:v.step,value:v.value,"aria-label":label+(loc(v.unit)?" ("+loc(v.unit)+")":""),onInput:e=>{const valid=e.target.validity.valid&&Number.isFinite(e.target.valueAsNumber);values[i]=valid?e.target.valueAsNumber:NaN;input.setAttribute("aria-invalid",String(!valid));refresh()}});
+   fields.push(input);return h("label",{class:"visual-variable"},h("span",{class:"visual-variable-name"},label),h("span",{class:"visual-variable-entry"},input,loc(v.unit)?h("span",{class:"small muted"},loc(v.unit)):null),h("span",{class:"visual-variable-hint small muted"},hint))});
+  refresh();
+  const reset=()=>{fields.forEach((input,i)=>{input.value=b.variables[i].value;input.removeAttribute("aria-invalid");values[i]=b.variables[i].value});refresh()};
+  return section([loc(b.text)?h("p",{},loc(b.text)):null,renderEquation(b,{h,loc}),h("div",{class:"visual-variables"},inputs),h("div",{class:"visual-result"},h("span",{class:"visual-result-label"},loc(b.resultLabel)),result,message),printing||projection?null:h("div",{class:"visual-actions"},button(tr("Ripristina valori","Reset values"),reset,"rotate-ccw",{class:"btn visual-quiet-button"}))]);
  }
  if(b.type==="bar-chart")return section(renderChartGraphic(b,{h,loc,language}));
  if(b.type==="gallery"){

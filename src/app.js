@@ -25,14 +25,14 @@ import {createAssessment} from "./assessment-ui.js?v=qb5";
 import {renderComparison} from "./reader-comparison.js?v=0.7.4";
 import {renderSequence,mountSequences} from "./reader-sequence.js?v=0.7.4";
 import {visualTypes} from "./reader-visual-schema.js?v=0.5.87";
-import {renderVisual,renderReaderImage} from "./reader-visual.js?v=0.7.4";
+import {renderVisual,renderReaderImage} from "./reader-visual.js?v=0.7.8-2";
 import {readerGalleryGroups,gallerySampleId} from "./reader-visual-demo.js?v=0.5.96";
 import {demo} from './demo.js?v=0.5.66';import {validate,score,moveBlock,initialState,normalizeState,shuffled,stableOrder} from './core.js?v=motion-bool1';import {translate,direction} from './i18n.js?v=0.5.81';
 import {parseCoursePackage,questionOrder} from './course-package.js?v=teacherflow4';
 import {createIcons} from './icons.js?v=teacherpolish1';
 import {createApplicationUI} from './application-ui.js?v=15';
 import {stepTypes,termTypes,newSession,sessionFor,canVisit,answer,advance,finalScore} from './reader.js?v=reader-session1';
-import {createStudio} from './studio.js?v=course-questions1';
+import {createStudio} from './studio.js?v=0.7.8-3';
 import {beginStudioDocument,createStudioDraftSession,previewStudioDocument,applyStudioDocument} from './teacher-studio-session.js?v=teacherflow4';
 import {pilotFor,compilePreview} from './studio-core.js?v=teacherflow4';
 import {writeSnapshot} from './storage.js?v=0.5.66';
@@ -49,7 +49,7 @@ import {createTeacherWorkspace} from './teacher-workspace-service.js?v=course-qu
 import {createTeacherWorkspaceView} from './teacher-workspace-ui.js?v=0.7.8';
 import {createSharedPracticeService,createSharedPracticeView} from './shared-practice.js?v=application-ui6';
 import {verifyClassroomQuestions} from './classroom-question-bank.js?v=qb4';
-const RELEASE = '0.7.8';
+const RELEASE = '0.7.9';
 const cloudAccountEnabled=document.querySelector('meta[name=cloud-auth]')?.content==='enabled';
 const homeworkCloudEnabled=cloudAccountEnabled&&document.querySelector('meta[name=homework-cloud]')?.content==='enabled';
 function bootstrap({demo,validate,score,moveBlock,initialState,normalizeState,shuffled,translate,direction}){

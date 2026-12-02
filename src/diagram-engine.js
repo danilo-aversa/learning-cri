@@ -67,7 +67,7 @@ class Heap{
 function compress(points){const out=[];for(const p of points){const b=out.at(-1),a=out.at(-2);if(b&&p.x===b.x&&p.y===b.y)continue;if(a&&b&&((a.x===b.x&&b.x===p.x)||(a.y===b.y&&b.y===p.y)))out.pop();out.push(p)}return out}
 const segmentKey=(a,b)=>a.x<b.x||a.x===b.x&&a.y<b.y?a.x+","+a.y+":"+b.x+","+b.y:b.x+","+b.y+":"+a.x+","+a.y;
 export function routeDiagram(boxes,edges){
- const byId=new Map(boxes.map(b=>[b.id,b])),used=new Map();
+ const byId=new Map(boxes.map(b=>[b.id,b])),used=new Map(),vertices=new Map();
  const minX=Math.min(...boxes.map(b=>b.x))-3,minY=Math.min(...boxes.map(b=>b.y))-3,maxX=Math.max(...boxes.map(b=>b.x+b.w))+3,maxY=Math.max(...boxes.map(b=>b.y+b.h))+3;
  const blocked=new Set();for(const b of boxes)for(let y=b.y;y<=b.y+b.h;y++)for(let x=b.x;x<=b.x+b.w;x++)blocked.add(x+","+y);
  const directions=Object.values(vector);
@@ -86,13 +86,14 @@ export function routeDiagram(boxes,edges){
    for(let d=0;d<4;d++){
     if((d+2)%4===cur.d)continue;
     const [dx,dy]=directions[d],x=cur.x+dx,y=cur.y+dy;if(x<minX||x>maxX||y<minY||y>maxY||blocked.has(x+","+y))continue;
-    const k=key(x,y,d),g=cur.g+1+(cur.d===d?0:3)+(used.get(segmentKey(cur,{x,y}))||0)*2;
+    const cross=(vertices.get(x+','+y)||0)&(d%2?1:2);
+    const k=key(x,y,d),g=cur.g+1+(cur.d===d?0:3)+(used.get(segmentKey(cur,{x,y}))||0)*2+(cross?2:0);
     if(g>=(cost.get(k)??Infinity))continue;cost.set(k,g);prev.set(k,cur.k);heap.push({x,y,d,g,f:g+distance(x,y),k});
    }
   }
   if(!goal)return {...edge,points:null};
   const path=[];for(let k=goal;k;k=prev.get(k)){const [x,y]=k.split(",").map(Number);path.push({x,y})}path.reverse();
-  for(let i=1;i<path.length;i++){const k=segmentKey(path[i-1],path[i]);used.set(k,(used.get(k)||0)+1)}
+  for(let i=1;i<path.length;i++){const a=path[i-1],b=path[i],k=segmentKey(a,b),mask=a.x===b.x?1:2;used.set(k,(used.get(k)||0)+1);for(const p of [a,b]){const k=p.x+','+p.y;vertices.set(k,(vertices.get(k)||0)|mask)}}
   return {...edge,points:compress([p,...path,q])};
  });
 }
@@ -107,9 +108,33 @@ export function roundedPath(points,r=.3){
  return d+" L "+points.at(-1).x+" "+points.at(-1).y;
 }
 export function labelPoint(points){let best=null;for(let i=1;i<points.length;i++){const a=points[i-1],b=points[i],length=Math.hypot(b.x-a.x,b.y-a.y),horizontal=a.y===b.y,score=length+(horizontal?2:0);if(!best||score>best.score)best={x:(a.x+b.x)/2,y:(a.y+b.y)/2,length,horizontal,score}}return best}
+export function placeEdgeLabels(boxes,edges,language="it",measure=defaultMeasure){
+ const placed=[],font=.7*GRID,line=.92,pad=.22;
+ const area=(a,b)=>Math.max(0,Math.min(a.x+a.w,b.x+b.w)-Math.max(a.x,b.x))*Math.max(0,Math.min(a.y+a.h,b.y+b.h)-Math.max(a.y,b.y));
+ return edges.map(e=>{
+  const label=e.label?.[language]||"";
+  if(!label||!e.points?.length)return e;
+  const lines=wrapText(label,12*GRID,font,measure,true),w=Math.max(...lines.map(t=>measure(t,font,true)/GRID))+.5,h=lines.length*line+.3;
+  let best=null;
+  for(let i=1;i<e.points.length;i++){
+   const a=e.points[i-1],b=e.points[i],horizontal=a.y===b.y,len=Math.hypot(b.x-a.x,b.y-a.y);
+   for(const t of [.5,.3,.7])for(const side of [-1,1]){
+    const anchor={x:a.x+(b.x-a.x)*t,y:a.y+(b.y-a.y)*t,horizontal};
+    const x=horizontal?anchor.x-w/2:anchor.x+(side<0?-w-pad:pad);
+    const y=horizontal?anchor.y+(side<0?-h-pad:pad):anchor.y-h/2;
+    const rect={x,y,w,h};
+    const collision=boxes.reduce((n,b)=>n+area(rect,b),0)*1000+placed.reduce((n,b)=>n+area(rect,b),0)*500;
+    const score=collision+Math.max(0,(horizontal?w:h)-len)*3+(horizontal?0:1)+Math.abs(t-.5)*2+(side<0?0:.1)-Math.min(len,20)*.05;
+    if(!best||score<best.score)best={...rect,lines,line,anchor,score,collision};
+   }
+  }
+  if(!best)return e;
+  placed.push(best);return {...e,labelLayout:best};
+ });
+}
 export function diagramGeometry(diagram,language,measure){
- const boxes=layoutDiagram(diagram,language,measure),edges=routeDiagram(boxes,diagram.edges);
- const points=[...boxes.flatMap(b=>[{x:b.x,y:b.y},{x:b.x+b.w,y:b.y+b.h}]),...edges.flatMap(e=>e.points||[])];
+ const boxes=layoutDiagram(diagram,language,measure),edges=placeEdgeLabels(boxes,routeDiagram(boxes,diagram.edges),language,measure);
+ const points=[...boxes.flatMap(b=>[{x:b.x,y:b.y},{x:b.x+b.w,y:b.y+b.h}]),...edges.flatMap(e=>[...(e.points||[]),...(e.labelLayout?[{x:e.labelLayout.x,y:e.labelLayout.y},{x:e.labelLayout.x+e.labelLayout.w,y:e.labelLayout.y+e.labelLayout.h}]:[])])];
  const x=Math.min(...points.map(p=>p.x))-2,y=Math.min(...points.map(p=>p.y))-2;
  return {boxes,edges,x,y,w:Math.max(...points.map(p=>p.x))-x+2,h:Math.max(...points.map(p=>p.y))-y+2};
 }

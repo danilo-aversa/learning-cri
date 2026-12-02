@@ -38,11 +38,11 @@ function readSegments(root,basic=false){
  }
  for(const child of root.childNodes)visit(child);return compactSegments(out);
 }
-export function richEditor({h,icon,tr,lang,segments,terms,resources,termTypes,onInput,onEdit,onCreate,onHistory,onFocus,notify,label,allowCreate=true,basic=false,singleLine=false}){
+export function richEditor({h,icon,tr,lang,segments,terms,resources,termTypes,onInput,onEdit,onCreate,onHistory,onFocus,notify,label,allowCreate=true,basic=false,singleLine=false,didactic=false}){
  let selection=null,mode='format',composing=false,showing=false,lastPointer=null;
  const area=h('div',{class:'studio-writing reader-paragraph',contenteditable:'true',role:'textbox','aria-multiline':String(!singleLine),'aria-label':label,spellcheck:'true','data-placeholder':tr('Scrivi qui…','Write here…')});
  const popup=h('div',{class:'studio-contextual',popover:'manual','aria-label':tr('Strumenti di testo','Text tools')});
- const wrap=h('div',{class:'studio-writing-wrap'},area,popup);
+ const wrap=h('div',{class:'studio-writing-wrap'},didactic?h('div',{'data-didactic-surface':'true'},area):area,popup);
  function renderSegments(){
   area.replaceChildren(...segments().map(s=>s.ref?h('span',{class:'term-pill term-'+(terms()[s.ref]?.category||'concept'),contenteditable:'false','data-studio-ref':s.ref,'data-studio-label':s.label},icon(termTypes[terms()[s.ref]?.category||'concept']),s.label):h('span',{class:'studio-writing-span'+(s.bold?' studio-bold':'')+(s.italic?' studio-italic':'')+(basic&&s.underline?' studio-underline':'')+(s.href?' studio-writing-link':''),'data-bold':String(!!s.bold),'data-italic':String(!!s.italic),...(basic?{'data-underline':String(!!s.underline)}:{}),...(s.href?{'data-href':s.href}:{})},s.text)));
   if(!area.textContent)area.replaceChildren();createIcons(area);

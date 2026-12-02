@@ -2914,3 +2914,41 @@ button.question-list-open.personal-catalogue-row{display:flex;align-items:center
 .course-question-mapping{gap:var(--space-3)}
 .course-question-editor-section>p:empty{display:none}
 @media(max-width:36rem){.course-question-dialog{padding:0}.course-question-dialog-head,.course-question-dialog-footer,.course-question-dialog-body{padding:var(--space-3)}.course-question-dialog-footer{flex-wrap:wrap}.course-question-dialog-footer>.actions{margin-inline-start:auto}.course-question-mapping,.programme-extra-grid{grid-template-columns:minmax(0,1fr)}.teacher-course-meta-grid{grid-template-columns:minmax(0,1fr)}.teacher-lesson-name{flex-wrap:wrap}.teacher-lesson-pending{margin-inline-start:auto}.teacher-questions-toolbar>.actions{justify-content:flex-end}}
+
+/* Didactic exploration: preserve the scene and keep all controls reachable. */
+.hotspot-choices{display:flex;gap:var(--space-1);overflow-x:auto;padding-block:var(--space-1);overscroll-behavior-inline:contain;min-inline-size:0;scrollbar-width:thin}
+.hotspot-choice.btn{flex:0 0 auto;min-block-size:var(--target);max-inline-size:min(100%,18rem);gap:var(--space-1);white-space:normal;text-align:start;overflow-wrap:anywhere;border-radius:var(--br-pill)}
+.hotspot-choice-number,.hotspot-detail-number{display:grid;place-items:center;flex:none;inline-size:1.5rem;block-size:1.5rem;background:var(--visual-subtle);color:var(--visual-ink);border-radius:var(--br-pill);font-weight:var(--weight-bold)}
+.hotspot-choice[aria-pressed=true]{border-color:var(--accent);background:var(--tint)}
+.hotspot-detail{display:grid;gap:var(--space-2);min-inline-size:0;padding:var(--space-3);border-inline-start:3px solid var(--accent);background:var(--visual-subtle);border-radius:var(--br-small);overflow-wrap:anywhere}
+.hotspot-detail[hidden]{display:none}
+.hotspot-detail-head{display:flex;align-items:center;gap:var(--space-2);min-inline-size:0}
+.hotspot-detail-head strong{flex:1;min-inline-size:0}
+.hotspot-detail p{margin:0}
+.visual-variable-name{font-weight:var(--weight-medium)}
+.visual-variable-entry{display:flex;align-items:center;gap:var(--space-2);min-inline-size:0}
+.visual-variable-entry input{flex:1;inline-size:0}
+.visual-variable-entry>.small{flex:0 1 auto;max-inline-size:45%;overflow-wrap:anywhere}
+.visual-variable-hint{line-height:var(--leading);overflow-wrap:anywhere}
+.visual-variable input[aria-invalid=true]{outline:2px solid var(--error);outline-offset:-2px}
+.visual-formula-message{flex-basis:100%;margin:0;font-size:var(--font-small)}
+.visual-formula-message[hidden]{display:none}
+.visual-formula-result[data-invalid=true]{color:var(--text-muted)}
+.visual-org-tree[data-org-dense=true],.visual-org-tree[data-org-dense=true] ul.visual-org-children{display:grid;inline-size:100%;min-inline-size:0;justify-content:stretch;gap:var(--space-2)}
+.visual-org-tree[data-org-dense=true] .visual-org-branch{align-items:stretch}
+.visual-org-tree[data-org-dense=true] .visual-org-node{inline-size:100%;min-inline-size:0;text-align:start}
+.visual-org-tree[data-org-dense=true] ul.visual-org-children{padding-block-start:var(--space-2);padding-inline-start:var(--space-3);margin-inline-start:0;border-inline-start:var(--visual-connector-width) solid var(--visual-connector-ink)}
+.visual-org-tree[data-org-dense=true] ul.visual-org-children>.visual-org-branch{padding:0}
+.visual-org-tree[data-org-dense=true] ul.visual-org-children::before,.visual-org-tree[data-org-dense=true] ul.visual-org-children>.visual-org-branch::before,.visual-org-tree[data-org-dense=true] ul.visual-org-children>.visual-org-branch::after{content:none}
+@media print{.hotspot-choices,.hotspot-detail{display:none!important}.visual-variable-entry{display:block}}
+
+/* Reader/Studio direct comparison and callout fields use the same flow geometry. */
+.comparison-cell p{margin:0;line-height:var(--reader-paragraph-leading)}
+.comparison-concept-icon{inline-size:var(--target);min-block-size:var(--target)}
+.studio-comparison-icon{inline-size:var(--target);block-size:var(--target);padding:0;border:0}
+.studio .studio-comparison-input,.studio .studio-card-text-wrap{display:grid;min-inline-size:0}
+.studio .studio-comparison-mirror,.studio .studio-card-text-mirror{display:block;visibility:hidden;grid-area:1/1;pointer-events:none;padding:0;border:0;margin:0;min-block-size:1lh;inline-size:100%;white-space:pre-wrap;overflow-wrap:anywhere}
+.studio .studio-comparison-field,.studio .studio-card-text{position:absolute;inset:0;block-size:100%;min-block-size:0;padding:0;border:0;margin:0;inline-size:100%;background:transparent;overflow:hidden}
+.studio .studio-comparison-input[data-kind=text] :is(.studio-comparison-field,.studio-comparison-mirror),.studio .studio-card-text-wrap :is(.studio-card-text,.studio-card-text-mirror){line-height:var(--reader-paragraph-leading)}
+.studio .studio-comparison-input[data-kind=title] :is(.studio-comparison-field,.studio-comparison-mirror){line-height:var(--leading-heading)}
+.image-hotspot-marker:is([aria-pressed=true],:focus-visible){z-index:2}

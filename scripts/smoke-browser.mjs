@@ -1109,7 +1109,9 @@ await page.locator('.studio-language-trigger').click();await page.locator('.stud
  await calc.locator('input').first().fill('4');
  assert.equal(await calc.locator('output').textContent(),'16 index');
  await calc.locator('input').last().fill('0');
- assert.equal(await calc.locator('output').textContent(),'Invalid value');
+ assert.equal(await calc.locator('output').textContent(),'—');
+ assert.equal(await calc.locator('input[aria-invalid=true]').count(),1);
+ assert.equal(await calc.locator('.visual-formula-message').textContent(),'Check the marked values.');
  await calc.locator('input').last().fill('2');
  const zoom=gallery.locator('[data-sample="image"] .visual-zoom');
  await zoom.click();
@@ -1119,11 +1121,14 @@ await page.locator('.studio-language-trigger').click();await page.locator('.stud
  assert.equal(await zoom.getAttribute('aria-pressed'),'false');
  const hotspot=gallery.locator('[data-sample="image-hotspots"]');
  await hotspot.locator('.image-hotspot-marker').first().click();
- assert.equal(await hotspot.locator('.hotspot-popover').count(),1);
+ assert.equal(await hotspot.locator('.hotspot-detail:not([hidden])').count(),1);
  assert.equal(await hotspot.locator('.hotspot-fields dt').count(),2);
- assert.equal(await hotspot.locator('.hotspot-index').count(),0);
+ assert.equal(await hotspot.locator('.hotspot-choice').count(),2);
+ await hotspot.locator('.hotspot-choice').last().click();
+ assert.match(await hotspot.locator('.hotspot-detail').innerText(),/Area B/);
  await hotspot.locator('.hotspot-close').press('Escape');
- assert.equal(await hotspot.locator('.hotspot-popover').count(),0);
+ assert.equal(await hotspot.locator('.hotspot-detail:not([hidden])').count(),0);
+ assert.ok(await hotspot.locator('.hotspot-choice').last().evaluate(el=>document.activeElement===el));
  const carousel=gallery.locator('[data-visual="gallery"] .reader-image-carousel');
  assert.equal(await carousel.locator('img').count(),1);
  assert.equal(await carousel.locator('.gallery-slide-count').textContent(),'1 / 2');

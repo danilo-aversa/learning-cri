@@ -2,16 +2,16 @@ import {createCommandPopover,bindAnchoredPopover,bindModalDialog} from './applic
 import {createReorderGrip} from './reorder-grip.js?v=1';
 import {createApplicationUI} from './application-ui.js?v=10';
 import {courseLanguages,contentLanguage} from './course-info.js?v=1';
-import {normalizedPoint,positionMarker} from "./image-hotspots.js?v=0.5.87";
+import {normalizedPoint,positionMarker} from "./image-hotspots.js?v=0.7.8-2";
 import {renderSequence} from "./reader-sequence.js?v=0.7.4";
-import {visualEditor} from "./studio-visual.js?v=0.7.4";
-import {renderVisual,renderReaderImage} from "./reader-visual.js?v=0.7.4";
+import {visualEditor} from "./studio-visual.js?v=0.7.8-2";
+import {renderVisual,renderReaderImage} from "./reader-visual.js?v=0.7.8-2";
 import {componentGroups} from "./component-registry.js?v=0.5.95";
-import {diagramEditor} from "./diagram-editor.js?v=lesson-canvas3";
+import {diagramEditor} from "./diagram-editor.js?v=0.7.8";
 import {renderComparison} from "./reader-comparison.js?v=0.7.4";
 import {iconNames} from "./icons.js?v=0.5.22";
 import {guardDelete} from "./studio-delete.js?v=0.5.11";
-import {richEditor,editSelection} from './studio-rich.js?v=canonical-command1';
+import {richEditor,editSelection} from './studio-rich.js?v=0.7.8';
 import {visualTypes} from "./reader-visual-schema.js?v=teacherflow3";
 // Teaching Studio UI. The serializable draft is the only authoring source of truth.
 import {createDraft,createStep,createBlock,blockTypes,clone,uid,bi,resourceIndex,move,duplicateStep,duplicateBlock,diagnose,compileDraft,compilePreview,historyFor,validImage,pilotFor,parseDraft,safeId,visualPreviewBlock} from './studio-core.js?v=visual-canvas1';
@@ -144,11 +144,11 @@ export function createStudio(ctx){
     const placeholder=isTitle?tr('Titolo del concetto','Concept title'):tr('Scrivi la spiegazione…','Write the explanation…');
     let captured=false;
     // The invisible mirror provides intrinsic height in browsers without field-sizing.
-    const mirror=h('span',{class:'studio-comparison-mirror','aria-hidden':'true'});
+    const mirror=h(isTitle?'h4':'p',{class:'studio-comparison-mirror','aria-hidden':'true'});
     const fit=value=>{mirror.textContent=(value||placeholder)+'\u200b'};
     const input=h('textarea',{class:'studio-comparison-field '+(isTitle?'studio-comparison-title':'studio-comparison-text'),rows:1,maxlength:12000,'aria-label':name,placeholder,onFocus:()=>{captured=false},onInput:e=>{fit(e.target.value);if(getCourse()!==c||drafts()[id]!==d)return;if(!captured){hist.push(d);captured=true;setStatus()}item[key][lang]=e.target.value;persist(d)}});
     input.value=str(item[key]);fit(input.value);
-    return h('div',{class:'studio-comparison-input','data-kind':key},mirror,input);
+    return h('div',{class:'studio-comparison-input','data-kind':key,'data-didactic-surface':'true'},mirror,input);
    }
    function picker(item,k){
     const label=tr('Scegli icona','Choose icon')+' '+(k+1),current=item.icon||'book-open';
@@ -265,7 +265,7 @@ export function createStudio(ctx){
    }else if(b.type==='rich'||b.type==='heading'){
     b.content[lang]??=[{text:''}];
     let captured=false;
-    content=richEditor({h,icon,tr,lang,segments:()=>b.content[lang],terms:()=>d.terms,resources,termTypes,label:b.type==='heading'?tr('Titolo','Heading'):tr('Testo','Text'),
+    content=richEditor({h,icon,tr,lang,didactic:true,segments:()=>b.content[lang],terms:()=>d.terms,resources,termTypes,label:b.type==='heading'?tr('Titolo','Heading'):tr('Testo','Text'),
      notify:ctx.notify,onHistory:revert,onFocus:()=>{captured=false},onInput:next=>{if(getCourse()!==c||drafts()[id]!==d)return;if(!captured){hist.push(d);captured=true;setStatus()}b.content[lang]=next;persist(d)},
      onEdit:(next,ref)=>mutate(()=>{b.content[lang]=next;if(ref)d.terms[ref]??={category:'concept',fields:[]}}),
      onCreate:(data,sel)=>{const ref=uid('concept'),next=editSelection(b.content[lang],sel.start,sel.end,{ref});if(!next){ctx.notify(tr('Seleziona solo testo (massimo 120 caratteri).','Select only text (maximum 120 characters).'));return null}mutate(()=>{d.concepts.push({id:ref,title:data.title,text:data.text,source:data.source});d.terms[ref]={category:data.category,fields:[]};b.content[lang]=next});return ref}});
@@ -281,7 +281,7 @@ export function createStudio(ctx){
     const mirror=h('span',{class:'studio-card-text-mirror','aria-hidden':'true'});
     const fit=value=>{mirror.textContent=(value||placeholder)+'\u200b'};
     const input=h('textarea',{class:'studio-card-text',rows:1,maxlength:12000,'aria-label':label,placeholder,onFocus:()=>{captured=false},onInput:e=>{fit(e.target.value);if(getCourse()!==c||drafts()[id]!==d)return;if(!captured){hist.push(d);captured=true;setStatus()}b.text[lang]=e.target.value;persist(d)}});
-    input.value=str(b.text);fit(input.value);content=h('div',{class:'studio-card-text-wrap'},mirror,input);
+    input.value=str(b.text);fit(input.value);content=h('div',{class:'studio-card-text-wrap','data-didactic-surface':'true'},mirror,input);
    }else content=textBox(tr('Contenuto','Content'),b,'text');
    // Plain text remains plain; pedagogical cards keep the Reader's own visual heading.
    const pedagogical=['key-points','recap','example','warning'].includes(b.type);
