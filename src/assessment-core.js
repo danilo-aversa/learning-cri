@@ -44,13 +44,16 @@ export function questionErrors(q){
  if(q.type==='visual'&&(!/^data:image\/(?:png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/.test(q.image||'')||q.image.length>350000||!bilingual(q.alt)))e.push('image/alt');
  return e;
 }
+export function questionTopics(q){return [...new Set([q.topic||q.objective,...(Array.isArray(q.tags)?q.tags:[])].filter(text))]}
+const topicKey=v=>v.normalize('NFKC').trim().replace(/\s+/gu,' ').toLowerCase();
+const hasTopic=(q,topics)=>questionTopics(q).some(t=>topics.has(topicKey(t)));
 export function legacyBank(course){
  return course.questions.map(q=>{
   const c=course.concepts.find(c=>c.id===q.concept),overlays=[course.readerPilot,...Object.values(course.readerLessons||{})].filter(Boolean);
   const overlay=overlays.find(p=>p.steps?.some(s=>s.question===q.id||s.recovery?.question===q.id||s.questions?.includes(q.id)));
   const lesson=course.lessons.find(l=>l.id===overlay?.lessonId||l.blocks?.some(b=>b.ref===q.id));
   const options=q.options.map((label,i)=>({id:'o'+i,label}));
-  return {id:q.id,revision:1,type:'single',prompt:q.prompt,options,correct:['o'+q.correct],objective:q.concept||q.moduleId||q.id,topic:q.tags?.[0]||q.concept||q.moduleId||q.id,moduleId:q.moduleId||lesson?.moduleId||'',lessonId:lesson?.id||'',difficulty:1,cognitive:'recall',importance:'ordinary',weight:1,expectedSeconds:0,source:c?.source||'legacy',explanation:q.explanation||c?.text||q.options[q.correct],status:'published',estimated:true};
+  return {id:q.id,revision:1,type:'single',prompt:q.prompt,options,correct:['o'+q.correct],objective:q.concept||q.moduleId||q.id,topic:q.tags?.[0]||q.concept||q.moduleId||q.id,...(Array.isArray(q.tags)?{tags:[...q.tags]}:{}),moduleId:q.moduleId||lesson?.moduleId||'',lessonId:lesson?.id||'',difficulty:1,cognitive:'recall',importance:'ordinary',weight:1,expectedSeconds:0,source:c?.source||'legacy',explanation:q.explanation||c?.text||q.options[q.correct],status:'published',estimated:true};
  });
 }
 export function bankFor(course,overrides=[]){const m=new Map(legacyBank(course).map(q=>[q.id,q]));for(const q of overrides)if(!questionErrors(q).length)m.set(q.id,q);return [...m.values()]}
@@ -88,8 +91,8 @@ export function mastery(sessions,bank,now=Date.now()){
  });
 }
 export function generate(bank,input,sessions=[],rng=Math.random,now=Date.now()){
- const config=configuration(input),m=new Map(mastery(sessions,bank,now).map(x=>[x.objective,x]));
- let pool=shuffle(bank.filter(q=>q.status==='published'&&!questionErrors(q).length&&q.difficulty>=config.min&&q.difficulty<=config.max&&(!config.moduleId||q.moduleId===config.moduleId)&&(!config.lessonId||q.lessonId===config.lessonId)&&(!config.topics.length||config.topics.includes(q.topic))&&config.types.includes(q.type)&&(!config.strictOptions||!['single','scenario','visual','multiple'].includes(q.type)||q.options.length>=config.options&&(q.type!=='multiple'||q.correct.length<config.options))),rng);
+ const config=configuration(input),m=new Map(mastery(sessions,bank,now).map(x=>[x.objective,x])),topics=new Set(config.topics.map(topicKey));
+ let pool=shuffle(bank.filter(q=>q.status==='published'&&!questionErrors(q).length&&q.difficulty>=config.min&&q.difficulty<=config.max&&(!config.moduleId||q.moduleId===config.moduleId)&&(!config.lessonId||q.lessonId===config.lessonId)&&(!topics.size||hasTopic(q,topics))&&config.types.includes(q.type)&&(!config.strictOptions||!['single','scenario','visual','multiple'].includes(q.type)||q.options.length>=config.options&&(q.type!=='multiple'||q.correct.length<config.options))),rng);
  if(['recovery','adaptive','review'].includes(config.mode))pool.sort((a,b)=>{
   const priority=q=>{const x=m.get(q.objective);return config.mode==='review'?(x?.due?2:0)+(x?.n?1:0):x?.state==='weak'?4:x?.state==='insufficient'?3:x?.due?2:1};
   return priority(b)-priority(a);
@@ -117,9 +120,19 @@ export function remaining(s,now=Date.now()){
  return Math.min(a,b);
 }
 function closeClock(s,now){s.elapsed[s.index]=elapsed(s,now);s.openedAt=null}
-export function draft(s,value){if(s.status!=='active'||s.answers[s.index]&&!s.config.revisit)return;const i=s.index;if(Object.hasOwn(s.drafts,i)&&JSON.stringify(s.drafts[i])!==JSON.stringify(value))s.changes[i]=(s.changes[i]||0)+1;s.drafts[i]=clone(value)}
+export function draft(s,value){if(s.status!=='active'||s.answers[s.index]&&(!s.config.revisit||s.answers[s.index].status==='timeout'))return;const i=s.index;if(Object.hasOwn(s.drafts,i)&&JSON.stringify(s.drafts[i])!==JSON.stringify(value))s.changes[i]=(s.changes[i]||0)+1;s.drafts[i]=clone(value)}
 export function hint(s){if(s.status!=='active'||!s.config.hints||!s.items[s.index].hint||s.answers[s.index])return false;s.hints[s.index]=(s.hints[s.index]||0)+1;return true}
 const norm=(s,l)=>String(s).normalize('NFKC').trim().replace(/\s+/g,' ').toLocaleLowerCase(l);
+// Reject malformed responses without turning them into scored learner errors.
+export function validResponse(q,value){
+ if(!q)return false;
+ if(q.type==='completion'||q.type==='open')return typeof value==='string'&&value.trim().length>0;
+ const allowed=new Set(q.options?.map(o=>o.id)||[]);
+ if(q.type==='matching')return !!value&&typeof value==='object'&&!Array.isArray(value)&&Object.keys(value).length===q.pairs.length&&q.pairs.every(p=>Object.hasOwn(value,p.id)&&allowed.has(value[p.id]));
+ if(q.type==='ordering'||q.type==='multiple')return Array.isArray(value)&&value.length>0&&unique(value)&&value.every(v=>allowed.has(v))&&(q.type!=='ordering'||value.length===allowed.size);
+ return allowed.has(value);
+}
+export function totalExpired(s,now=Date.now()){return s.config.totalSeconds>0&&s.startedAt!==null&&now-s.startedAt>=s.config.totalSeconds*1000}
 export function grade(q,value,lang='it'){
  if(q.type==='open')return {status:'pending',credit:null};
  let correct=false;
@@ -131,13 +144,19 @@ export function grade(q,value,lang='it'){
  return {status:'graded',credit:correct?1:0};
 }
 export function submit(s,value,{lang='it',confidence=null,now=Date.now(),timeout=false}={}){
- if(s.status!=='active'||s.answers[s.index]&&!s.config.revisit)return false;
- const i=s.index,q=s.items[i];timeout=timeout||remaining(s,now)<=0;
+ if(s.status!=='active')return false;
+ const i=s.index,q=s.items[i],previous=s.answers[i],expired=totalExpired(s,now);
+ // Do not replace a confirmed answer when the overall deadline expires.
+ if(expired&&previous){finish(s,now,'time-limit');return true}
+ if(previous&&(!s.config.revisit||previous.status==='timeout'||timeout))return false;
+ timeout=timeout||remaining(s,now)<=0;
+ if(!timeout&&!validResponse(q,value))return false;
  const result=timeout?{status:'timeout',credit:0}:grade(q,value,lang);
  closeClock(s,now);
  if(s.skipped)delete s.skipped[i];
  s.answers[i]={...result,value:timeout?null:clone(value),lang,confidence:int(confidence,1,5)?confidence:null,hints:s.hints[i]||0,changes:s.changes[i]||0,ms:s.elapsed[i],at:now,revealedBefore:!!s.answers[i]&&s.config.feedback==='immediate',timedOut:timeout};
- if(s.config.stopOnErrors&&summary(s).errors>allowedErrors(s))finish(s,now,'error-limit');
+ if(expired)finish(s,now,'time-limit');
+ else if(s.config.stopOnErrors&&summary(s).errors>allowedErrors(s))finish(s,now,'error-limit');
  else if(s.config.mode==='adaptive'&&result.status==='graded')adaptNext(s,result.credit);
  return true;
 }
@@ -229,7 +248,14 @@ export function profileMetrics(sessions,bank,now=Date.now()){
 export function validSession(s){
  if(!s||!validId(s.id)||s.status!=='finished'||!Number.isFinite(s.createdAt)||!Array.isArray(s.items)||!s.items.length||s.items.length>200||!s.items.every(q=>!questionErrors(q).length)||!s.answers||typeof s.answers!=='object')return false;
  try{configuration(s.config)}catch{return false}
- return s.items.every((q,i)=>{const a=s.answers[i];return a&&['graded','pending','skipped','timeout'].includes(a.status)&&(a.status==='pending'?q.type==='open'&&a.credit===null:[0,.5,1].includes(a.credit))&&Number.isFinite(a.at)&&(a.ms==null||Number.isFinite(a.ms)&&a.ms>=0)});
+ return !Array.isArray(s.answers)&&Object.keys(s.answers).length===s.items.length&&s.items.every((q,i)=>{
+  const a=s.answers[i];if(!a||!['graded','pending','skipped','timeout'].includes(a.status)||!Number.isFinite(a.at)||a.ms!=null&&(!Number.isFinite(a.ms)||a.ms<0))return false;
+  if(a.status==='skipped'||a.status==='timeout')return a.credit===0&&a.value===null;
+  if(!validResponse(q,a.value))return false;
+  if(a.status==='pending')return q.type==='open'&&a.credit===null;
+  if(q.type==='open')return [0,.5,1].includes(a.credit);
+  return a.credit===grade(q,a.value,a.lang==='en'?'en':'it').credit;
+ });
 }
 
 
@@ -283,8 +309,8 @@ export function comparableTests(sessions,reference){
 }
 export function recoveryCandidates(bank,reference){
  if(reference?.status!=='finished')return [];
- const topics=new Set(resultDetails(reference).topics.filter(g=>g.incorrect||g.skipped).map(g=>g.topic));
- return bank.filter(q=>q.status==='published'&&!questionErrors(q).length&&topics.has(q.topic||q.objective)&&q.type!=='open');
+ const topics=new Set(reference.items.flatMap((q,i)=>{const a=reference.answers[i];return !a||a.status==='skipped'||a.status!=='pending'&&a.credit!==1?questionTopics(q).map(topicKey):[]}));
+ return bank.filter(q=>q.status==='published'&&!questionErrors(q).length&&hasTopic(q,topics)&&q.type!=='open');
 }
 export function generateRecovery(bank,reference,sessions=[],rng=Math.random,now=Date.now()){
  if(reference?.status!=='finished'||!resultDetails(reference).topics.some(g=>g.incorrect||g.skipped))throw Error('no-recovery-topics');

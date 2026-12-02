@@ -211,6 +211,7 @@ try{
  await page.getByRole('button',{name:'Avanti',exact:true}).click();
  await page.getByLabel('Falso',{exact:true}).check();
  await page.waitForFunction(()=>__qb.calls.some(c=>c[0]==='typed-answer'&&c[1]==='boolean'));
+ await page.getByText('2 / 5 risposte registrate',{exact:true}).waitFor();
  await page.getByRole('button',{name:'Avanti',exact:true}).click();
  await page.getByLabel('X',{exact:true}).selectOption('1');
  await page.getByLabel('Y',{exact:true}).selectOption('2');
