@@ -2618,3 +2618,14 @@ ol.content-list{list-style-type:decimal}
  .reader-table-wrap thead{display:table-header-group}
  .reader-table-wrap tr{break-inside:avoid}
 }
+
+/* Keep the paper handbook compact and its question/source groups intact.
+   A formula is one semantic unit, including its numerator and denominator. */
+@media print{
+ .manual-print-preview.stack,.manual-print-preview .stack,.lesson-print-preview.stack,.lesson-print-preview .print-section.stack,.lesson-print-preview .lesson-document.stack{gap:var(--space-3)}
+ .manual-print-preview .print-section,.lesson-print-preview .print-section{margin-block-end:var(--space-3)}
+ .manual-print-preview .print-source,.lesson-print-preview .print-source{break-inside:avoid}
+ .manual-print-preview h3,.lesson-print-preview h3{break-after:avoid}
+ .manual-print-preview .content-list,.lesson-print-preview .content-list{break-inside:avoid}
+ .reader-gallery-page .gallery-specimen[data-sample=formula],.reader-visual[data-visual=formula],.visual-equation{break-inside:avoid!important;page-break-inside:avoid!important}
+}

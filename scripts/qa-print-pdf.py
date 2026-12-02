@@ -51,6 +51,12 @@ for name, markers in CASES.items():
     for marker in markers:
         if marker not in full_text:
             errors.append(name + ": missing expected content: " + marker)
+    if name == "manual-a4" and len(pages) > 1 and report["word_counts"][-1] < 20:
+        errors.append(name + ": nearly empty trailing page")
+    if name == "reader-components":
+        rendered_pages = run("pdftotext", "-layout", str(path), "-").split("\f")
+        if not any(all(marker in page for marker in ("Interactive formula", "P×V×E", "R =", "12 index")) for page in rendered_pages):
+            errors.append(name + ": formula is incomplete or fragmented across pages")
     # Rasterize all pages for actual visual acceptance. Never infer visual quality
     # merely from extractable words or a successful Chromium PDF call.
     subprocess.run(["pdftoppm", "-r", "90", "-png", str(path), str(OUT / name)], check=True)

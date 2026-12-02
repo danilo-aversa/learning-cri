@@ -661,7 +661,7 @@ function bootstrap({demo,validate,score,moveBlock,initialState,normalizeState,sh
    const sections=demo.lessons.map(l=>h("section",{class:"print-section stack"},h("h2",{},loc(l.title)),lessonPaper(l)));
    const questionIds=new Set(demo.lessons.flatMap(l=>{const p=pilotFor(demo,l.id);return p?p.steps.flatMap(s=>s.questions||[s.question,s.recovery?.question].filter(Boolean)):l.blocks.filter(b=>b.type==="question").map(b=>b.ref)}));
    const solutions=demo.questions.filter(q=>questionIds.has(q.id)).map(q=>h("p",{},loc(q.prompt)+" — "+loc(q.options[q.correct])));
-   return h("article",{class:"reading stack"},heading(t("printTitle"),"course"),h("p",{},courseTitle()),h("p",{class:"small muted"},disclaimer()),h("div",{class:"screen-only"},actions(btn(t("print"),()=>window.print(),true,"printer"))),sections,h("section",{class:"stack"},h("h2",{},t("solutions")),solutions,h("h2",{},t("sources")),Object.keys(demo.sources).map(id=>source(id,true))));
+   return h("article",{class:"reading stack manual-print-preview"},heading(t("printTitle"),"course"),h("p",{},courseTitle()),h("p",{class:"small muted"},disclaimer()),h("div",{class:"screen-only"},actions(btn(t("print"),()=>window.print(),true,"printer"))),sections,h("section",{class:"stack"},h("h2",{},t("solutions")),solutions,h("h2",{},t("sources")),Object.keys(demo.sources).map(id=>source(id,true))));
  }
  const studio=createStudio({h,icon,btn,heading,stack,actions,loc,t,goto,save,render,getState:()=>state,getCourse:()=>demo,saveStatus:()=>({error:storageError,reason:saveReason}),notify:status,cloudWikiEnabled:cloudAccountEnabled});
  let studioSlidePreviewCleanup=()=>{};
