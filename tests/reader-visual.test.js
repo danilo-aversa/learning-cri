@@ -52,10 +52,17 @@ test("classification is absent from the authoring catalog, but saved groups rema
  assert.deepEqual(parse([match]).steps[0].blocks[0].pairs,match.pairs);
 });
 
-import {lineChartScale,chartGeometry} from '../src/reader-chart.js';
+import {lineChartScale,chartGeometry,chartAxisLabels} from '../src/reader-chart.js';
 test('line charts use readable ticks, cover zero and preserve point mapping',()=>{
  assert.deepEqual(lineChartScale([8,15,12]),{max:15,ticks:[0,5,10,15]});
  assert.deepEqual(lineChartScale([0,0]),{max:1,ticks:[0,1]});
  const small=lineChartScale([.1,.2,.3]);assert.ok(small.max>=.3&&small.ticks.length<=6);
  assert.equal(chartGeometry([8,15,12],'line')[1].y,30);
+});
+
+test('fractional bars are normalized to their actual maximum',()=>{
+ assert.deepEqual(chartGeometry([.1,.2,.4],'bar'),[25,50,100]);assert.deepEqual(chartGeometry([0,0],'bar'),[0,0]);
+});
+test('direct line labels are used only when they fit the horizontal axis',()=>{
+ assert.deepEqual(chartAxisLabels(['Day 1','Day 2','Day 3']),['Day 1','Day 2','Day 3']);assert.equal(chartAxisLabels(Array(16).fill('Long date')),null);assert.equal(chartAxisLabels(['','B']),null);
 });

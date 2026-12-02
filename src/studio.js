@@ -3,12 +3,12 @@ import {createReorderGrip} from './reorder-grip.js?v=1';
 import {createApplicationUI} from './application-ui.js?v=10';
 import {courseLanguages,contentLanguage} from './course-info.js?v=1';
 import {normalizedPoint,positionMarker} from "./image-hotspots.js?v=0.5.87";
-import {renderSequence} from "./reader-sequence.js?v=0.5.69";
-import {visualEditor} from "./studio-visual.js?v=lesson-canvas6";
-import {renderVisual,renderReaderImage} from "./reader-visual.js?v=lesson-canvas5";
+import {renderSequence} from "./reader-sequence.js?v=0.7.4";
+import {visualEditor} from "./studio-visual.js?v=0.7.4";
+import {renderVisual,renderReaderImage} from "./reader-visual.js?v=0.7.4";
 import {componentGroups} from "./component-registry.js?v=0.5.95";
 import {diagramEditor} from "./diagram-editor.js?v=lesson-canvas3";
-import {renderComparison} from "./reader-comparison.js?v=0.5.30";
+import {renderComparison} from "./reader-comparison.js?v=0.7.4";
 import {iconNames} from "./icons.js?v=0.5.22";
 import {guardDelete} from "./studio-delete.js?v=0.5.11";
 import {richEditor,editSelection} from './studio-rich.js?v=canonical-command1';
@@ -126,7 +126,7 @@ export function createStudio(ctx){
   const stepMenu=dropdown(plus,[Object.keys(stepTypes).filter(type=>type!=='final'||!d.steps.some(s=>s.type==='final')).map(type=>[t('step_'+type),stepTypes[type],()=>addStep(type)]),ui.clipboard?.kind==='step'?[[tr('Incolla step','Paste step'),'clipboard',()=>mutate(()=>{const n=duplicateStep(ui.clipboard.value);if(d.steps.length>=50||n.type==='final'&&d.steps.some(x=>x.type==='final'))return;const last=d.steps.findIndex(x=>x.type==='final');d.steps.splice(last<0?d.steps.length:last,0,n);ui.step=n.id;ui.tab='lesson'}),d.steps.length>=50]]:[]],addLabel);
   const reorder=(from,to)=>{if(from<0||to<0||from===to||to>=d.steps.length)return;mutate(()=>{const [m]=d.steps.splice(from,1);d.steps.splice(to,0,m)})};
   const linkStep=()=>h('span',{class:'step-link completed','aria-hidden':'true'},h('span',{class:'step-link-fill'}));
-  const strip=h('div',{class:'studio-stepper'},h('nav',{class:'step-strip studio-step-strip','aria-label':tr('Struttura della lezione','Lesson structure')},h('div',{class:'step-track'},d.steps.flatMap((item,i)=>{
+  const strip=h('div',{class:'studio-stepper'},h('nav',{class:'step-strip studio-step-strip',tabindex:'0','aria-label':tr('Struttura della lezione','Lesson structure')},h('div',{class:'step-track'},d.steps.flatMap((item,i)=>{
    const current=ui.tab==='lesson'&&item.id===step?.id;
    const tile=h('button',{type:'button',class:'step-tile completed studio-step-row'+(current?' current':''),'data-studio-step':item.id,draggable:true,'aria-current':current?'step':null,'aria-label':(i+1)+' · '+stepName(item),title:stepName(item),
     onClick:()=>goStep(item),onDragStart:e=>{ui.drag={kind:'step',id:item.id};e.currentTarget.classList.add('studio-dragging');e.dataTransfer.effectAllowed='move';e.dataTransfer.setData('text/plain',item.id)},
@@ -205,7 +205,7 @@ export function createStudio(ctx){
    return h('div',{class:'studio-inline-table-editor'},h('div',{class:'reader-table-wrap',tabindex:'0',role:'region','aria-label':tr('Tabella','Table')},table));
   }
   function itemsEditor(b){
-   const edit=(value,k)=>h('div',{class:'studio-inline-list-row'},inlineItem(value,tr('Voce','Item')+' '+(k+1),{onKeydown:e=>{if(e.key==='Enter'&&!e.shiftKey&&b.items.length<12){e.preventDefault();mutate(()=>b.items.splice(k+1,0,bi()));requestAnimationFrame(()=>document.getElementById('studio-block-body-'+b.id)?.querySelectorAll('.studio-inline-item')[k+1]?.focus({preventScroll:true}))}}}),itemControls(b.items,k));
+   const edit=(value,k)=>h('div',{class:'studio-inline-list-row'},inlineItem(value,tr('Voce','Item')+' '+(k+1),{onKeydown:e=>{if(e.key==='Enter'&&!e.isComposing&&!e.shiftKey&&b.items.length<12){e.preventDefault();mutate(()=>b.items.splice(k+1,0,bi()));requestAnimationFrame(()=>document.getElementById('studio-block-body-'+b.id)?.querySelectorAll('.studio-inline-item')[k+1]?.focus({preventScroll:true}))}}}),itemControls(b.items,k));
    const list=b.type==='sequence'?renderSequence(b.items.map(str),{h,label:blockName(b.type),editCell:(_,i)=>edit(b.items[i],i)}):h(b.type==='list'&&b.ordered?'ol':'ul',{class:b.type==='list'?'content-list reader-content-list studio-inline-list':'reader-list studio-inline-list'},b.items.map((v,k)=>h('li',{},edit(v,k))));
    return h('div',{class:'studio-inline-items'},list);
   }
