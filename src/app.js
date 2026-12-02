@@ -49,7 +49,7 @@ import {createTeacherWorkspace} from './teacher-workspace-service.js?v=course-qu
 import {createTeacherWorkspaceView} from './teacher-workspace-ui.js?v=0.7.8';
 import {createSharedPracticeService,createSharedPracticeView} from './shared-practice.js?v=application-ui6';
 import {verifyClassroomQuestions} from './classroom-question-bank.js?v=qb4';
-const RELEASE = '0.7.9';
+const RELEASE = '0.7.10';
 const cloudAccountEnabled=document.querySelector('meta[name=cloud-auth]')?.content==='enabled';
 const homeworkCloudEnabled=cloudAccountEnabled&&document.querySelector('meta[name=homework-cloud]')?.content==='enabled';
 function bootstrap({demo,validate,score,moveBlock,initialState,normalizeState,shuffled,translate,direction}){

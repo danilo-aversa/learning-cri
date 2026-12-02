@@ -75,4 +75,25 @@ try{
  }
  await desktop.close();
  console.log('PASS borderless text entry: hover/focus fills, stable dimensions, keyboard outline, validation, themes, contrast and didactic exclusion');
+ const modules=await browser.newPage({viewport:{width:1280,height:800}});
+ await modules.setContent('<style>'+css+'</style><main><button id="outside">Outside</button><div class="personal-program-static"><section class="teacher-module"><details class="programme-module-disclosure"><summary class="teacher-module-head">Read-only module</summary><p>Lesson</p></details></section></div><section class="teacher-module"><div class="teacher-module-head" id="edit-head"><button id="toggle" type="button" aria-expanded="false">Toggle module</button></div></section></main>');
+ const summaryModule=modules.locator('.programme-module-disclosure>summary'),editHead=modules.locator('#edit-head'),toggle=modules.locator('#toggle');
+ await toggle.evaluate(e=>e.addEventListener('click',()=>e.setAttribute('aria-expanded',String(e.getAttribute('aria-expanded')!=='true'))));
+ const bg=el=>el.evaluate(e=>getComputedStyle(e).backgroundColor);
+ for(const theme of ['light','dark']){
+  await modules.evaluate(theme=>document.documentElement.dataset.theme=theme,theme);
+  for(const [header,control] of [[summaryModule,summaryModule],[editHead,toggle]]){
+   await modules.locator('#outside').click();await modules.mouse.move(0,0);
+   await modules.waitForFunction(e=>getComputedStyle(e).backgroundColor==='rgba(0, 0, 0, 0)',await header.elementHandle());
+   await control.hover();await modules.waitForFunction(e=>getComputedStyle(e).backgroundColor!=='rgba(0, 0, 0, 0)',await header.elementHandle());
+   await control.click();await modules.mouse.move(0,0);
+   assert.ok(await control.evaluate(e=>document.activeElement===e),'click retains native focus');
+   await modules.waitForFunction(e=>getComputedStyle(e).backgroundColor==='rgba(0, 0, 0, 0)',await header.elementHandle());
+   assert.equal(await bg(header),'rgba(0, 0, 0, 0)',theme+' header clears after pointer leaves despite focus');
+  }
+  await modules.locator('#outside').click();await modules.keyboard.press('Tab');assert.ok(await summaryModule.evaluate(e=>e.matches(':focus-visible')),'keyboard focus remains visible');
+  const before=await summaryModule.evaluate(e=>e.parentElement.open);await modules.keyboard.press('Enter');assert.notEqual(await summaryModule.evaluate(e=>e.parentElement.open),before,'keyboard can still toggle module');
+ }
+ await modules.close();
+ console.log('PASS module headers: hover clears after click and mouse leave in read and edit mode, light and dark, keyboard disclosure preserved');
 }finally{await browser.close()}

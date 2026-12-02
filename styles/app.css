@@ -2075,7 +2075,9 @@ ol.content-list{list-style-type:decimal}
 .teacher-builder-grip:hover{color:var(--accent)}
 .teacher-module-head,.teacher-lesson-row{position:relative;transition:background-color var(--motion) var(--motion-ease);border-radius:0}
 .teacher-module-head{border-radius:calc(var(--br-standard) - var(--stroke)) calc(var(--br-standard) - var(--stroke)) 0 0}
-.teacher-module-head:hover,.teacher-module-head:focus-within,.teacher-lesson-row:hover,.teacher-lesson-row:focus-within{background:var(--tint)}
+/* Module highlighting follows the pointer, not persistent click focus. Keyboard focus keeps the global focus ring. */
+@media(hover:hover) and (pointer:fine){.teacher-module-head:hover{background:var(--tint)}}
+.teacher-lesson-row:hover,.teacher-lesson-row:focus-within{background:var(--tint)}
 .teacher-module-head{padding:var(--space-1) var(--space-2)}
 .teacher-detail .teacher-module-name>input{background:transparent;border-color:transparent}
 .teacher-detail .teacher-module-name>input:is(:hover,:focus-visible){background:var(--surface);border-color:var(--control-border)}
@@ -2532,7 +2534,7 @@ ol.content-list{list-style-type:decimal}
 .personal-catalogue-row:has(.personal-catalogue-open)>.personal-catalogue-action{display:none}
 .personal-catalogue-open:disabled{cursor:default}
 
-/* Compact course programme: visible module metrics, native disclosure and shared expandable edit command. */
+/* Compact course programme: disclosure-scoped module metrics and shared expandable edit command. */
 .personal-program-static .programme-module-disclosure>summary{list-style:none;cursor:pointer;min-block-size:var(--target)}
 .personal-program-static .programme-module-disclosure>summary::-webkit-details-marker{display:none}
 @media(hover:hover) and (pointer:fine){.personal-program-static .programme-module-disclosure>summary:hover{background:var(--tint)}}
@@ -2863,7 +2865,6 @@ button.question-list-open:hover,button.question-list-open:focus-visible{backgrou
 /* Programme and Questions: course catalogue language, compact metadata and focused editor. */
 .programme-module-disclosure:not([open])>summary,.teacher-module.is-collapsed>.teacher-module-head{border-radius:calc(var(--br-standard) - var(--stroke))}
 .personal-program-static .programme-module-disclosure>summary{cursor:pointer}
-.personal-program-static .programme-module-disclosure>summary:hover{background:var(--tint)}
 .teacher-lesson-name{display:flex;align-items:center;justify-content:space-between;gap:var(--space-2)}
 .teacher-lesson-name>strong{flex:1;min-inline-size:0}
 .teacher-lesson-pending{color:var(--error);font-size:var(--font-small);font-weight:var(--weight-medium);text-align:end;flex:none;white-space:nowrap}
