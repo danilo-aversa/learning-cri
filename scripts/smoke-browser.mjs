@@ -833,7 +833,11 @@ await page.locator('.studio-language-trigger').click();await page.locator('.stud
  await page.reload();await page.locator('.answer-outcome.failure').waitFor();assert.equal(await page.locator('.answer-outcome.is-new').count(),0);await button('Continue').click();await page.locator('.reader-step').getByText('Review this concept',{exact:true}).waitFor();
  await page.reload();await page.locator('.reader-step').getByText('Review this concept',{exact:true}).waitFor();
  await page.locator('.reader-step input[type=radio][value="'+sample.questions[1].correct+'"]').check();await button('Check').click();await page.locator('.answer-outcome.success.is-new').waitFor();assert.equal(await page.locator('.answer-outcome.success .outcome-label').innerText(),'Correct!');assert.ok(await page.locator('.answer-outcome.success .outcome-symbol').evaluate(e=>getComputedStyle(e).backgroundColor==='rgb(22, 118, 68)'));await page.screenshot({path:'qa/reader-answer-success.png'});
- await page.locator('.reader-recovery-history > summary').click();assert.ok(await page.locator('.reader-recovery-history .feedback-correction').first().isVisible());assert.match(await page.locator('.reader-recovery-history .feedback-correction').first().innerText(),/Your answer/);await page.locator('.reader-recovery-history > summary').click();
+ const recoveryHistory=page.locator('.reader-recovery-history'),recoveryToggle=recoveryHistory.locator(':scope > summary');
+ await recoveryToggle.click();await page.locator('.reader-recovery-history[open]').waitFor();await recoveryHistory.locator('.feedback-correction').first().waitFor({state:'visible'});
+ assert.match(await recoveryHistory.locator('.feedback-correction').first().innerText(),/Your answer/);
+ await recoveryToggle.click();await page.locator('.reader-recovery-history[open]').waitFor({state:'detached'});
+ assert.ok(await recoveryHistory.locator('.feedback-correction').first().isHidden());
  await button('Continue').click();await page.getByRole('heading',{name:'Pilot recap'}).waitFor();
  await button('Continue').click();
  const seenFinal=[],givenFinal=[];
