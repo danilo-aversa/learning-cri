@@ -1,3 +1,4 @@
+import {validQuestionTags} from './course-questions.js?v=0.7.15';
 import {parseCourseInfo,courseLanguages,courseTextValid} from './course-info.js?v=1';
 import {visibilityFields,questionVisibilityFields} from './classroom-visibility.js?v=classroom2';
 import {parseWikiMeta} from './wiki-core.js?v=wiki3';
@@ -21,7 +22,7 @@ export function parseCoursePackage(raw){
  if(!Object.keys(sources).length||Object.keys(sources).length>1000)fail();
  const concepts=list(d.concepts,1000).map(c=>{if(!Object.hasOwn(sources,c.source))fail();return{id:c.id,title:bi(c.title),text:bi(c.text),source:c.source}}),cids=unique(concepts);
  for(let i=0;i<concepts.length;i++)if(d.concepts[i].wiki!==undefined)concepts[i].wiki=parseWikiMeta(d.concepts[i].wiki,concepts,sources,concepts[i].id);
- const questions=list(d.questions,2000).map(q=>{const options=list(q.options,8).map(bi);if(options.length<2||!Number.isInteger(q.correct)||q.correct<0||q.correct>=options.length||!cids.has(q.concept)||!mids.has(q.moduleId))fail();return{id:q.id,prompt:bi(q.prompt),options,correct:q.correct,concept:q.concept,moduleId:q.moduleId,...(q.explanation?{explanation:bi(q.explanation)}:{})}}),qids=unique(questions);
+ const questions=list(d.questions,2000).map(q=>{const options=list(q.options,8).map(bi);if(options.length<2||!Number.isInteger(q.correct)||q.correct<0||q.correct>=options.length||!mids.has(q.moduleId)||q.concept!==undefined&&!cids.has(q.concept)||q.tags!==undefined&&!validQuestionTags(q.tags)||q.concept===undefined&&q.tags===undefined)fail();return{id:q.id,prompt:bi(q.prompt),options,correct:q.correct,...(q.concept!==undefined?{concept:q.concept}:{}),...(q.tags!==undefined?{tags:[...q.tags]}:{}),moduleId:q.moduleId,...(q.explanation?{explanation:bi(q.explanation)}:{})}}),qids=unique(questions);
  const blockIds=new Set();
  const lessons=list(d.lessons,500).map(l=>{
   if(!mids.has(l.moduleId)||!Number.isSafeInteger(l.version)||l.version<1)fail();

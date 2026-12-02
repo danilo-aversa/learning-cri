@@ -1,8 +1,8 @@
 import {courseLanguages,contentLanguage} from './course-info.js?v=2';
 import {renderModuleDisclosure} from './course-programme-ui.js?v=0.7.11';
 import {bindModalDialog} from './application-overlays.js?v=1';
-import {newCourseQuestion,saveCourseQuestion,removeCourseQuestion,questionReferenceCount,importCourseQuestion} from './course-questions.js?v=1';
-export function createCourseQuestionsPanel({h,icon,ui,course,language,loc,editable,active,save,search,copy,onSaved,refreshIcons,openModules=new Set(),initialQuery='',onQueryChange=null}){
+import {newCourseQuestion,saveCourseQuestion,removeCourseQuestion,questionReferenceCount,importCourseQuestion,normalizeQuestionTag,questionTagKey,questionTags,validQuestionTags} from './course-questions.js?v=0.7.15';
+export function createCourseQuestionsPanel({h,icon,ui,course,language,loc,editable,active,save,search,copy,onSaved,refreshIcons,suggestTags=async()=>[],openModules=new Set(),initialQuery='',onQueryChange=null}){
  const tr=(it,en)=>language()==='en'?en:it,langs=courseLanguages(course);
  const root=h('div',{class:'stack course-questions-panel'}),list=h('div',{class:'question-list teacher-question-groups teacher-builder-modules'}),count=h('span',{class:'small muted',role:'status'});
  const query=h('input',{type:'search',class:'search-input',placeholder:tr('Cerca domanda…','Search questions…'),'aria-label':tr('Cerca domanda','Search questions')});
@@ -11,7 +11,8 @@ export function createCourseQuestionsPanel({h,icon,ui,course,language,loc,editab
  const prompt=q=>loc(q.prompt)||q.id;
  const meta=q=>loc(course.modules.find(m=>m.id===q.moduleId)?.title)||null;
  const errorText=e=>({
-  'question-mapping':tr('Seleziona un modulo e un concetto con una fonte valida.','Select a module and a concept with a valid source.'),
+  'question-mapping':tr('Seleziona un modulo.','Select a module.'),
+  'question-tags':tr('Aggiungi almeno un tag (massimo 20, 120 caratteri ciascuno).','Add at least one tag (up to 20, 120 characters each).'),
   'question-text':tr('Completa domanda e spiegazione in tutte le lingue del corso.','Complete the question and explanation in all course languages.'),
   'question-options':tr('Completa almeno due risposte e seleziona quella corretta.','Complete at least two answers and select the correct one.'),
   'question-duplicate-options':tr('Le risposte devono essere distinte.','Answers must be distinct.'),
@@ -21,7 +22,7 @@ export function createCourseQuestionsPanel({h,icon,ui,course,language,loc,editab
  const row=(text,action,{extra=null,glyph='circle-help'}={})=>h('button',{type:'button',class:'teacher-lesson-row teacher-question-row',onClick:action},h('span',{class:'teacher-lesson-marker','aria-hidden':'true'},icon(glyph)),h('span',{class:'teacher-lesson-name'},h('strong',{},text)),extra?h('span',{class:'teacher-question-row-meta small muted'},extra):null,h('span',{class:'teacher-question-row-action','aria-hidden':'true'},icon(glyph==='download'?'download':'notebook-pen')));
  const redrawList=()=>{
   const needle=query.value.trim().toLocaleLowerCase();
-  const found=course.questions.filter(q=>[q.prompt?.it,q.prompt?.en,meta(q)].some(x=>String(x||'').toLocaleLowerCase().includes(needle)));
+  const found=course.questions.filter(q=>[q.prompt?.it,q.prompt?.en,meta(q),...questionTags(course,q,language())].some(x=>String(x||'').toLocaleLowerCase().includes(needle)));
   count.textContent=found.length+' '+tr(found.length===1?'domanda':'domande',found.length===1?'question':'questions');
   const known=new Set(course.modules.map(m=>m.id)),groups=course.modules.map((m,i)=>({id:m.id,index:i,title:loc(m.title)||m.id,questions:found.filter(q=>q.moduleId===m.id)}));
   const unmapped=found.filter(q=>!known.has(q.moduleId));
@@ -47,16 +48,29 @@ export function createCourseQuestionsPanel({h,icon,ui,course,language,loc,editab
   const q=original?JSON.parse(JSON.stringify(original)):imported?importCourseQuestion(course,imported):newCourseQuestion(course);
   q.explanation??={it:'',en:''};
   const title=original?editable?tr('Modifica domanda','Edit question'):tr('Domanda','Question'):tr('Nuova domanda','New question');
-  const m=modal(title,'editor');let lang=contentLanguage(course,language());
+  const m=modal(title,'editor');let lang=contentLanguage(course,language());q.tags=questionTags(course,q,lang);
+  let tagDraft='';
   const live=()=>current()&&m.dialog.open;
   // Textareas follow their content rather than reserving three blank lines.
   const textInput=(label,value,update,kind)=>{const input=h('textarea',{rows:1,class:'course-question-text course-question-text--'+kind,maxlength:12000,lang,placeholder:label,'aria-label':label,disabled:!editable,onInput:e=>{update(e.target.value);fit(e.target)}});input.value=value||'';return input};
   const fit=input=>{if(globalThis.CSS?.supports('field-sizing','content'))return;input.style.height='auto';input.style.height=input.scrollHeight+'px'};
+  const localTags=()=>[...course.questions.flatMap(item=>questionTags(course,item,lang)),...course.concepts.flatMap(c=>[c.title?.[lang],c.title?.it,c.title?.en])].map(normalizeQuestionTag).filter(t=>t&&t.length<=120);
+  function tagControl(){
+   const pills=h('div',{class:'course-question-tag-pills'}),suggestions=h('div',{class:'course-question-tag-suggestions',role:'listbox',id:'question-tag-suggestions',hidden:true});
+   let matches=[],chosen=-1,seq=0,timer;
+   const input=h('input',{type:'text',value:tagDraft,maxlength:120,placeholder:tr('Scrivi un tag e premi Invio','Type a tag and press Enter'),'aria-label':tr('Tag','Tags'),role:'combobox','aria-autocomplete':'list','aria-controls':'question-tag-suggestions','aria-expanded':'false',autocomplete:'off',disabled:!editable});
+   const close=()=>{seq++;clearTimeout(timer);matches=[];chosen=-1;suggestions.hidden=true;input.setAttribute('aria-expanded','false');input.removeAttribute('aria-activedescendant')};
+   const paintPills=()=>{pills.replaceChildren(...q.tags.map(t=>h('span',{class:'course-question-tag'},t,editable?h('button',{type:'button','aria-label':tr('Rimuovi tag ','Remove tag ')+t,onClick:()=>{q.tags=q.tags.filter(x=>x!==t);paintPills();input.focus()}},icon('x')):null)));refreshIcons(pills)};
+   const add=value=>{const t=normalizeQuestionTag(value);if(!t||t.length>120||q.tags.length>=20&&!q.tags.some(x=>questionTagKey(x)===questionTagKey(t)))return false;if(!q.tags.some(x=>questionTagKey(x)===questionTagKey(t)))q.tags.push(t);tagDraft='';input.value='';close();paintPills();input.focus();return true};
+   const paint=values=>{const needle=questionTagKey(input.value),used=new Set(q.tags.map(questionTagKey)),seen=new Set();matches=values.map(normalizeQuestionTag).filter(t=>{const k=questionTagKey(t);if(!k||t.length>120||used.has(k)||seen.has(k)||!k.includes(needle))return false;seen.add(k);return true}).sort((a,b)=>Number(!questionTagKey(a).startsWith(needle))-Number(!questionTagKey(b).startsWith(needle))||a.localeCompare(b,lang)).slice(0,8);chosen=-1;suggestions.replaceChildren(...matches.map((t,i)=>h('div',{id:'question-tag-option-'+i,role:'option','aria-selected':'false',class:'course-question-tag-suggestion',onPointerdown:e=>e.preventDefault(),onClick:()=>add(t)},t)));suggestions.hidden=!matches.length;input.setAttribute('aria-expanded',String(!!matches.length));input.removeAttribute('aria-activedescendant')};
+   const search=()=>{tagDraft=input.value;close();if(!normalizeQuestionTag(tagDraft))return;const ticket=seq,local=localTags();paint(local);timer=setTimeout(async()=>{try{const remote=await suggestTags(tagDraft);if(ticket===seq&&live()&&input.isConnected&&document.activeElement===input)paint([...local,...remote])}catch{}},160)};
+   input.addEventListener('input',search);input.addEventListener('focus',()=>{if(input.value)search()});input.addEventListener('blur',close);
+   input.addEventListener('keydown',e=>{if(e.isComposing)return;if(e.key==='Escape'&&!suggestions.hidden){e.preventDefault();e.stopPropagation();close();return}if(e.key==='ArrowDown'||e.key==='ArrowUp'){if(!matches.length)return;e.preventDefault();chosen=(chosen+(e.key==='ArrowDown'?1:matches.length-1)+matches.length)%matches.length;for(let i=0;i<suggestions.children.length;i++)suggestions.children[i].setAttribute('aria-selected',String(i===chosen));input.setAttribute('aria-activedescendant','question-tag-option-'+chosen);return}if(e.key==='Enter'){e.preventDefault();if(!input.value.trim())return;const exact=matches.find(t=>questionTagKey(t)===questionTagKey(input.value));if(!add(chosen>=0?matches[chosen]:exact||input.value))m.feedback.textContent=errorText({code:'question-tags'});}else if(e.key==='Backspace'&&!input.value&&q.tags.length){q.tags.pop();paintPills()}});
+   paintPills();return h('div',{class:'course-question-tag-editor'},h('span',{class:'small'},tr('Tag','Tags')),pills,h('div',{class:'course-question-tag-entry'},input,suggestions));
+  }
     function renderEditor(){
    const languageChoice=langs.length>1?h('div',{class:'course-question-language actions',role:'group','aria-label':tr('Lingua del contenuto','Content language')},langs.map(l=>h('button',{type:'button',class:'btn studio-language-option','aria-label':l==='it'?'Italiano':'English','aria-pressed':String(l===lang),onClick:()=>{if(lang===l)return;lang=l;renderEditor();m.headerTools.querySelector('[aria-pressed=true]')?.focus()}},h('span',{class:'studio-language-flag flag-'+l,'aria-hidden':'true'})))):null;
    const modules=ui.choice([['',tr('Seleziona modulo','Select module')],...course.modules.map(m=>[m.id,loc(m.title)||m.id])],q.moduleId||'',{'aria-label':tr('Modulo','Module'),disabled:!editable,onChange:e=>q.moduleId=e.target.value});
-   const concepts=ui.choice([['',tr('Seleziona concetto','Select concept')],...course.concepts.filter(c=>Object.hasOwn(course.sources,c.source)).map(c=>[c.id,loc(c.title)||c.id])],q.concept||'',{'aria-label':tr('Concetto verificato','Assessed concept'),disabled:!editable,onChange:e=>q.concept=e.target.value});
-   const sourceText=h('p',{class:'small muted'});const source=()=>{const c=course.concepts.find(x=>x.id===q.concept),s=course.sources[c?.source];sourceText.textContent=s?[tr('Fonte: ','Source: '),loc(s.title),s.pages?' · '+s.pages:''].join(''):''};source();concepts.addEventListener('change',source);
    const section=(label,glyph,children,tools=null,variant='')=>h('section',{class:'course-question-editor-section '+variant},h('div',{class:'teacher-builder-section-head reader-step-header reader-step-header-content'},h('h3',{},icon(glyph),label),tools),h('div',{class:'course-question-section-content'},children));
    const addAnswer=editable?ui.headerCommand(tr('Aggiungi risposta','Add answer'),()=>{q.options.push({it:'',en:''});renderEditor();m.body.querySelector('.course-question-option:last-child textarea')?.focus()},'plus',{disabled:q.options.length>=8}):null;
    const answers=h('div',{class:'course-question-options',role:'group','aria-label':tr('Seleziona la risposta corretta','Select the correct answer')},q.options.map((o,i)=>{
@@ -69,11 +83,11 @@ export function createCourseQuestionsPanel({h,icon,ui,course,language,loc,editab
      section(tr('Risposte','Answers'),'list-checks',[h('p',{class:'small muted course-question-answer-hint'},tr('Seleziona la risposta corretta.','Select the correct answer.')),answers],addAnswer)),
     h('div',{class:'course-question-editor-side'},
      section(tr('Spiegazione','Explanation'),'file-text',textInput(tr('Spiegazione della risposta','Answer explanation'),q.explanation[lang],v=>q.explanation[lang]=v,'explanation')),
-     section(tr('Programma','Programme'),'link',[h('div',{class:'course-question-mapping'},ui.field(tr('Modulo','Module'),modules,{variant:'builder'}),ui.field(tr('Concetto verificato','Assessed concept'),concepts,{variant:'builder'})),sourceText,!course.modules.length||!course.concepts.length?h('p',{class:'small muted'},tr('Il programma deve contenere almeno un modulo e un concetto con fonte.','The programme needs at least one module and a sourced concept.')):null])));
+     section(tr('Programma','Programme'),'link',[h('div',{class:'course-question-mapping'},ui.field(tr('Modulo','Module'),modules,{variant:'builder'}),tagControl()),!course.modules.length?h('p',{class:'small muted'},tr('Crea prima un modulo nel programma.','Create a programme module first.')):null])));
    const remove=editable&&original?ui.command(tr('Elimina','Delete'),async()=>{
     if(!live()||m.busy)return;try{const next=removeCourseQuestion(course,original.id);if(!confirm(tr('Eliminare questa domanda dal corso?','Delete this question from the course?')))return;await commit(next)}catch(e){if(live())m.feedback.textContent=errorText(e)}
    },false,'trash-2',{disabled:questionReferenceCount(course,original.id)>0,title:questionReferenceCount(course,original.id)>0?tr('Domanda utilizzata nelle lezioni','Question used in lessons'):tr('Elimina','Delete')}):null;
-   const form=h('form',{id:'course-question-editor-form',class:'course-question-editor-form',onSubmit:async e=>{e.preventDefault();if(!live()||m.busy||!editable)return;try{await commit(saveCourseQuestion(course,q,original?.id??null))}catch(e){if(live())m.feedback.textContent=errorText(e)}}},fields);
+   const form=h('form',{id:'course-question-editor-form',class:'course-question-editor-form',onSubmit:async e=>{e.preventDefault();if(!live()||m.busy||!editable)return;try{const pending=normalizeQuestionTag(tagDraft);if(pending&&!q.tags.some(t=>questionTagKey(t)===questionTagKey(pending)))q.tags.push(pending);if(!validQuestionTags(q.tags))throw Object.assign(Error('question-tags'),{code:'question-tags'});await commit(saveCourseQuestion(course,q,original?.id??null))}catch(e){if(live())m.feedback.textContent=errorText(e)}}},fields);
    m.headerTools.replaceChildren(...(languageChoice?[languageChoice]:[]));
    m.footer.replaceChildren(remove||h('span',{}),ui.endActions(ui.command(tr('Annulla','Cancel'),m.close,false,'x'),editable?ui.submitCommand(tr('Salva','Save'),'save',{form:'course-question-editor-form'}):null));
    m.body.replaceChildren(form);for(const input of m.body.querySelectorAll('textarea'))fit(input);refreshIcons(m.dialog);

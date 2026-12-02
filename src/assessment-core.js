@@ -50,7 +50,7 @@ export function legacyBank(course){
   const overlay=overlays.find(p=>p.steps?.some(s=>s.question===q.id||s.recovery?.question===q.id||s.questions?.includes(q.id)));
   const lesson=course.lessons.find(l=>l.id===overlay?.lessonId||l.blocks?.some(b=>b.ref===q.id));
   const options=q.options.map((label,i)=>({id:'o'+i,label}));
-  return {id:q.id,revision:1,type:'single',prompt:q.prompt,options,correct:['o'+q.correct],objective:q.concept,topic:q.concept,moduleId:q.moduleId||lesson?.moduleId||'',lessonId:lesson?.id||'',difficulty:1,cognitive:'recall',importance:'ordinary',weight:1,expectedSeconds:0,source:c?.source||'legacy',explanation:q.explanation||c?.text||q.options[q.correct],status:'published',estimated:true};
+  return {id:q.id,revision:1,type:'single',prompt:q.prompt,options,correct:['o'+q.correct],objective:q.concept||q.moduleId||q.id,topic:q.tags?.[0]||q.concept||q.moduleId||q.id,moduleId:q.moduleId||lesson?.moduleId||'',lessonId:lesson?.id||'',difficulty:1,cognitive:'recall',importance:'ordinary',weight:1,expectedSeconds:0,source:c?.source||'legacy',explanation:q.explanation||c?.text||q.options[q.correct],status:'published',estimated:true};
  });
 }
 export function bankFor(course,overrides=[]){const m=new Map(legacyBank(course).map(q=>[q.id,q]));for(const q of overrides)if(!questionErrors(q).length)m.set(q.id,q);return [...m.values()]}

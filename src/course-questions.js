@@ -4,14 +4,27 @@ import {courseLanguages,courseTextValid} from './course-info.js?v=2';
 const clone=x=>JSON.parse(JSON.stringify(x));
 const bi=()=>({it:'',en:''});
 const normalized=v=>String(v||'').normalize('NFKC').toLowerCase().replace(/[‘’]/g,"'").replace(/[‐‑‒–—]/g,'-').trim().replace(/\s+/g,' ').replace(/[?!.,;:…]+$/,'').replace(/[,;:!?]+(?= )/g,'');
+export const normalizeQuestionTag=v=>typeof v==='string'?v.normalize('NFKC').trim().replace(/\s+/gu,' '):'';
+export const questionTagKey=v=>normalizeQuestionTag(v).toLowerCase();
+export function validQuestionTags(tags){
+ return Array.isArray(tags)&&tags.length>=1&&tags.length<=20&&tags.every(t=>typeof t==='string'&&t===normalizeQuestionTag(t)&&t.length>=1&&t.length<=120&&!/[\x00-\x1f\x7f]/u.test(t))&&new Set(tags.map(questionTagKey)).size===tags.length;
+}
+export function questionTags(course,q,lang='it'){
+ if(Array.isArray(q.tags))return [...q.tags];
+ const c=course.concepts.find(c=>c.id===q.concept),label=normalizeQuestionTag(c?.title?.[lang]||c?.title?.it||c?.title?.en);
+ return label?[label.slice(0,120)]:[];
+}
 const fail=code=>{const e=Error(code);e.code=code;throw e};
 export function newCourseQuestion(course,id='question-'+crypto.randomUUID()){
- return {id,prompt:bi(),options:[bi(),bi()],correct:0,explanation:bi(),moduleId:course.modules.length===1?course.modules[0].id:'',concept:course.concepts.length===1?course.concepts[0].id:''};
+ return {id,prompt:bi(),options:[bi(),bi()],correct:0,explanation:bi(),moduleId:course.modules.length===1?course.modules[0].id:'',tags:[]};
 }
 export function questionProblem(course,q){
  const langs=courseLanguages(course);
  if(!q||typeof q.id!=='string'||!q.id.match(/^[A-Za-z0-9][A-Za-z0-9_-]{0,80}$/))return 'invalid-question';
- if(!course.modules.some(m=>m.id===q.moduleId)||!course.concepts.some(c=>c.id===q.concept&&Object.hasOwn(course.sources,c.source)))return 'question-mapping';
+ if(!course.modules.some(m=>m.id===q.moduleId))return 'question-mapping';
+ const legacy=course.concepts.some(c=>c.id===q.concept&&Object.hasOwn(course.sources,c.source));
+ if(q.concept!==undefined&&!legacy)return 'question-mapping';
+ if(q.tags!==undefined&&!validQuestionTags(q.tags)||!legacy&&q.tags===undefined)return 'question-tags';
  if(!courseTextValid(q.prompt,langs,12000)||!courseTextValid(q.explanation,langs,12000))return 'question-text';
  if(!Array.isArray(q.options)||q.options.length<2||q.options.length>8||!Number.isInteger(q.correct)||q.correct<0||q.correct>=q.options.length||q.options.some(o=>!courseTextValid(o,langs,12000)))return 'question-options';
  for(const lang of langs)if(new Set(q.options.map(o=>normalized(o[lang]))).size!==q.options.length)return 'question-duplicate-options';
@@ -52,5 +65,5 @@ export function removeCourseQuestion(course,id){
  const next=clone(course);next.questions=next.questions.filter(q=>q.id!==id);return next;
 }
 export function importCourseQuestion(course,payload){
- return {...newCourseQuestion(course,payload.id),prompt:clone(payload.prompt),options:clone(payload.options),correct:payload.correct,explanation:clone(payload.explanation)};
+ return {...newCourseQuestion(course,payload.id),prompt:clone(payload.prompt),options:clone(payload.options),correct:payload.correct,explanation:clone(payload.explanation),tags:validQuestionTags(payload.tags)?clone(payload.tags):[]};
 }
