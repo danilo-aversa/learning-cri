@@ -11,7 +11,7 @@ import {diagramEditor} from "./diagram-editor.js?v=0.7.8";
 import {renderComparison} from "./reader-comparison.js?v=0.7.4";
 import {iconNames} from "./icons.js?v=0.5.22";
 import {guardDelete} from "./studio-delete.js?v=0.5.11";
-import {richEditor,editSelection} from './studio-rich.js?v=canonical-command1';
+import {richEditor,editSelection} from './studio-rich.js?v=0.7.8';
 import {visualTypes} from "./reader-visual-schema.js?v=teacherflow3";
 // Teaching Studio UI. The serializable draft is the only authoring source of truth.
 import {createDraft,createStep,createBlock,blockTypes,clone,uid,bi,resourceIndex,move,duplicateStep,duplicateBlock,diagnose,compileDraft,compilePreview,historyFor,validImage,pilotFor,parseDraft,safeId,visualPreviewBlock} from './studio-core.js?v=visual-canvas1';
@@ -265,7 +265,7 @@ export function createStudio(ctx){
    }else if(b.type==='rich'||b.type==='heading'){
     b.content[lang]??=[{text:''}];
     let captured=false;
-    content=richEditor({h,icon,tr,lang,segments:()=>b.content[lang],terms:()=>d.terms,resources,termTypes,label:b.type==='heading'?tr('Titolo','Heading'):tr('Testo','Text'),
+    content=richEditor({h,icon,tr,lang,didactic:true,segments:()=>b.content[lang],terms:()=>d.terms,resources,termTypes,label:b.type==='heading'?tr('Titolo','Heading'):tr('Testo','Text'),
      notify:ctx.notify,onHistory:revert,onFocus:()=>{captured=false},onInput:next=>{if(getCourse()!==c||drafts()[id]!==d)return;if(!captured){hist.push(d);captured=true;setStatus()}b.content[lang]=next;persist(d)},
      onEdit:(next,ref)=>mutate(()=>{b.content[lang]=next;if(ref)d.terms[ref]??={category:'concept',fields:[]}}),
      onCreate:(data,sel)=>{const ref=uid('concept'),next=editSelection(b.content[lang],sel.start,sel.end,{ref});if(!next){ctx.notify(tr('Seleziona solo testo (massimo 120 caratteri).','Select only text (maximum 120 characters).'));return null}mutate(()=>{d.concepts.push({id:ref,title:data.title,text:data.text,source:data.source});d.terms[ref]={category:data.category,fields:[]};b.content[lang]=next});return ref}});

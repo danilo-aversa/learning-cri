@@ -133,6 +133,7 @@ try{
    return result;
   };
   const editorPlain=await plainMeasure('editor');
+  assert.ok(await page.locator('[data-studio-block="qa-rich"] .studio-writing,[data-studio-block="qa-heading"] .studio-writing').evaluateAll(nodes=>nodes.every(el=>el.closest('[data-didactic-surface]')&&parseFloat(getComputedStyle(el).borderLeftWidth)===0&&parseFloat(getComputedStyle(el).borderRightWidth)===0)),'rich fields have no management border geometry');
   const diagramScene=async(stage)=>stage.evaluate(el=>{
    // Studio reserves extra work area around the graph. Convert relative node
    // offsets back to the authored logical coordinate system before comparing.
