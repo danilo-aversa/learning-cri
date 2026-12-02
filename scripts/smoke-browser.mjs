@@ -1056,7 +1056,7 @@ await page.locator('.studio-language-trigger').click();await page.locator('.stud
  assert.equal(await rotor.evaluate(el=>getComputedStyle(el).transitionDuration),'0s');
  await page.emulateMedia({reducedMotion:'no-preference'});
   const warning=gallery.locator('[data-sample="warning"] .block-symbol');
- assert.equal(await warning.evaluate(el=>getComputedStyle(el).animationIterationCount),'infinite');
+ assert.equal(await warning.evaluate(el=>getComputedStyle(el).animationName),'none','warning emphasis is static even when motion is enabled');
  await page.emulateMedia({reducedMotion:'reduce'});
  assert.equal(await warning.evaluate(el=>getComputedStyle(el).animationName),'none');
  await page.emulateMedia({reducedMotion:'no-preference'});
