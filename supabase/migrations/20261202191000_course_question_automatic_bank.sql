@@ -299,7 +299,6 @@ create trigger qb_sync_course_classification after update of type_code on public
  for each row execute function cri_question_private.sync_course_question_type();
 revoke all on function cri_question_private.sync_course_question_type() from public,anon,authenticated;
 
-  if jsonb_typeof(rec.q) is distinct from 'object' or coalesce(rec.q->>'id','') !~ '^[A-Za-z0-9][A-Za-z0-9_-]{0,80}
 create table cri_question_private.course_question_copies(
  id text primary key check(id ~ '^question-[0-9a-f-]{36}$'),
  destination_course_uid uuid not null references public.cri_courses(id),
