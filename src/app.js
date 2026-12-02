@@ -49,7 +49,7 @@ import {createTeacherWorkspace} from './teacher-workspace-service.js?v=teacherfl
 import {createTeacherWorkspaceView} from './teacher-workspace-ui.js?v=canonical-command1';
 import {createSharedPracticeService,createSharedPracticeView} from './shared-practice.js?v=application-ui6';
 import {verifyClassroomQuestions} from './classroom-question-bank.js?v=qb4';
-const RELEASE = '0.6.12';
+const RELEASE = '0.6.13';
 const cloudAccountEnabled=document.querySelector('meta[name=cloud-auth]')?.content==='enabled';
 const homeworkCloudEnabled=cloudAccountEnabled&&document.querySelector('meta[name=homework-cloud]')?.content==='enabled';
 function bootstrap({demo,validate,score,moveBlock,initialState,normalizeState,shuffled,translate,direction}){
@@ -701,9 +701,13 @@ function bootstrap({demo,validate,score,moveBlock,initialState,normalizeState,sh
    studioSlidePreviewCleanup=()=>{dispose();dispose=()=>{}};
    return stack(actions(readerBtn,slidesBtn),reader,preview);
  }
+ function previewPage(banner,content){
+   const title=content.querySelector('.page-heading');
+   return stack(title,banner,content);
+ }
  function previewStudio(id){
    if(!studioSandbox)return studio.editor(id);
-   return h("div",{class:"stack"},h("div",{class:"studio-preview-banner screen-only"},h("div",{},h("strong",{},t("studioPreview")),h("p",{class:"small"},t("studioPreviewNote")),studioSandbox.missingComparisonFields?h("p",{class:"small",role:"status"},t("studioComparisonPreviewIncomplete")):null),btn(t("studioReturn"),()=>goto("editor/"+id),false,"arrow-left")),studioPreviewContent(id));
+   return previewPage(h("div",{class:"studio-preview-banner screen-only"},h("div",{},h("strong",{},t("studioPreview")),h("p",{class:"small"},t("studioPreviewNote")),studioSandbox.missingComparisonFields?h("p",{class:"small",role:"status"},t("studioComparisonPreviewIncomplete")):null),btn(t("studioReturn"),()=>goto("editor/"+id),false,"arrow-left")),studioPreviewContent(id));
  }
  let localSlideRevealed=false;
  function presentation(id){
@@ -1024,7 +1028,7 @@ function bootstrap({demo,validate,score,moveBlock,initialState,normalizeState,sh
   function renderTeacherStudioPreview(id){
     const a=teacherEditing;
     if(!a||a.id!==id||!studioSandbox?.teacherStudio)return stack(heading(tr('Anteprima non disponibile','Preview unavailable'),'teacher'));
-    return stack(h('div',{class:'studio-preview-banner screen-only'},h('div',{},h('strong',{},tr('Anteprima lezione','Lesson preview')),h('p',{class:'small'},tr('Le risposte non vengono registrate.','Answers are not recorded.'))),btn(tr('Torna allo Studio','Return to Studio'),()=>goto('teacher-studio/'+id),false,'arrow-left')),studioPreviewContent(id));
+    return previewPage(h('div',{class:'studio-preview-banner screen-only'},h('div',{},h('strong',{},tr('Anteprima lezione','Lesson preview')),h('p',{class:'small'},tr('Le risposte non vengono registrate.','Answers are not recorded.'))),btn(tr('Torna allo Studio','Return to Studio'),()=>goto('teacher-studio/'+id),false,'arrow-left')),studioPreviewContent(id));
   }
   function renderTeacherStudioGallery(routeId){
     const a=teacherEditing;if(!a||String(routeId||'').split('~')[1]!==a.id||a.scope!==teacherScopeKey)return stack(heading(tr('Galleria non disponibile','Gallery unavailable'),'teacher'));
@@ -1037,7 +1041,7 @@ function bootstrap({demo,validate,score,moveBlock,initialState,normalizeState,sh
  }
  function renderTeacherPreview(id){
    if(!studioSandbox?.teacher||!teacherPreview||teacherPreview.id!==id)return stack(heading(tr('Anteprima non disponibile','Preview unavailable'),'teacher'));
-   return stack(h('div',{class:'studio-preview-banner screen-only'},h('div',{},h('strong',{},tr('Anteprima revisione','Review preview')),h('p',{class:'small'},tr('Le risposte non vengono registrate.','Answers are not recorded.'))),btn(tr('Torna alle revisioni','Return to reviews'),()=>goto(teacherReviewReturn),false,'arrow-left')),pilotLesson(id));
+   return previewPage(h('div',{class:'studio-preview-banner screen-only'},h('div',{},h('strong',{},tr('Anteprima revisione','Review preview')),h('p',{class:'small'},tr('Le risposte non vengono registrate.','Answers are not recorded.'))),btn(tr('Torna alle revisioni','Return to reviews'),()=>goto(teacherReviewReturn),false,'arrow-left')),pilotLesson(id));
  }
  let teacherAllowed=false,teacherScopeKey=null,teacherTicket=0;
  const inTeacher=()=>['teacher','teacher-preview'].includes((location.hash.slice(1)||'home').split(/[/?]/)[0])||teacherStudioRoute(location.hash.slice(1));
