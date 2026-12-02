@@ -2842,7 +2842,7 @@ ol.content-list{list-style-type:decimal}
 .teacher-programme-editor .teacher-editor-form{gap:var(--space-3)}
 
 /* Course question catalogue: the row itself opens the editor. */
-button.question-list-open{appearance:none;display:flex;width:100%;border:0;background:transparent;color:var(--text);font:inherit;text-align:start;cursor:pointer;padding:var(--space-2) var(--space-1);border-radius:0}
+button.question-list-open{appearance:none;display:flex;width:100%;border:0;background:transparent;color:var(--text);font:inherit;text-align:start;cursor:pointer;padding:var(--space-2) var(--space-2);border-radius:var(--br-standard)}
 button.question-list-open:hover,button.question-list-open:focus-visible{background:var(--tint)}
 .question-list-open>.question-list-chevron{color:var(--text-muted);flex:none}
 .course-question-dialog{position:fixed;inset:0;margin:auto;inline-size:min(42rem,calc(100% - var(--space-4)));max-block-size:calc(100dvh - var(--space-4));overflow:auto;padding:var(--space-4);border:var(--stroke) solid var(--control-border);border-radius:var(--br-large);background:var(--surface);color:var(--text);box-shadow:var(--surface-shadow)}
@@ -2859,3 +2859,58 @@ button.question-list-open:hover,button.question-list-open:focus-visible{backgrou
 
 /* Mode-changing programme commands retain the shared compact command geometry. */
 .btn[data-programme-mode][aria-disabled=true]{cursor:default;opacity:.65}
+
+/* Programme and Questions: course catalogue language, compact metadata and focused editor. */
+.programme-module-disclosure:not([open])>summary,.teacher-module.is-collapsed>.teacher-module-head{border-radius:calc(var(--br-standard) - var(--stroke))}
+.personal-program-static .programme-module-disclosure>summary{cursor:pointer}
+.personal-program-static .programme-module-disclosure>summary:hover{background:var(--tint)}
+.teacher-lesson-name{display:flex;align-items:center;justify-content:space-between;gap:var(--space-2)}
+.teacher-lesson-name>strong{flex:1;min-inline-size:0}
+.teacher-lesson-pending{color:var(--error);font-size:var(--font-small);font-weight:var(--weight-medium);text-align:end;flex:none;white-space:nowrap}
+.programme-course-overview{display:grid;gap:var(--space-3);min-inline-size:0}
+.personal-program-data{grid-template-columns:minmax(5rem,auto) minmax(0,1fr);align-items:start;gap:var(--space-3)}
+.personal-program-data>.personal-program-title dd{font-weight:var(--weight-medium)}
+.personal-program-data dt,.programme-extra-grid dt{font-size:var(--font-small);font-weight:var(--weight-medium);color:var(--text-muted)}
+.personal-program-description dd{line-height:var(--leading)}
+.programme-extra-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--space-3);margin:0}
+.programme-extra-grid>div{min-inline-size:0;display:grid;gap:var(--space-1)}
+.programme-extra-grid dd{margin:0;white-space:pre-wrap;overflow-wrap:anywhere}
+.teacher-course-meta-grid{grid-template-columns:minmax(8rem,12rem) minmax(0,1fr);align-items:start;gap:var(--space-3)}
+.course-questions-panel>.question-list,.course-question-import-results .question-list{gap:var(--space-1)}
+.course-questions-panel .question-list>li,.course-question-import-results .question-list>li{border:0;min-inline-size:0}
+button.question-list-open.personal-catalogue-row{display:flex;align-items:center;gap:var(--space-3);border:var(--stroke) solid transparent;padding:var(--space-2);border-radius:var(--br-standard)}
+.question-list-open>.symbol{border-radius:50%;flex:none}
+.course-questions-panel>.teacher-questions-toolbar>.actions{margin-inline-start:auto}
+.course-questions-panel>p,.course-questions-panel>.small{margin:0;color:var(--text-muted)}
+.course-question-dialog{padding:0;overflow:hidden;inline-size:min(44rem,calc(100% - var(--space-4)));max-block-size:calc(100dvh - var(--space-4));grid-template-rows:auto minmax(0,1fr) auto auto}
+.course-question-dialog[open]{display:grid}
+.course-question-dialog-head,.course-question-dialog-footer{padding:var(--space-3) var(--space-4);background:var(--surface);display:flex;align-items:center;justify-content:space-between;gap:var(--space-2)}
+.course-question-dialog-head{border-block-end:var(--stroke) solid var(--border)}
+.course-question-dialog-head h2{margin:0;min-inline-size:0;overflow-wrap:anywhere}
+.course-question-header-actions,.course-question-header-tools{display:flex;align-items:center;gap:var(--space-2);flex:none}
+.course-question-dialog-body{min-block-size:0;min-inline-size:0;overflow:auto;overscroll-behavior:contain;padding:var(--space-4)}
+.course-question-dialog-footer{border-block-start:var(--stroke) solid var(--border)}
+.course-question-dialog-footer[hidden]{display:none}
+.course-question-feedback{margin:0;padding:var(--space-1) var(--space-4);color:var(--error)}
+.course-question-editor-fields{display:grid;gap:var(--space-4)}
+.course-question-editor-section{display:grid;gap:var(--space-2);min-inline-size:0}
+.course-question-editor-section+section{padding-block-start:var(--space-3);border-block-start:var(--stroke) solid var(--border)}
+.course-question-editor-section>h3{display:flex;align-items:center;gap:var(--space-2);margin:0;font-size:var(--font-body);font-weight:var(--weight-medium)}
+.course-question-editor-section>h3>.icon{color:var(--text-muted);inline-size:1.15em;block-size:1.15em}
+.course-question-editor-section :is(textarea,select){min-inline-size:0;width:100%;font-size:var(--font-body);font-weight:var(--weight-normal)}
+.course-question-editor-section textarea{resize:vertical;min-block-size:0}
+.course-question-answer-hint{margin:0}
+.course-question-options{display:grid;gap:var(--space-1)}
+.course-question-option{align-items:center;border:0;border-radius:var(--br-standard);padding:var(--space-2);gap:var(--space-2);background:var(--surface)}
+.course-question-option:has(input:checked){background:color-mix(in srgb,var(--success) 9%,var(--surface))}
+.course-question-option>.teacher-builder-field{min-inline-size:0}
+.course-question-option .teacher-builder-field>span{font-size:var(--font-small);color:var(--text-muted)}
+.course-question-correct-control{display:grid;place-items:center;position:relative;inline-size:var(--target);block-size:var(--target);cursor:pointer}
+.course-question-correct-control>input{appearance:none;inline-size:1.5rem;block-size:1.5rem;border:var(--stroke) solid var(--control-border);border-radius:50%;margin:0;cursor:pointer;background:var(--surface)}
+.course-question-correct-control>span{position:absolute;display:none;pointer-events:none;color:var(--success)}
+.course-question-correct-control>input:checked{border-color:var(--success)}
+.course-question-correct-control>input:checked+span{display:flex}
+.course-question-add-answer{justify-self:start}
+.course-question-mapping{gap:var(--space-3)}
+.course-question-editor-section>p:empty{display:none}
+@media(max-width:36rem){.course-question-dialog{padding:0}.course-question-dialog-head,.course-question-dialog-footer,.course-question-dialog-body{padding:var(--space-3)}.course-question-dialog-footer{flex-wrap:wrap}.course-question-dialog-footer>.actions{margin-inline-start:auto}.course-question-mapping,.programme-extra-grid{grid-template-columns:minmax(0,1fr)}.teacher-course-meta-grid{grid-template-columns:minmax(0,1fr)}.teacher-lesson-name{flex-wrap:wrap}.teacher-lesson-pending{margin-inline-start:auto}.teacher-questions-toolbar>.actions{justify-content:flex-end}}

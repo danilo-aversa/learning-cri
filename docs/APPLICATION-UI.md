@@ -122,3 +122,7 @@ Course classification changes re-index under the new category without invalidati
 ### Programme mode command (0.7.7)
 
 The 0.7.5 checkbox is replaced by the canonical expandable circular command: Modifica (notebook-pen) becomes Salva (save) in the same button and fixed slot. While the pointer remains over the pill, the measured width is retained when the label shortens; the asynchronous save uses guarded aria-disabled rather than disabling the native button and collapsing its hover state. Leaving the pointer restores the standard compact geometry. Add module uses the same expandable command. Save-and-lock, permissions and failure recovery are unchanged.
+
+### Programme and question management polish (0.7.8)
+
+Module recaps are only visible while expanded. Pending lessons have a right-aligned error-coloured status. Programme overview keeps the classification, title and description visible and folds additional metadata into a native disclosure. Course question lists use the personal catalogue row style and their creation/import commands sit above the list. The question editor uses a fixed dialog header/footer, independently scrollable content, shared builder fields and an explicit selected correct answer. No question schema or server changes.
