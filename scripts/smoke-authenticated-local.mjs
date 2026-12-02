@@ -250,17 +250,22 @@ try{
   await page.waitForFunction(()=>document.querySelector('.teacher-questions-section .reader-step-heading h2')?.dataset.pageTitleTruncated!=='true');
  }
  await page.setViewportSize({width:1280,height:900});
- await page.getByRole('button',{name:'Gestisci',exact:true}).waitFor();
+ await page.getByRole('button',{name:'Nuova domanda',exact:true}).waitFor();assert.equal(await page.getByRole('button',{name:'Gestisci',exact:true}).count(),0);
  assert.equal(await page.getByText('Domande del programma selezionato. Gestisci e condividi le domande nella banca del corso.',{exact:true}).count(),0);
  assert.equal(await page.getByRole('button',{name:'Modifica nel Teaching Studio',exact:true}).count(),0);
  assert.ok(await page.locator('.teacher-questions-section .question-list-prompt').evaluateAll(nodes=>nodes.length>0&&nodes.every(n=>getComputedStyle(n).fontWeight==='400')));
  console.log('PASS actual Programme/Questions equal fixed section heights and adaptive ellipsis at 1280/390/320');
- await page.locator('.teacher-questions-section .reader-step-header').getByRole('button',{name:'Gestisci',exact:true}).click();
- await page.getByRole('heading',{name:'Banca domande',exact:true}).waitFor();
- await page.getByRole('button',{name:'Nuova domanda',exact:true}).waitFor();
- assert.equal(await page.getByRole('searchbox',{name:'Cerca un corso'}).count(),0);
- await page.getByRole('link',{name:'Indietro',exact:true}).first().click();
- await page.getByRole('navigation',{name:'Gestione del corso',exact:true}).waitFor();
+ // Direct editing is part of the course tab, with no standalone bank route.
+ await page.locator('.teacher-questions-section .question-list-open').first().click();
+ const questionDialog=page.getByRole('dialog',{name:'Modifica domanda'});await questionDialog.waitFor();
+ assert.ok(await questionDialog.getByRole('textbox',{name:'Domanda',exact:true}).inputValue());
+ await questionDialog.getByRole('button',{name:'Annulla',exact:true}).click();
+ await page.getByRole('button',{name:'Importa domanda',exact:true}).click();
+ const importDialog=page.getByRole('dialog',{name:'Importa domanda'});await importDialog.waitFor();
+ await importDialog.getByRole('checkbox',{name:'Mostra anche domande simili'}).waitFor();
+ await importDialog.getByRole('button',{name:'Chiudi',exact:true}).click();
+ assert.match(new URL(page.url()).hash,/^#teacher\/course\//);
+ assert.equal(await page.getByRole('heading',{name:'Banca domande',exact:true}).count(),0);
  await tools.getByRole('button',{name:'Edizioni',exact:true}).click();
  await page.getByText('Edizione sintetica QA',{exact:true}).first().waitFor();
  await page.getByRole('button',{name:'Gestisci edizione',exact:true}).click();
@@ -422,18 +427,22 @@ console.log('PASS real HTTP Homework authoring, direct publication, assignment, 
  assert.equal(searched.length,1);assert.equal(searched[0].revisionId,newQuestion.revisionId);
  await qb(otherTeacher,'search_course_bank',{p_course:registry.id,p_query:'Synthetic bank question',p_after:null,p_limit:50},403);
  await qb(otherTeacher,'course_bank',{p_course:registry.id,p_after:null,p_limit:50},403);
- await qb(learner,'start_practice',{p_edition:edition,p_request:uuid(),p_mode:'training',p_count:10},400);
+ // Course questions now enter the pool automatically. The independently
+ // authored fixture is still private until its historical share RPC is called.
+ const automaticPool=await qb(learner,'practice_pool',{p_edition:edition,p_after:null,p_limit:50});
+ assert.ok(automaticPool.length>0&&automaticPool.every(x=>x.id!==newQuestion.id),'automatic course pool excludes unrelated unshared legacy authoring');
  const shareParams={p_question:newQuestion.id,p_revision:newQuestion.revisionId,p_confirm_rights:true};
  await qb(reviewer,'share_direct',shareParams,403);
  await qb(otherTeacher,'share_direct',shareParams,403);
  await qb(learner,'share_direct',shareParams,403);
  const share=await qb(teacher,'share_direct',shareParams);
  assert.equal(await qb(teacher,'share_direct',shareParams),share);
- const practiceRequest={p_edition:edition,p_request:uuid(),p_mode:'training',p_count:10};
- const attempt=await qb(learner,'start_practice',practiceRequest);
+ const legacyRow=searched[0];
+ const practiceRequest={p_edition:edition,p_request:uuid(),p_mode:'training',p_count:10,p_filters:{objectives:[legacyRow.objectiveId]}};
+ const attempt=await qb(learner,'start_filtered_practice',practiceRequest);
  assert.equal(attempt.itemCount,1);assert.equal(attempt.shortfall,9);assert.ok(!('correctIndex' in attempt.items[0]));assert.equal(attempt.items[0].revisionId,newQuestion.revisionId);
  await qb(peer,'attempt',{p_attempt:attempt.id},403);
- assert.deepEqual(await qb(learner,'start_practice',practiceRequest),attempt);
+ assert.deepEqual(await qb(learner,'start_filtered_practice',practiceRequest),attempt);
  const correct=attempt.items[0].options.findIndex(o=>o.it==='Corretta');assert.ok(correct>=0);
  await qb(learner,'answer_practice',{p_attempt:attempt.id,p_position:1,p_selected:correct});
  const result=await qb(learner,'finish_practice',{p_attempt:attempt.id});

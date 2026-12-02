@@ -1,12 +1,11 @@
 import {createSectionSelection} from './application-selection.js?v=1';
 import {createReorderGrip} from './reorder-grip.js?v=1';
-import {createApplicationUI} from './application-ui.js?v=14';
+import {createApplicationUI} from './application-ui.js?v=15';
 import {createCourseTypePicker} from './course-type-picker.js?v=consolidation7';
 import {courseLanguages,contentLanguage,parseCourseInfo} from './course-info.js?v=2';
 import {diagnose,createDraft as lessonDraft} from './studio-core.js?v=teacherflow3';
 import {renderModuleRecap} from './course-programme-ui.js?v=2';
 import {blankCourseDraft,appendCourseModule,renameCourseModule,moveCourseModule,moduleReferenced,removeCourseModule,validateCourseDraftMetadata,moveCourseLesson,renameCourseLesson,reorderCourseItem} from './teacher-course-draft.js?v=teacherflow3';
-import {createQuestionBankPanel} from './question-bank-view.js?v=section-chrome1';
 import {discardStudioDocument,applyStudioDocument,splitStudioPayload,studioDocuments} from './teacher-studio-session.js?v=teacherflow3';
 import {prepareCourseRelease} from './course-release.js?v=teacherflow3';
 // The workspace consumes the same portal DOM helpers; no separate UI framework.
@@ -51,7 +50,7 @@ export function createTeacherWorkspaceView({h,btn,heading,stack,actions,icon,ser
     const ticket=generation;
     const body=h('div',{class:'teacher-dashboard stack'},h('p',{class:'small muted',role:'status','data-load-scope':'page'},tr('Verifica accesso…','Checking access…')));
     active=body;
-    const view=h('section',{class:'stack teacher-workspace'},heading(mode==='bank'?tr('Banca domande','Question bank'):mode==='editor'?tr('Programma del corso','Course programme'):mode==='versions'?tr('Versioni','Versions'):mode==='reviews'?tr('Revisioni da esaminare','Reviews to inspect'):tr('Area docente','Teacher workspace'),mode==='editor'?null:mode==='legacy'?'home':mode==='reviews'?'teacher':(courseBackRoute?.()||'courses')),body);
+    const view=h('section',{class:'stack teacher-workspace'},heading(mode==='editor'?tr('Programma del corso','Course programme'):mode==='versions'?tr('Versioni','Versions'):mode==='reviews'?tr('Revisioni da esaminare','Reviews to inspect'):tr('Area docente','Teacher workspace'),mode==='editor'?null:mode==='legacy'?'home':mode==='reviews'?'teacher':(courseBackRoute?.()||'courses')),body);
     const current=()=>ticket===generation&&active===body;
     const redraw=(target,...children)=>{if(current()){target.replaceChildren(...children.flat(Infinity).filter(x=>x!==null&&x!==undefined&&x!==false));refreshIcons(view)}};
     if(!enabled){redraw(body,notice(errors('forbidden'),true));return view}
@@ -427,12 +426,6 @@ export function createTeacherWorkspaceView({h,btn,heading,stack,actions,icon,ser
     }
     async function start(){
       try{
-        if(mode==='bank'){
-          const access=await service.access();if(!current())return;user=access.user;
-          const selectedOrg=access.organizations.find(o=>o.id===courseScope?.org&&['admin','teacher'].includes(o.role));
-          if(!selectedOrg||courseScope?.user!==user||!courseScope?.courseUid){redraw(body,notice(errors('forbidden'),true));return}
-          org=selectedOrg.id;redraw(body,createQuestionBankPanel({h,btn,icon,actions,language,service,org,role:selectedOrg.role,current,refreshIcons,setBusy:value=>{if(current())busy=value},setDirty:value=>{if(current())dirty=value},courseUid:courseScope.courseUid,reviewOnly:false,showReviewQueue:false}));return;
-        }
         const access=await service.access();if(!current())return;user=access.user;const orgs=access.organizations.filter(o=>['admin','teacher'].includes(o.role));if(!orgs.length){redraw(body,notice(errors('forbidden'),true));return}roles=new Map(orgs.map(o=>[o.id,o.role]));
         const select=h('select',{id:'teacher-organization',class:'teacher-organization-select',onChange:e=>{if(busy||!canLeave()){e.target.value=org;return}choose(e.target.value)}},orgs.map(o=>h('option',{value:o.id},o.name)));
         const orgControl=h('label',{class:'teacher-organization',for:'teacher-organization'},h('span',{class:'teacher-symbol','aria-hidden':'true'},icon('users')),h('span',{class:'teacher-org-copy'},h('span',{class:'small muted'},tr('Organizzazione','Organization')),select));
