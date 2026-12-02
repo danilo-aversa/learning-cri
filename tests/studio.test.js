@@ -1,6 +1,6 @@
 import {diagramSample} from "../src/diagram-model.js";
 import test from 'node:test';import assert from 'node:assert/strict';
-import {demo} from '../src/demo.js';import {createDraft,createStep,createBlock,diagnose,compileDraft,compilePreview,pilotFor,historyFor,linkSegment,duplicateStep,bi,parseDraft} from '../src/studio-core.js';
+import {demo} from '../src/demo.js';import {createDraft,createStep,createBlock,diagnose,compileDraft,compilePreview,pilotFor,historyFor,linkSegment,duplicateStep,bi,parseDraft,visualPreviewBlock} from '../src/studio-core.js';
 import {parseCoursePackage} from '../src/course-package.js';
 test('migration preserves authored content, flags missing final without inventing question',()=>{const d=createDraft(demo,demo.lessons[0]);assert.ok(d.steps.some(s=>s.question==='q1'));assert.equal(d.steps.at(-1).questions.length,0);assert.ok(diagnose(demo,d).some(x=>x.code==='questionMissing'));assert.equal(demo.lessons[0].blocks.length,3)});
 test('compile valid draft non-destructively, with canonical references and multiple lessons',()=>{const d=createDraft(demo,demo.lessons[0]);d.steps.at(-1).questions=['q2','q3','q4'];const p=compileDraft(demo,d);assert.equal(p.version,2);assert.equal(p.lessons[0].version,2);assert.equal(demo.version,1);assert.deepEqual(pilotFor(p,'l1').steps.at(-1).questions,['q2','q3','q4']);assert.ok(pilotFor(parseCoursePackage(JSON.stringify(p)),'l1'));const d2=createDraft(p,p.lessons[1]);d2.steps.at(-1).questions=['q4','q5','q6'];const p2=compileDraft(p,d2);assert.ok(pilotFor(p2,'l1'));assert.ok(pilotFor(p2,'l2'));});
@@ -38,3 +38,17 @@ test('unfinished third item previews without modifying the draft or weakening ex
 });
 
 test("freeform diagram draft and published course round trip",()=>{const d=createDraft(demo,demo.lessons[0]);d.steps.at(-1).questions=['q2','q3','q4'];const b={...createBlock('diagram'),...diagramSample()};d.steps[0].blocks.push(b);assert.deepEqual(parseDraft(JSON.stringify(d),demo).steps[0].blocks.at(-1),b);assert.equal(diagnose(demo,d).filter(x=>x.severity==='error').length,0);const p=compileDraft(demo,d);assert.deepEqual(pilotFor(p,'l1').steps[0].blocks.at(-1),b)});
+
+test('structured canvas preview is current-language only, read-only and validates sources',()=>{
+ const block=createBlock('timeline');
+ assert.equal(visualPreviewBlock(block,'en'),null);
+ block.title.en='Timeline';block.items[0].date.en='Day 1';block.items[0].title.en='Prepare';block.items[0].text.en='First line\nSecond line';
+ const before=JSON.stringify(block),value=visualPreviewBlock(block,'en');
+ assert.equal(value.items[0].text.en,'First line\nSecond line');
+ assert.equal(JSON.stringify(block),before);assert.notEqual(value,block);
+ assert.equal(visualPreviewBlock(block,'it'),null);
+ const ref={...createBlock('reference'),title:bi('Fonte','Source'),text:bi('Testo','Text'),source:'synthetic'};
+ assert.equal(visualPreviewBlock(ref,'en',{}),null);
+ assert.equal(visualPreviewBlock(ref,'en',{synthetic:{}}).source,'synthetic');
+ assert.equal(visualPreviewBlock(ref,'fr',{synthetic:{}}),null);
+});

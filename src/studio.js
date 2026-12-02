@@ -184,7 +184,7 @@ export function createStudio(ctx){
   function inlineItem(value,label,extra={}){
    let captured=false;
    const input=h('textarea',{class:'studio-inline-item',rows:1,maxlength:12000,'aria-label':label,placeholder:label,onFocus:()=>{captured=false},onInput:e=>{if(getCourse()!==c||drafts()[id]!==d)return;if(!captured){hist.push(d);captured=true;setStatus()}value[lang]=e.target.value;persist(d);fit()},...extra});
-   function fit(){input.style.height='auto';input.style.height=Math.max(input.scrollHeight,24)+'px'}
+   function fit(){input.style.height='auto';const line=parseFloat(getComputedStyle(input).lineHeight)||24;input.style.height=Math.max(input.scrollHeight,line)+'px'}
    input.value=str(value);requestAnimationFrame(()=>{if(input.isConnected)fit()});return input;
   }
   function itemControls(items,k,min=1){

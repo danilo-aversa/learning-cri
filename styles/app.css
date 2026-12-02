@@ -2663,7 +2663,7 @@ ol.content-list{list-style-type:decimal}
  .studio-visual-dialog-footer{inset-block-end:0;justify-content:flex-end;border-block-start:var(--stroke) solid var(--border)}
  .studio-visual-dialog>.studio-visual-editor{margin:var(--space-3);border:0;background:transparent;padding:0}
 }
-@media screen and (hover:none),(pointer:coarse){
+@media screen and (hover:none),screen and (pointer:coarse){
  .studio-block-tools>.studio-block-command{opacity:1}
  .studio-inline-controls,.studio-table-delete,.studio-comparison-tools{position:static;translate:none;opacity:1;pointer-events:auto;box-shadow:none;background:transparent;padding:0}
  .studio-inline-controls,.studio-comparison-tools{justify-content:flex-end;inline-size:auto}

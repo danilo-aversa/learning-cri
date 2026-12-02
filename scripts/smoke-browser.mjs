@@ -520,9 +520,56 @@ try{
  await button('Undo').click();await button('Redo').click();await button('Undo').click();
  await page.locator('.studio-step-row').last().click();for(const id of ['q2','q3','q4'])await page.locator('.studio-question-option input[value="'+id+'"]').check();
  await page.locator('.studio-check-command').click();assert.ok((await page.locator('.studio-diagnostics>p').first().innerText()).startsWith('0 errors'));
+ // A structured visual is configured away from the scene, then rendered by
+ // the real Reader component in the selected authoring language.
+ await page.locator('.studio-step-row').first().click();
+ await page.locator('.studio-add').filter({hasText:'Add block'}).locator('summary').click();
+ await page.locator('.studio-picker').getByRole('button',{name:'Timeline',exact:true}).click();
+ const visualConfig=page.locator('.studio-visual-dialog');
+ await visualConfig.waitFor();
+ const fillTimeline=async(title,date,event,description)=>{
+  await visualConfig.getByRole('textbox',{name:'Title',exact:true}).nth(0).fill(title);
+  await visualConfig.getByRole('textbox',{name:'Date',exact:true}).fill(date);
+  await visualConfig.getByRole('textbox',{name:'Title',exact:true}).nth(1).fill(event);
+  await visualConfig.getByRole('textbox',{name:'Description',exact:true}).fill(description);
+ };
+ await fillTimeline('Canvas timeline','Day 1','Prepare','First line\nSecond line');
+ await visualConfig.getByRole('button',{name:'Return to lesson',exact:true}).click();
+ await visualConfig.waitFor({state:'detached'});
+ const canvasTimeline=page.locator('.studio-block-body[data-block-type=timeline]');
+ const canvasVisual=canvasTimeline.locator('.reader-visual[data-visual=timeline]');
+ await canvasVisual.waitFor();
+ assert.equal(await canvasVisual.locator('.visual-timeline-description').textContent(),'First line\nSecond line');
+ assert.equal(await canvasTimeline.locator('textarea,input,.studio-visual-editor').count(),0,'configuration stays outside the scene');
+ // Both languages are independently previewable; an incomplete language is
+ // visibly marked instead of silently borrowing content from another language.
+ await page.locator('.studio-language-trigger').click();await page.locator('.studio-language-option[data-language="it"]').click();
+ await canvasTimeline.getByRole('button',{name:'Configure Timeline',exact:true}).click();
+ await visualConfig.waitFor();await fillTimeline('Cronologia canvas','Giorno 1','Preparazione','Prima riga\nSeconda riga');
+ await page.keyboard.press('Escape');await visualConfig.waitFor({state:'detached'});
+ assert.equal(await canvasVisual.locator('.visual-title').textContent(),'Cronologia canvas');
+ await page.locator('.studio-language-trigger').click();await page.locator('.studio-language-option[data-language="en"]').click();
+ await canvasVisual.waitFor();
+ const timelineBlock=canvasTimeline.locator('xpath=..');
+ await timelineBlock.locator('.studio-block-command').click();
+ await page.locator('.studio-dropdown:popover-open').getByRole('button',{name:'Edit content',exact:true}).click();
+ await visualConfig.waitFor();
+ assert.equal(await visualConfig.getByRole('textbox',{name:'Title',exact:true}).first().inputValue(),'Canvas timeline');
+ await visualConfig.getByRole('button',{name:'Return to lesson',exact:true}).click();
+ const canvasGeometry=await canvasVisual.evaluate(el=>({html:el.innerHTML,width:el.getBoundingClientRect().width,height:el.getBoundingClientRect().height,whiteSpace:getComputedStyle(el.querySelector('.visual-timeline-description')).whiteSpace}));
+ assert.equal(canvasGeometry.whiteSpace,'pre-wrap');
+ await page.locator('.studio-check-command').click();assert.ok((await page.locator('.studio-diagnostics>p').first().innerText()).startsWith('0 errors'));
  const beforePreview=await page.evaluate(()=>localStorage.getItem('learning-cri-v01'));
  await page.screenshot({path:'qa/studio-editor.png',fullPage:true});
  await button('Preview').click();await page.locator('.studio-preview-banner').waitFor();await page.getByRole('heading',{name:'A system, not a single organisation',exact:true}).first().waitFor();
+ const readerVisual=page.locator('.screen-only .reader-step .reader-visual[data-visual=timeline]');
+ await readerVisual.waitFor();
+ const readerGeometry=await readerVisual.evaluate(el=>({html:el.innerHTML,width:el.getBoundingClientRect().width,height:el.getBoundingClientRect().height,whiteSpace:getComputedStyle(el.querySelector('.visual-timeline-description')).whiteSpace}));
+ assert.equal(readerGeometry.html,canvasGeometry.html,'structured canvas uses identical Reader DOM');
+ assert.equal(readerGeometry.whiteSpace,canvasGeometry.whiteSpace);
+ assert.ok(Math.abs(readerGeometry.width-canvasGeometry.width)<2,'same visual width in Editor and Reader');
+ assert.ok(Math.abs(readerGeometry.height-canvasGeometry.height)<2,'same visual height in Editor and Reader');
+ console.log('PASS structured visual configuration outside canvas; identical Reader DOM and geometry');
  await button('Continue').click();await page.locator('.reader-step .quiz-options').waitFor();assert.equal(await page.evaluate(()=>localStorage.getItem('learning-cri-v01')),beforePreview);
  await button('Back to editor').click();await page.locator('.studio-workspace').waitFor();assert.equal(await page.locator('.studio-question-option input:checked').count(),3);
  await page.reload();await page.locator('.studio-step-row').last().click();assert.equal(await page.locator('.studio-question-option input:checked').count(),3);
@@ -569,7 +616,9 @@ try{
  await page.mouse.move(comparisonGrip.x+comparisonGrip.width/2,comparisonGrip.y+comparisonGrip.height/2);await page.mouse.down();
  await page.mouse.move(comparisonDestination.x+comparisonDestination.width/2,comparisonDestination.y+comparisonDestination.height/2,{steps:10});await page.mouse.up();
  assert.equal(await comparison.getByLabel('Title 1',{exact:true}).inputValue(),'First');
- await comparison.getByRole('button',{name:'Add item',exact:true}).click();
+ const comparisonBlock=comparison.locator('xpath=ancestor::section[@data-studio-block]');
+ await comparisonBlock.locator('.studio-block-command').click();
+ await page.locator('.studio-dropdown:popover-open').getByRole('button',{name:'Add item',exact:true}).click();
  assert.equal(await comparison.locator('.comparison-cell').count(),3);
  const lastComparison=comparison.locator('[data-comparison-index="2"]');
  await lastComparison.hover();
@@ -577,7 +626,33 @@ try{
  await deleteItem.click();assert.equal(await comparison.locator('.comparison-cell').count(),3);
  assert.equal(await deleteItem.getAttribute('data-delete-armed'),'true');
  await page.waitForTimeout(310);await deleteItem.click();assert.equal(await comparison.locator('.comparison-cell').count(),2);
+ const comparisonMeasure=()=>comparison.locator('.comparison-cell').evaluateAll(cells=>cells.map(c=>({w:c.getBoundingClientRect().width,h:c.getBoundingClientRect().height})));
+ await page.mouse.move(0,0);const comparisonBefore=await comparisonMeasure();
+ await comparison.locator('.comparison-cell').first().hover();
+ assert.deepEqual(await comparisonMeasure(),comparisonBefore,'comparison hover controls cannot change geometry');
+ assert.equal(await comparison.locator('.studio-comparison-tools').first().evaluate(e=>getComputedStyle(e).position),'absolute');
+ assert.equal(await comparison.locator('.studio-comparison-footer').count(),0);
  await page.screenshot({path:'qa/studio-comparison-inline.png',fullPage:true});
+ // Lists and tables retain the full content width; structural additions are
+ // in the block menu, not footer rows or permanent side columns.
+ for(const type of ['List','Table']){
+  await page.locator('.studio-add').filter({hasText:'Add block'}).locator('summary').click();
+  await page.locator('.studio-picker').getByRole('button',{name:type,exact:true}).click();
+ }
+ const inlineList=page.locator('.studio-block-body[data-block-type=list]');
+ await inlineList.getByRole('textbox',{name:'Item 1',exact:true}).fill('First item');
+ assert.equal(await inlineList.locator('.studio-inline-add,.studio-inline-list-mode').count(),0);
+ const listRow=inlineList.locator('.studio-inline-list-row').first();
+ assert.equal(await listRow.locator('.studio-inline-controls').evaluate(e=>getComputedStyle(e).position),'absolute');
+ const inlineTable=page.locator('.studio-block-body[data-block-type=table]');
+ assert.equal(await inlineTable.locator('.studio-inline-add,.studio-inline-table-row').count(),0);
+ const tableBody=inlineTable.locator('.reader-table-wrap');
+ assert.ok(await inlineTable.evaluate(e=>Math.abs(e.getBoundingClientRect().width-e.querySelector('.reader-table-wrap').getBoundingClientRect().width)<1));
+ const beforeRows=await inlineTable.locator('tbody tr').count();
+ await inlineTable.locator('xpath=..').locator('.studio-block-command').click();
+ await page.locator('.studio-dropdown:popover-open').getByRole('button',{name:'Add row',exact:true}).click();
+ assert.equal(await inlineTable.locator('tbody tr').count(),beforeRows+1);
+ console.log('PASS contextual list, table and comparison controls preserve scene geometry');
 await button('Actions').click();await button('Back to drafts').click();await page.locator('.studio-hub-grid').waitFor();
 
  // Exercise a new guided draft, backup/recovery, and author a new resource pair.
