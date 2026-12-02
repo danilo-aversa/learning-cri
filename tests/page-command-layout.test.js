@@ -7,7 +7,7 @@ test('Page back and primary actions share a single rounded command style',()=>{
  assert.match(css,/\.btn\.teacher-command,\.btn\.primary,\.btn\.back-link\{border-radius:var\(--br-pill\)\}/);
  assert.match(css,/\.btn\.back-link\{background:var\(--surface\);background-image:none/);
  assert.match(css,/\.page-heading-actions\{display:flex;align-items:center;flex-wrap:wrap/);
- assert.match(css,/\.teacher-workspace \.teacher-command:not\(\.primary\):not\(\.back-link\)/);
+ assert.doesNotMatch(css,/\.teacher-workspace \.teacher-command:not\(\.primary\):not\(\.back-link\)/);assert.match(css,/\.btn\.header-command/);
  for(const p of ['src/app.js','account.html','src/application-ui.js'])assert.match(read(p),/btn teacher-command back-link/);
  // Wiki delegates to the canonical heading passed by the application, not duplicated markup.
  const wiki=read('src/wiki-ui.js');assert.match(wiki,/const pageHeading=heading\(t\('library'\)/);assert.match(wiki,/const articleHeading=heading\(/);

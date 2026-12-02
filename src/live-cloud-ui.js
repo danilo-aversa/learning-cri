@@ -1,3 +1,4 @@
+import {createApplicationUI} from './application-ui.js?v=10';
 import {commandLabel,updateCommandLabel} from './application-shell.js?v=1';
 import {withBreakClock,breakText,BREAK_PRESETS} from './live-cloud-break.js?v=commandpill2';
 import {projectionWindowFeatures,attachProjectionFullscreen} from './live-cloud-projection.js?v=0.5.77';
@@ -13,7 +14,8 @@ export function createLiveCloud({h,btn,stack,actions,heading,goto,language,lesso
  const confirm=platform.confirm.bind(platform),setTimeout=platform.setTimeout.bind(platform),clearTimeout=platform.clearTimeout.bind(platform),setInterval=platform.setInterval.bind(platform),clearInterval=platform.clearInterval.bind(platform);
  const tr=(it,en)=>language()==='en'?en:it;let ctx=null,screen=null;
  function icon(name){return h('i',{'data-lucide':name,'aria-hidden':'true',class:'icon'})}
- function iconButton(name,label,fn,cls=''){return h('button',{type:'button',class:'btn live-icon-button '+cls,...commandLabel(label),onClick:fn},icon(name))}
+ const ui=createApplicationUI({h,icon});
+ function iconButton(name,label,fn,cls=''){return ui.iconButton(label,name,fn,{class:'btn live-icon-button '+cls})}
  function openScreen(){
   if(screen&&!screen.closed){screen.focus();return screen}
   try{

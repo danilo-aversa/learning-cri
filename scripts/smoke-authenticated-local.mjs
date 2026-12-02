@@ -219,7 +219,12 @@ try{
  const disclosure=page.locator('.programme-module-disclosure').first();await disclosure.locator('summary').click();await page.locator('.programme-module-disclosure[open]').first().waitFor();await disclosure.locator('.teacher-module-lessons').waitFor({state:'visible'});await disclosure.locator('summary').click();await disclosure.locator('.teacher-module-lessons').waitFor({state:'hidden'});
  assert.equal(await page.getByText('Lingua principale',{exact:true}).count(),0);assert.equal(await page.getByText('Dati del corso',{exact:true}).count(),0);
  await page.getByRole('button',{name:'Crea un’edizione',exact:true}).click();await page.getByRole('textbox',{name:'Nome edizione',exact:true}).waitFor();await page.locator('.teacher-programme-section .personal-edition-create').getByRole('button',{name:'Annulla',exact:true}).click();
- await page.getByRole('button',{name:'Modifica programma',exact:true}).click();
+ const previewButton=page.getByRole('button',{name:'Anteprima',exact:true}),editButton=page.getByRole('button',{name:'Modifica programma',exact:true});assert.ok(await previewButton.evaluate(e=>e.classList.contains('teacher-command')));assert.ok(await editButton.evaluate(e=>e.classList.contains('teacher-command')&&e.classList.contains('header-command')));assert.equal(await previewButton.evaluate(e=>getComputedStyle(e.parentElement).justifyContent),'flex-end');
+ await editButton.click();
+ await page.locator('.teacher-builder-footer').waitFor();
+ assert.equal(await page.locator('.teacher-builder-bar button[type=submit]').count(),0);
+ assert.equal(await page.locator('.teacher-builder-footer .actions-end').evaluate(e=>getComputedStyle(e).justifyContent),'flex-end');
+ assert.ok(await page.locator('.teacher-builder-footer button[type=submit]').isVisible());
  await page.locator('.teacher-editor-form').waitFor();
  // Open an actual teacher draft and exercise the cloud leave guard.
  // The programme intentionally opens with collapsed modules and hover-only row tools.
