@@ -302,12 +302,12 @@ try{
  const originalDescription=await page.locator('#teacher-description').inputValue();
  const changedDescription=originalDescription+' QA switch';
  await page.locator('#teacher-description').fill(changedDescription);
- await editSwitch.uncheck();
+ await editSwitch.click();
  await page.locator('.personal-program-static').waitFor();
  assert.equal(await editSwitch.isChecked(),false);
  assert.equal(new URL(page.url()).hash,programmeRoute);
  assert.equal(await sectionHeader().getAttribute('data-qa-programme-header'),'stable');
- assert.equal(await disclosure.getAttribute('open'),'','expanded module remains open in read mode');
+ assert.notEqual(await disclosure.getAttribute('open'),null,'expanded module remains open in read mode');
  assert.ok((await page.locator('.personal-program-data').innerText()).includes(changedDescription),'read-only programme reflects saved draft');
  assert.equal(await page.locator('.teacher-editor-form').count(),0);
  await editSwitch.check();await page.locator('#teacher-description').waitFor();
@@ -317,12 +317,12 @@ try{
  await page.route(isSave,route=>route.fulfill({status:409,contentType:'application/json',body:JSON.stringify({code:'40001',message:'synthetic save refusal'})}));
  try{
   await page.locator('#teacher-description').fill(originalDescription);
-  await editSwitch.uncheck();
+  await editSwitch.click();
   await page.locator('.teacher-builder-status').filter({hasText:/Operazione non riuscita|revisione è cambiata/i}).waitFor();
   assert.equal(await editSwitch.isChecked(),true,'failed save keeps editing enabled');
   assert.equal(await page.locator('#teacher-description').inputValue(),originalDescription,'failed save keeps typed content');
  }finally{await page.unroute(isSave)}
- await editSwitch.uncheck();await page.locator('.personal-program-static').waitFor();
+ await editSwitch.click();await page.locator('.personal-program-static').waitFor();
  assert.equal(await editSwitch.isChecked(),false);
  await editSwitch.check();await page.locator('.teacher-editor-form').waitFor();
  for(const width of [1280,390,320]){
@@ -390,7 +390,7 @@ try{
  await page.locator('.teacher-editor-form').waitFor();
  console.log('PASS teacher Studio icon toolbar, cancel, discard, save in place and save on exit');
  assert.equal(new URL(page.url()).hash,programmeRoute,'lesson editor returns to the same programme');
- await editSwitch.uncheck();await page.locator('.personal-program-static').waitFor();
+ await editSwitch.click();await page.locator('.personal-program-static').waitFor();
  await tools.getByRole('button',{name:'Programma',exact:true}).waitFor();
  for(const width of [1280,768,390,320]){await page.setViewportSize({width,height:800});assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=document.documentElement.clientWidth+2),'teacher responsive overflow '+width)}
  assert.deepEqual(errors,[]);
@@ -777,7 +777,7 @@ try{
  await t.getByRole('dialog',{name:'Salvare le modifiche?'}).getByRole('button',{name:'Salva',exact:true}).click();
  await editor.locator('.teacher-validation-ready').waitFor();
  // Reopen the persisted course rather than relying on browser-local editor state.
- await t.getByRole('switch',{name:'Modifica programma',exact:true}).uncheck();await t.locator('.personal-program-static').waitFor();
+ await t.getByRole('switch',{name:'Modifica programma',exact:true}).click();await t.locator('.personal-program-static').waitFor();
  await t.getByRole('switch',{name:'Modifica programma',exact:true}).check();
  await editor.locator('.teacher-validation-ready').waitFor();
  const publicationResponse=t.waitForResponse(res=>res.url()===publisherUrl&&res.request().method()==='POST');
