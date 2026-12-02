@@ -3,7 +3,7 @@ import {bindAnchoredPopover} from './application-overlays.js?v=1';
 import {renderEquation,formulaSymbols,formulaExpression} from "./formula-expression.js?v=0.5.87";
 import {renderChartGraphic} from "./reader-chart.js?v=0.7.4";
 import {calculateFormula} from "./reader-visual-schema.js?v=0.5.87";
-import {renderVisual} from "./reader-visual.js?v=0.7.8";
+import {renderVisual} from "./reader-visual.js?v=0.7.8-2";
 import {iconNames,createIcons} from "./icons.js";
 import {guardDelete} from "./studio-delete.js";
 import {bi,uid,validImage} from "./studio-core.js?v=wiki-intro1";

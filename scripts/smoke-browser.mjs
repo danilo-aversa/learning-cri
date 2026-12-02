@@ -1109,7 +1109,9 @@ await page.locator('.studio-language-trigger').click();await page.locator('.stud
  await calc.locator('input').first().fill('4');
  assert.equal(await calc.locator('output').textContent(),'16 index');
  await calc.locator('input').last().fill('0');
- assert.equal(await calc.locator('output').textContent(),'Invalid value');
+ assert.equal(await calc.locator('output').textContent(),'—');
+ assert.equal(await calc.locator('input[aria-invalid=true]').count(),1);
+ assert.equal(await calc.locator('.visual-formula-message').textContent(),'Check the marked values.');
  await calc.locator('input').last().fill('2');
  const zoom=gallery.locator('[data-sample="image"] .visual-zoom');
  await zoom.click();

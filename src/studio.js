@@ -2,10 +2,10 @@ import {createCommandPopover,bindAnchoredPopover,bindModalDialog} from './applic
 import {createReorderGrip} from './reorder-grip.js?v=1';
 import {createApplicationUI} from './application-ui.js?v=10';
 import {courseLanguages,contentLanguage} from './course-info.js?v=1';
-import {normalizedPoint,positionMarker} from "./image-hotspots.js?v=0.7.8";
+import {normalizedPoint,positionMarker} from "./image-hotspots.js?v=0.7.8-2";
 import {renderSequence} from "./reader-sequence.js?v=0.7.4";
-import {visualEditor} from "./studio-visual.js?v=0.7.8";
-import {renderVisual,renderReaderImage} from "./reader-visual.js?v=0.7.8";
+import {visualEditor} from "./studio-visual.js?v=0.7.8-2";
+import {renderVisual,renderReaderImage} from "./reader-visual.js?v=0.7.8-2";
 import {componentGroups} from "./component-registry.js?v=0.5.95";
 import {diagramEditor} from "./diagram-editor.js?v=0.7.8";
 import {renderComparison} from "./reader-comparison.js?v=0.7.4";

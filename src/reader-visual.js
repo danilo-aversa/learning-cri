@@ -1,5 +1,5 @@
 import {renderEquation,formulaSymbols} from "./formula-expression.js?v=0.5.87";
-import {renderHotspotImage} from "./image-hotspots.js?v=0.7.8";
+import {renderHotspotImage} from "./image-hotspots.js?v=0.7.8-2";
 import {renderChartGraphic} from "./reader-chart.js?v=0.7.4";
 import {practiceOrder,practiceFeedback} from "./reader-practice.js?v=0.7.4";
 import {renderPractice} from "./reader-practice.js?v=0.7.4";
