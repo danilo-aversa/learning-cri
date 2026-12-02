@@ -1,0 +1,30 @@
+import {courseModuleRecap} from './teacher-course-draft.js?v=teacherflow3';
+import {contentLanguage,courseLanguages,coursePrimaryLanguage} from './course-info.js?v=1';
+import {studioDocuments} from './teacher-studio-session.js?v=teacherflow3';
+export function renderModuleRecap({h,icon,tr,course,moduleId,contentLocale,language}){
+        const data=courseModuleRecap(course,moduleId,contentLocale),format=new Intl.NumberFormat(language==='en'?'en':'it');
+        const metric=(glyph,n,label)=>h('span',{class:'teacher-module-stat',title:label},icon(glyph),h('strong',{},format.format(n)),h('span',{},label));
+        return h('footer',{class:'teacher-module-recap','aria-label':tr('Riepilogo modulo','Module summary')},
+          metric('book-open',data.lessons,tr('lezioni','lessons')),
+          metric('list-checks',data.steps,tr('step','steps')),
+          metric('file-text',data.words,tr('parole','words')+' ('+contentLocale.toUpperCase()+')'),
+          metric('workflow',data.diagrams,tr('schemi','diagrams')),
+          metric('eye',data.images,tr('immagini','images')),
+          metric('columns-2',data.tables,tr('tabelle','tables')),
+          metric('lightbulb',data.other,tr('altri blocchi','other blocks')),
+          data.legacy?h('span',{class:'teacher-module-stat muted',title:tr('Le lezioni senza Reader non hanno step definiti.','Lessons without Reader have no defined steps.')},icon('circle-help'),data.legacy+' '+tr('senza step Reader','without Reader steps')):null);
+}
+export function renderProgrammeSummary({h,icon,tr,language,course,classification}){
+ const contentLocale=contentLanguage(course,language),info=course.courseInfo||{},loc=v=>typeof v==='string'?v:v?.[contentLocale]||'';
+ const languageName=l=>l==='it'?tr('Italiano','Italian'):l==='en'?tr('Inglese','English'):l;
+ const header=(name,glyph)=>h('div',{class:'teacher-builder-section-head reader-step-header reader-step-header-content'},h('h3',{},icon(glyph),name));
+ const field=(label,value)=>value!==null&&value!==undefined&&value!==''?h('div',{},h('dt',{},label),h('dd',{},value)):null;
+ const pending=studioDocuments(course);
+ const lessons=course.lessons||[],modules=course.modules||[];
+ const rows=modules.map((m,i)=>{
+  const list=lessons.filter(l=>l.moduleId===m.id),drafts=pending.filter(d=>d.moduleId===m.id&&!list.some(l=>l.id===d.id));
+  const lessonRow=(l,unfinished=false)=>h('div',{class:'teacher-lesson-row'},h('span',{class:'teacher-lesson-marker','aria-hidden':'true'},icon(unfinished?'pencil':'book-open')),h('div',{class:'teacher-lesson-name'},h('strong',{},loc(l.title)||tr('Lezione senza titolo','Untitled lesson')),unfinished?h('span',{class:'small muted'},tr('Da completare','To complete')):null));
+  return h('section',{class:'teacher-module'},h('div',{class:'teacher-module-head'},h('span',{class:'teacher-module-number','aria-hidden':'true'},String(i+1).padStart(2,'0')),h('div',{class:'teacher-module-name'},h('strong',{},loc(m.title)||tr('Modulo senza titolo','Untitled module')))),h('div',{class:'teacher-module-lessons'},list.map(l=>{const draft=pending.find(d=>d.id===l.id);return lessonRow(draft||l,!!draft)}),drafts.map(d=>lessonRow(d,true)),!list.length&&!drafts.length?h('p',{class:'teacher-module-empty small muted'},tr('Nessuna lezione','No lessons')):null),renderModuleRecap({h,icon,tr,course,moduleId:m.id,contentLocale,language}));
+ });
+ return h('div',{class:'personal-program-static'},h('section',{class:'teacher-builder-block'},header(tr('Dati del corso','Course details'),'file-text'),h('dl',{class:'personal-program-data'},field(tr('Titolo del corso','Course title'),loc(course.title)),field(tr('Classificazione','Classification'),classification),field(tr('Descrizione','Description'),loc(course.description)),field(tr('Lingua principale','Primary language'),languageName(coursePrimaryLanguage(course))),field(tr('Lingue','Languages'),courseLanguages(course).map(languageName).join(', ')),field(tr('Destinatari','Audience'),loc(info.audience)),field(tr('Prerequisiti','Prerequisites'),loc(info.prerequisites)),field(tr('Obiettivi formativi','Learning objectives'),loc(info.objectives)),field(tr('Riferimenti documentali','References'),loc(info.references)),field(tr('Durata indicativa (minuti)','Estimated duration (minutes)'),info.durationMinutes))),h('section',{class:'teacher-builder-modules'},header(tr('Moduli e lezioni','Modules and lessons'),'list-checks'),rows.length?rows:h('p',{class:'muted'},tr('Nessun modulo','No modules'))));
+}

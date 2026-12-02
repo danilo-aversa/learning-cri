@@ -52,8 +52,8 @@ test('new course input and classification survive a refused write and valid refr
 });
 test('failed access refresh removes previous private catalogue and exposes an explicit retry',async()=>{
  let reads=0;const view=setup({list:async()=>{reads++;if(reads===2)throw Error('login-required');return reads===1?snapshot():snapshot('another','New account course')},createDraft:async()=>({course_id:'new'})});
- await flush();assert.ok(view.textContent.includes('Private old course'));fillCreate(view,'New programme');await flush();
- assert.ok(!view.textContent.includes('Private old course'));assert.ok(!view.textContent.includes('Modifica registrata'));assert.ok(view.textContent.includes('Accesso non disponibile.'));
+ await flush();assert.ok(view.textContent.includes('Private old course'));assert.ok(button(view,'Private old course'));assert.equal(button(view,'Gestisci'),undefined);fillCreate(view,'New programme');await flush();
+ assert.ok(!view.textContent.includes('Private old course'));assert.ok(!view.textContent.includes('Modifica registrata'));assert.ok(view.textContent.includes('Accedi per consultare i tuoi corsi.'));assert.ok(view.textContent.includes('Accedi'));
  button(view,'Riprova').emit('click');await flush();assert.ok(view.textContent.includes('New account course'));assert.ok(!view.textContent.includes('Private old course'));
 });
 test('a late initial catalogue receipt cannot update a detached view',async()=>{
