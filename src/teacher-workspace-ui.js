@@ -1,6 +1,6 @@
 import {createSectionSelection} from './application-selection.js?v=1';
 import {createReorderGrip} from './reorder-grip.js?v=1';
-import {createApplicationUI} from './application-ui.js?v=11';
+import {createApplicationUI} from './application-ui.js?v=13';
 import {createCourseTypePicker} from './course-type-picker.js?v=consolidation7';
 import {courseLanguages,contentLanguage,parseCourseInfo} from './course-info.js?v=2';
 import {diagnose,createDraft as lessonDraft} from './studio-core.js?v=teacherflow3';
