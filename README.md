@@ -27,6 +27,10 @@ The MVP QA workflow compiles Tailwind, vendors Lucide and runs core and Chromium
 ## UI revision — Glass × Atelier
 The home uses an asymmetric resume card and three contextual resources with live local progress/results and direct concept search. Other routes use shared surfaces, typography, navigation, rings and tokens; print strips decorative UI. No sample statistics are hardcoded. RTL layout metadata remains prepared, not a released Arabic translation.
 
+## Lesson experience 0.7.0
+
+The lesson Reader is the visual authority for didactic information. The Editor renders complete visual components and image figures through the actual Reader, retains direct rich text, comparison, list, table and diagram editing, and separates configuration, question selection, and authoring commands from the lesson scene. Reader session recovery preserves valid progress and authored question identities. The visual pass improves responsive hierarchy, chart readability, formulas and gallery density. See [Application UI contracts](docs/APPLICATION-UI.md) and run `npm run qa:lesson-canvas` after the offline build for visual parity evidence.
+
 ## Release identification
 The footer displays the actual loaded app version. Update package.json, RELEASE in src/app.js, index.html application-version and local asset query strings (including app module imports) together for each published UI release. Smoke tests check the version metadata and loaded footer. This avoids mixing old cached CSS/JS with the latest HTML. Current release: 0.2.1 (Glass × Atelier).
 
