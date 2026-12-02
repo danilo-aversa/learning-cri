@@ -66,12 +66,12 @@ test('Course languages are equal; only the available language limits display',()
  }
  assert.equal(contentLanguage({courseInfo:{languages:['en'],primaryLanguage:'en'}},'it'),'en');
 });
-test('Programme keeps module statistics visible while lesson lists start closed',()=>{
+test('Programme keeps module statistics inside the collapsed lesson disclosure',()=>{
  const bi=s=>({it:s,en:s}),course={title:bi('Course'),description:bi('Description'),modules:[{id:'m1',title:bi('Module')}],lessons:[{id:'l1',moduleId:'m1',title:bi('Lesson'),blocks:[]}],courseInfo:{languages:['it','en'],primaryLanguage:'en'}};
  const view=renderProgrammeSummary({h,icon,tr,course,language:'it',classification:'OPEM'});
  const module=find(view,'teacher-module'),details=find(module,'programme-module-disclosure'),recap=find(module,'teacher-module-recap');
  assert.ok(details&&recap);assert.equal(details.open,false);assert.equal(details.children[0].tag,'summary');
- assert.equal(module.children[1],recap,'the recap is outside the disclosure');
+ assert.equal(find(details,'teacher-module-recap'),recap,'the recap is inside the disclosure');assert.equal(module.children.length,1);
  assert.equal(find(view,'personal-course-tag').textContent,'OPEM');
  assert.ok(find(details,'teacher-module-lessons'));
  assert.equal(details.querySelector('button'),undefined);
