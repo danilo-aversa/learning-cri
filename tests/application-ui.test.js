@@ -91,3 +91,9 @@ test('Course commands share one constructor; only header contrast and alignment 
  const css=read('styles/app.css');assert.doesNotMatch(css,/\.programme-edit-command|\.teacher-workspace \.teacher-command:not\(\.primary\):not\(\.back-link\)/);assert.match(css,/\.actions\.actions-end\{justify-content:flex-end/);
  const personal=read('src/course-personal-ui.js'),editor=read('src/teacher-workspace-ui.js');assert.match(personal,/ui\.headerCommand\(tr\('Modifica'/);assert.match(personal,/ui\.endActions\(latest\?action\(tr\('Anteprima'/);assert.match(editor,/publicationCheck,modules,h\('footer',\{class:'teacher-builder-footer'\},state,ui\.endActions\(publishDraft,save\)\)/);
 });
+
+test('management and authoring toolbar adapters delegate to canonical buttons',()=>{
+ for(const p of ['studio-rich.js','studio-visual.js','diagram-editor.js','live-cloud-ui.js']){const source=read('src/'+p);assert.match(source,/createApplicationUI\(\{h,icon\}\)/);assert.match(source,/ui\.iconButton\(/)}
+ const header=ui.headerTextCommand('Aggiungi modulo',()=>{},'plus');assert.equal(header.attrs.class,'btn teacher-command header-command');assert.equal(header.attrs['data-expand-command'],undefined);
+ const css=read('styles/app.css');assert.doesNotMatch(css,/\.teacher-detail \.actions \.btn\[aria-label\]/);assert.doesNotMatch(css,/\.teacher-workspace \.teacher-builder-section-head \.teacher-command/);
+});

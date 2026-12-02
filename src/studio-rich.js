@@ -1,3 +1,4 @@
+import {createApplicationUI} from './application-ui.js?v=10';
 import {guardDelete} from "./studio-delete.js?v=0.5.11";
 // Authoring operates on typed text segments, not on HTML stored in the course.
 import {createIcons} from './icons.js?v=wiki-format1';
@@ -50,8 +51,9 @@ export function richEditor({h,icon,tr,lang,segments,terms,resources,termTypes,on
  function hide(){if(popup.matches(':popover-open'))popup.hidePopover();showing=false;selection=null}
  function offset(node,off){const r=document.createRange();r.selectNodeContents(area);r.setEnd(node,off);return readSegments(r.cloneContents(),basic).map(segmentText).join('').length}
  function selectedRange(){const sel=window.getSelection();if(!sel||sel.isCollapsed||!sel.rangeCount)return null;const r=sel.getRangeAt(0);if(!area.contains(r.startContainer)||!area.contains(r.endContainer))return null;const start=offset(r.startContainer,r.startOffset),end=offset(r.endContainer,r.endOffset);if(end<=start)return null;const rect=r.getBoundingClientRect();return{start,end,text:segments().map(segmentText).join('').slice(start,end),x:lastPointer?.x??rect.right,y:lastPointer?.y??rect.bottom,snapshot:JSON.stringify(segments())}}
- const tool=(name,ico,fn,attrs={})=>h('button',{type:'button',class:'btn studio-icon-button','aria-label':name,title:name,onPointerDown:e=>e.preventDefault(),onClick:ico==='trash-2'?guardDelete(fn,tr):fn,...attrs},icon(ico));
- const button=(name,fn)=>h('button',{type:'button',class:'btn',onClick:fn},name);
+ const ui=createApplicationUI({h,icon});
+ const tool=(name,ico,fn,attrs={})=>ui.iconButton(name,ico,ico==='trash-2'?guardDelete(fn,tr):fn,{class:'btn studio-icon-button',onPointerDown:e=>e.preventDefault(),...attrs});
+ const button=(name,fn)=>ui.btn(name,fn,false,null,{class:'btn'});
  const show=()=>{if(!popup.matches(':popover-open'))popup.showPopover();showing=true;createIcons(popup);const rect=popup.getBoundingClientRect(),g=8;popup.style.left=Math.max(g,Math.min(selection.x,innerWidth-rect.width-g))+'px';popup.style.top=Math.max(g,Math.min(selection.y+g,innerHeight-rect.height-g))+'px'};
  const valid=()=>selection&&selection.snapshot===JSON.stringify(segments());
  const apply=(patch)=>{if(!valid()){hide();return}const result=editSelection(segments(),selection.start,selection.end,patch);if(!result){notify(tr('La selezione include una card o supera i limiti del testo.','The selection includes a card or exceeds text limits.'));return}hide();onEdit(result,patch.ref);};

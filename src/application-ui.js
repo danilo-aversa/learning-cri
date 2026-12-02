@@ -17,6 +17,7 @@ export function createApplicationUI({h=defaultH,icon=defaultIcon,t=key=>key,butt
  const command=(label,fn,primary=false,ico=null,attrs={})=>(buttonFactory||btn)(label,fn,primary,ico,{class:'btn teacher-command'+(primary?' primary':''),...attrs});
  // One command family. Header presentation changes only contrast and compact expansion.
  const headerCommand=(label,fn,ico,attrs={})=>command(label,fn,false,ico,{class:'btn teacher-command back-link header-command','data-expand-command':'true',...commandLabel(label),...attrs});
+ const headerTextCommand=(label,fn,ico,attrs={})=>command(label,fn,false,ico,{class:'btn teacher-command header-command',...attrs});
  const submitCommand=(label,ico,attrs={})=>command(label,null,true,ico,{type:'submit',...attrs});
  // Icon-only controls have an explicit accessible name; the visual variant is contextual.
  const iconButton=(label,glyph,fn,attrs={})=>{
@@ -58,5 +59,5 @@ export function createApplicationUI({h=defaultH,icon=defaultIcon,t=key=>key,butt
  // Management sections reuse the Reader's established visual frame, not its didactic content.
  const teacherSection=(readerHeader,readerDocument,title,content,subtitle=null)=>readerDocument(subtitle===null?readerHeader(title):readerHeader(title,subtitle),content,{class:'teacher-reader-section'});
  const header=(brandLabel,nav)=>createPortalHeader(h,{brandLabel,nav});
- return Object.freeze({h,icon,btn,link,stack,panel,actions,endActions,accordion,heading,sectionHead,command,headerCommand,submitCommand,iconButton,tag,progress,field,settingRow,settingToggle,choice,notice,searchControl,catalogueRow,catalogueSection,teacherRow,teacherSection,header});
+ return Object.freeze({h,icon,btn,link,stack,panel,actions,endActions,accordion,heading,sectionHead,command,headerCommand,headerTextCommand,submitCommand,iconButton,tag,progress,field,settingRow,settingToggle,choice,notice,searchControl,catalogueRow,catalogueSection,teacherRow,teacherSection,header});
 }
