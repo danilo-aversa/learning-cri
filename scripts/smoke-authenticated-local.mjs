@@ -1004,7 +1004,7 @@ try{
  await presenter.getByRole('button',{name:'Apri proiezione',exact:true}).click();
  const projector=await popupPromise;
  await projector.locator('.live-screen-content iframe').waitFor();
- await projector.frameLocator('.live-screen-content iframe').locator('.live-slide').first().waitFor({state:'visible'});await projector.waitForFunction(()=>[...document.querySelectorAll('link[rel=stylesheet]')].every(l=>l.sheet));await captureVisual(projector,'classroom-projection');
+ await projector.frameLocator('.live-screen-content iframe').locator('.live-slide').first().waitFor({state:'visible'});await captureVisual(projector,'classroom-projection');
  await presenter.getByRole('button',{name:'Collega smartphone',exact:true}).click();
  const pairLink=presenter.getByRole('link',{name:'Apri collegamento',exact:true});
  await pairLink.waitFor();

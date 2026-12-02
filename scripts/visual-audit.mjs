@@ -16,7 +16,7 @@ export async function captureVisual(page,label,{variant='',expectedRoute=null}={
   const rect=e=>{const r=e.getBoundingClientRect();return {x:Math.round(r.x),y:Math.round(r.y),w:Math.round(r.width),h:Math.round(r.height)}};
   const style=e=>{const s=getComputedStyle(e);return {radii:[s.borderTopLeftRadius,s.borderTopRightRadius,s.borderBottomLeftRadius,s.borderBottomRightRadius],background:s.backgroundColor,gradient:s.backgroundImage,font:s.fontSize,weight:s.fontWeight,box:rect(e)}};
   const findings=[],metrics={};const add=(code,e,extra={})=>findings.push({code,...(e?describe(e):{}),...extra});
-  if(root.scrollWidth>root.clientWidth+2)add('page-horizontal-overflow',null,{scrollWidth:root.scrollWidth,clientWidth:root.clientWidth});
+  if(root.scrollWidth>root.clientWidth+2)add('page-horizontal-overflow',null,{scrollWidth:root.scrollWidth,clientWidth:root.clientWidth,offenders:[...document.querySelectorAll('body *')].filter(e=>visible(e)&&e.getBoundingClientRect().right>root.clientWidth+2&&getComputedStyle(e).position!=='fixed').sort((a,b)=>b.getBoundingClientRect().right-a.getBoundingClientRect().right).slice(0,6).map(e=>({...describe(e),box:rect(e),position:getComputedStyle(e).position}))});
   const probe=document.createElement('span');probe.style.cssText='position:absolute;visibility:hidden;border-radius:var(--br-standard)';document.body.append(probe);const radius=getComputedStyle(probe).borderTopLeftRadius;probe.remove();
   for(const [family,selector] of Object.entries({commands:'.btn',rows:'.personal-catalogue-row,.teacher-action-row,.teacher-question-row',fields:'textarea,select,input[type=text],input[type=search]',headers:'.reader-step-header,.teacher-builder-section-head',dialogs:'dialog[open]',accordions:'.programme-module-disclosure>summary,.wb-accordion>summary'})){
    const items=[...area.querySelectorAll(selector)].filter(visible);metrics[family]={count:items.length,styles:items.slice(0,24).map(e=>({...describe(e),...style(e)}))};
@@ -44,5 +44,5 @@ export async function captureVisual(page,label,{variant='',expectedRoute=null}={
  const fullScreenshot=!data.modal&&data.scrollHeight>data.viewport.height+40&&data.scrollHeight<=5000?file.replace(/\.png$/, '-full.png'):null;
  if(fullScreenshot)await page.screenshot({path:dir+'/'+fullScreenshot,animations:'disabled',caret:'hide',fullPage:true});
  await writeFile(dir+'/'+file.replace(/\.png$/,'.json'),JSON.stringify({label,variant,screenshot:file,fullScreenshot,...data},null,2)+'\n');
- console.log('VISUAL '+JSON.stringify({label,variant,viewport:data.viewport,route:data.route,page:data.renderedPage,heading:data.headings[0]?.label||null,findings:data.findings.map(f=>f.code),screenshot:file}));
+ console.log('VISUAL '+JSON.stringify({label,variant,viewport:data.viewport,route:data.route,page:data.renderedPage,heading:data.headings[0]?.label||null,findings:data.findings.map(f=>f.code),overflow:data.findings.find(f=>f.code==='page-horizontal-overflow')||null,screenshot:file}));
 }

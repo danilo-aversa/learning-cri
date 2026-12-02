@@ -1,6 +1,6 @@
 import {createApplicationUI} from './application-ui.js?v=10';
 import {createWikiCloud,makeWikiPayload,normalizeCloudPayload} from './wiki-cloud.js?v=3';
-import {createWikiUI} from './wiki-ui.js?v=canonical-command1';
+import {createWikiUI} from './wiki-ui.js?v=0.7.19';
 import {renderWikiEditor} from './wiki-editor.js?v=application-ui8';
 import {buildWiki} from './wiki-core.js?v=wiki3';
 const uuid=x=>typeof x==='string'&&/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(x);

@@ -166,3 +166,7 @@ Local timed assessments preserve confirmed answers at overall expiry and do not 
 ### Rendered visual audit
 
 `npm run build && npm run qa:visual` opens offline route families in desktop, mobile and dark desktop views. Each checkpoint produces a screenshot and a JSON inventory of computed styles, geometry and review findings under `qa/visual-audit/`. Stateful authenticated screens are captured within existing real-auth smoke paths with disposable synthetic data. Reports are advisory: a route fallback, square command or overflow is a review finding, not a claim that the page is aesthetically wrong. Existing targeted functional and visual assertions remain hard gates. The screenshot corpus requires visual review; unvisited routes and additional state variants must not be reported as checked.
+
+### Visual audit and empty personal library (0.7.19)
+
+The Playwright route audit captures rendered pages, computed UI metrics, full-page evidence where useful, and authenticated flows using synthetic data. Reports are CI artifacts; findings are advisory except for explicitly asserted regression tests. Empty bookmarks and recent views now use the same search options as their result lists and are tested from fresh browser contexts.

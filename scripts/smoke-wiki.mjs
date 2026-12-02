@@ -27,6 +27,15 @@ try{
  const page=await browser.newPage({viewport:{width:1280,height:800},acceptDownloads:true});
  const errors=[];page.on('pageerror',e=>errors.push(String(e)));
  await mkdir('qa',{recursive:true});
+ // Fresh account: direct access to either empty personal collection must render.
+ const empty=await browser.newPage({viewport:{width:390,height:844},locale:'it-IT'});
+ const emptyErrors=[];empty.on('pageerror',e=>emptyErrors.push(String(e)));
+ try{
+  await empty.goto(origin+'#library/bookmarks');await empty.getByText('Nessuna voce nei preferiti.',{exact:true}).waitFor();
+  await captureVisual(empty,'wiki-bookmarks-empty');
+  await empty.goto(origin+'?fresh=recent#library/recent');await empty.getByText('Nessuna voce consultata.',{exact:true}).waitFor();
+  await captureVisual(empty,'wiki-recent-empty');assert.deepEqual(emptyErrors,[]);
+ }finally{await empty.close()}
  // Compare actual browser geometry and visual properties against the existing Gallery.
  const measure=async selector=>page.locator(selector).evaluate(el=>{const s=getComputedStyle(el),b=el.querySelector('.reader-step-content'),h=el.querySelector('.reader-step-header'),bs=getComputedStyle(b),hs=h?getComputedStyle(h):null;return {width:el.getBoundingClientRect().width,background:s.backgroundColor,radius:s.borderTopLeftRadius,border:s.borderTopWidth,shadow:s.boxShadow,headerGradient:hs?.backgroundImage??null,headerColor:hs?.color??null,headerRadius:hs?.borderTopLeftRadius??null,paddingLeft:bs.paddingLeft,paddingRight:bs.paddingRight,fontSize:bs.fontSize,lineHeight:bs.lineHeight}});
  const sameFrame=(actual,expected,width,{header=true}={})=>{assert.ok(Math.abs(actual.width-expected.width)<1,'Wiki/Reader frame width differs at '+width);for(const k of Object.keys(expected).filter(k=>k!=='width')){const value=!header&&k.startsWith('header')?null:expected[k];assert.equal(actual[k],value,'Wiki/Reader '+k+' differs at '+width)}};
