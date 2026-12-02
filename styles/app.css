@@ -1585,6 +1585,7 @@ ol.content-list{list-style-type:decimal}
 .reader-visual .visual-plan-accordion,.lesson-view .reader-recovery-history{padding:0;border:var(--stroke) solid var(--quiz-answer-edge)}
 :is(.visual-plan-accordion,.reader-recovery-history)>.quiz-answer-toggle{grid-template-columns:minmax(0,1fr) auto;inline-size:100%;margin:0;border-radius:max(0px,calc(var(--br-standard) - var(--stroke)))}
 :is(.visual-plan-accordion,.reader-recovery-history)[open]>.quiz-answer-toggle{border-end-start-radius:0;border-end-end-radius:0}
+.reader-recovery-history:not([open])>.quiz-answer-body{display:none}
 .visual-plan-accordion .visual-plan-legend{gap:var(--space-2)}
 .visual-plan-accordion .visual-plan-legend>li{padding-block-end:var(--space-2);border-block-end:var(--stroke) solid var(--border)}
 .visual-plan-accordion .visual-plan-legend>li:last-child{padding-block-end:0;border:0}

@@ -837,7 +837,7 @@ await page.locator('.studio-language-trigger').click();await page.locator('.stud
  await recoveryToggle.click();await page.locator('.reader-recovery-history[open]').waitFor();await recoveryHistory.locator('.feedback-correction').first().waitFor({state:'visible'});
  assert.match(await recoveryHistory.locator('.feedback-correction').first().innerText(),/Your answer/);
  await recoveryToggle.click();await page.locator('.reader-recovery-history[open]').waitFor({state:'detached'});
- assert.ok(await recoveryHistory.locator('.feedback-correction').first().isHidden());
+ await recoveryHistory.locator('.feedback-correction').first().waitFor({state:'hidden'});
  await button('Continue').click();await page.getByRole('heading',{name:'Pilot recap'}).waitFor();
  await button('Continue').click();
  const seenFinal=[],givenFinal=[];
