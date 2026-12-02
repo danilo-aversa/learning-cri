@@ -184,9 +184,27 @@ try{
  await page.goto(portal+'/#teacher/courses');
  await page.getByRole('heading',{name:'Corso sintetico QA',exact:true}).waitFor();
  assert.equal(new URL(page.url()).hash,'#teacher/courses');await menu.waitFor();
+ // Test the reported route, not only the teacher catalogue alias.
+ await page.goto(portal+'/#courses');
+ await page.getByRole('heading',{name:'Corso sintetico QA',exact:true}).waitFor();
+ await page.locator('.page-heading[data-page-band-heading] .page-back-slot').waitFor();
+ const chromeGeometry=()=>page.evaluate(()=>{
+  const heading=document.querySelector('[data-page-band-heading]'),bar=document.querySelector('.topbar'),back=heading?.querySelector('.page-back-slot'),title=heading?.querySelector('h1');
+  const box=e=>{const r=e.getBoundingClientRect();return {x:r.x,y:r.y,w:r.width,h:r.height}};
+  return heading&&bar&&back&&title?{bar:box(bar),heading:box(heading),back:box(back),title:box(title)}:null;
+ });
+ const initialChrome=await chromeGeometry();
+ await page.evaluate(()=>{window.__chromeFrames=[];window.__chromeTrace=true;function sample(){const bar=document.querySelector('.topbar'),h=document.querySelector('[data-page-band-heading]'),title=h?.querySelector('h1'),back=h?.querySelector('.page-back-slot');if(bar&&h&&title&&back){const box=e=>{const r=e.getBoundingClientRect();return {x:r.x,y:r.y,w:r.width,h:r.height}};window.__chromeFrames.push({bar:box(bar),heading:box(h),title:box(title),back:box(back)})}if(window.__chromeTrace)requestAnimationFrame(sample)}requestAnimationFrame(sample)});
  await page.locator('.personal-catalogue-row').filter({has:page.getByRole('heading',{name:'Corso sintetico QA',exact:true})}).locator('.personal-catalogue-open').click();
  await page.getByRole('navigation',{name:'Gestione del corso',exact:true}).waitFor();
- await page.locator('.personal-course-detail-heading[data-page-band-heading] h1').waitFor();
+ await page.locator('.page-heading[data-page-band-heading] h1').filter({hasText:'Corso sintetico QA'}).waitFor();
+ await page.locator('.personal-program-static').waitFor();
+ const finalChrome=await chromeGeometry();
+ const frames=await page.evaluate(()=>{window.__chromeTrace=false;return window.__chromeFrames});
+ assert.ok(frames.length>2,'sample rendered route transition');
+ for(const frame of [...frames,finalChrome])for(const field of ['bar','heading','title','back'])assert.ok(Math.abs(frame[field].y-initialChrome[field].y)<=1.5,'stable vertical '+field+' '+JSON.stringify({initial:initialChrome[field],actual:frame[field]}));
+ assert.ok(Math.abs(finalChrome.back.x-initialChrome.back.x)<=1.5,'stable horizontal back slot');
+ console.log('PASS stable portal chrome across courses to managed programme, '+frames.length+' animation frames');
  assert.match(new URL(page.url()).hash,/^#teacher\/course\//);
  const tools=page.getByRole('navigation',{name:'Gestione del corso',exact:true});
  assert.equal(await tools.locator('.step-track .step-slot .step-tile').count(),4);

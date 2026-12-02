@@ -49,7 +49,7 @@ function enhance(){
 }
 function refresh(){enhance();document.querySelectorAll('.page-back-slot').forEach(measure)}
 let queued=false;
-function schedule(){if(!queued){queued=true;requestAnimationFrame(()=>{queued=false;refresh()})}}
+function schedule(){if(!queued){queued=true;queueMicrotask(()=>{queued=false;refresh()})}}
 new MutationObserver(schedule).observe(document.body,{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:['hidden','dir','lang']});
 window.addEventListener('resize',schedule);
 document.addEventListener('pointerover',e=>{const slot=e.target.closest?.('.page-back-slot');if(slot&&!slot.contains(e.relatedTarget))measure(slot)},true);
