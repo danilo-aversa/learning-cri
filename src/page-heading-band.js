@@ -75,17 +75,36 @@
   // Center the heading only if the actual brand and toolbar leave enough room.
   // A long account label, wrapped toolbar, RTL or enlarged text must not overlap it.
   const brand=bar.querySelector('.brand'),actions=bar.querySelector('.header-actions');
+  // Same symmetric viewport frame as the global portal, even on wider editor routes.
+  const rem=parseFloat(getComputedStyle(document.documentElement).fontSize)||16;
+  const rootStyle=getComputedStyle(document.documentElement);
+  const length=rootStyle.getPropertyValue('--max-width').trim();
+  const maxWidth=parseFloat(length)*(length.endsWith('rem')?rem:1)||window.innerWidth;
+  const reserve=parseFloat(rootStyle.getPropertyValue('--page-scrollbar-size'))||0;
+  const frameWidth=Math.min(maxWidth,Math.max(0,window.innerWidth-2*reserve)),frameCenter=window.innerWidth/2;
   let room=0;
   if(desktop.matches&&brand&&actions&&document.documentElement.dataset.largeText!=='true'){
    const parts=[brand.getBoundingClientRect(),actions.getBoundingClientRect()].sort((a,b)=>a.left-b.left);
-   const p=heading.parentElement.getBoundingClientRect(),center=(p.left+p.right)/2;
-   const rem=parseFloat(getComputedStyle(document.documentElement).fontSize)||16;
+   const center=frameCenter;
    if(Math.min(parts[0].bottom,parts[1].bottom)>Math.max(parts[0].top,parts[1].top))
-    room=Math.floor(2*Math.min(center-parts[0].right-rem,parts[1].left-center-rem,p.width/2));
+    room=Math.floor(2*Math.min(center-parts[0].right-rem,parts[1].left-center-rem,frameWidth/2-rem));
    if(room<24*rem)room=0;
   }
   if(room>0){root.style.setProperty('--heading-band-center-width',room+'px');root.dataset.headingBandCompact='true'}
   else{delete root.dataset.headingBandCompact;root.style.removeProperty('--heading-band-center-width')}
+  // Anchor the title row to the same viewport-relative line, regardless of nested
+  // content wrappers, padding or asynchronous status insertion.
+  const shell=root.querySelector(':scope > .shell');
+  const compact=room>0,anchor=b.bottom-(compact?1.5*rem:0);
+  const width=compact?room:Math.max(0,frameWidth-parseFloat(getComputedStyle(shell).paddingLeft)-parseFloat(getComputedStyle(shell).paddingRight));
+  const set=(key,value)=>{if(heading.style.getPropertyValue(key)!==value)heading.style.setProperty(key,value)};
+  set('--page-band-width',number(width)+'px');
+  // Use the effective offsets already applied by CSS, so repeated observations
+  // do not temporarily remove the alignment and trigger scroll anchoring.
+  const actualStyle=getComputedStyle(heading),currentY=parseFloat(actualStyle.marginBlockStart)||0,currentX=parseFloat(actualStyle.left)||0;
+  const natural=heading.getBoundingClientRect();
+  set('--page-band-shift-y',number(currentY+anchor-natural.top)+'px');
+  set('--page-band-shift-x',desktop.matches?number(currentX+frameCenter-(natural.left+natural.right)/2)+'px':'0px');
   const h=heading.getBoundingClientRect();
   const y=barBottom,bottom=number(h.bottom-bounds.top),l=number(h.left-bounds.left),r=number(h.right-bounds.left);
   if(l<0||r>w+.1||r<=l){clearHeading();setShape(rect(w,barBottom),'plain');return}
@@ -109,7 +128,7 @@
  function refresh(){
   const nextBar=root.querySelector(':scope > .topbar');
   const nextHeading=root.dataset.page==='home'?null:visibleHeading();
-  for(const old of root.querySelectorAll('[data-page-band-heading]'))if(old!==nextHeading)old.removeAttribute('data-page-band-heading');
+  for(const old of root.querySelectorAll('[data-page-band-heading]'))if(old!==nextHeading){old.removeAttribute('data-page-band-heading');for(const key of ['--page-band-width','--page-band-shift-y','--page-band-shift-x'])old.style.removeProperty(key)}
   if(nextHeading&&!nextHeading.hasAttribute('data-page-band-heading'))nextHeading.dataset.pageBandHeading='true';
   const nextHomeTitle=root.querySelector(':scope > .shell .home-title');
   if(nextBar!==bar||nextHeading!==heading||nextHomeTitle!==homeTitle){sizes.disconnect();bar=nextBar;heading=nextHeading;homeTitle=nextHomeTitle;if(bar){sizes.observe(root);sizes.observe(bar);if(heading)sizes.observe(heading);if(homeTitle)sizes.observe(homeTitle);for(const el of bar.querySelectorAll('.brand,.header-actions'))sizes.observe(el)}}

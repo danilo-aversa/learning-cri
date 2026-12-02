@@ -10,7 +10,7 @@ import {createHomeworkCloudUI} from './homework-cloud-ui.js?v=portal-login1';
 import {createHomework} from './homework-ui.js?v=qb7';
 import {createCourseCloud} from './course-cloud.js?v=consolidation6';
 import {createProgressSync} from './progress-sync.js?v=1';
-import {createPersonalCourseView} from './course-personal-ui.js?v=command-footer1';
+import {createPersonalCourseView} from './course-personal-ui.js?v=stable-heading1';
 import {createTeacherNavigation} from './teacher-area-ui.js?v=teacher-entry2';
 import {createHomeCarousel,homeTasks} from './home-dashboard.js?v=surface1';
 import {upcoming} from './calendar-core.js?v=homework2';
@@ -49,7 +49,7 @@ import {createTeacherWorkspace} from './teacher-workspace-service.js?v=teacherfl
 import {createTeacherWorkspaceView} from './teacher-workspace-ui.js?v=canonical-command1';
 import {createSharedPracticeService,createSharedPracticeView} from './shared-practice.js?v=application-ui6';
 import {verifyClassroomQuestions} from './classroom-question-bank.js?v=qb4';
-const RELEASE = '0.6.11';
+const RELEASE = '0.6.12';
 const cloudAccountEnabled=document.querySelector('meta[name=cloud-auth]')?.content==='enabled';
 const homeworkCloudEnabled=cloudAccountEnabled&&document.querySelector('meta[name=homework-cloud]')?.content==='enabled';
 function bootstrap({demo,validate,score,moveBlock,initialState,normalizeState,shuffled,translate,direction}){
@@ -252,7 +252,7 @@ function bootstrap({demo,validate,score,moveBlock,initialState,normalizeState,sh
    if(!courseCloud)return stack(heading(tr('I miei corsi','My courses'),'home'));
    const ticket=++cloudGeneration;let view;
    view=createPersonalCourseView({h,btn,stack,actions,heading,sectionHead,readerHeader,readerDocument,icon,language:()=>state.language,loc,service:courseCloud,
-     onOpen:(row,edition,user)=>activateCloudCourse(row,edition,user,view),onEdit:openTeacherCourse,teacherMode,initialCourseId:teacherMode?teacherSelected?.id:null,initialTab:teacherMode?teacherSelected?.tab:null,initialEdition:teacherMode?teacherSelected?.edition:null,onCourseSelected:teacherMode?(id,tab,edition=null)=>{teacherSelected=id?{id,tab,edition}:null}:null,onCatalogueBack:()=>{teacherSelected=null;goto(teacherCatalogueRoute)},onGoTeacher:c=>{if(!canCloseCloud()||!c?.staff)return;restoreCloud();teacherSelected={id:c.id,tab:'program'};teacherTrail='courses';goto(teacherCourseRoute())},onVersions:(c,user)=>{teacherReviewScope={user,org:c.organization_id,courseId:c.course_id};goto('teacher/versions')},onQuestions:teacherQuestions,onProgramme:teacherProgramme,onBank:(c,user)=>{teacherReviewScope={user,org:c.organization_id,courseId:c.course_id,courseUid:c.id};goto('teacher/bank')},onHomework:homeworkCloudEnabled?(c,v,e,u)=>activateCloudCourse(v,e,u,view,null,'homework-cloud-studio'):null,onCalendar:(c,v,e,u)=>activateCloudCourse(v,e,u,view,null,'calendar'),onRefresh:()=>render(false),canNavigate:canCloseCloud,refreshIcons:createIcons,current:v=>v.isConnected&&ticket===cloudGeneration});
+     onOpen:(row,edition,user)=>activateCloudCourse(row,edition,user,view),onEdit:openTeacherCourse,teacherMode,initialCourseId:teacherMode?teacherSelected?.id:null,initialTitle:teacherMode?teacherSelected?.title:null,initialTab:teacherMode?teacherSelected?.tab:null,initialEdition:teacherMode?teacherSelected?.edition:null,onCourseSelected:teacherMode?(id,tab,edition=null)=>{teacherSelected=id?{id,tab,edition,title:teacherSelected?.id===id?teacherSelected.title:null}:null}:null,onCatalogueBack:()=>{teacherSelected=null;goto(teacherCatalogueRoute)},onGoTeacher:c=>{if(!canCloseCloud()||!c?.staff)return;restoreCloud();teacherSelected={id:c.id,tab:'program',title:loc(c.draft?.title||c.versions[0]?.title)||c.course_id};teacherTrail='courses';goto(teacherCourseRoute())},onVersions:(c,user)=>{teacherReviewScope={user,org:c.organization_id,courseId:c.course_id};goto('teacher/versions')},onQuestions:teacherQuestions,onProgramme:teacherProgramme,onBank:(c,user)=>{teacherReviewScope={user,org:c.organization_id,courseId:c.course_id,courseUid:c.id};goto('teacher/bank')},onHomework:homeworkCloudEnabled?(c,v,e,u)=>activateCloudCourse(v,e,u,view,null,'homework-cloud-studio'):null,onCalendar:(c,v,e,u)=>activateCloudCourse(v,e,u,view,null,'calendar'),onRefresh:()=>render(false),canNavigate:canCloseCloud,refreshIcons:createIcons,current:v=>v.isConnected&&ticket===cloudGeneration});
    return view;
  }
  async function openCalendarEdition(edition,lessonId=null,destination=null){const selection=++cloudGeneration,sourceRoute=location.hash,routeEpoch=cloudRouteEpoch;const current=()=>selection===cloudGeneration&&sourceRoute===location.hash&&routeEpoch===cloudRouteEpoch;try{const {user,courses}=await courseCloud.list();if(!current())return;const c=courses.find(c=>c.editions.some(e=>e.id===edition)),e=c?.editions.find(e=>e.id===edition),v=c?.versions.find(v=>v.course_version===e?.course_version);if(v)await activateCloudCourse(v,edition,user,null,lessonId,destination);else status(tr('Corso non disponibile.','Course unavailable.'))}catch{if(current())status(tr('Corso non disponibile.','Course unavailable.'))}}

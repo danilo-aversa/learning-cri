@@ -2171,7 +2171,7 @@ ol.content-list{list-style-type:decimal}
 @media(forced-colors:active){.personal-course-row-action{opacity:1;pointer-events:auto}.personal-course-tag{border:1px solid currentColor}}
 
 /* Teacher experience: one navigation level at a time, concise course rows and visible validation. */
-.personal-course-managed>.teacher-parent-navigation,.personal-course-managed>.page-heading{display:none!important}
+.personal-course-managed>.teacher-parent-navigation{display:none!important}
 .personal-course-detail-heading{display:grid;gap:var(--space-2);min-inline-size:0}
 .personal-course-detail-heading>.btn{justify-self:start}
 .personal-course-detail-heading h1{overflow-wrap:anywhere}
@@ -2414,7 +2414,7 @@ ol.content-list{list-style-type:decimal}
 @media screen and (forced-colors:none) and (min-width:64rem){
  #app>.topbar>.top-inner{padding-block:var(--space-2)}
  #app[data-heading-band][data-heading-band-compact] [data-page-band-heading]{
-  inline-size:min(100%,var(--heading-band-center-width));margin-inline:auto;margin-block-start:calc(-1 * var(--space-6));
+  inline-size:var(--heading-band-center-width);margin-inline:auto;
   padding-block:var(--space-1) var(--space-3);
  }
 }
@@ -2563,3 +2563,26 @@ ol.content-list{list-style-type:decimal}
 .btn.header-command:hover:not(:disabled){background:var(--white);color:var(--red-deep);border-color:var(--red-deep)}
 .btn.header-command:focus-visible{--focus-local-ring:var(--white);--focus-subtle-edge:var(--white)}
 :root[data-contrast=high] .btn.header-command{border-color:currentColor}
+
+/* Page chrome is positioned from a single shell frame, never from a loaded panel.
+   Only the gradient outline morphs; title and return action retain their anchor. */
+@media screen and (forced-colors:none){
+ #app[data-heading-band] [data-page-band-heading]{position:relative;left:var(--page-band-shift-x,0px);inline-size:var(--page-band-width,100%);max-inline-size:none;min-inline-size:0;margin-inline:auto;margin-block-start:var(--page-band-shift-y,0px);flex:none;--page-title-size:var(--title-display);--page-title-row:max(var(--page-back-size),calc(var(--page-title-size) * var(--leading-heading)))}
+ #app[data-heading-band] [data-page-band-heading]:is(.page-heading,.personal-course-detail-heading,.teacher-builder-heading){align-items:start;min-block-size:calc(var(--page-title-row) + var(--space-3) + var(--space-2))}
+ #app[data-heading-band][data-heading-band-compact] [data-page-band-heading]{min-block-size:calc(var(--page-title-row) + var(--space-3) + var(--space-1))}
+ #app[data-heading-band] [data-page-band-heading] :is(h1,.teacher-builder-heading-copy>h2){font-size:var(--page-title-size);line-height:var(--leading-heading);padding-block-start:max(0px,calc((var(--page-back-size) - var(--page-title-size) * var(--leading-heading))/2))}
+ #app[data-heading-band] [data-page-band-heading] .page-back-slot{align-self:start;margin-block-start:max(0px,calc((var(--page-title-row) - var(--page-back-size))/2))}
+ #app[data-heading-band] [data-page-band-heading].page-heading:has(>.page-heading-actions>.page-back-slot){display:grid;grid-template-columns:var(--heading-side) minmax(0,1fr) var(--heading-side)}
+ #app[data-heading-band] [data-page-band-heading] .account-title{align-items:start}
+ .personal-edition-context{text-align:center}
+}
+@media screen and (max-width:48rem) and (forced-colors:none){
+ #app[data-heading-band] [data-page-band-heading]{--page-title-size:var(--title-narrow)}
+ :root[data-large-text=true] #app[data-heading-band] [data-page-band-heading].page-heading:has(>.page-heading-actions>.page-back-slot){grid-template-columns:var(--page-back-size) minmax(0,1fr)}
+}
+
+/* Never retain a measured desktop width for a paint after a narrow resize.
+   The mobile content frame already has the common symmetric page gutters. */
+@media screen and (max-width:63.999rem) and (forced-colors:none){
+ #app[data-heading-band] [data-page-band-heading]{inline-size:100%;max-inline-size:100%;left:0}
+}

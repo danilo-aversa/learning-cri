@@ -21,3 +21,5 @@ test('Lesson Classroom belongs to the heading actions rather than a separate blo
  assert.doesNotMatch(app,/view\.prepend\(actions\(btn\("Classroom"/);
  assert.match(read('src/calendar-ui.js'),/action\('Classroom',\(\)=>launchClassroom\(e\.lessons\[0\]\),'presentation',true\)/);
 });
+
+test('Course management keeps the canonical page heading mounted and anchors chrome globally',()=>{const course=read('src/course-personal-ui.js'),band=read('src/page-heading-band.js'),css=read('styles/app.css');assert.match(course,/const pageHead=heading\(/);assert.match(course,/updateHeading\(c\)/);assert.doesNotMatch(course,/pageHead\.hidden\s*=/);assert.doesNotMatch(course,/class:'personal-course-detail-heading'/);assert.match(band,/anchor=b\.bottom-/);assert.match(band,/--page-band-shift-y/);assert.match(css,/margin-block-start:var\(--page-band-shift-y,0px\)/);assert.doesNotMatch(css,/\.personal-course-managed>\.page-heading\{display:none/)});

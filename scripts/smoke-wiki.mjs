@@ -118,7 +118,7 @@ try{
  await page.setViewportSize({width:320,height:800});
  await page.locator('.wiki-toc-mobile summary').waitFor({state:'visible'});
  assert.equal(await page.locator('.wiki-article-nav').count(),0);
- assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=document.documentElement.clientWidth+1),'mobile article has no horizontal page overflow');
+ const mobileArticleOverflow=await page.evaluate(()=>({scroll:document.documentElement.scrollWidth,client:document.documentElement.clientWidth,offenders:[...document.querySelectorAll('#app *')].filter(e=>e.getBoundingClientRect().right>document.documentElement.clientWidth+1&&getComputedStyle(e).position!=='fixed').slice(0,12).map(e=>[String(e.className),e.getBoundingClientRect().right])}));assert.ok(mobileArticleOverflow.scroll<=mobileArticleOverflow.client+1,'mobile article has no horizontal page overflow: '+JSON.stringify(mobileArticleOverflow));
  await page.screenshot({path:'qa/wiki-article-mobile.png',fullPage:true});
  await page.goto(origin+'#library');await search().waitFor();
  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=document.documentElement.clientWidth+1),'mobile catalogue has no horizontal page overflow');
