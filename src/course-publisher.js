@@ -1,4 +1,4 @@
-import {prepareCourseRelease,CourseReleaseError} from './course-release.js?v=wiki-intro1';
+import {prepareCourseRelease,CourseReleaseError} from './course-release.js?v=0.7.15';
 // This transport is deliberately independent of the browser and the privileged key.
 // The caller supplies verified-user and privileged commit adapters, not request data.
 const uuid=x=>typeof x==='string'&&/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(x);

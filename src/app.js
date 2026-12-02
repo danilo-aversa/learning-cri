@@ -8,9 +8,9 @@ import {contentLanguage} from './course-info.js?v=2';
 import {createHomeworkCloud} from './homework-cloud.js?v=qb-direct1';
 import {createHomeworkCloudUI} from './homework-cloud-ui.js?v=portal-login1';
 import {createHomework} from './homework-ui.js?v=qb7';
-import {createCourseCloud} from './course-cloud.js?v=consolidation6';
+import {createCourseCloud} from './course-cloud.js?v=0.7.15';
 import {createProgressSync} from './progress-sync.js?v=1';
-import {createPersonalCourseView} from './course-personal-ui.js?v=0.7.11';
+import {createPersonalCourseView} from './course-personal-ui.js?v=0.7.15';
 import {createTeacherNavigation} from './teacher-area-ui.js?v=teacher-entry2';
 import {createHomeCarousel,homeTasks} from './home-dashboard.js?v=surface1';
 import {upcoming} from './calendar-core.js?v=homework2';
@@ -21,20 +21,20 @@ import {createWikiUI} from './wiki-ui.js?v=canonical-command1';
 import {createWikiCloudUI} from './wiki-cloud-ui.js?v=canonical-command1';
 import {wikiArticleRoute,boundedWikiQuery,WIKI_QUERY_LIMIT} from './wiki-core.js?v=wiki3';
 import {createClassroom,privateClassroomEnabled} from "./classroom-ui.js?v=management-fields1";
-import {createAssessment} from "./assessment-ui.js?v=0.7.13";
+import {createAssessment} from "./assessment-ui.js?v=0.7.15";
 import {renderComparison} from "./reader-comparison.js?v=0.7.4";
 import {renderSequence,mountSequences} from "./reader-sequence.js?v=0.7.4";
 import {visualTypes} from "./reader-visual-schema.js?v=0.5.87";
 import {renderVisual,renderReaderImage} from "./reader-visual.js?v=0.7.13";
 import {readerGalleryGroups,gallerySampleId} from "./reader-visual-demo.js?v=0.5.96";
 import {demo} from './demo.js?v=0.5.66';import {validate,score,moveBlock,initialState,normalizeState,shuffled,stableOrder} from './core.js?v=motion-bool1';import {translate,direction} from './i18n.js?v=0.5.81';
-import {parseCoursePackage,questionOrder} from './course-package.js?v=teacherflow4';
+import {parseCoursePackage,questionOrder} from './course-package.js?v=0.7.15';
 import {createIcons} from './icons.js?v=teacherpolish1';
 import {createApplicationUI} from './application-ui.js?v=15';
 import {stepTypes,termTypes,newSession,sessionFor,canVisit,answer,advance,finalScore} from './reader.js?v=reader-session1';
-import {createStudio} from './studio.js?v=0.7.14';
-import {beginStudioDocument,createStudioDraftSession,previewStudioDocument,applyStudioDocument} from './teacher-studio-session.js?v=0.7.14';
-import {pilotFor,compilePreview} from './studio-core.js?v=teacherflow4';
+import {createStudio} from './studio.js?v=0.7.15';
+import {beginStudioDocument,createStudioDraftSession,previewStudioDocument,applyStudioDocument} from './teacher-studio-session.js?v=0.7.15';
+import {pilotFor,compilePreview} from './studio-core.js?v=0.7.15';
 import {writeSnapshot} from './storage.js?v=0.5.66';
 import {readPreferenceHandoff,clearPreferenceHandoff} from './supabase-preferences.js';
 import {createLiveCloud} from './live-cloud-ui.js?v=canonical-command1';
@@ -45,11 +45,11 @@ import {loadLiveSdk} from './live-cloud-api.js?v=0.5.74';
 import {createPortalClient} from './supabase-auth-client.js';
 import {createAccountService} from './supabase-auth-service.js?v=0.5.79';
 import {personalGreeting} from './personal-greeting.js?v=0.5.79';
-import {createTeacherWorkspace} from './teacher-workspace-service.js?v=course-questions1';
-import {createTeacherWorkspaceView} from './teacher-workspace-ui.js?v=0.7.11';
+import {createTeacherWorkspace} from './teacher-workspace-service.js?v=0.7.15';
+import {createTeacherWorkspaceView} from './teacher-workspace-ui.js?v=0.7.15';
 import {createSharedPracticeService,createSharedPracticeView} from './shared-practice.js?v=0.7.13';
 import {verifyClassroomQuestions} from './classroom-question-bank.js?v=qb4';
-const RELEASE = '0.7.14';
+const RELEASE = '0.7.15';
 const cloudAccountEnabled=document.querySelector('meta[name=cloud-auth]')?.content==='enabled';
 const homeworkCloudEnabled=cloudAccountEnabled&&document.querySelector('meta[name=homework-cloud]')?.content==='enabled';
 function bootstrap({demo,validate,score,moveBlock,initialState,normalizeState,shuffled,translate,direction}){
@@ -252,7 +252,7 @@ function bootstrap({demo,validate,score,moveBlock,initialState,normalizeState,sh
    if(!courseCloud)return stack(heading(tr('I miei corsi','My courses'),'home'));
    const ticket=++cloudGeneration;let view;
    view=createPersonalCourseView({h,btn,stack,actions,heading,sectionHead,readerHeader,readerDocument,icon,language:()=>state.language,loc,service:courseCloud,
-     onOpen:(row,edition,user)=>activateCloudCourse(row,edition,user,view),onEdit:openTeacherCourse,teacherMode,initialCourseId:teacherMode?teacherSelected?.id:null,initialTitle:teacherMode?teacherSelected?.title:null,initialTab:teacherMode?teacherSelected?.tab:null,initialEdition:teacherMode?teacherSelected?.edition:null,onCourseSelected:teacherMode?(id,tab,edition=null)=>{teacherSelected=id?{id,tab,edition,title:teacherSelected?.id===id?teacherSelected.title:null}:null}:null,onCatalogueBack:()=>{teacherSelected=null;goto(teacherCatalogueRoute)},onGoTeacher:c=>{if(!canCloseCloud()||!c?.staff)return;restoreCloud();teacherSelected={id:c.id,tab:'program',title:loc(c.draft?.title||c.versions[0]?.title)||c.course_id};teacherTrail='courses';goto(teacherCourseRoute())},onVersions:(c,user)=>{teacherReviewScope={user,org:c.organization_id,courseId:c.course_id};goto('teacher/versions')},onQuestions:teacherQuestions,onSaveQuestions:saveTeacherQuestions,onQuestionImportCatalog:teacherQuestionImportCatalog,onCopyQuestion:copyTeacherQuestion,onProgramme:teacherProgramme,onProgrammeEditor:mountProgrammeEditor,initialProgrammeEdit:teacherMode&&!!teacherSelected?.editProgramme,onProgrammeMode:(id,editing,title)=>{if(teacherSelected?.id===id)teacherSelected={...teacherSelected,editProgramme:editing,...(title?{title}:{})}},onHomework:homeworkCloudEnabled?(c,v,e,u)=>activateCloudCourse(v,e,u,view,null,'homework-cloud-studio'):null,onCalendar:(c,v,e,u)=>activateCloudCourse(v,e,u,view,null,'calendar'),onRefresh:()=>render(false),canNavigate:canCloseCloud,refreshIcons:createIcons,current:v=>v.isConnected&&ticket===cloudGeneration});
+     onOpen:(row,edition,user)=>activateCloudCourse(row,edition,user,view),onEdit:openTeacherCourse,teacherMode,initialCourseId:teacherMode?teacherSelected?.id:null,initialTitle:teacherMode?teacherSelected?.title:null,initialTab:teacherMode?teacherSelected?.tab:null,initialEdition:teacherMode?teacherSelected?.edition:null,onCourseSelected:teacherMode?(id,tab,edition=null)=>{teacherSelected=id?{id,tab,edition,title:teacherSelected?.id===id?teacherSelected.title:null}:null}:null,onCatalogueBack:()=>{teacherSelected=null;goto(teacherCatalogueRoute)},onGoTeacher:c=>{if(!canCloseCloud()||!c?.staff)return;restoreCloud();teacherSelected={id:c.id,tab:'program',title:loc(c.draft?.title||c.versions[0]?.title)||c.course_id};teacherTrail='courses';goto(teacherCourseRoute())},onVersions:(c,user)=>{teacherReviewScope={user,org:c.organization_id,courseId:c.course_id};goto('teacher/versions')},onQuestions:teacherQuestions,onSaveQuestions:saveTeacherQuestions,onQuestionImportCatalog:teacherQuestionImportCatalog,onCopyQuestion:copyTeacherQuestion,onQuestionTags:teacherQuestionTags,onProgramme:teacherProgramme,onProgrammeEditor:mountProgrammeEditor,initialProgrammeEdit:teacherMode&&!!teacherSelected?.editProgramme,onProgrammeMode:(id,editing,title)=>{if(teacherSelected?.id===id)teacherSelected={...teacherSelected,editProgramme:editing,...(title?{title}:{})}},onHomework:homeworkCloudEnabled?(c,v,e,u)=>activateCloudCourse(v,e,u,view,null,'homework-cloud-studio'):null,onCalendar:(c,v,e,u)=>activateCloudCourse(v,e,u,view,null,'calendar'),onRefresh:()=>render(false),canNavigate:canCloseCloud,refreshIcons:createIcons,current:v=>v.isConnected&&ticket===cloudGeneration});
    return view;
  }
  async function openCalendarEdition(edition,lessonId=null,destination=null){const selection=++cloudGeneration,sourceRoute=location.hash,routeEpoch=cloudRouteEpoch;const current=()=>selection===cloudGeneration&&sourceRoute===location.hash&&routeEpoch===cloudRouteEpoch;try{const {user,courses}=await courseCloud.list();if(!current())return;const c=courses.find(c=>c.editions.some(e=>e.id===edition)),e=c?.editions.find(e=>e.id===edition),v=c?.versions.find(v=>v.course_version===e?.course_version);if(v)await activateCloudCourse(v,edition,user,null,lessonId,destination);else status(tr('Corso non disponibile.','Course unavailable.'))}catch{if(current())status(tr('Corso non disponibile.','Course unavailable.'))}}
@@ -1079,6 +1079,7 @@ function bootstrap({demo,validate,score,moveBlock,initialState,normalizeState,sh
    });
  }
  function teacherQuestionImportCatalog(c,user,query,after,similar){return questionService(c,user,service=>service.courseQuestionImportCatalog(c.organization_id,c.id,query,after,similar))}
+ function teacherQuestionTags(c,user,query){return questionService(c,user,service=>service.courseQuestionTags(c.organization_id,c.id,query))}
  function copyTeacherQuestion(c,user,question,revision){return questionService(c,user,service=>service.copyCourseQuestion(c.organization_id,c.id,question,revision))}
  function teacherCourseRoute(){return teacherSelected?.id?'teacher/course/'+encodeURIComponent(teacherSelected.id):teacherCatalogueRoute}
  function teacherNavigate(key){

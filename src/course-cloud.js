@@ -1,5 +1,5 @@
 import {initialCourseInfo} from './course-info.js?v=1';
-import {parseCoursePackage} from './course-package.js?v=teacherflow3';
+import {parseCoursePackage} from './course-package.js?v=0.7.15';
 import {createPortalClient} from './supabase-auth-client.js';
 import {loadLiveSdk} from './live-cloud-api.js?v=0.5.74';
 const transportFailure=e=>!!e&&(e.name==='AuthRetryableFetchError'||e.status===0||Number(e.status)>=500||/failed to fetch|network error|network request failed|load failed/i.test(String(e.message||'')));

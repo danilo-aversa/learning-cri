@@ -1,11 +1,11 @@
 import {createApplicationUI} from './application-ui.js?v=0.7.8';
-import {createCourseQuestionsPanel} from './course-questions-ui.js?v=0.7.11';
+import {createCourseQuestionsPanel} from './course-questions-ui.js?v=0.7.15';
 import {createCourseTypePicker} from './course-type-picker.js?v=consolidation7';
 import {createCategoryStepper} from './category-stepper.js?v=1';
 import {renderProgrammeSummary} from './course-programme-ui.js?v=0.7.11';
 
 /** Personal roster: invitations are not course access; the server decides every mutation. */
-export function createPersonalCourseView({h,btn,stack,actions,heading,sectionHead,readerHeader,readerDocument,icon,language,loc,service,onOpen,onEdit,onRefresh,canNavigate,refreshIcons,current,teacherMode=false,onVersions,onQuestions,onSaveQuestions,onQuestionImportCatalog,onCopyQuestion,onProgramme,onProgrammeEditor,onProgrammeMode,initialProgrammeEdit=false,onHomework,onCalendar,initialCourseId=null,initialTitle=null,initialTab=null,initialEdition=null,onCourseSelected,onGoTeacher,onCatalogueBack}){
+export function createPersonalCourseView({h,btn,stack,actions,heading,sectionHead,readerHeader,readerDocument,icon,language,loc,service,onOpen,onEdit,onRefresh,canNavigate,refreshIcons,current,teacherMode=false,onVersions,onQuestions,onSaveQuestions,onQuestionImportCatalog,onCopyQuestion,onQuestionTags,onProgramme,onProgrammeEditor,onProgrammeMode,initialProgrammeEdit=false,onHomework,onCalendar,initialCourseId=null,initialTitle=null,initialTab=null,initialEdition=null,onCourseSelected,onGoTeacher,onCatalogueBack}){
  const tr=(it,en)=>language()==='en'?en:it;
  const pageHead=heading(teacherMode?(initialTitle||tr('Gestione corso','Course management')):tr('I miei corsi','My courses'),teacherMode?'courses':'home');const view=stack(pageHead);
  const ui=createApplicationUI({h,icon,buttonFactory:btn});
@@ -224,6 +224,7 @@ export function createPersonalCourseView({h,btn,stack,actions,heading,sectionHea
        save:payload=>{if(!active())throw Error('stale-request');return onSaveQuestions(c,user,model,payload)},
        search:(query,after,similar)=>{if(!active())throw Error('stale-request');return onQuestionImportCatalog(c,user,query,after,similar)},
        copy:(question,revision)=>{if(!active())throw Error('stale-request');return onCopyQuestion(c,user,question,revision)},
+       suggestTags:query=>{if(!active())throw Error('stale-request');return onQuestionTags?.(c,user,query)||Promise.resolve([])},
        onSaved:()=>active()?reload():null}));
     }
   }else if(courseTab==='homework'){
