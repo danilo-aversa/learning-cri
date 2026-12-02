@@ -739,6 +739,7 @@ try{
  assert.deepEqual(errorsAcceptance,[]);
  console.log('PASS acceptance browser: complete new course, guided lesson, source, concept, four questions, publication, edition, invitation, independent mobile Reader');
 
+ {
  // Exercise the real session across independent presenter, projector and mobile
  // browser contexts. Pairing capability URLs never appear in diagnostics.
  const {p:presenter,ctx:presenterContext}=await newActorPage(teacher,{width:1280,height:800});
@@ -808,6 +809,7 @@ try{
  await phoneContext.close();await presenterContext.close();
  assert.deepEqual(errorsAcceptance,[]);
  console.log('PASS real Classroom presenter, explicit projector, independent mobile pairing/approval, slide navigation, blackout, revocation and closure');
+ }
 
 
 }catch(e){for(const context of acceptedBrowser.contexts())for(const p of context.pages()){const url=new URL(p.url());const route=url.pathname.endsWith('live-phone.html')?'phone-redacted':url.hash;const visible=await p.locator('main').innerText({timeout:1500}).catch(()=>'(no main)');console.error('Acceptance diagnostic route '+route+': '+visible.slice(0,1200))}throw e}finally{await acceptedBrowser.close();await new Promise(r=>server.close(r))}
