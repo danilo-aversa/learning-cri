@@ -301,14 +301,16 @@ export function createStudio(ctx){
   function finalConfig(mutate){
    const selected=new Set(step.questions||[]);
    const filter=h('input',{type:'search','aria-label':tr('Cerca domande','Search questions'),placeholder:tr('Cerca domande','Search questions'),value:ui.assessmentSearch||'',onInput:e=>{ui.assessmentSearch=e.target.value;applyFilter()}});
-   const applyFilter=()=>{const needle=filter.value.toLocaleLowerCase();list.querySelectorAll('.studio-final-question-row').forEach(el=>el.hidden=!el.querySelector('.studio-question-option').textContent.toLocaleLowerCase().includes(needle))};
+   const normalizeSearch=value=>value.normalize('NFD').replace(/\p{M}/gu,'').toLocaleLowerCase().trim();
+   const empty=h('p',{class:'muted small',role:'status',hidden:true},tr('Nessuna domanda corrispondente.','No matching questions.'));
+   const applyFilter=()=>{const needle=normalizeSearch(filter.value);let matches=0;list.querySelectorAll('.studio-final-question-row').forEach(el=>{el.hidden=!normalizeSearch(el.querySelector('.studio-question-option').textContent).includes(needle);if(!el.hidden)matches++});empty.hidden=matches!==0};
    const list=h('div',{class:'studio-bank-list studio-final-question-list'},resources().questions.map(q=>{
     const chosen=selected.has(q.id);
     const selection=h('label',{class:'studio-question-option'},h('input',{type:'checkbox',value:q.id,checked:chosen,disabled:!chosen&&selected.size>=10,onChange:e=>mutate(()=>{if(e.target.checked){if(!step.questions.includes(q.id)&&step.questions.length<10)step.questions.push(q.id)}else{step.questions=step.questions.filter(id=>id!==q.id);if(step.classroomHiddenQuestions)step.classroomHiddenQuestions=step.classroomHiddenQuestions.filter(id=>id!==q.id)}})}),h('span',{},optionLabel(q)));
-    return h('div',{class:'studio-final-question-row','data-selected':String(chosen)},selection,chosen?projectionToggle(!(step.classroomHiddenQuestions||[]).includes(q.id),v=>mutate(()=>{const hidden=new Set(step.classroomHiddenQuestions||[]);if(v)hidden.delete(q.id);else hidden.add(q.id);step.classroomHiddenQuestions=[...hidden]}),tr('Mostra domanda in Classroom','Show question in Classroom')+' · '+optionLabel(q)):null);
+    return h('div',{class:'studio-final-question-row','data-selected':String(chosen),'data-question-id':q.id},selection,chosen?projectionToggle(!(step.classroomHiddenQuestions||[]).includes(q.id),v=>mutate(()=>{const hidden=new Set(step.classroomHiddenQuestions||[]);if(v)hidden.delete(q.id);else hidden.add(q.id);step.classroomHiddenQuestions=[...hidden]}),tr('Mostra domanda in Classroom','Show question in Classroom')+' · '+optionLabel(q)):null);
    }));
    applyFilter();
-   return stack(h('div',{class:'studio-final-config-summary'},h('p',{},selected.size+' / 10 '+tr('domande selezionate','selected questions')),projectionToggle(step.classroomVisible!==false,v=>mutate(()=>{step.classroomVisible=v}))),h('p',{class:'muted small'},tr('Le domande e le opzioni vengono mescolate all’avvio di ogni nuovo tentativo.','Questions and options are shuffled at the start of each new attempt.')),filter,list,button('Crea una domanda','Create a question',()=>newQuestion('final'),'clipboard-check',{disabled:selected.size>=10}));
+   return stack(h('div',{class:'studio-final-config-summary'},h('p',{},selected.size+' / 10 '+tr('domande selezionate','selected questions')),projectionToggle(step.classroomVisible!==false,v=>mutate(()=>{step.classroomVisible=v}))),h('p',{class:'muted small'},tr('Le domande e le opzioni vengono mescolate all’avvio di ogni nuovo tentativo.','Questions and options are shuffled at the start of each new attempt.')),filter,list,empty,button('Crea una domanda','Create a question',()=>newQuestion('final'),'clipboard-check',{disabled:selected.size>=10}));
   }
   function assessmentContent(){
    const final=step.type==='final',recovering=!final&&ui.assessmentRecovery&&step.recovery,ids=final?step.questions||[]:[recovering?step.recovery.question:step.question],pool=resources().questions;
@@ -437,7 +439,8 @@ export function createStudio(ctx){
    if(assessmentDialog?.isConnected){
     const active=document.activeElement;
     ui.assessmentScroll=assessmentDialog.scrollTop;
-    ui.assessmentFocus=active?.matches('.studio-question-option input')?active.value:null;
+    const row=active?.closest('.studio-final-question-row');
+    ui.assessmentFocus=row?{id:row.dataset.questionId,control:active.matches('.studio-projection-toggle input')?'projection':'selection'}:null;
    }
    mutate(fn,refresh);
   };
@@ -448,7 +451,7 @@ export function createStudio(ctx){
     h('header',{class:'studio-visual-dialog-header'},h('h2',{},title),iconButton('Chiudi','Close','x',close)),
     h('div',{class:'studio-assessment-config'},step.type==='final'?finalConfig(assessmentMutate):checkpointConfig(assessmentMutate)),
     h('footer',{class:'studio-visual-dialog-footer'},button('Torna alla lezione','Return to lesson',close,'check')));
-   queueMicrotask(()=>{if(assessmentDialog.isConnected&&ui.assessmentConfig){assessmentDialog.showModal();const active=[...assessmentDialog.querySelectorAll('.studio-question-option input')].find(x=>x.value===ui.assessmentFocus);active?.focus({preventScroll:true});assessmentDialog.scrollTop=ui.assessmentScroll||0}});
+   queueMicrotask(()=>{if(assessmentDialog.isConnected&&ui.assessmentConfig){assessmentDialog.showModal();const saved=ui.assessmentFocus;const row=saved&&[...assessmentDialog.querySelectorAll('.studio-final-question-row:not([hidden])')].find(x=>x.dataset.questionId===saved.id);const active=row?.querySelector(saved.control==='projection'?'.studio-projection-toggle input':'.studio-question-option input');active?.focus({preventScroll:true});assessmentDialog.scrollTop=ui.assessmentScroll||0}});
   }
   const title=field(withLang(tr('Titolo lezione','Lesson title')),str(d.title),v=>{d.title[lang]=v;persist(d)},{attrs:{id:'studio-lesson-title',placeholder:tr('Lezione senza titolo','Untitled lesson'),maxlength:12000}});
   // The field's accessible name replaces the former duplicated heading/label.

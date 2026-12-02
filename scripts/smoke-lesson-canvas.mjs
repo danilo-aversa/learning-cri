@@ -125,11 +125,26 @@ try{
   const classroom=filtered.getByRole('switch');
   const initialVisibility=await classroom.isChecked();
   await classroom.click();
+  await page.waitForFunction(id=>{const el=document.activeElement;return el?.matches('.studio-projection-toggle input')&&el.closest('.studio-final-question-row')?.dataset.questionId===id},questionId);
   assert.equal(await search.inputValue(),prompt);
   assert.equal(await classroom.isChecked(),!initialVisibility);
   await classroom.click();
   assert.equal(await classroom.isChecked(),initialVisibility);
   assert.equal(await search.inputValue(),prompt);
+  const selection=filtered.locator('.studio-question-option input');
+  await selection.uncheck();
+  await page.waitForFunction(id=>{const el=document.activeElement;return el?.matches('.studio-question-option input')&&el.closest('.studio-final-question-row')?.dataset.questionId===id},questionId);
+  assert.equal(await search.inputValue(),prompt);
+  assert.equal(await filtered.getByRole('switch').count(),0);
+  await selection.check();
+  assert.equal(await search.inputValue(),prompt);
+  assert.equal(await filtered.getByRole('switch').count(),1);
+  // A deliberately unmatched query must not look like a broken or empty form.
+  await search.fill('zzzz-no-question-qa-zzzz');
+  assert.equal(await config.getByText('No matching questions.',{exact:true}).isVisible(),true);
+  assert.equal(await config.locator('.studio-final-question-row:visible').count(),0);
+  await search.fill('  '+prompt+'  ');
+  assert.equal(await filtered.isVisible(),true);
   await search.fill('');
   assert.equal(await config.locator('.studio-question-option input:checked').count(),3);
   await config.screenshot({path:directory+'/'+viewport.width+'-assessment-config.png',animations:'disabled'});
