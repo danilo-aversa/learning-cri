@@ -3033,3 +3033,31 @@ button.teacher-question-row:focus-visible{outline:var(--focus-width) solid var(-
 .course-question-tag-suggestion{padding:var(--space-1) var(--space-2);border-radius:var(--br-standard);cursor:pointer;overflow-wrap:anywhere}
 .course-question-tag-suggestion:is(:hover,[aria-selected=true]){background:var(--tint)}
 @media(max-width:48rem){.course-question-options{max-block-size:none;overflow:visible}.course-question-editor-section .course-question-text{max-block-size:clamp(7rem,32dvh,17rem)}}
+
+/* Question editor: content first, classification second. Both columns begin
+   at the same top edge; the main column follows the actual learning sequence. */
+.course-question-editor-fields{grid-template-columns:minmax(0,1.65fr) minmax(0,1fr);gap:var(--space-4)}
+.course-question-editor-main,.course-question-editor-side{gap:var(--space-3)}
+.course-question-editor-section>.teacher-builder-section-head{padding-inline:var(--space-3)}
+.course-question-editor-section>.teacher-builder-section-head .course-question-add-answer{inline-size:calc(var(--target) - var(--space-2));min-inline-size:calc(var(--target) - var(--space-2));block-size:calc(var(--target) - var(--space-2));min-block-size:calc(var(--target) - var(--space-2));padding:0}
+.course-question-section-content{padding:var(--space-2) 0}
+.course-question-editor-section .course-question-text{resize:none;cursor:text}
+.course-question-editor-section .course-question-text--prompt,.course-question-editor-section .course-question-text--explanation{max-block-size:clamp(5rem,18dvh,12rem)}
+.course-question-options{max-block-size:clamp(8rem,30dvh,20rem);gap:var(--space-1)}
+.course-question-option{align-items:center}
+.course-question-option>.course-question-text{align-self:center}
+.course-question-tag-editor{gap:var(--space-1)}
+.course-question-field-label{font-size:var(--font-small);font-weight:var(--weight-medium)}
+.course-question-tag-field{display:flex;flex-wrap:wrap;align-items:center;gap:var(--space-1);padding:var(--space-1);min-inline-size:0;background:var(--canvas);border-radius:var(--br-standard)}
+.course-question-tag-pills{display:contents}
+.course-question-tag-field>input{flex:1 1 7rem;min-inline-size:0;max-inline-size:100%;inline-size:auto;min-block-size:var(--target);padding:var(--space-1) var(--space-2)}
+.course-question-tag-entry{position:relative}
+.course-question-tag-suggestions:not([hidden]){position:absolute;inset-inline:0;inset-block-start:calc(100% + var(--space-1));z-index:6}
+.course-question-tag-suggestions[hidden]{display:none}
+.course-question-tag-editor>p{margin:0}
+.course-question-tag-field:focus-within{background:var(--field-focus-fill)}
+/* Intentional affordance on these editor fields; retain shared focus/hover
+   tokens, rounded geometry and high-contrast mode, without borders at rest. */
+:root:not([data-contrast=high]) #app .course-question-dialog[data-management-ui=true] .course-question-editor-section .course-question-text:is(.course-question-text--prompt,.course-question-text--explanation):not(:focus):not(:hover):not([aria-invalid=true]),
+:root:not([data-contrast=high]) #app .course-question-dialog[data-management-ui=true] .course-question-mapping select:not(:focus):not(:hover):not([aria-invalid=true]){background-color:var(--canvas)}
+@media(max-width:48rem){.course-question-editor-fields{grid-template-columns:minmax(0,1fr);gap:var(--space-3)}.course-question-options{max-block-size:none}.course-question-editor-section .course-question-text--prompt,.course-question-editor-section .course-question-text--explanation{max-block-size:clamp(6rem,26dvh,14rem)}}

@@ -154,3 +154,7 @@ Course question editing uses a keyboard-accessible tag input, existing visible c
 A complete sequential final answer set with a completed prerequisite prefix restores lesson completion even when its navigation receipt is absent; the learner's saved viewing position and question order are preserved. Reader commands validate active route, session and connected controls; invalid legacy answer indices are not treated as confirmed. Confirmed checkpoint feedback receives focus without resetting the viewport, and completed recovery exposes the initial answer in a collapsed disclosure. Step transitions return to the beginning of the new content. No course schema or RPC change.
 
 Integration note: the concurrent 0.7.15 question-tag release is preserved; local course validation and final review also support tag-only questions.
+
+### Question editor content-first layout (0.7.17)
+
+Question, answers and explanation form one ordered content column; module and tags form a narrower classification column. All four headers have the same size, with a compact add-answer command. The tag pills and input share one surface; editable text remains adaptive without manual resize handles. Authenticated Chromium checks verify geometry, semantic order and field affordances. No change to the question schema or database.
