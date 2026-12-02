@@ -2743,3 +2743,9 @@ ol.content-list{list-style-type:decimal}
  .studio-final-question-row>.studio-projection-toggle{flex:none;padding-inline:var(--space-2)}
  .studio-final-question-row .studio-projection-label{display:none}
 }
+
+/* Keep the compact final-question list usable on touch screens. */
+@media screen and (hover:none),screen and (pointer:coarse){
+ .studio-final-question-row>.studio-projection-toggle{min-block-size:var(--target);min-inline-size:var(--target);justify-content:center}
+ .studio-final-question-row>.studio-question-option{min-block-size:var(--target);align-items:center}
+}

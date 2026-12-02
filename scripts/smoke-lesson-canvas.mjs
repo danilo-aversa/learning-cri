@@ -11,7 +11,9 @@ import {visualTypes} from '../src/reader-visual-schema.js';
 // All data is original synthetic material; nothing is written to cloud services.
 const d=createDraft(demo,demo.lessons[0],'blank');
 d.wizard=null;
-d.steps.at(-1).questions=['q2','q3','q4'];
+// Exercise scrolling a realistic bank, not only the handful of demo questions.
+d.questions=Array.from({length:36},(_,i)=>({id:'qa-question-'+i,prompt:bi('Quesito sintetico '+i+' per la selezione delle domande','Synthetic question '+i+' for question bank selection'),options:[bi('Prima','First'),bi('Seconda','Second')],correct:0,concept:demo.concepts[0].id,explanation:bi('Spiegazione sintetica '+i,'Synthetic explanation '+i),moduleId:d.moduleId}));
+d.steps.at(-1).questions=['q2','q3','qa-question-35'];
 d.sources.synthetic={title:bi('Fonte sintetica QA','Synthetic QA source'),file:'Synthetic fixture',pages:'1'};
 const flow=createBlock('flowchart');
 flow.title=bi('Percorso di esempio','Example path');
@@ -147,6 +149,21 @@ try{
   assert.equal(await filtered.isVisible(),true);
   await search.fill('');
   assert.equal(await config.locator('.studio-question-option input:checked').count(),3);
+  const bank=config.locator('.studio-final-question-list');
+  const lateRow=bank.locator('[data-question-id="qa-question-35"]');
+  await lateRow.scrollIntoViewIfNeeded();
+  const lateSwitch=lateRow.getByRole('switch');
+  await lateSwitch.scrollIntoViewIfNeeded();
+  const bankScroll=await bank.evaluate(el=>el.scrollTop);
+  assert.ok(bankScroll>0,'large bank really scrolls');
+  const lateVisibility=await lateSwitch.isChecked();
+  await lateSwitch.click();
+  await page.waitForFunction(()=>document.activeElement?.closest('.studio-final-question-row')?.dataset.questionId==='qa-question-35');
+  assert.equal(await lateSwitch.isChecked(),!lateVisibility);
+  assert.ok(Math.abs(await bank.evaluate(el=>el.scrollTop)-bankScroll)<=2,'inner question bank scroll is retained');
+  await lateSwitch.click();
+  assert.equal(await lateSwitch.isChecked(),lateVisibility);
+  await bank.evaluate(el=>{el.scrollTop=0});
   await config.screenshot({path:directory+'/'+viewport.width+'-assessment-config.png',animations:'disabled'});
   await config.getByRole('button',{name:'Return to lesson',exact:true}).click();
   await page.locator('.studio-step-row').first().click();

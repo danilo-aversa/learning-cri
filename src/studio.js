@@ -300,7 +300,7 @@ export function createStudio(ctx){
   }
   function finalConfig(mutate){
    const selected=new Set(step.questions||[]);
-   const filter=h('input',{type:'search','aria-label':tr('Cerca domande','Search questions'),placeholder:tr('Cerca domande','Search questions'),value:ui.assessmentSearch||'',onInput:e=>{ui.assessmentSearch=e.target.value;applyFilter()}});
+   const filter=h('input',{type:'search','aria-label':tr('Cerca domande','Search questions'),placeholder:tr('Cerca domande','Search questions'),value:ui.assessmentSearch||'',onInput:e=>{ui.assessmentSearch=e.target.value;ui.assessmentListScroll=0;applyFilter();list.scrollTop=0}});
    const normalizeSearch=value=>value.normalize('NFD').replace(/\p{M}/gu,'').toLocaleLowerCase().trim();
    const empty=h('p',{class:'muted small',role:'status',hidden:true},tr('Nessuna domanda corrispondente.','No matching questions.'));
    const applyFilter=()=>{const needle=normalizeSearch(filter.value);let matches=0;list.querySelectorAll('.studio-final-question-row').forEach(el=>{el.hidden=!normalizeSearch(el.querySelector('.studio-question-option').textContent).includes(needle);if(!el.hidden)matches++});empty.hidden=matches!==0};
@@ -439,6 +439,7 @@ export function createStudio(ctx){
    if(assessmentDialog?.isConnected){
     const active=document.activeElement;
     ui.assessmentScroll=assessmentDialog.scrollTop;
+    ui.assessmentListScroll=assessmentDialog.querySelector('.studio-final-question-list')?.scrollTop||0;
     const row=active?.closest('.studio-final-question-row');
     ui.assessmentFocus=row?{id:row.dataset.questionId,control:active.matches('.studio-projection-toggle input')?'projection':'selection'}:null;
    }
@@ -446,12 +447,12 @@ export function createStudio(ctx){
   };
   if(selected&&ui.assessmentConfig&&['checkpoint','final'].includes(step.type)){
    const title=step.type==='final'?tr('Gestisci domande','Manage questions'):tr('Configura verifica','Configure checkpoint');
-   const close=()=>{ui.assessmentConfig=false;ui.assessmentScroll=0;ui.assessmentFocus=null;ui.assessmentSearch='';redraw();requestAnimationFrame(()=>document.querySelector('.studio-assessment-command')?.focus({preventScroll:true}))};
+   const close=()=>{ui.assessmentConfig=false;ui.assessmentScroll=0;ui.assessmentListScroll=0;ui.assessmentFocus=null;ui.assessmentSearch='';redraw();requestAnimationFrame(()=>document.querySelector('.studio-assessment-command')?.focus({preventScroll:true}))};
    assessmentDialog=h('dialog',{class:'studio-visual-dialog studio-assessment-dialog','aria-label':title,onCancel:e=>{e.preventDefault();close()}},
     h('header',{class:'studio-visual-dialog-header'},h('h2',{},title),iconButton('Chiudi','Close','x',close)),
     h('div',{class:'studio-assessment-config'},step.type==='final'?finalConfig(assessmentMutate):checkpointConfig(assessmentMutate)),
     h('footer',{class:'studio-visual-dialog-footer'},button('Torna alla lezione','Return to lesson',close,'check')));
-   queueMicrotask(()=>{if(assessmentDialog.isConnected&&ui.assessmentConfig){assessmentDialog.showModal();const saved=ui.assessmentFocus;const row=saved&&[...assessmentDialog.querySelectorAll('.studio-final-question-row:not([hidden])')].find(x=>x.dataset.questionId===saved.id);const active=row?.querySelector(saved.control==='projection'?'.studio-projection-toggle input':'.studio-question-option input');active?.focus({preventScroll:true});assessmentDialog.scrollTop=ui.assessmentScroll||0}});
+   queueMicrotask(()=>{if(assessmentDialog.isConnected&&ui.assessmentConfig){assessmentDialog.showModal();const saved=ui.assessmentFocus;const row=saved&&[...assessmentDialog.querySelectorAll('.studio-final-question-row:not([hidden])')].find(x=>x.dataset.questionId===saved.id);const active=row?.querySelector(saved.control==='projection'?'.studio-projection-toggle input':'.studio-question-option input');active?.focus({preventScroll:true});const list=assessmentDialog.querySelector('.studio-final-question-list');if(list)list.scrollTop=ui.assessmentListScroll||0;assessmentDialog.scrollTop=ui.assessmentScroll||0}});
   }
   const title=field(withLang(tr('Titolo lezione','Lesson title')),str(d.title),v=>{d.title[lang]=v;persist(d)},{attrs:{id:'studio-lesson-title',placeholder:tr('Lezione senza titolo','Untitled lesson'),maxlength:12000}});
   // The field's accessible name replaces the former duplicated heading/label.
