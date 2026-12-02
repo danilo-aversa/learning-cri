@@ -14,7 +14,7 @@ test('Shared catalogue separates studying and teaching, with a single contextual
  const ui=read('src/course-personal-ui.js'),css=read('styles/app.css'),picker=read('src/course-type-picker.js');
  assert.doesNotMatch(ui,/teacher-course-filter-pills|personal-course-toolbar/);
  assert.match(read('src/application-ui.js'),/const catalogueSection=/);
- assert.match(ui,/createApplicationUI\(\{h,icon\}\)/);
+ assert.match(ui,/createApplicationUI\(\{h,icon,buttonFactory:btn\}\)/);
  assert.match(ui,/catalogueSection\(tr\('Corsi che frequento','Courses I attend'\)/);
  assert.match(ui,/catalogueSection\(tr\('Corsi che gestisco','Courses I manage'\),\[\],actions\(newCourse,archiveControl\)\)/);
  assert.match(ui,/if\(managed.length>5\)/);
