@@ -100,6 +100,37 @@ try{
  assert.ok(Math.abs(afterTitle.x-beforeTitle.x)<1&&Math.abs(afterTitle.y-beforeTitle.y)<1&&Math.abs(afterText.x-beforeText.x)<1&&Math.abs(afterText.y-beforeText.y)<1,'title box and glyphs remain stationary: '+JSON.stringify({beforeTitle,afterTitle,beforeText,afterText}));
  assert.ok(await pageBack.evaluate(e=>e.querySelector('.icon').getBoundingClientRect().right<=e.querySelector('.page-back-label').getBoundingClientRect().left+1),'expanded back icon precedes its label');
  await page.mouse.move(0,0);
+ await page.waitForFunction(()=>{const r=document.querySelector('.page-back-slot>.back-link').getBoundingClientRect();return Math.abs(r.width-r.height)<2});
+ // Page titles use real text measurements, never a second line or a moving return slot.
+ const shortHeading=await headerTitle.textContent();
+ const titleMetrics=()=>headerTitle.evaluate(e=>{
+  const style=getComputedStyle(e),host=e.closest('[data-page-band-heading]'),b=host.querySelector('.page-back-slot'),range=document.createRange();range.selectNodeContents(e);
+  const rect=n=>{const r=n.getBoundingClientRect();return {x:r.x,y:r.y,w:r.width,h:r.height}};
+  return {font:parseFloat(style.fontSize),rem:parseFloat(getComputedStyle(document.documentElement).fontSize),height:host.getBoundingClientRect().height,back:rect(b),width:e.clientWidth,textWidth:range.getBoundingClientRect().width,scroll:e.scrollWidth,whiteSpace:style.whiteSpace,overflow:style.textOverflow,truncated:e.dataset.pageTitleTruncated==='true',tooltip:e.title,text:e.textContent};
+ });
+ const shortMetrics=await titleMetrics();
+ const mediumTitle=await headerTitle.evaluate(e=>{const s=getComputedStyle(e),c=document.createElement('canvas').getContext('2d');c.font=s.fontWeight+' '+s.fontSize+' '+s.fontFamily;return 'M'.repeat(Math.max(8,Math.ceil(e.clientWidth*1.35/c.measureText('M').width)))});
+ await headerTitle.evaluate((e,t)=>e.textContent=t,mediumTitle);
+ await page.waitForFunction(({max,min})=>{const e=document.querySelector('[data-page-band-heading] h1'),size=parseFloat(getComputedStyle(e).fontSize);return size<max-0.1&&size>min&&e.dataset.pageTitleTruncated!=='true'},{max:shortMetrics.font,min:1.25*shortMetrics.rem});
+ const mediumMetrics=await titleMetrics();assert.ok(mediumMetrics.font<shortMetrics.font&&!mediumMetrics.truncated,'medium title shrinks without truncation');
+ const veryLongTitle='Titolo estremamente lungo del corso di formazione '.repeat(20).trim();
+ for(const width of [1920,1280,390,320]){
+  await page.setViewportSize({width,height:900});
+  await headerTitle.evaluate((e,t)=>e.textContent=t,shortHeading);
+  await page.waitForFunction(()=>{const e=document.querySelector('[data-page-band-heading] h1');return e.dataset.pageTitleTruncated!=='true'});
+  await page.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));
+  const baseline=await titleMetrics();
+  await headerTitle.evaluate((e,t)=>e.textContent=t,veryLongTitle);
+  await page.waitForFunction(()=>document.querySelector('[data-page-band-heading] h1')?.dataset.pageTitleTruncated==='true');
+  const long=await titleMetrics();
+  assert.ok(Math.abs(long.font-1.25*long.rem)<.15&&long.whiteSpace==='nowrap'&&long.overflow==='ellipsis'&&long.tooltip===veryLongTitle&&long.text===veryLongTitle,'long title remains readable and complete in DOM '+JSON.stringify(long));
+  assert.ok(Math.abs(long.height-baseline.height)<1&&Math.abs(long.back.x-baseline.back.x)<1&&Math.abs(long.back.y-baseline.back.y)<1,'title never grows header or moves Back '+JSON.stringify({baseline,long}));
+  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=document.documentElement.clientWidth+2),'long title must not overflow page '+width);
+ }
+ await headerTitle.evaluate((e,t)=>e.textContent=t,shortHeading);
+ await page.setViewportSize({width:1920,height:900});
+ await page.waitForFunction(()=>document.querySelector('[data-page-band-heading] h1')?.dataset.pageTitleTruncated!=='true');
+ console.log('PASS adaptive page titles: fit, readable minimum, ellipsis, fixed chrome and full accessible title at 1920/1280/390/320');
  await page.setViewportSize({width:390,height:844});
  await page.waitForTimeout(250);
  assert.ok(await pageBack.evaluate(e=>{const b=e.getBoundingClientRect();return b.left>=0&&b.right<=document.documentElement.clientWidth&&Math.abs(b.width-b.height)<2}),'narrow view keeps back on-screen');

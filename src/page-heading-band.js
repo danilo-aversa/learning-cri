@@ -6,6 +6,37 @@
  if(!root||typeof ResizeObserver!=='function'||!CSS.supports('clip-path','path("M0 0H1V1H0Z")'))return;
  const forced=matchMedia('(forced-colors: active)'),desktop=matchMedia('(min-width: 64rem)'),reduced=matchMedia('(prefers-reduced-motion: reduce)');
  const DURATION=440;
+ const titleSelector=':scope > h1, :scope > .account-title > h1, :scope > .teacher-builder-heading-copy > h2';
+ const titleFits=new WeakMap();
+ let fontRevision=0;
+ // Measure actual inline content, including styled spans, at its available width.
+ // Keep the title row independent of the selected font size.
+ function fitTitle(host){
+  const title=host.querySelector(titleSelector);if(!title||title.clientWidth<1)return;
+  const full=title.textContent.trim(),style=getComputedStyle(title);
+  const rem=parseFloat(getComputedStyle(document.documentElement).fontSize)||16;
+  const signature=JSON.stringify([full,title.clientWidth,window.innerWidth,rem,style.fontFamily,style.fontWeight,style.letterSpacing,fontRevision]);
+  if(titleFits.get(title)===signature)return;
+  title.style.removeProperty('--page-title-fit');
+  const max=parseFloat(getComputedStyle(title).fontSize);
+  const min=Math.min(max,1.25*rem);
+  if(!Number.isFinite(max)||max<=0)return;
+  const range=document.createRange();range.selectNodeContents(title);
+  const fits=()=>Math.max(title.scrollWidth,range.getBoundingClientRect().width)<=title.clientWidth+0.5;
+  const size=n=>title.style.setProperty('--page-title-fit',n+'px');
+  if(!fits()){
+   size(min);
+   if(fits()){
+    let low=min,high=max;
+    for(let i=0;i<8;i++){const mid=(low+high)/2;size(mid);if(fits())low=mid;else high=mid}
+    size(Math.floor(low*100)/100);
+   }
+  }
+  const clipped=!fits();
+  if(clipped){title.dataset.pageTitleTruncated='true';title.title=full}
+  else if(title.dataset.pageTitleTruncated){delete title.dataset.pageTitleTruncated;title.removeAttribute('title')}
+  titleFits.set(title,signature);
+ }
  let bar=null,heading=null,homeTitle=null,shown=null,target=null,targetKind=null,frame=0;
  const number=n=>Math.round(n*100)/100;
  const clamp=n=>Math.max(0,Math.min(1,n));
@@ -99,6 +130,7 @@
   const width=compact?room:Math.max(0,frameWidth-parseFloat(getComputedStyle(shell).paddingLeft)-parseFloat(getComputedStyle(shell).paddingRight));
   const set=(key,value)=>{if(heading.style.getPropertyValue(key)!==value)heading.style.setProperty(key,value)};
   set('--page-band-width',number(width)+'px');
+  fitTitle(heading);
   // Use the effective offsets already applied by CSS, so repeated observations
   // do not temporarily remove the alignment and trigger scroll anchoring.
   const actualStyle=getComputedStyle(heading),currentY=parseFloat(actualStyle.marginBlockStart)||0,currentX=parseFloat(actualStyle.left)||0;
@@ -134,8 +166,8 @@
   if(nextBar!==bar||nextHeading!==heading||nextHomeTitle!==homeTitle){sizes.disconnect();bar=nextBar;heading=nextHeading;homeTitle=nextHomeTitle;if(bar){sizes.observe(root);sizes.observe(bar);if(heading)sizes.observe(heading);if(homeTitle)sizes.observe(homeTitle);for(const el of bar.querySelectorAll('.brand,.header-actions'))sizes.observe(el)}}
   paint();
  }
- new MutationObserver(refresh).observe(root,{subtree:true,childList:true,attributes:true,attributeFilter:['hidden','class','data-page']});
+ new MutationObserver(refresh).observe(root,{subtree:true,childList:true,attributes:true,characterData:true,attributeFilter:['hidden','class','data-page']});
  window.addEventListener('resize',paint,{passive:true});forced.addEventListener('change',paint);desktop.addEventListener('change',paint);reduced.addEventListener('change',paint);
  new MutationObserver(paint).observe(document.documentElement,{attributes:true,attributeFilter:['data-motion','data-large-text']});
- document.addEventListener('visibilitychange',paint);document.fonts?.ready.then(paint);refresh();
+ document.addEventListener('visibilitychange',paint);document.fonts?.ready.then(()=>{fontRevision++;paint()});document.fonts?.addEventListener('loadingdone',()=>{fontRevision++;paint()});refresh();
 })();
