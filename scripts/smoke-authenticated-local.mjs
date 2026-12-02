@@ -235,7 +235,7 @@ try{
  await page.locator('.personal-program-static').waitFor();
  const headerOrder=await page.locator('.topbar .header-actions').evaluate(e=>Array.from(e.children).map(c=>c.querySelector('#header-profile-label')?'account':c.id==='teacher-workspace-link'?'teacher':c.id==='header-settings'?'settings':c.id));assert.deepEqual(headerOrder,['account','teacher','settings']);
  const programmeFields=await page.locator('.personal-program-data').evaluate(e=>{const a=e.querySelector('.personal-program-classification'),b=e.querySelector('.personal-program-title');return [a.getBoundingClientRect().x,a.getBoundingClientRect().y,b.getBoundingClientRect().x,b.getBoundingClientRect().y]});assert.ok(programmeFields[0]<programmeFields[2]&&Math.abs(programmeFields[1]-programmeFields[3])<1,'classification precedes title on same row');
- const moduleRadius=await page.locator('.programme-module-disclosure>summary').first().evaluate(e=>{const s=getComputedStyle(e);return [s.borderBottomLeftRadius,s.borderBottomRightRadius]});assert.deepEqual(moduleRadius,['0px','0px']);
+ const moduleRadius=await page.locator('.programme-module-disclosure>summary').first().evaluate(e=>{const s=getComputedStyle(e);return [s.borderBottomLeftRadius,s.borderBottomRightRadius]});assert.ok(moduleRadius.every(r=>parseFloat(r)>0),'closed module has rounded bottom corners');assert.equal(await page.locator('.programme-module-disclosure .teacher-module-recap:visible').count(),0,'closed module has no recap');
  const finalChrome=await chromeGeometry();
  const frames=await page.evaluate(()=>{window.__chromeTrace=false;return window.__chromeFrames});
  assert.ok(frames.length>2,'sample rendered route transition');
@@ -279,7 +279,7 @@ try{
  console.log('PASS actual Programme/Questions equal fixed section heights and adaptive ellipsis at 1280/390/320');
  // Direct editing is part of the course tab, with no standalone bank route.
  await page.locator('.teacher-questions-section .question-list-open').first().click();
- const questionDialog=page.getByRole('dialog',{name:'Modifica domanda'});await questionDialog.waitFor();
+ const questionDialog=page.getByRole('dialog',{name:'Modifica domanda'});await questionDialog.waitFor();assert.ok(await page.locator('.question-list-open').first().evaluate(e=>parseFloat(getComputedStyle(e).borderTopLeftRadius)>0));await questionDialog.locator('.course-question-dialog-footer').waitFor({state:'visible'});assert.equal(await questionDialog.locator('.course-question-editor-section').count(),3);
  assert.ok(await questionDialog.getByRole('textbox',{name:'Domanda',exact:true}).inputValue());
  await questionDialog.getByRole('button',{name:'Annulla',exact:true}).click();
  await page.getByRole('button',{name:'Importa domanda',exact:true}).click();
@@ -320,7 +320,7 @@ try{
  await tools.getByRole('button',{name:'Programma',exact:true}).click();
  await page.locator('.personal-program-static').waitFor();await page.locator('.personal-program-static .teacher-module-recap').first().waitFor();assert.equal(await page.locator('.personal-program-static button').count(),0);
  assert.equal(await page.locator('.personal-program-static details[open]').count(),0);
- const disclosure=page.locator('.programme-module-disclosure').first();await disclosure.locator('summary').click();await page.locator('.programme-module-disclosure[open]').first().waitFor();await disclosure.locator('.teacher-module-lessons').waitFor({state:'visible'});await disclosure.locator('summary').click();await disclosure.locator('.teacher-module-lessons').waitFor({state:'hidden'});
+ const disclosure=page.locator('.programme-module-disclosure').first();await disclosure.locator('summary').click();await page.locator('.programme-module-disclosure[open]').first().waitFor();await disclosure.locator('.teacher-module-lessons').waitFor({state:'visible'});await disclosure.locator('.teacher-module-recap').waitFor({state:'visible'});await disclosure.locator('summary').click();await disclosure.locator('.teacher-module-lessons').waitFor({state:'hidden'});await disclosure.locator('.teacher-module-recap').waitFor({state:'hidden'});
  assert.equal(await page.getByText('Lingua principale',{exact:true}).count(),0);assert.equal(await page.getByText('Dati del corso',{exact:true}).count(),0);
  await page.getByRole('button',{name:'Crea un’edizione',exact:true}).click();await page.getByRole('textbox',{name:'Nome edizione',exact:true}).waitFor();await page.locator('.teacher-programme-section .personal-edition-create').getByRole('button',{name:'Annulla',exact:true}).click();
  const previewButton=page.getByRole('button',{name:'Anteprima',exact:true}),editSwitch=page.locator('.teacher-programme-section > .reader-step-header button[data-programme-mode]');

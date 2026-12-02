@@ -24,16 +24,16 @@ export function createCourseQuestionsPanel({h,icon,ui,course,language,loc,editab
   if(!found.length)list.append(h('li',{class:'muted'},tr('Nessuna domanda.','No questions.')));refreshIcons(root);
  };
  query.addEventListener('input',redrawList);
- function modal(title){
-  const dialog=h('dialog',{class:'course-question-dialog stack','data-management-ui':'true','aria-label':title});
-  const controller=bindModalDialog(dialog),body=h('div',{class:'stack compact'}),feedback=h('p',{class:'small muted',role:'status'});
+ function modal(title,kind='import'){
+  const dialog=h('dialog',{class:'course-question-dialog course-question-dialog--'+kind,'data-management-ui':'true','aria-label':title});
+  const controller=bindModalDialog(dialog),body=h('div',{class:'course-question-dialog-body stack compact'}),feedback=h('p',{class:'small muted course-question-feedback',role:'status'}),headerTools=h('div',{class:'course-question-header-tools'}),footer=h('div',{class:'course-question-dialog-footer',hidden:kind!=='editor'});
   const close=()=>{if(!state.busy)controller.close()};
-  const state={busy:false,dialog,body,feedback,close,controller};
+  const state={busy:false,dialog,body,feedback,close,controller,headerTools,footer};
   const closeButton=ui.iconButton(tr('Chiudi','Close'),'x',close);
-  state.setBusy=value=>{state.busy=value;closeButton.disabled=value;body.inert=value};
+  state.setBusy=value=>{state.busy=value;closeButton.disabled=value;body.inert=value;footer.inert=value;headerTools.inert=value};
   dialog.addEventListener('cancel',e=>{if(state.busy)e.preventDefault()});
   dialog.addEventListener('close',()=>dialog.remove(),{once:true});
-  dialog.append(h('div',{class:'course-question-dialog-head'},h('h2',{},title),closeButton),body,feedback);
+  dialog.append(h('header',{class:'course-question-dialog-head'},h('h2',{},title),h('div',{class:'course-question-header-actions'},headerTools,closeButton)),body,feedback,footer);
   root.append(dialog);refreshIcons(dialog);controller.open();return state;
  }
  function openEditor(original=null,imported=null){
@@ -41,29 +41,32 @@ export function createCourseQuestionsPanel({h,icon,ui,course,language,loc,editab
   const q=original?JSON.parse(JSON.stringify(original)):imported?importCourseQuestion(course,imported):newCourseQuestion(course);
   q.explanation??={it:'',en:''};
   const title=original?editable?tr('Modifica domanda','Edit question'):tr('Domanda','Question'):tr('Nuova domanda','New question');
-  const m=modal(title);let lang=contentLanguage(course,language());
+  const m=modal(title,'editor');let lang=contentLanguage(course,language());
   const live=()=>current()&&m.dialog.open;
-  const field=(label,value,update,multi=true)=>{const input=h(multi?'textarea':'input',{rows:multi?2:null,type:multi?null:'text',maxlength:12000,lang,placeholder:label,'aria-label':label,disabled:!editable,onInput:e=>update(e.target.value)});input.value=value||'';return ui.field(label,input,{variant:'wrapped'})};
+  const field=(label,value,update,rows=2)=>{const input=h('textarea',{rows,maxlength:12000,lang,placeholder:label,'aria-label':label,disabled:!editable,onInput:e=>update(e.target.value)});input.value=value||'';return ui.field(label,input,{variant:'builder',multiline:rows>1})};
   function renderEditor(){
    const languageChoice=langs.length>1?h('div',{class:'course-question-language actions',role:'group','aria-label':tr('Lingua del contenuto','Content language')},langs.map(l=>h('button',{type:'button',class:'btn studio-language-option','aria-label':l==='it'?'Italiano':'English','aria-pressed':String(l===lang),onClick:()=>{lang=l;renderEditor()}},h('span',{class:'studio-language-flag flag-'+l,'aria-hidden':'true'})))):null;
    const modules=ui.choice([['',tr('Seleziona modulo','Select module')],...course.modules.map(m=>[m.id,loc(m.title)||m.id])],q.moduleId||'',{'aria-label':tr('Modulo','Module'),disabled:!editable,onChange:e=>q.moduleId=e.target.value});
    const concepts=ui.choice([['',tr('Seleziona concetto','Select concept')],...course.concepts.filter(c=>Object.hasOwn(course.sources,c.source)).map(c=>[c.id,loc(c.title)||c.id])],q.concept||'',{'aria-label':tr('Concetto verificato','Assessed concept'),disabled:!editable,onChange:e=>q.concept=e.target.value});
    const sourceText=h('p',{class:'small muted'});const source=()=>{const c=course.concepts.find(x=>x.id===q.concept),s=course.sources[c?.source];sourceText.textContent=s?[tr('Fonte: ','Source: '),loc(s.title),s.pages?' · '+s.pages:''].join(''):''};source();concepts.addEventListener('change',source);
-   const fields=h('div',{class:'stack compact'},
-    field(tr('Domanda','Question'),q.prompt[lang],v=>q.prompt[lang]=v),
-    h('div',{class:'course-question-mapping'},ui.field(tr('Modulo','Module'),modules,{variant:'wrapped'}),ui.field(tr('Concetto verificato','Assessed concept'),concepts,{variant:'wrapped'})),sourceText,
-    h('h3',{},tr('Risposte','Answers')),
+   const section=(label,glyph,...children)=>h('section',{class:'course-question-editor-section'},h('h3',{},icon(glyph),label),children);
+   const fields=h('div',{class:'course-question-editor-fields'},
+    section(tr('Contenuto','Content'),'circle-help',field(tr('Domanda','Question'),q.prompt[lang],v=>q.prompt[lang]=v,3)),
+    section(tr('Risposte','Answers'),'list-checks',h('p',{class:'small muted course-question-answer-hint'},tr('Seleziona la risposta corretta.','Select the correct answer.')),
     h('div',{class:'course-question-options'},q.options.map((o,i)=>{
       const label=tr('Risposta ','Answer ')+(i+1),correctLabel=tr('Risposta corretta ','Correct answer ')+(i+1);
-      return h('div',{class:'course-question-option'},h('input',{type:'radio',name:'course-question-correct','aria-label':correctLabel,checked:i===q.correct,disabled:!editable,onChange:()=>q.correct=i}),field(label,o[lang],v=>o[lang]=v,false),editable?ui.iconButton(tr('Rimuovi risposta','Remove answer'),'x',()=>{q.options.splice(i,1);if(q.correct===i)q.correct=-1;else if(q.correct>i)q.correct--;renderEditor()},{disabled:q.options.length<=2}):null);
+      return h('div',{class:'course-question-option'},h('label',{class:'course-question-correct-control',title:correctLabel},h('input',{type:'radio',name:'course-question-correct','aria-label':correctLabel,checked:i===q.correct,disabled:!editable,onChange:()=>q.correct=i}),h('span',{'aria-hidden':'true'},icon('check'))),field(label,o[lang],v=>o[lang]=v,1),editable?ui.iconButton(tr('Rimuovi risposta','Remove answer'),'x',()=>{q.options.splice(i,1);if(q.correct===i)q.correct=-1;else if(q.correct>i)q.correct--;renderEditor()},{disabled:q.options.length<=2}):null);
     })),
-    editable?ui.command(tr('Aggiungi risposta','Add answer'),()=>{q.options.push({it:'',en:''});renderEditor()},false,'plus',{disabled:q.options.length>=8}):null,
-    field(tr('Spiegazione della risposta','Answer explanation'),q.explanation[lang],v=>q.explanation[lang]=v),
+    editable?ui.command(tr('Aggiungi risposta','Add answer'),()=>{q.options.push({it:'',en:''});renderEditor()},false,'plus',{disabled:q.options.length>=8,class:'btn teacher-command course-question-add-answer'}):null,
+    field(tr('Spiegazione della risposta','Answer explanation'),q.explanation[lang],v=>q.explanation[lang]=v,3)),
+    section(tr('Collegamento al programma','Programme mapping'),'link',h('div',{class:'course-question-mapping'},ui.field(tr('Modulo','Module'),modules,{variant:'builder'}),ui.field(tr('Concetto verificato','Assessed concept'),concepts,{variant:'builder'})),sourceText),
     !course.modules.length||!course.concepts.length?h('p',{class:'small muted'},tr('Il programma deve contenere almeno un modulo e un concetto con fonte.','The programme needs at least one module and a sourced concept.')):null);
    const remove=editable&&original?ui.command(tr('Elimina','Delete'),async()=>{
     if(!live()||m.busy)return;try{const next=removeCourseQuestion(course,original.id);if(!confirm(tr('Eliminare questa domanda dal corso?','Delete this question from the course?')))return;await commit(next)}catch(e){if(live())m.feedback.textContent=errorText(e)}
    },false,'trash-2',{disabled:questionReferenceCount(course,original.id)>0,title:questionReferenceCount(course,original.id)>0?tr('Domanda utilizzata nelle lezioni','Question used in lessons'):tr('Elimina','Delete')}):null;
-   const form=h('form',{class:'stack compact',onSubmit:async e=>{e.preventDefault();if(!live()||m.busy||!editable)return;try{await commit(saveCourseQuestion(course,q,original?.id??null))}catch(e){if(live())m.feedback.textContent=errorText(e)}}},languageChoice,fields,ui.endActions(remove,ui.command(tr('Annulla','Cancel'),m.close,false,'x'),editable?ui.submitCommand(tr('Salva','Save'),'save'):null));
+   const form=h('form',{id:'course-question-editor-form',class:'course-question-editor-form',onSubmit:async e=>{e.preventDefault();if(!live()||m.busy||!editable)return;try{await commit(saveCourseQuestion(course,q,original?.id??null))}catch(e){if(live())m.feedback.textContent=errorText(e)}}},fields);
+   m.headerTools.replaceChildren(...(languageChoice?[languageChoice]:[]));
+   m.footer.replaceChildren(remove||h('span',{}),ui.endActions(ui.command(tr('Annulla','Cancel'),m.close,false,'x'),editable?ui.submitCommand(tr('Salva','Save'),'save',{form:'course-question-editor-form'}):null));
    m.body.replaceChildren(form);refreshIcons(m.dialog);
   }
   async function commit(next){
@@ -101,6 +104,6 @@ export function createCourseQuestionsPanel({h,icon,ui,course,language,loc,editab
   m.body.append(ui.searchControl(input,{submitLabel:tr('Cerca','Search'),onSubmit:()=>load()}),h('label',{class:'studio-check'},similar,tr('Mostra anche domande simili','Show similar questions too')),results);
   refreshIcons(m.dialog);void load();
  }
- root.append(h('div',{class:'teacher-questions-toolbar'},ui.searchControl(query),count),list,editable?ui.endActions(ui.command(tr('Importa domanda','Import question'),openImport,false,'download'),ui.command(tr('Nuova domanda','New question'),()=>openEditor(),true,'plus')):null);
+ root.append(h('div',{class:'teacher-questions-toolbar'},ui.searchControl(query),editable?ui.endActions(ui.command(tr('Importa domanda','Import question'),openImport,false,'download'),ui.command(tr('Nuova domanda','New question'),()=>openEditor(),true,'plus')):null),count,list);
  redrawList();return root;
 }
