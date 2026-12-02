@@ -32,6 +32,15 @@ export function createApplicationUI({h=defaultH,icon=defaultIcon,t=key=>key,butt
   if(variant!=='standard')throw Error('unknown field variant');
   return h('label',{class:'field'},title,input);
  };
+ // Settings rows keep their native labelled control, including the custom checkbox track.
+ const settingRow=(label,control,{filter=false,labelControl=control,accessibleLabel=label}={})=>{
+  labelControl.setAttribute('aria-label',accessibleLabel);
+  return h('label',{class:'settings-row'+(filter?' wiki-filter-field':'')},h('span',{class:'settings-label'},label),control);
+ };
+ const settingToggle=(label,checked,onChange)=>{
+  const input=h('input',{type:'checkbox',checked,onChange:e=>onChange(e.target.checked)});
+  return settingRow(label,h('span',{class:'settings-switch'},input,h('span',{class:'settings-switch-track','aria-hidden':'true'},h('span',{class:'settings-switch-thumb'}))),{labelControl:input});
+ };
  const choice=(items,value,attrs={})=>h('select',attrs,items.map(([id,text])=>h('option',{value:id,...(value===undefined?{}:{selected:id===value})},text)));
  const notice=(message,alert=false,scope=null)=>h('p',{class:'small muted',role:alert?'alert':'status','data-load-scope':alert?null:scope},message);
  const searchControl=(input,{submitLabel=null,onSubmit=null,className='search-box'}={})=>{
@@ -44,5 +53,5 @@ export function createApplicationUI({h=defaultH,icon=defaultIcon,t=key=>key,butt
  // Management sections reuse the Reader's established visual frame, not its didactic content.
  const teacherSection=(readerHeader,readerDocument,title,content,subtitle=null)=>readerDocument(subtitle===null?readerHeader(title):readerHeader(title,subtitle),content,{class:'teacher-reader-section'});
  const header=(brandLabel,nav)=>createPortalHeader(h,{brandLabel,nav});
- return Object.freeze({h,icon,btn,link,stack,panel,actions,accordion,heading,sectionHead,command,iconButton,tag,progress,field,choice,notice,searchControl,catalogueRow,catalogueSection,teacherRow,teacherSection,header});
+ return Object.freeze({h,icon,btn,link,stack,panel,actions,accordion,heading,sectionHead,command,iconButton,tag,progress,field,settingRow,settingToggle,choice,notice,searchControl,catalogueRow,catalogueSection,teacherRow,teacherSection,header});
 }

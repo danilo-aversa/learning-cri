@@ -1,3 +1,4 @@
+import {createApplicationUI} from './application-ui.js?v=8';
 import {richEditor} from './studio-rich.js?v=wiki-format1';
 import {visualEditor} from './studio-visual.js?v=wiki-picker2';
 import {createSearchPicker} from './wiki-picker.js?v=2';
@@ -10,6 +11,7 @@ import {wikiBlockTypes} from './wiki-core.js?v=wiki3';
 import {wikiTopics,wikiTypes,wikiRelations,parseWikiMeta,wikiArticleRoute} from './wiki-core.js?v=wiki3';
 const clone=x=>JSON.parse(JSON.stringify(x));
 export function renderWikiEditor({h,icon,language,loc,heading,readerHeader,readerDocument,readerStage,t,model,article:a,exportPackage,createIcons,source,isNew=false,cloudSave=null,backRoute=null}){
+ const ui=createApplicationUI({h,icon});
  const tr=(it,en)=>language()==='en'?en:it;
  // Editing is isolated: never changes the loaded course, lesson progress or public demo.
  const contentLanguages=['it','en'];
@@ -19,12 +21,12 @@ export function renderWikiEditor({h,icon,language,loc,heading,readerHeader,reade
  const status=h('p',{class:'wiki-editor-status',role:'status','aria-live':'polite'}),blockList=h('div',{class:'studio-block-list stack'}),metaList=h('div',{class:'wiki-editor-metadata stack'}),mainMeta=h('div',{class:'wiki-editor-metadata stack'}),intro=h('div',{class:'wiki-editor-intro stack'});
  const sourceDraft={title:{it:'',en:''},file:'',pages:''};let sourceOpen=false;
  const bi=()=>({it:'',en:''});
- const button=(label,ico,fn,iconOnly=false)=>h('button',{type:'button',class:'btn'+(ico==='download'?' primary':'')+(iconOnly?' atelier-icon-button':''),'aria-label':label,title:iconOnly?label:null,onClick:fn},icon(ico),iconOnly?null:label);
+ const button=(label,ico,fn,iconOnly=false)=>{const primary=ico==='download',attrs={class:'btn'+(primary?' primary':'')+(iconOnly?' atelier-icon-button':''),'aria-label':label,title:iconOnly?label:null};return iconOnly?ui.iconButton(label,ico,fn,attrs):ui.btn(label,fn,primary,ico,attrs)};
  const blockName=type=>({rich:tr('Testo','Text'),heading:tr('Titolo','Heading'),list:tr('Elenco','List'),table:tr('Tabella','Table'),image:tr('Immagine','Image'),diagram:tr('Schema','Diagram'),timeline:tr('Linea del tempo','Timeline'),hierarchy:tr('Organigramma','Organisation chart'),flowchart:tr('Percorso decisionale','Decision path'),'site-plan':tr('Planimetria esplorabile','Explorable site plan'),formula:tr('Formula interattiva','Interactive formula'),'bar-chart':tr('Grafico quantitativo','Quantitative chart'),gallery:tr('Galleria','Gallery'),reference:tr('Riferimento documentale','Document reference'),flashcards:tr('Schede di ripasso','Flashcards'),checklist:tr('Checklist','Checklist')})[type]||t('block_'+type);
- const field=(label,el)=>{el.setAttribute('aria-label',label);return h('label',{class:'field'},h('span',{},label),el)};
+ const field=(label,el)=>{el.setAttribute('aria-label',label);return ui.field(label,el,{variant:'wrapped'})};
  const input=(v,change,multi=false)=>{const e=h(multi?'textarea':'input',{...(multi?{rows:3}:{type:'text'}),onInput:e=>change(e.target.value)});e.value=v??'';return e};
  const localized=(label,obj,multi=false)=>{const lang=editLang;const el=input(obj[lang],v=>obj[lang]=v,multi),wrap=field(label,el);el.setAttribute('aria-label',label+' · '+lang.toUpperCase());return wrap};
- const select=(value,options,change)=>{const s=h('select',{onChange:e=>change(e.target.value)},options.map(([v,n])=>h('option',{value:v},n)));s.value=value;return s};
+ const select=(value,options,change)=>{const s=ui.choice(options,undefined,{onChange:e=>change(e.target.value)});s.value=value;return s};
  const areaJson=(obj,change)=>{const e=h('textarea',{rows:7,spellcheck:'false','aria-label':tr('Dati strutturati JSON','Structured JSON data'),onInput:e=>change(e.target.value)});e.value=JSON.stringify(obj,null,2);return e};
  const rawBlocks=new Map(),historyByBlock=new Map();
  const notify=msg=>{status.textContent=msg};
@@ -89,7 +91,7 @@ export function renderWikiEditor({h,icon,language,loc,heading,readerHeader,reade
   mainMeta.replaceChildren(...essential);metaList.replaceChildren(...items);createIcons(mainMeta);createIcons(metaList)
  }
  function setLanguage(next){if(!contentLanguages.includes(next)||next===editLang)return;const openSource=mainMeta.querySelector('.wiki-editor-source-create');if(openSource)sourceOpen=openSource.open;editLang=next;languageSelect.value=next;redrawIntro();redrawMeta();redrawBlocks();createIcons(intro)}
- const languageSelect=h('select',{class:'studio-language','aria-label':tr('Lingua del contenuto','Content language'),onChange:e=>setLanguage(e.target.value)},contentLanguages.map(l=>h('option',{value:l},l.toUpperCase())));languageSelect.value=editLang;
+ const languageSelect=ui.choice(contentLanguages.map(l=>[l,l.toUpperCase()]),undefined,{class:'studio-language','aria-label':tr('Lingua del contenuto','Content language'),onChange:e=>setLanguage(e.target.value)});languageSelect.value=editLang;
  redrawIntro();redrawBlocks();redrawMeta();
  const addType=h('select',{'aria-label':tr('Componente','Component')},componentGroups.map(g=>{const types=g.types.filter(x=>wikiBlockTypes.has(x));return types.length?h('optgroup',{label:loc(g)},types.map(x=>h('option',{value:x},blockName(x)))):null}));addType.value='rich';
  let saving=false;

@@ -17,8 +17,8 @@ import {upcoming} from './calendar-core.js?v=homework2';
 import {createCategoryStepper} from './category-stepper.js?v=1';
 import {createCalendarCloud} from './calendar-cloud.js?v=consolidation5';
 import {createCalendar} from './calendar-ui.js?v=portal-login1';
-import {createWikiUI} from './wiki-ui.js?v=application-ui6';
-import {createWikiCloudUI} from './wiki-cloud-ui.js?v=portal-login1';
+import {createWikiUI} from './wiki-ui.js?v=application-ui8';
+import {createWikiCloudUI} from './wiki-cloud-ui.js?v=application-ui8-portal-login1';
 import {wikiArticleRoute,boundedWikiQuery,WIKI_QUERY_LIMIT} from './wiki-core.js?v=wiki3';
 import {createClassroom,privateClassroomEnabled} from "./classroom-ui.js?v=management-fields1";
 import {createAssessment} from "./assessment-ui.js?v=qb5";
@@ -30,7 +30,7 @@ import {readerGalleryGroups,gallerySampleId} from "./reader-visual-demo.js?v=0.5
 import {demo} from './demo.js?v=0.5.66';import {validate,score,moveBlock,initialState,normalizeState,shuffled,stableOrder} from './core.js?v=motion-bool1';import {translate,direction} from './i18n.js?v=0.5.81';
 import {parseCoursePackage,questionOrder} from './course-package.js?v=teacherflow4';
 import {createIcons} from './icons.js?v=teacherpolish1';
-import {createApplicationUI} from './application-ui.js?v=6';
+import {createApplicationUI} from './application-ui.js?v=8';
 import {stepTypes,termTypes,newSession,sessionFor,canVisit,answer,advance,finalScore} from './reader.js?v=teacherflow4';
 import {createStudio} from './studio.js?v=toolbar-flags1';
 import {beginStudioDocument,createStudioDraftSession,previewStudioDocument,applyStudioDocument} from './teacher-studio-session.js?v=teacherflow4';
@@ -88,7 +88,7 @@ function bootstrap({demo,validate,score,moveBlock,initialState,normalizeState,sh
    const order=stableOrder(holder.presentationOrder[key],values,Math.random,preserve);holder.presentationOrder[key]=order;return order;
  }
  function optionOrder(holder,key,q){return orderFor(holder,"options/"+key+"/"+q.id,q.options.map((_,i)=>i))}
- const {h,icon,btn,link,stack,panel,actions,accordion,heading,sectionHead,searchControl,iconButton,progress:progressControl,header:portalHeader}=createApplicationUI({t});
+ const {h,icon,btn,link,stack,panel,actions,accordion,heading,sectionHead,searchControl,iconButton,progress:progressControl,header:portalHeader,settingRow,settingToggle,choice}=createApplicationUI({t});
  const {readerHeader,readerDocument,readerStage}=createReaderFrame({h});
  const portalLogin=createPortalLoginDialog({h,icon,tr,btn,stack,actions,refreshIcons:createIcons,client:async()=>greetingClient||createPortalClient(await loadLiveSdk()),onSuccess:()=>location.reload()});
  document.addEventListener('click',e=>{const trigger=e.target.closest?.('[data-portal-login]');if(!cloudAccountEnabled||!trigger||e.defaultPrevented)return;e.preventDefault();portalLogin.open()});
@@ -602,16 +602,14 @@ function bootstrap({demo,validate,score,moveBlock,initialState,normalizeState,sh
  }
  function settings(){
    const tr=(it,en)=>state.language==="en"?en:it;
-   const field=(label,control)=>{const input=control.matches("select,input")?control:control.querySelector("select,input");input?.setAttribute("aria-label",label);return h("label",{class:"settings-row"},h("span",{class:"settings-label"},label),control)};
+   const field=settingRow;
    function select(vals,val,onChange){
-     const el=h("select",{class:"settings-select",onChange:e=>onChange(e.target.value)},vals.map(([v,label])=>h("option",{value:v},label)));el.value=val;return el;
+     const el=choice(vals,undefined,{class:"settings-select",onChange:e=>onChange(e.target.value)});el.value=val;return el;
    }
    function change(key,val,redraw=false){
      state[key]=val;preferences();const saved=save();if(redraw)render(true);status(t(saved?"saved":"localFail"));
    }
-   const toggle=(key,label)=>field(label,h("span",{class:"settings-switch"},
-     h("input",{type:"checkbox",checked:state[key]===true,onChange:e=>change(key,e.target.checked)}),
-     h("span",{class:"settings-switch-track","aria-hidden":"true"},h("span",{class:"settings-switch-thumb"}))));
+   const toggle=(key,label)=>settingToggle(label,state[key]===true,value=>change(key,value));
    const group=(id,label,ico,...rows)=>h("section",{class:"settings-group","aria-labelledby":"settings-"+id},
      h("h2",{id:"settings-"+id,class:"settings-group-title"},icon(ico),label),
      h("div",{class:"settings-group-rows"},rows));

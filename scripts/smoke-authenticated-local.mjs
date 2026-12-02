@@ -218,7 +218,23 @@ try{
  await page.getByRole('button',{name:'Modifica programma',exact:true}).click();
  await page.locator('.teacher-editor-form').waitFor();
  // Open an actual teacher draft and exercise the cloud leave guard.
- await page.getByRole('button',{name:'Modifica lezione',exact:true}).first().click();
+ // The programme intentionally opens with collapsed modules and hover-only row tools.
+ // Follow the same visible path on every return; the form is rebuilt after leaving Studio.
+ const studioLesson=payload.lessons[0];
+ assert.ok(studioLesson?.id&&studioLesson?.moduleId,'fixture must contain an editable lesson');
+ async function openFixtureLesson(){
+  const form=page.locator('.teacher-editor-form');await form.waitFor();
+  const moduleToggle=form.locator('#teacher-module-toggle-'+studioLesson.moduleId);
+  await moduleToggle.waitFor();
+  if(await moduleToggle.getAttribute('aria-expanded')==='false')await moduleToggle.click();
+  assert.equal(await moduleToggle.getAttribute('aria-expanded'),'true');
+  const row=form.locator('.teacher-lesson-row[data-teacher-item="'+studioLesson.id+'"]');
+  await row.waitFor();await row.hover();
+  await row.getByRole('button',{name:'Modifica lezione',exact:true}).click();
+  await page.locator('#studio-lesson-title').waitFor();
+  assert.equal(new URL(page.url()).hash,'#teacher-studio/'+studioLesson.id);
+ }
+ await openFixtureLesson();
  await page.locator('.editor-view').waitFor();
  const lessonTitle=page.locator('#studio-lesson-title');
  const originalTitle=await lessonTitle.inputValue();
@@ -233,7 +249,7 @@ try{
  await page.locator('.editor-view .page-heading .back-link').click();await leave.waitFor();
  await leave.getByRole('button',{name:'Non salvare',exact:true}).click();
  await page.locator('.teacher-editor-form').waitFor();
- await page.getByRole('button',{name:'Modifica lezione',exact:true}).first().click();
+ await openFixtureLesson();
  await lessonTitle.waitFor();assert.equal(await lessonTitle.inputValue(),originalTitle);
  // Explicit save stays in the editor and survives later discarded changes.
  await lessonTitle.fill(originalTitle+' QA saved');
@@ -245,7 +261,7 @@ try{
  await page.locator('.editor-view .page-heading .back-link').click();await leave.waitFor();
  await leave.getByRole('button',{name:'Non salvare',exact:true}).click();
  await page.locator('.teacher-editor-form').waitFor();
- await page.getByRole('button',{name:'Modifica lezione',exact:true}).first().click();
+ await openFixtureLesson();
  await lessonTitle.waitFor();assert.equal(await lessonTitle.inputValue(),originalTitle+' QA saved');
  // Restore the original title using Save in the exit dialog.
  await lessonTitle.fill(originalTitle);

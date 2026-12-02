@@ -3,7 +3,7 @@
 const records=[
  ['commands','Comandi','Commands','shared','src/application-ui.js','styles/app.css',['secondary','primary','teacher','disabled','icon-only','forward','back']],
  ['fields','Campi','Fields','shared','src/application-ui.js','styles/text-entry.css',['standard','wrapped','builder','builder-plain','homework','linked','invalid','disabled','multiline']],
- ['native-options','Scelte native','Native choices','style','src/application-ui.js','styles/text-entry.css',['select','checkbox','radio','multiple']],
+ ['native-options','Scelte native','Native choices','style','src/application-ui.js','styles/text-entry.css',['select','checkbox','radio','multiple','settings-row','settings-switch']],
  ['search','Ricerca','Search','shared','src/application-ui.js','styles/app.css',['filter','submit']],
  ['course-picker','Selettore CRI','CRI picker','shared','src/course-type-picker.js','styles/app.css',['full','short','compact','readonly','empty','keyboard']],
  ['stepper','Navigazione per sezioni','Category navigation','shared','src/category-stepper.js','styles/app.css',['current','available','disabled']],
