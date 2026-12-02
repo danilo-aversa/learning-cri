@@ -148,3 +148,13 @@ Compatible step conversion preserves authored blocks, identifiers and projection
 ### 0.7.15: question tags and adaptive question editor
 
 Course question editing uses a keyboard-accessible tag input, existing visible course and shared-bank topic suggestions, and free text tags saved as a bounded canonical array. Legacy question concept/source references remain intact; new questions can be tag-only. Shared topic links are revision-bound and included in practice facets. Source is not displayed in the question editor. The four editor headers use equal block sizes; all textareas grow with content within viewport-relative caps, and the answer list is independently scrollable when necessary.
+
+
+### Reader hardening (0.7.16)
+A complete sequential final answer set with a completed prerequisite prefix restores lesson completion even when its navigation receipt is absent; the learner's saved viewing position and question order are preserved. Reader commands validate active route, session and connected controls; invalid legacy answer indices are not treated as confirmed. Confirmed checkpoint feedback receives focus without resetting the viewport, and completed recovery exposes the initial answer in a collapsed disclosure. Step transitions return to the beginning of the new content. No course schema or RPC change.
+
+Integration note: the concurrent 0.7.15 question-tag release is preserved; local course validation and final review also support tag-only questions.
+
+### Question editor content-first layout (0.7.17)
+
+Question, answers and explanation form one ordered content column; module and tags form a narrower classification column. All four headers have the same size, with a compact add-answer command. The tag pills and input share one surface; editable text remains adaptive without manual resize handles. Authenticated Chromium checks verify geometry, semantic order and field affordances. No change to the question schema or database.

@@ -1,5 +1,5 @@
 import {createApplicationUI} from './application-ui.js?v=0.7.8';
-import {createCourseQuestionsPanel} from './course-questions-ui.js?v=0.7.16';
+import {createCourseQuestionsPanel} from './course-questions-ui.js?v=0.7.17';
 import {createCourseTypePicker} from './course-type-picker.js?v=consolidation7';
 import {createCategoryStepper} from './category-stepper.js?v=1';
 import {renderProgrammeSummary} from './course-programme-ui.js?v=0.7.11';

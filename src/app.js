@@ -8,9 +8,9 @@ import {contentLanguage} from './course-info.js?v=2';
 import {createHomeworkCloud} from './homework-cloud.js?v=qb-direct1';
 import {createHomeworkCloudUI} from './homework-cloud-ui.js?v=portal-login1';
 import {createHomework} from './homework-ui.js?v=qb7';
-import {createCourseCloud} from './course-cloud.js?v=0.7.16';
+import {createCourseCloud} from './course-cloud.js?v=0.7.15';
 import {createProgressSync} from './progress-sync.js?v=1';
-import {createPersonalCourseView} from './course-personal-ui.js?v=0.7.16';
+import {createPersonalCourseView} from './course-personal-ui.js?v=0.7.17';
 import {createTeacherNavigation} from './teacher-area-ui.js?v=teacher-entry2';
 import {createHomeCarousel,homeTasks} from './home-dashboard.js?v=surface1';
 import {upcoming} from './calendar-core.js?v=homework2';
@@ -21,20 +21,20 @@ import {createWikiUI} from './wiki-ui.js?v=canonical-command1';
 import {createWikiCloudUI} from './wiki-cloud-ui.js?v=canonical-command1';
 import {wikiArticleRoute,boundedWikiQuery,WIKI_QUERY_LIMIT} from './wiki-core.js?v=wiki3';
 import {createClassroom,privateClassroomEnabled} from "./classroom-ui.js?v=management-fields1";
-import {createAssessment} from "./assessment-ui.js?v=0.7.16";
+import {createAssessment} from "./assessment-ui.js?v=0.7.15";
 import {renderComparison} from "./reader-comparison.js?v=0.7.4";
 import {renderSequence,mountSequences} from "./reader-sequence.js?v=0.7.4";
 import {visualTypes} from "./reader-visual-schema.js?v=0.5.87";
 import {renderVisual,renderReaderImage} from "./reader-visual.js?v=0.7.13";
 import {readerGalleryGroups,gallerySampleId} from "./reader-visual-demo.js?v=0.5.96";
-import {demo} from './demo.js?v=0.5.66';import {validate,score,moveBlock,initialState,normalizeState,shuffled,stableOrder} from './core.js?v=motion-bool1';import {translate,direction} from './i18n.js?v=0.5.81';
-import {parseCoursePackage,questionOrder} from './course-package.js?v=0.7.16';
+import {demo} from './demo.js?v=0.5.66';import {validate,score,moveBlock,initialState,normalizeState,shuffled,stableOrder} from './core.js?v=0.7.16';import {translate,direction} from './i18n.js?v=0.5.81';
+import {parseCoursePackage,questionOrder} from './course-package.js?v=0.7.15';
 import {createIcons} from './icons.js?v=teacherpolish1';
 import {createApplicationUI} from './application-ui.js?v=15';
-import {stepTypes,termTypes,newSession,sessionFor,canVisit,answer,advance,finalScore} from './reader.js?v=reader-session1';
-import {createStudio} from './studio.js?v=0.7.16';
-import {beginStudioDocument,createStudioDraftSession,previewStudioDocument,applyStudioDocument} from './teacher-studio-session.js?v=0.7.16';
-import {pilotFor,compilePreview} from './studio-core.js?v=0.7.16';
+import {stepTypes,termTypes,newSession,sessionFor,canVisit,validAnswer,answer,advance,finalScore} from './reader.js?v=0.7.16';
+import {createStudio} from './studio.js?v=0.7.15';
+import {beginStudioDocument,createStudioDraftSession,previewStudioDocument,applyStudioDocument} from './teacher-studio-session.js?v=0.7.15';
+import {pilotFor,compilePreview} from './studio-core.js?v=0.7.15';
 import {writeSnapshot} from './storage.js?v=0.5.66';
 import {readPreferenceHandoff,clearPreferenceHandoff} from './supabase-preferences.js';
 import {createLiveCloud} from './live-cloud-ui.js?v=canonical-command1';
@@ -45,11 +45,11 @@ import {loadLiveSdk} from './live-cloud-api.js?v=0.5.74';
 import {createPortalClient} from './supabase-auth-client.js';
 import {createAccountService} from './supabase-auth-service.js?v=0.5.79';
 import {personalGreeting} from './personal-greeting.js?v=0.5.79';
-import {createTeacherWorkspace} from './teacher-workspace-service.js?v=0.7.16';
-import {createTeacherWorkspaceView} from './teacher-workspace-ui.js?v=0.7.16';
+import {createTeacherWorkspace} from './teacher-workspace-service.js?v=0.7.15';
+import {createTeacherWorkspaceView} from './teacher-workspace-ui.js?v=0.7.15';
 import {createSharedPracticeService,createSharedPracticeView} from './shared-practice.js?v=0.7.13';
 import {verifyClassroomQuestions} from './classroom-question-bank.js?v=qb4';
-const RELEASE = '0.7.16';
+const RELEASE = '0.7.17';
 const cloudAccountEnabled=document.querySelector('meta[name=cloud-auth]')?.content==='enabled';
 const homeworkCloudEnabled=cloudAccountEnabled&&document.querySelector('meta[name=homework-cloud]')?.content==='enabled';
 function bootstrap({demo,validate,score,moveBlock,initialState,normalizeState,shuffled,translate,direction}){
@@ -87,7 +87,7 @@ function bootstrap({demo,validate,score,moveBlock,initialState,normalizeState,sh
    if(!holder.presentationOrder||typeof holder.presentationOrder!=="object"||Array.isArray(holder.presentationOrder))holder.presentationOrder={};
    const order=stableOrder(holder.presentationOrder[key],values,Math.random,preserve);holder.presentationOrder[key]=order;return order;
  }
- function optionOrder(holder,key,q){return orderFor(holder,"options/"+key+"/"+q.id,q.options.map((_,i)=>i))}
+ function optionOrder(holder,key,q,preserve=false){return orderFor(holder,"options/"+key+"/"+q.id,q.options.map((_,i)=>i),preserve)}
  const {h,icon,btn,link,stack,panel,actions,accordion,heading,sectionHead,searchControl,iconButton,progress:progressControl,header:portalHeader,settingRow,settingToggle,choice}=createApplicationUI({t});
  const {readerHeader,readerDocument,readerStage}=createReaderFrame({h});
  const portalLogin=createPortalLoginDialog({h,icon,tr,btn,stack,actions,refreshIcons:createIcons,client:async()=>greetingClient||createPortalClient(await loadLiveSdk()),onSuccess:()=>location.reload()});
@@ -325,23 +325,31 @@ function bootstrap({demo,validate,score,moveBlock,initialState,normalizeState,sh
          h("span",{class:"review-index","aria-hidden":"true"},String(i+1)),
          h("div",{class:"review-body"},h("h3",{class:"review-prompt"},loc(q.prompt)),
            answerLine(q,value),ok?null:answerLine(q,q.correct,true),
-           c?h("p",{class:"review-explanation"},loc(q.explanation||c.text)):null));
+           (q.explanation||c?.text)?h("p",{class:"review-explanation"},loc(q.explanation||c?.text)):null));
      })));
  }
  function lessonQuestion(l,b){
-   const q=qBy(b.ref),key=l.id+"/"+b.id, answer=state.lessonAnswers[key], committed=answer!==undefined;
+   const q=qBy(b.ref),key=l.id+"/"+b.id,holder=state,route=location.hash;
+   const live=()=>state===holder&&location.hash===route;
+   const stored=holder.lessonAnswers[key],committed=validAnswer(q,stored),answer=committed?stored:undefined;
+   if(!committed&&Object.hasOwn(holder.lessonAnswers,key))delete holder.lessonAnswers[key];
    let selected=committed?answer:null;
-   const control=btn(t("check"),()=>{if(selected===null)return;state.lessonAnswers[key]=selected;if(!studioSandbox)assessment.recordReader(q,selected,{lessonId:l.id,mode:"training",order});freshOutcome="question-"+b.id;save();render(false);document.getElementById("feedback-"+b.id)?.focus()},true,null,{disabled:true});
-   const order=optionOrder(state,"lesson/"+key,q);save();
+   const control=btn(t("check"),e=>{if(!live()||!e.currentTarget.isConnected||Object.hasOwn(holder.lessonAnswers,key)||!validAnswer(q,selected))return;holder.lessonAnswers[key]=selected;if(!studioSandbox)assessment.recordReader(q,selected,{lessonId:l.id,mode:"training",order});freshOutcome="question-"+b.id;save();render(false);document.getElementById("feedback-"+b.id)?.focus()},true,null,{disabled:true});
+   const order=optionOrder(holder,"lesson/"+key,q,committed);save();
    const box=h("div",{class:"panel stack compact screen-only"},choices(q,"question-"+b.id,selected,committed,i=>{selected=i;control.disabled=false},true,order));
-   if(committed){box.append(h("div",{id:"feedback-"+b.id,tabindex:"-1"},explanation(q,answer)));if(answer!==q.correct)box.append(btn(t("retry"),()=>{delete state.lessonAnswers[key];delete state.presentationOrder?.["options/lesson/"+key+"/"+q.id];save();render(false);document.getElementById("block-"+b.id)?.querySelector("input")?.focus()}));}
+   if(committed){box.append(h("div",{id:"feedback-"+b.id,tabindex:"-1"},explanation(q,answer)));if(answer!==q.correct)box.append(btn(t("retry"),e=>{if(!live()||!e.currentTarget.isConnected)return;delete holder.lessonAnswers[key];delete state.presentationOrder?.["options/lesson/"+key+"/"+q.id];save();render(false);document.getElementById("block-"+b.id)?.querySelector("input")?.focus()}));}
    else box.append(control);
    return stack(box,h("div",{class:"print-only"},renderBlock(b,true)));
  }
  function pilotLesson(id){
    const l=lBy(id),p=pilotFor(demo,id),steps=p.steps;
    state.last=id;if(!state.readerSessions||typeof state.readerSessions!=="object"||Array.isArray(state.readerSessions))state.readerSessions={};const key=id+"/"+l.version+"/reader2";
-   const s=sessionFor(state.readerSessions[key],steps,qBy);state.readerSessions[key]=s;save();
+   const holder=state,route=location.hash;
+   const s=sessionFor(holder.readerSessions[key],steps,qBy);holder.readerSessions[key]=s;
+   const inScope=()=>state===holder&&location.hash===route;
+   const live=()=>inScope()&&holder.readerSessions[key]===s;
+   const recordCompletion=()=>{if(s.finished&&!holder.completed.includes(id))holder.completed.push(id)};
+   recordCompletion();save();
    let step=steps[s.index];
    if(step.type==="final"){
      // Legacy sessions stored positional keys in authored order. Never reinterpret them.
@@ -351,15 +359,16 @@ function bootstrap({demo,validate,score,moveBlock,initialState,normalizeState,sh
    // Resume older sessions that stored a confirmed final answer before manual navigation.
    if(step.type==="final"&&!s.finished){
      const first=step.questions.findIndex((_,i)=>!Object.hasOwn(s.answers,step.id+"/"+i));
-     if(first<0){if(advance(s,steps)&&!state.completed.includes(id))state.completed.push(id)}
+     if(first<0){advance(s,steps);recordCompletion()}
      else s.finalIndex=first;
      save();
    }
    let transitioning=false;
-   const redraw=async(fade=false)=>{
-     if(transitioning)return;
+   const editable=()=>live()&&!transitioning;
+   const redraw=async(fade=false,feedback=false)=>{
+     if(!editable())return;
      save();
-     const old=root.querySelector(".reader-step-content"),route=location.hash;
+     const old=root.querySelector(".reader-step-content");
      const duration=timeToken("--reader-fade-duration");
      if(fade&&old&&duration&&!state.motion&&!matchMedia("(prefers-reduced-motion: reduce)").matches){
        transitioning=true;
@@ -368,15 +377,21 @@ function bootstrap({demo,validate,score,moveBlock,initialState,normalizeState,sh
        if(header&&(step.id!==steps[s.index].id||(s.finished&&step.type==="final"&&!header.querySelector(".review-score"))))header.animate([{opacity:1},{opacity:0}],{duration,easing:"ease-in",fill:"forwards"});
        const animation=old.animate([{opacity:1},{opacity:0}],{duration,easing:"ease-in",fill:"forwards"});
        try{await animation.finished}catch{}
-       if(!old.isConnected||location.hash!==route)return;
+       if(!old.isConnected||!live())return;
        render(false,true);
-     }else render(!fade,fade);
+     }else render(!fade&&!feedback,fade);
+     if(!inScope())return;
+     if(feedback){
+       const target=document.getElementById("reader-checkpoint-feedback");
+       if(target){target.focus({preventScroll:true});target.scrollIntoView({block:"nearest",behavior:"instant"});return}
+     }
+     if(fade)window.scrollTo({top:0,left:0,behavior:"instant"});
      document.getElementById("step-title")?.focus({preventScroll:true});
    };
    const typeLabel=type=>t("step_"+type);
    const strip=h("nav",{class:"step-strip screen-only",tabindex:"0","aria-label":t("lessonSteps")},h("div",{class:"step-track"},steps.flatMap((x,i)=>{
      const done=s.done.includes(i),current=i===s.index,review=s.review.includes(i);
-     return [h("div",{class:"step-slot"},h("button",{type:"button","data-step":i,class:"step-tile"+(current?" current":"")+(done?" completed":"")+(review?" review":""),"aria-current":current?"step":null,"aria-label":(i+1)+" "+loc(x.title)+" · "+typeLabel(x.type)+" — "+(current?t("currentStep"):review?t("needsReview"):done?t("lessonComplete"):t("futureStep")),title:loc(x.title),disabled:!canVisit(s,i),onClick:()=>{if(!transitioning&&s.index!==i){s.index=i;redraw(true)}}},icon(stepTypes[x.type]))),i<steps.length-1?h("span",{class:"step-link"+(done?" completed":""),"aria-hidden":"true","data-link":i},h("span",{class:"step-link-fill"})):null];
+     return [h("div",{class:"step-slot"},h("button",{type:"button","data-step":i,class:"step-tile"+(current?" current":"")+(done?" completed":"")+(review?" review":""),"aria-current":current?"step":null,"aria-label":(i+1)+" "+loc(x.title)+" · "+typeLabel(x.type)+" — "+(current?t("currentStep"):review?t("needsReview"):done?t("lessonComplete"):t("futureStep")),title:loc(x.title),disabled:!canVisit(s,i),onClick:e=>{if(editable()&&e.currentTarget.isConnected&&canVisit(s,i)&&s.index!==i){s.index=i;redraw(true)}}},icon(stepTypes[x.type]))),i<steps.length-1?h("span",{class:"step-link"+(done?" completed":""),"aria-hidden":"true","data-link":i},h("span",{class:"step-link-fill"})):null];
    })));
    function inline(block,print=false){
      return h("p",{class:"reader-paragraph"},block.content[courseLang()].map(seg=>seg.text!==undefined?richSegment(seg,print):print?seg.label:term(seg)));
@@ -434,19 +449,19 @@ function bootstrap({demo,validate,score,moveBlock,initialState,normalizeState,sh
      listen(trigger,"pointerleave",schedule);listen(card,"pointerenter",()=>clearTimeout(timer));listen(card,"pointerleave",schedule);listen(card,"focusout",e=>{if(released&&!card.contains(e.relatedTarget)&&!card.matches(":hover"))schedule()});
      if(focus)closeButton.focus({preventScroll:true});
    }
-   const next=()=>{if(!transitioning&&advance(s,steps)){if(s.finished&&!state.completed.includes(id))state.completed.push(id);redraw(true)}};
-   const navButton=(label,fn,side,disabled=false)=>readerNavButton(label,e=>{if(transitioning)return;if(e.detail>0&&e.currentTarget.matches(":hover")){navHold={side,x:e.clientX,y:e.clientY};e.currentTarget.classList.add("nav-held")}fn()},side,disabled,navHold?.side===side?"nav-held":"");
-   const back=navButton(t("back"),()=>{if(!transitioning&&s.index>0){s.index--;redraw(true)}},"prev",s.index===0);
+   const next=()=>{if(editable()&&advance(s,steps)){recordCompletion();redraw(true)}};
+   const navButton=(label,fn,side,disabled=false)=>readerNavButton(label,e=>{if(!editable()||!e.currentTarget.isConnected)return;if(e.detail>0&&e.currentTarget.matches(":hover")){navHold={side,x:e.clientX,y:e.clientY};e.currentTarget.classList.add("nav-held")}fn()},side,disabled,navHold?.side===side?"nav-held":"");
+   const back=navButton(t("back"),()=>{if(editable()&&s.index>0){s.index--;redraw(true)}},"prev",s.index===0);
    let content,forward,extra=null;
    function questionView(q,answerKey,onConfirm,showFeedback){
      let selected=null;const committed=Object.hasOwn(s.answers,answerKey);
-     const submit=btn(t("check"),()=>{if(answer(s,answerKey,q,selected)){if(!studioSandbox)assessment.recordReader(q,selected,{lessonId:id,mode:"training",order});freshOutcome="pilot-"+answerKey;onConfirm();redraw()}},true,null,{disabled:true});
-     const order=optionOrder(s,answerKey,q);save();
-     return stack(choices(q,"pilot-"+answerKey,committed?s.answers[answerKey]:null,committed,i=>{selected=i;submit.disabled=false},showFeedback,order),committed?(showFeedback?explanation(q,s.answers[answerKey]):null):actions(submit));
+     const submit=btn(t("check"),e=>{if(editable()&&e.currentTarget.isConnected&&answer(s,answerKey,q,selected)){if(!studioSandbox)assessment.recordReader(q,selected,{lessonId:id,mode:"training",order});freshOutcome="pilot-"+answerKey;onConfirm();redraw(false,true)}},true,null,{disabled:true});
+     const order=optionOrder(s,answerKey,q,committed);save();
+     return stack(choices(q,"pilot-"+answerKey,committed?s.answers[answerKey]:null,committed,i=>{if(editable()){selected=i;submit.disabled=false}},showFeedback,order),committed?(showFeedback?h("div",{id:"reader-checkpoint-feedback",tabindex:"-1"},explanation(q,s.answers[answerKey])):null):actions(submit));
    }
    if(s.finished&&step.type==="final"){
      content=resultReview(step.questions.map(qBy),step.questions.map((_,i)=>s.answers[step.id+"/"+i]));
-     forward=navButton(studioSandbox?t("studioReturn"):t("courses"),()=>goto(studioSandbox?(studioSandbox.returnRoute||"editor/"+id):"course"),"next");extra=actions(btn(t("newLessonAttempt"),()=>{if(confirm(t("newLessonAttempt"))){if(!state.readerArchive||typeof state.readerArchive!=="object"||Array.isArray(state.readerArchive))state.readerArchive={};if(!Array.isArray(state.readerArchive[key]))state.readerArchive[key]=[];state.readerArchive[key].push(copy(s));state.readerSessions[key]=newSession();redraw()}},false));
+     forward=navButton(studioSandbox?t("studioReturn"):t("courses"),()=>goto(studioSandbox?(studioSandbox.returnRoute||"editor/"+id):"course"),"next");extra=actions(btn(t("newLessonAttempt"),e=>{if(editable()&&e.currentTarget.isConnected&&confirm(t("newLessonAttempt"))){if(!state.readerArchive||typeof state.readerArchive!=="object"||Array.isArray(state.readerArchive))state.readerArchive={};if(!Array.isArray(state.readerArchive[key]))state.readerArchive[key]=[];state.readerArchive[key].push(copy(s));holder.readerSessions[key]=newSession();save();render(true);document.getElementById("step-title")?.focus({preventScroll:true})}},false));
    }else if(step.type==="checkpoint"){
      const q=qBy(step.question),committed=Object.hasOwn(s.answers,step.id);
      const recovery=s.recovery[step.id];
@@ -455,21 +470,21 @@ function bootstrap({demo,validate,score,moveBlock,initialState,normalizeState,sh
        content=stack(h("h3",{},t("recovery")),h("p",{},loc(step.recovery.text)),questionView(rq,step.id+"/recovery",()=>{s.recovery[step.id]="done";if(s.answers[step.id+"/recovery"]!==rq.correct&&!s.review.includes(s.index))s.review.push(s.index)},true));
      }else{
        content=questionView(q,step.id,()=>{if(s.answers[step.id]!==q.correct){if(step.recovery)s.recovery[step.id]="pending";else if(!s.review.includes(s.index))s.review.push(s.index)}},true);
-       if(recovery==="done")content=stack(h("p",{},loc(step.recovery.text)),questionView(qBy(step.recovery.question),step.id+"/recovery",()=>{},true));
+       if(recovery==="done"&&step.recovery)content=stack(h("details",{class:"quiz-answer-card reader-recovery-history"},h("summary",{class:"quiz-answer-toggle"},h("span",{class:"quiz-answer-prompt"},tr("Risposta alla verifica iniziale","Initial checkpoint answer")),icon("chevron-down")),h("div",{class:"quiz-answer-body"},h("strong",{},loc(q.prompt)),explanation(q,s.answers[step.id]))),h("p",{},loc(step.recovery.text)),questionView(qBy(step.recovery.question),step.id+"/recovery",()=>{},true));
      }
      forward=navButton(t("next"),()=>{if(recovery==="pending"){s.recovery[step.id]="active";redraw()}else next()},"next",!committed||recovery==="active");
    }else if(step.type==="final"){
      const i=Math.min(s.finalIndex,step.questions.length-1),q=qBy(step.questions[i]),answerKey=step.id+"/"+i;
      let selected=null;
-     const submit=btn(t("confirmAnswer"),()=>{
-       if(transitioning||!answer(s,answerKey,q,selected))return;
+     const submit=btn(t("confirmAnswer"),e=>{
+       if(!editable()||!e.currentTarget.isConnected||!answer(s,answerKey,q,selected))return;
        if(!studioSandbox)assessment.recordReader(q,selected,{lessonId:id,mode:"verification",order});
-       if(i===step.questions.length-1){if(advance(s,steps)&&!state.completed.includes(id))state.completed.push(id)}
+       if(i===step.questions.length-1){advance(s,steps);recordCompletion()}
        else s.finalIndex=i+1;
        redraw(true);
      },true,null,{disabled:true});
      const order=optionOrder(s,answerKey,q);save();
-     content=stack(h("p",{class:"muted final-question-position","data-final-question":i},t("question")+" "+(i+1)+" / "+step.questions.length),choices(q,"pilot-"+answerKey,selected,false,v=>{selected=v;submit.disabled=false},false,order),actions(submit));
+     content=stack(h("p",{class:"muted final-question-position","data-final-question":i},t("question")+" "+(i+1)+" / "+step.questions.length),choices(q,"pilot-"+answerKey,selected,false,v=>{if(editable()){selected=v;submit.disabled=false}},false,order),actions(submit));
      forward=null;
    }else{content=step.blocks.map(b=>activeBlock(b,inline));forward=navButton(t("next"),next,"next")}
    const paper=h("div",{class:"print-only stack"},lessonPaper(l));

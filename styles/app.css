@@ -1582,9 +1582,10 @@ ol.content-list{list-style-type:decimal}
 .visual-title-row>.visual-title{color:var(--text);margin:0;font-size:var(--font-large);font-weight:var(--weight-display);line-height:var(--leading-heading)}
 .component-status-pill{margin-inline-start:auto;flex:none;border-radius:var(--br-pill);padding:var(--space-1) var(--space-3);background:var(--tint);color:var(--accent);font-size:var(--font-small);font-weight:var(--weight-medium);line-height:var(--leading-heading)}
 /* Reset generic lesson details padding: the summary fills the entire collapsed card. */
-.reader-visual .visual-plan-accordion{padding:0;border:var(--stroke) solid var(--quiz-answer-edge)}
-.visual-plan-accordion>.quiz-answer-toggle{grid-template-columns:minmax(0,1fr) auto;inline-size:100%;margin:0;border-radius:max(0px,calc(var(--br-standard) - var(--stroke)))}
-.visual-plan-accordion[open]>.quiz-answer-toggle{border-end-start-radius:0;border-end-end-radius:0}
+.reader-visual .visual-plan-accordion,.lesson-view .reader-recovery-history{padding:0;border:var(--stroke) solid var(--quiz-answer-edge)}
+:is(.visual-plan-accordion,.reader-recovery-history)>.quiz-answer-toggle{grid-template-columns:minmax(0,1fr) auto;inline-size:100%;margin:0;border-radius:max(0px,calc(var(--br-standard) - var(--stroke)))}
+:is(.visual-plan-accordion,.reader-recovery-history)[open]>.quiz-answer-toggle{border-end-start-radius:0;border-end-end-radius:0}
+.reader-recovery-history:not([open])>.quiz-answer-body{display:none}
 .visual-plan-accordion .visual-plan-legend{gap:var(--space-2)}
 .visual-plan-accordion .visual-plan-legend>li{padding-block-end:var(--space-2);border-block-end:var(--stroke) solid var(--border)}
 .visual-plan-accordion .visual-plan-legend>li:last-child{padding-block-end:0;border:0}
