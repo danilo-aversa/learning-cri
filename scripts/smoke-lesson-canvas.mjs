@@ -11,7 +11,9 @@ import {visualTypes} from '../src/reader-visual-schema.js';
 // All data is original synthetic material; nothing is written to cloud services.
 const d=createDraft(demo,demo.lessons[0],'blank');
 d.wizard=null;
-d.steps.at(-1).questions=['q2','q3','q4'];
+// Exercise scrolling a realistic bank, not only the handful of demo questions.
+d.questions=Array.from({length:36},(_,i)=>({id:'qa-question-'+i,prompt:bi('Quesito sintetico '+i+' per la selezione delle domande','Synthetic question '+i+' for question bank selection'),options:[bi('Prima','First'),bi('Seconda','Second')],correct:0,concept:demo.concepts[0].id,explanation:bi('Spiegazione sintetica '+i,'Synthetic explanation '+i),moduleId:d.moduleId}));
+d.steps.at(-1).questions=['q2','q3','qa-question-35'];
 d.sources.synthetic={title:bi('Fonte sintetica QA','Synthetic QA source'),file:'Synthetic fixture',pages:'1'};
 const flow=createBlock('flowchart');
 flow.title=bi('Percorso di esempio','Example path');
@@ -24,11 +26,22 @@ const blocks=[...visualSamples().filter(b=>visualTypes.has(b.type)&&b.type!=='di
 assert.deepEqual(new Set(blocks.map(b=>b.type)),new Set([...visualTypes].filter(t=>t!=='diagram')),'every structured type except direct diagram workspace');
 const imageBlocks=visualSamples().filter(b=>b.type==='image').map((b,i)=>({...b,id:'qa-image-'+i}));
 assert.equal(imageBlocks.length,2);
-d.steps[0].blocks=[...blocks,...imageBlocks];
+// Ordinary, directly edited blocks must reflow like their Reader equivalents.
+const longText=bi('Descrizione più lunga, con parole che vanno a capo e un testo di esempio per la tabella.','A deliberately long description with enough words to wrap across several lines in the lesson.');
+const multiline=bi('Prima riga\nSeconda riga\nTerza riga','First line\nSecond line\nThird line');
+const ordinary=[
+ { ...createBlock('list'),id:'qa-unordered',items:[bi('Breve','Short'),longText,multiline],ordered:false },
+ { ...createBlock('list'),id:'qa-ordered',items:[longText,multiline],ordered:true },
+ { ...createBlock('table'),id:'qa-table',columns:[bi('ID','ID'),bi('Descrizione','Description')],rows:[[bi('A','A'),longText],[bi('B','B'),multiline]] },
+ { ...createBlock('sequence'),id:'qa-sequence',items:[bi('Inizio','Start'),longText,multiline] },
+ { ...createBlock('key-points'),id:'qa-key-points',items:[longText,multiline] },
+ { ...createBlock('recap'),id:'qa-recap',items:[bi('Sintesi','Summary'),multiline] }
+];
+d.steps[0].blocks=[...blocks,...imageBlocks,...ordinary];
 assert.deepEqual(diagnose(demo,d).filter(x=>x.severity==='error'),[]);
 for(const block of blocks)for(const lang of ['it','en'])assert.ok(visualPreviewBlock(block,lang,{...demo.sources,...d.sources}),block.type+' '+lang);
 const fixture=JSON.stringify(d);
-assert.equal(parseDraft(fixture,demo).steps[0].blocks.length,blocks.length+imageBlocks.length,'fixture accepted by draft importer');
+assert.equal(parseDraft(fixture,demo).steps[0].blocks.length,blocks.length+imageBlocks.length+ordinary.length,'fixture accepted by draft importer');
 const directory='qa/lesson-canvas';
 await mkdir(directory,{recursive:true});
 const server=spawn('python3',['-m','http.server','8766','--directory','dist'],{stdio:'ignore'});
@@ -39,7 +52,7 @@ try{
  for(let i=0;i<50;i++){try{if((await fetch(base)).ok){ready=true;break}}catch{}await new Promise(r=>setTimeout(r,200))}
  assert.ok(ready,'offline portal available');
  browser=await chromium.launch({headless:true});
- for(const viewport of [{width:1280,height:800},{width:390,height:844}]){
+ for(const viewport of [{width:1280,height:800},{width:390,height:844},{width:320,height:780}]){
   const mobile=viewport.width<500;
   const context=await browser.newContext({viewport,locale:'en-GB',reducedMotion:'reduce',isMobile:mobile,hasTouch:mobile});
   const page=await context.newPage();const errors=[];page.on('pageerror',e=>errors.push(String(e)));
@@ -76,6 +89,35 @@ try{
    return metrics;
   };
   const editor=await measure(canvas,'editor');
+  const plainSpecs=[
+   ['qa-unordered','ul.reader-content-list','li'],
+   ['qa-ordered','ol.reader-content-list','li'],
+   ['qa-table','.reader-table','th,td'],
+   ['qa-sequence','.reader-sequence','.sequence-piece'],
+   ['qa-key-points','.block-key-points .reader-list','li'],
+   ['qa-recap','.block-recap .reader-list','li']
+  ];
+  const plainMeasure=async mode=>{
+   const result=[];
+   for(const [id,selector,items] of plainSpecs){
+    const scope=mode==='editor'?page.locator('[data-studio-block="'+id+'"] .studio-block-body'):page.locator('.screen-only .reader-step[data-reader-step] .reader-step-content');
+    const el=scope.locator(selector);await el.scrollIntoViewIfNeeded();
+    const geometry=await el.locator(items).evaluateAll(nodes=>nodes.map(n=>{const r=n.getBoundingClientRect();return {w:r.width,h:r.height}}));
+    assert.ok(geometry.length&&geometry.every(g=>g.w>0&&g.h>0),id+' readable geometry '+mode);
+    result.push({id,geometry});
+    await el.screenshot({path:directory+'/'+viewport.width+'-'+mode+'-'+id+'.png',animations:'disabled'});
+   }
+   return result;
+  };
+  const editorPlain=await plainMeasure('editor');
+  const noClip=()=>page.locator('.studio-document .studio-inline-item').evaluateAll(fields=>fields.every(e=>e.closest('[data-didactic-surface]')&&parseFloat(getComputedStyle(e).borderTopWidth)===0&&parseFloat(getComputedStyle(e).borderBottomWidth)===0&&e.scrollHeight<=e.clientHeight+2&&e.scrollWidth<=e.clientWidth+2));
+  assert.ok(await noClip(),'inline controls do not clip authored text');
+  if(!mobile){
+   await page.setViewportSize({width:390,height:844});
+   await page.waitForFunction(()=>[...document.querySelectorAll('.studio-document .studio-inline-item')].every(e=>e.closest('[data-didactic-surface]')&&parseFloat(getComputedStyle(e).borderTopWidth)===0&&parseFloat(getComputedStyle(e).borderBottomWidth)===0&&e.scrollHeight<=e.clientHeight+2&&e.scrollWidth<=e.clientWidth+2));
+   await page.setViewportSize(viewport);
+   assert.ok(await noClip(),'inline fields reflow after a live resize without redraw');
+  }
   const media=page.locator('.studio-block-body[data-block-type=image] > figure');
   assert.equal(await media.count(),2,'images render as Reader figures, not forms');
   assert.equal(await page.locator('.studio-document input[type=file]').count(),0);
@@ -111,6 +153,57 @@ try{
   await page.locator('.studio-dropdown:popover-open').getByRole('button',{name:'Manage questions',exact:true}).click();
   const config=page.locator('.studio-assessment-dialog[open]');await config.waitFor();
   assert.equal(await config.locator('.studio-question-option input:checked').count(),3);
+  assert.equal(await config.locator('.studio-final-question-row .studio-projection-toggle').count(),3,'one Classroom control per selected question; no duplicate question list');
+  assert.equal(await config.locator('.studio-projection-question').count(),0);
+  // Search and Classroom toggles share a single row; changing selection must
+  // not clear the filter or require scrolling back through the question bank.
+  const selectedQuestion=config.locator('.studio-final-question-row[data-selected=true]').first();
+  const search=config.getByRole('searchbox',{name:'Search questions',exact:true});
+  const prompt=(await selectedQuestion.locator('.studio-question-option span').innerText()).trim();
+  const questionId=await selectedQuestion.locator('.studio-question-option input').getAttribute('value');
+  await search.fill(prompt);
+  const filtered=config.locator('.studio-final-question-row').filter({has:page.locator('.studio-question-option input[value="'+questionId+'"]')});
+  assert.equal(await filtered.isVisible(),true);
+  const classroom=filtered.getByRole('switch');
+  const initialVisibility=await classroom.isChecked();
+  await classroom.click();
+  await page.waitForFunction(id=>{const el=document.activeElement;return el?.matches('.studio-projection-toggle input')&&el.closest('.studio-final-question-row')?.dataset.questionId===id},questionId);
+  assert.equal(await search.inputValue(),prompt);
+  assert.equal(await classroom.isChecked(),!initialVisibility);
+  await classroom.click();
+  assert.equal(await classroom.isChecked(),initialVisibility);
+  assert.equal(await search.inputValue(),prompt);
+  const selection=filtered.locator('.studio-question-option input');
+  await selection.uncheck();
+  await page.waitForFunction(id=>{const el=document.activeElement;return el?.matches('.studio-question-option input')&&el.closest('.studio-final-question-row')?.dataset.questionId===id},questionId);
+  assert.equal(await search.inputValue(),prompt);
+  assert.equal(await filtered.getByRole('switch').count(),0);
+  await selection.check();
+  assert.equal(await search.inputValue(),prompt);
+  assert.equal(await filtered.getByRole('switch').count(),1);
+  // A deliberately unmatched query must not look like a broken or empty form.
+  await search.fill('zzzz-no-question-qa-zzzz');
+  assert.equal(await config.getByText('No matching questions.',{exact:true}).isVisible(),true);
+  assert.equal(await config.locator('.studio-final-question-row:visible').count(),0);
+  await search.fill('  '+prompt+'  ');
+  assert.equal(await filtered.isVisible(),true);
+  await search.fill('');
+  assert.equal(await config.locator('.studio-question-option input:checked').count(),3);
+  const bank=config.locator('.studio-final-question-list');
+  const lateRow=bank.locator('[data-question-id="qa-question-35"]');
+  await lateRow.scrollIntoViewIfNeeded();
+  const lateSwitch=lateRow.getByRole('switch');
+  await lateSwitch.scrollIntoViewIfNeeded();
+  const bankScroll=await bank.evaluate(el=>el.scrollTop);
+  assert.ok(bankScroll>0,'large bank really scrolls');
+  const lateVisibility=await lateSwitch.isChecked();
+  await lateSwitch.click();
+  await page.waitForFunction(()=>document.activeElement?.closest('.studio-final-question-row')?.dataset.questionId==='qa-question-35');
+  assert.equal(await lateSwitch.isChecked(),!lateVisibility);
+  assert.ok(Math.abs(await bank.evaluate(el=>el.scrollTop)-bankScroll)<=2,'inner question bank scroll is retained');
+  await lateSwitch.click();
+  assert.equal(await lateSwitch.isChecked(),lateVisibility);
+  await bank.evaluate(el=>{el.scrollTop=0});
   await config.screenshot({path:directory+'/'+viewport.width+'-assessment-config.png',animations:'disabled'});
   await config.getByRole('button',{name:'Return to lesson',exact:true}).click();
   await page.locator('.studio-step-row').first().click();
@@ -135,7 +228,16 @@ try{
    await page.locator('.studio-dropdown:popover-open').getByRole('button',{name:'Edit content',exact:true}).click();
    const dialog=page.locator('.studio-visual-dialog[open]');await dialog.waitFor();
    assert.ok(await dialog.evaluate(e=>e.getBoundingClientRect().width<=innerWidth&&e.scrollWidth<=e.clientWidth+2),'mobile config fits viewport');
-   await dialog.screenshot({path:directory+'/390-config-dialog.png',animations:'disabled'});
+   await dialog.screenshot({path:directory+'/'+viewport.width+'-config-dialog.png',animations:'disabled'});
+   const eventIcon=dialog.getByRole('button',{name:'Choose icon',exact:true}).first();await eventIcon.click();
+   const iconPanel=dialog.locator('.studio-visual-icon-panel:popover-open');await iconPanel.waitFor();
+   // Native popover toggle positioning runs after the browser opens the top layer.
+   await page.waitForFunction(()=>{const e=document.querySelector('.studio-visual-icon-panel:popover-open');if(!e)return false;const r=e.getBoundingClientRect();return getComputedStyle(e).position==='fixed'&&r.width>0&&r.height>0&&r.left>=0&&r.right<=innerWidth+1&&r.top>=0&&r.bottom<=innerHeight+1});
+   assert.ok(await iconPanel.evaluate(e=>{const r=e.getBoundingClientRect();return r.left>=0&&r.right<=innerWidth+1&&r.top>=0&&r.bottom<=innerHeight+1}),'icon picker fits viewport');
+   await iconPanel.getByRole('searchbox').fill('notebook-pen');
+   assert.equal(await iconPanel.locator('.studio-visual-icon-grid button:not([hidden])').count(),1);
+   await iconPanel.screenshot({path:directory+'/'+viewport.width+'-icon-picker.png',animations:'disabled'});
+   await page.keyboard.press('Escape');await iconPanel.waitFor({state:'hidden'});
    await dialog.getByRole('button',{name:'Return to lesson',exact:true}).click();
    await dialog.waitFor({state:'detached'});
   }
@@ -144,6 +246,15 @@ try{
   const actual=page.locator('.screen-only .reader-step[data-reader-step] .reader-step-content > .reader-visual');
   assert.equal(await actual.count(),blocks.length);
   const learner=await measure(actual,'reader');
+  const readerPlain=await plainMeasure('reader');
+  for(let i=0;i<plainSpecs.length;i++){
+   const a=editorPlain[i],b=readerPlain[i];assert.equal(a.id,b.id);assert.equal(a.geometry.length,b.geometry.length);
+   for(let j=0;j<a.geometry.length;j++){
+    assert.ok(Math.abs(a.geometry[j].w-b.geometry[j].w)<2,a.id+' item width parity at '+viewport.width+'px');
+    assert.ok(Math.abs(a.geometry[j].h-b.geometry[j].h)<3,a.id+' item height parity at '+viewport.width+'px');
+   }
+  }
+  console.log('PASS ordinary list/table/sequence/recap geometry at '+viewport.width+'px');
   const learnerMedia=await mediaSize(page.locator('.screen-only .reader-step[data-reader-step] .reader-step-content > figure'));
   for(let i=0;i<2;i++){
    assert.equal(learnerMedia[i].caption,editorMedia[i].caption);
@@ -159,7 +270,7 @@ try{
   }
   assert.equal(await page.evaluate(()=>localStorage.getItem('learning-cri-v01')),snapshot,'Reader preview isolated from learner progress');
   assert.deepEqual(errors,[]);
-  report.push({viewport,types:blocks.map(b=>b.type),editor,learner,editorMedia,learnerMedia});
+  report.push({viewport,types:blocks.map(b=>b.type),editor,learner,editorMedia,learnerMedia,editorPlain,readerPlain});
   console.log('PASS lesson canvas parity: '+blocks.length+' visual variants at '+viewport.width+'px; interactive trials isolated');
   await context.close();
  }

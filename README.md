@@ -2,11 +2,11 @@
 
 Unofficial training support prototype; no certification or institutional approval. Use synthetic or expressly authorised training content and accounts. No patient data. No dependency on AI for normal use.
 
-## Current baseline — 2026-12-01
+## Current baseline — 2026-12-02
 
-MAIN 0.5.132 (`3a07c0db78dd508f617a9ac21396751fbdafac37`) integrates the cloud teacher workspace, personal courses and editions, Reader, Wiki, question bank, static Homework and Classroom. Supabase DEV is the shared authority. Course materials are practice-only; published course versions are pinned by editions, and the authorised teacher can publish directly. Legacy independent editorial review steps are historical. The public Pages deployment is a development preview, not acceptance for real students. UI languages IT/EN; additional locales are not implemented. Do not upload restricted course material to the public repository.
+The 0.7.2 lesson canvas follow-up preserves MAIN 0.7.1 (`4b1c7517b3fdbdca7a51bf5796ab6629b71c2043`), including the ordinary expandable command changes. The earlier MAIN 0.5.132 (`3a07c0db78dd508f617a9ac21396751fbdafac37`) integrated the cloud teacher workspace, personal courses and editions, Reader, Wiki, question bank, static Homework and Classroom. Supabase DEV is the shared authority. Course materials are practice-only; published course versions are pinned by editions, and the authorised teacher can publish directly. Legacy independent editorial review steps are historical. The public Pages deployment is a development preview, not acceptance for real students. UI languages IT/EN; additional locales are not implemented. Do not upload restricted course material to the public repository.
 
-The audit consolidation candidate is isolated from MAIN. See [Consolidation and QA](docs/CONSOLIDATION.md) for changes, evidence, limitations and the local release gate. It is not a new release. Older sections below describe historical milestones and do not override the current contract.
+For the historical audit consolidation, see [Consolidation and QA](docs/CONSOLIDATION.md) for changes, evidence, limitations and the local release gate. That audit is not a separate release. Older sections below describe historical milestones and do not override the current contract.
 
 ## Local verification without GitHub Actions
 
@@ -31,8 +31,12 @@ The home uses an asymmetric resume card and three contextual resources with live
 
 The lesson Reader is the visual authority for didactic information. The Editor renders complete visual components and image figures through the actual Reader, retains direct rich text, comparison, list, table and diagram editing, and separates configuration, question selection, and authoring commands from the lesson scene. Reader session recovery preserves valid progress and authored question identities. The visual pass improves responsive hierarchy, chart readability, formulas and gallery density. See [Application UI contracts](docs/APPLICATION-UI.md) and run `npm run qa:lesson-canvas` after the offline build for visual parity evidence.
 
+## Lesson experience 0.7.2
+
+The final assessment uses a searchable question list with contextual Classroom visibility, restored focus and scroll, and mobile-sized controls. Timeline icons use a viewport-bounded native popover. Directly edited list and table values use intrinsic text geometry and a didactic-surface boundary so management styling cannot change the scene. The canvas QA matrix includes 320, 390 and 1280 CSS pixels and live resize.
+
 ## Release identification
-The footer displays the actual loaded app version. Update package.json, RELEASE in src/app.js, index.html application-version and local asset query strings (including app module imports) together for each published UI release. Smoke tests check the version metadata and loaded footer. This avoids mixing old cached CSS/JS with the latest HTML. Current release: 0.2.1 (Glass × Atelier).
+The footer displays the actual loaded app version. Update package.json, RELEASE in src/app.js, index.html application-version and local asset query strings (including app module imports) together for each published UI release. Smoke tests check the version metadata and loaded footer. This avoids mixing old cached CSS/JS with the latest HTML. Current release: 0.7.2 (Lesson canvas follow-up).
 
 ## Local course packs — v0.3.0
 The public Pages demo stays free of restricted training material. Open #import and select a schema-v1 bilingual JSON course package from your device. It is parsed and validated locally, replaces the demo within that browser, and uses a separate course/version progress key. Reload restores it. Remove the course from the same screen. The content is not encrypted in browser storage; only load files you are authorised to consult, preferably in a private local/offline installation for confidential material. No external runtime scripts, CDN calls or upload endpoint; restrictive CSP. Source references in imported packages are text only. Practice samples up to 10 questions from all modules or a selected module; exams sample up to 30 unique questions across modules. Public build remains independent of private data. The branch-root preview uses a local Tailwind utility snapshot and local Lucide subset, while npm run build compiles Tailwind afresh. Do not commit training packages to this public repository.

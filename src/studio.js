@@ -4,7 +4,7 @@ import {createApplicationUI} from './application-ui.js?v=10';
 import {courseLanguages,contentLanguage} from './course-info.js?v=1';
 import {normalizedPoint,positionMarker} from "./image-hotspots.js?v=0.5.87";
 import {renderSequence} from "./reader-sequence.js?v=0.5.69";
-import {visualEditor} from "./studio-visual.js?v=visual-canvas1";
+import {visualEditor} from "./studio-visual.js?v=lesson-canvas6";
 import {renderVisual,renderReaderImage} from "./reader-visual.js?v=lesson-canvas5";
 import {componentGroups} from "./component-registry.js?v=0.5.95";
 import {diagramEditor} from "./diagram-editor.js?v=lesson-canvas3";
@@ -183,9 +183,13 @@ export function createStudio(ctx){
   // Inline editors share the semantic layout of their Reader renderers.
   function inlineItem(value,label,extra={}){
    let captured=false;
-   const input=h('textarea',{class:'studio-inline-item',rows:1,maxlength:12000,'aria-label':label,placeholder:label,onFocus:()=>{captured=false},onInput:e=>{if(getCourse()!==c||drafts()[id]!==d)return;if(!captured){hist.push(d);captured=true;setStatus()}value[lang]=e.target.value;persist(d);fit()},...extra});
-   function fit(){input.style.height='auto';const line=parseFloat(getComputedStyle(input).lineHeight)||24;input.style.height=Math.max(input.scrollHeight,line)+'px'}
-   input.value=str(value);requestAnimationFrame(()=>{if(input.isConnected)fit()});return input;
+   // Size the scene from normal-flow text, as the Reader does. An absolute
+   // textarea inherits that geometry without contributing its native intrinsic
+   // width or requiring per-frame height measurements on resize.
+   const mirror=h('span',{class:'studio-inline-mirror','aria-hidden':'true'});
+   const fit=v=>{mirror.textContent=(v||label)+(v.endsWith('\n')?'\u200b':'')};
+   const input=h('textarea',{class:'studio-inline-item',rows:1,maxlength:12000,'aria-label':label,placeholder:label,onFocus:()=>{captured=false},onInput:e=>{if(getCourse()!==c||drafts()[id]!==d)return;if(!captured){hist.push(d);captured=true;setStatus()}value[lang]=e.target.value;fit(e.target.value);persist(d)},...extra});
+   input.value=str(value);fit(input.value);return h('div',{class:'studio-inline-size','data-didactic-surface':'true'},mirror,input);
   }
   function itemControls(items,k,min=1){
    return h('div',{class:'studio-inline-controls'},
@@ -300,9 +304,17 @@ export function createStudio(ctx){
   }
   function finalConfig(mutate){
    const selected=new Set(step.questions||[]);
-   const filter=h('input',{type:'search','aria-label':tr('Cerca domande','Search questions'),placeholder:tr('Cerca domande','Search questions'),onInput:e=>{const needle=e.target.value.toLocaleLowerCase();list.querySelectorAll('.studio-question-option').forEach(el=>el.hidden=!el.textContent.toLocaleLowerCase().includes(needle))}});
-   const list=h('div',{class:'studio-bank-list'},resources().questions.map(q=>h('label',{class:'studio-question-option'},h('input',{type:'checkbox',value:q.id,checked:selected.has(q.id),disabled:!selected.has(q.id)&&selected.size>=10,onChange:e=>mutate(()=>{if(e.target.checked){if(!step.questions.includes(q.id)&&step.questions.length<10)step.questions.push(q.id)}else {step.questions=step.questions.filter(id=>id!==q.id);if(step.classroomHiddenQuestions)step.classroomHiddenQuestions=step.classroomHiddenQuestions.filter(id=>id!==q.id)}})}),h('span',{},optionLabel(q)))));
-   return stack(projectionToggle(step.classroomVisible!==false,v=>mutate(()=>{step.classroomVisible=v})),h('div',{class:'stack compact'},resources().questions.filter(q=>selected.has(q.id)).map(q=>h('div',{class:'studio-projection-question'},h('span',{},optionLabel(q)),projectionToggle(!(step.classroomHiddenQuestions||[]).includes(q.id),v=>mutate(()=>{const hidden=new Set(step.classroomHiddenQuestions||[]);if(v)hidden.delete(q.id);else hidden.add(q.id);step.classroomHiddenQuestions=[...hidden]}))))),h('p',{class:'muted'},tr('Le domande e le opzioni vengono mescolate all’avvio di ogni nuovo tentativo.','Questions and options are shuffled at the start of each new attempt.')),h('p',{},selected.size+' '+tr('domande selezionate','selected questions')),filter,list,button('Crea una domanda','Create a question',()=>newQuestion('final'),'clipboard-check',{disabled:selected.size>=10}));
+   const filter=h('input',{type:'search','aria-label':tr('Cerca domande','Search questions'),placeholder:tr('Cerca domande','Search questions'),value:ui.assessmentSearch||'',onInput:e=>{ui.assessmentSearch=e.target.value;ui.assessmentListScroll=0;applyFilter();list.scrollTop=0}});
+   const normalizeSearch=value=>value.normalize('NFD').replace(/\p{M}/gu,'').toLocaleLowerCase().trim();
+   const empty=h('p',{class:'muted small',role:'status',hidden:true},tr('Nessuna domanda corrispondente.','No matching questions.'));
+   const applyFilter=()=>{const needle=normalizeSearch(filter.value);let matches=0;list.querySelectorAll('.studio-final-question-row').forEach(el=>{el.hidden=!normalizeSearch(el.querySelector('.studio-question-option').textContent).includes(needle);if(!el.hidden)matches++});empty.hidden=matches!==0};
+   const list=h('div',{class:'studio-bank-list studio-final-question-list'},resources().questions.map(q=>{
+    const chosen=selected.has(q.id);
+    const selection=h('label',{class:'studio-question-option'},h('input',{type:'checkbox',value:q.id,checked:chosen,disabled:!chosen&&selected.size>=10,onChange:e=>mutate(()=>{if(e.target.checked){if(!step.questions.includes(q.id)&&step.questions.length<10)step.questions.push(q.id)}else{step.questions=step.questions.filter(id=>id!==q.id);if(step.classroomHiddenQuestions)step.classroomHiddenQuestions=step.classroomHiddenQuestions.filter(id=>id!==q.id)}})}),h('span',{},optionLabel(q)));
+    return h('div',{class:'studio-final-question-row','data-selected':String(chosen),'data-question-id':q.id},selection,chosen?projectionToggle(!(step.classroomHiddenQuestions||[]).includes(q.id),v=>mutate(()=>{const hidden=new Set(step.classroomHiddenQuestions||[]);if(v)hidden.delete(q.id);else hidden.add(q.id);step.classroomHiddenQuestions=[...hidden]}),tr('Mostra domanda in Classroom','Show question in Classroom')+' · '+optionLabel(q)):null);
+   }));
+   applyFilter();
+   return stack(h('div',{class:'studio-final-config-summary'},h('p',{},selected.size+' / 10 '+tr('domande selezionate','selected questions')),projectionToggle(step.classroomVisible!==false,v=>mutate(()=>{step.classroomVisible=v}))),h('p',{class:'muted small'},tr('Le domande e le opzioni vengono mescolate all’avvio di ogni nuovo tentativo.','Questions and options are shuffled at the start of each new attempt.')),filter,list,empty,button('Crea una domanda','Create a question',()=>newQuestion('final'),'clipboard-check',{disabled:selected.size>=10}));
   }
   function assessmentContent(){
    const final=step.type==='final',recovering=!final&&ui.assessmentRecovery&&step.recovery,ids=final?step.questions||[]:[recovering?step.recovery.question:step.question],pool=resources().questions;
@@ -431,18 +443,20 @@ export function createStudio(ctx){
    if(assessmentDialog?.isConnected){
     const active=document.activeElement;
     ui.assessmentScroll=assessmentDialog.scrollTop;
-    ui.assessmentFocus=active?.matches('.studio-question-option input')?active.value:null;
+    ui.assessmentListScroll=assessmentDialog.querySelector('.studio-final-question-list')?.scrollTop||0;
+    const row=active?.closest('.studio-final-question-row');
+    ui.assessmentFocus=row?{id:row.dataset.questionId,control:active.matches('.studio-projection-toggle input')?'projection':'selection'}:null;
    }
    mutate(fn,refresh);
   };
   if(selected&&ui.assessmentConfig&&['checkpoint','final'].includes(step.type)){
    const title=step.type==='final'?tr('Gestisci domande','Manage questions'):tr('Configura verifica','Configure checkpoint');
-   const close=()=>{ui.assessmentConfig=false;ui.assessmentScroll=0;ui.assessmentFocus=null;redraw();requestAnimationFrame(()=>document.querySelector('.studio-assessment-command')?.focus({preventScroll:true}))};
+   const close=()=>{ui.assessmentConfig=false;ui.assessmentScroll=0;ui.assessmentListScroll=0;ui.assessmentFocus=null;ui.assessmentSearch='';redraw();requestAnimationFrame(()=>document.querySelector('.studio-assessment-command')?.focus({preventScroll:true}))};
    assessmentDialog=h('dialog',{class:'studio-visual-dialog studio-assessment-dialog','aria-label':title,onCancel:e=>{e.preventDefault();close()}},
     h('header',{class:'studio-visual-dialog-header'},h('h2',{},title),iconButton('Chiudi','Close','x',close)),
     h('div',{class:'studio-assessment-config'},step.type==='final'?finalConfig(assessmentMutate):checkpointConfig(assessmentMutate)),
     h('footer',{class:'studio-visual-dialog-footer'},button('Torna alla lezione','Return to lesson',close,'check')));
-   queueMicrotask(()=>{if(assessmentDialog.isConnected&&ui.assessmentConfig){assessmentDialog.showModal();const active=[...assessmentDialog.querySelectorAll('.studio-question-option input')].find(x=>x.value===ui.assessmentFocus);active?.focus({preventScroll:true});assessmentDialog.scrollTop=ui.assessmentScroll||0}});
+   queueMicrotask(()=>{if(assessmentDialog.isConnected&&ui.assessmentConfig){assessmentDialog.showModal();const saved=ui.assessmentFocus;const row=saved&&[...assessmentDialog.querySelectorAll('.studio-final-question-row:not([hidden])')].find(x=>x.dataset.questionId===saved.id);const active=row?.querySelector(saved.control==='projection'?'.studio-projection-toggle input':'.studio-question-option input');active?.focus({preventScroll:true});const list=assessmentDialog.querySelector('.studio-final-question-list');if(list)list.scrollTop=ui.assessmentListScroll||0;assessmentDialog.scrollTop=ui.assessmentScroll||0}});
   }
   const title=field(withLang(tr('Titolo lezione','Lesson title')),str(d.title),v=>{d.title[lang]=v;persist(d)},{attrs:{id:'studio-lesson-title',placeholder:tr('Lezione senza titolo','Untitled lesson'),maxlength:12000}});
   // The field's accessible name replaces the former duplicated heading/label.
