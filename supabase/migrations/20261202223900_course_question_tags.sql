@@ -22,10 +22,11 @@ begin
  return result;
 end $$;
 create function cri_question_private.link_course_tags(p_revision uuid,p_type text,p_tags jsonb) returns void
-language plpgsql set search_path='' as $$
+language plpgsql security definer set search_path='' as $$
 declare t text;k text;tid uuid;
 begin
  if not cri_question_private.valid_course_tags(p_tags) then return;end if;
+ if not exists(select 1 from cri_question_private.question_revisions r where r.id=p_revision and r.course_type=p_type and r.content->'tags'=p_tags) then raise exception 'question_invalid_topics' using errcode='22023';end if;
  for t in select jsonb_array_elements_text(p_tags) loop
   k:='tag-'||encode(sha256(convert_to(cri_question_private.tag_key(t),'UTF8')),'hex');
   insert into cri_question_private.question_topics(course_type,code,title) values(p_type,k,jsonb_build_object('it',t,'en',t)) on conflict(course_type,code) do nothing;
@@ -307,5 +308,5 @@ create function public.cri_qb_course_tag_suggestions(p_course uuid,p_query text)
 language sql stable security invoker set search_path='' as $$select cri_question_private.course_tag_suggestions(p_course,p_query)$$;
 revoke all on function cri_question_private.tag_key(text),cri_question_private.valid_course_tags(jsonb),cri_question_private.course_tag_objective(uuid,text,text),cri_question_private.link_course_tags(uuid,text,jsonb),cri_question_private.course_tag_suggestions(uuid,text),public.cri_qb_course_tag_suggestions(uuid,text) from public,anon,authenticated;
 grant execute on function cri_question_private.course_tag_suggestions(uuid,text),public.cri_qb_course_tag_suggestions(uuid,text) to authenticated;
-grant execute on function cri_question_private.tag_key(text),cri_question_private.valid_course_tags(jsonb) to service_role;
+grant execute on function cri_question_private.tag_key(text),cri_question_private.valid_course_tags(jsonb),cri_question_private.course_tag_objective(uuid,text,text),cri_question_private.link_course_tags(uuid,text,jsonb) to service_role;
 commit;
