@@ -82,6 +82,29 @@ export function move(items,index,delta){
  const dest=index+delta;if(dest<0||dest>=items.length)return false;
  [items[index],items[dest]]=[items[dest],items[index]];return true;
 }
+// Keep a valid final assessment last, while allowing repair of imported drafts.
+export function canReorderStep(steps,from,to){
+ if(!Number.isInteger(from)||!Number.isInteger(to)||from<0||to<0||from>=steps.length||to>=steps.length||from===to)return false;
+ const final=steps.findIndex(s=>s.type==='final');
+ if(final<0)return true;
+ if(steps[from].type==='final')return to===steps.length-1;
+ if(final===steps.length-1)return to<final;
+ return true;
+}
+export function reorderStep(steps,from,to){
+ if(!canReorderStep(steps,from,to))return false;
+ const [step]=steps.splice(from,1);steps.splice(to,0,step);return true;
+}
+export function changeStepType(steps,index,type){
+ const previous=steps[index];
+ if(!previous||!Object.hasOwn(stepTypes,type)||previous.type===type||type==='final'&&steps.some(s=>s.type==='final'))return false;
+ const next=createStep(type);next.id=previous.id;next.title=previous.title;
+ if(Object.hasOwn(previous,'classroomVisible'))next.classroomVisible=previous.classroomVisible;
+ if(Array.isArray(previous.blocks)&&Array.isArray(next.blocks))next.blocks=previous.blocks;
+ steps[index]=next;
+ if(type==='final'&&index!==steps.length-1){steps.splice(index,1);steps.push(next)}
+ return true;
+}
 export function duplicateStep(step){const s=clone(step);s.id=uid('step');if(s.blocks)s.blocks=s.blocks.map(b=>({...b,id:uid()}));if(s.type==='checkpoint'){s.question='';delete s.recovery}if(s.type==='final'){s.questions=[];delete s.classroomHiddenQuestions}return s}
 export function duplicateBlock(block){return {...clone(block),id:uid()}}
 export function splitSegment(segment,start,end,patch){

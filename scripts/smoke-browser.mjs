@@ -477,6 +477,8 @@ try{
  const initialSteps=await page.locator('[data-studio-step]').evaluateAll(es=>es.map(e=>e.dataset.studioStep));
  await page.locator('[data-studio-step]').first().dragTo(page.locator('[data-studio-step]').nth(1));assert.deepEqual(await page.locator('[data-studio-step]').evaluateAll(es=>es.map(e=>e.dataset.studioStep)),[initialSteps[1],initialSteps[0],...initialSteps.slice(2)]);
  await button('Undo').click();assert.deepEqual(await page.locator('[data-studio-step]').evaluateAll(es=>es.map(e=>e.dataset.studioStep)),initialSteps);
+ await page.locator('[data-studio-step]').last().click();await button('Actions').click();assert.equal(await page.locator('.studio-dropdown:popover-open').getByRole('button',{name:'Move step left',exact:true}).isDisabled(),true);await page.keyboard.press('Escape');
+ await page.locator('[data-studio-step]').first().click();const beforeTypeChange=await page.locator('.studio-block').count();await button('Actions').click();await page.locator('.studio-dropdown:popover-open').getByRole('button',{name:'Change step type',exact:true}).click();await page.locator('.studio-step-type-dialog select').selectOption('procedure');await page.locator('.studio-step-type-dialog').getByRole('button',{name:'Apply',exact:true}).click();assert.equal(await page.locator('.studio-block').count(),beforeTypeChange,'compatible conversion retains blocks');await button('Undo').click();
 
  const originalBlock=page.locator('.studio-block').first();
  assert.equal(await page.locator('.studio-block-header,.studio-block-toggle').count(),0);

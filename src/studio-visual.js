@@ -10,7 +10,7 @@ import {bi,uid,validImage} from "./studio-core.js?v=wiki-intro1";
 
 // The draft is the only source of truth. Structural changes use the Studio history;
 // typing captures one history entry per focus session and never redraws the page.
-export function visualEditor(b,{h,icon,tr,lang,mutate,capture,persist,sourceOpts,notify,sourceDisclosure=()=>null,sourcePicker=null,previewToggle=true}){
+export function visualEditor(b,{h,icon,tr,lang,mutate,capture,persist,sourceOpts,notify,sourceDisclosure=()=>null,sourcePicker=null,previewToggle=true,canEdit=()=>true}){
  const local=x=>x?.[lang]??"", txt=(it,en)=>tr(it,en);
  const title=txt("Titolo","Title"), description=txt("Descrizione","Description"), add=txt("Aggiungi","Add");
  const ui=createApplicationUI({h,icon});
@@ -19,7 +19,7 @@ export function visualEditor(b,{h,icon,tr,lang,mutate,capture,persist,sourceOpts
  const remove=(name,fn,disabled=false)=>btn(name,"trash-2",()=>mutate(fn),disabled);
  const field=(obj,key,name,cls="",multi=false)=>{
   let captured=false;
-  const input=h(multi?"textarea":"input",{class:"studio-visual-field "+cls,"aria-label":name,placeholder:name,...(multi?{rows:2}:{type:"text"}),maxlength:12000,onFocus:()=>{captured=false},onInput:e=>{if(!captured){capture();captured=true}obj[key][lang]=e.target.value;persist()}});
+  const input=h(multi?"textarea":"input",{class:"studio-visual-field "+cls,"aria-label":name,placeholder:name,...(multi?{rows:2}:{type:"text"}),maxlength:12000,onFocus:()=>{captured=false},onInput:e=>{if(!canEdit())return;if(!captured){capture();captured=true}obj[key][lang]=e.target.value;persist()}});
   input.value=local(obj[key]);return input;
  };
  const numeric=(obj,key,name,min,max,step=1,apply=null)=>{
@@ -27,7 +27,7 @@ export function visualEditor(b,{h,icon,tr,lang,mutate,capture,persist,sourceOpts
   return h("label",{class:"studio-visual-option"},h("span",{},name),input)
  };
  const choice=(name,values,value,fn)=>{const el=h("select",{"aria-label":name,onChange:e=>mutate(()=>fn(e.target.value))},values.map(([v,label])=>h("option",{value:v},label)));el.value=value;return h("label",{class:"studio-visual-option"},h("span",{},name),el)};
- const chooseSource=(obj,key)=>sourcePicker?sourcePicker(txt('Fonte','Source'),()=>obj[key],v=>{capture();obj[key]=v;persist()}):choice(txt('Fonte','Source'),sourceOpts(),obj[key],v=>obj[key]=v);
+ const chooseSource=(obj,key)=>sourcePicker?sourcePicker(txt('Fonte','Source'),()=>obj[key],v=>{if(!canEdit())return;capture();obj[key]=v;persist()}):choice(txt('Fonte','Source'),sourceOpts(),obj[key],v=>obj[key]=v);
  const controls=(items,i,min=1)=>h("div",{class:"studio-visual-tools"},
   btn(txt("Sposta su","Move up"),"arrow-up",()=>mutate(()=>{[items[i-1],items[i]]=[items[i],items[i-1]]}),i===0),
   btn(txt("Sposta giù","Move down"),"chevron-down",()=>mutate(()=>{[items[i+1],items[i]]=[items[i],items[i+1]]}),i===items.length-1),
@@ -69,7 +69,7 @@ export function visualEditor(b,{h,icon,tr,lang,mutate,capture,persist,sourceOpts
   const custom=b.operation==="expression",ops=[["multiply","×"],["sum","+"],["divide","÷"],["subtract","−"],["percent","%"],["expression",txt("Formula personalizzata","Custom formula")]];
   const equation=h("div",{class:"studio-formula-preview"}),result=h("strong",{}),error=h("span",{class:"small muted","aria-live":"polite"});
   const refresh=()=>{equation.replaceChildren(renderEquation(b,{h,loc:local}));const n=calculateFormula(b.operation,b.variables.map(v=>v.value),b.expression,formulaSymbols(b));result.textContent=n===null?"—":String(Math.round(n*10000)/10000);error.textContent=n===null?txt("Controlla formula e valori.","Check formula and values."):""};
-  const plain=(obj,key,name,max=240)=>{let captured=false;return h("input",{type:"text",class:"studio-visual-field",value:obj[key]||"",maxlength:max,"aria-label":name,placeholder:name,onFocus:()=>{captured=false},onInput:e=>{if(!captured){capture();captured=true}obj[key]=e.target.value;persist();refresh()}})};
+  const plain=(obj,key,name,max=240)=>{let captured=false;return h("input",{type:"text",class:"studio-visual-field",value:obj[key]||"",maxlength:max,"aria-label":name,placeholder:name,onFocus:()=>{captured=false},onInput:e=>{if(!canEdit())return;if(!captured){capture();captured=true}obj[key]=e.target.value;persist();refresh()}})};
   const expr=custom?plain(b,"expression",txt("Espressione matematica","Math expression")):null;
   const insert=t=>{if(!expr)return;const start=expr.selectionStart??expr.value.length,end=expr.selectionEnd??start;expr.setRangeText(t,start,end,"end");expr.dispatchEvent(new Event("input",{bubbles:true}));expr.focus()};
   const nextSymbol=()=>Array.from({length:26},(_,i)=>String.fromCharCode(65+i)).find(s=>!b.variables.some(v=>v.symbol===s));
@@ -85,7 +85,7 @@ export function visualEditor(b,{h,icon,tr,lang,mutate,capture,persist,sourceOpts
    h("div",{class:"visual-result"},field(b,"resultLabel",txt("Risultato","Result")),result,field(b,"unit",txt("Unità","Unit"))));
  }else if(b.type==="gallery"){
   body=h("div",{},h("div",{class:"visual-gallery"},b.items.map((n,i)=>{
-   const file=h("input",{type:"file",accept:"image/png,image/jpeg,image/webp","aria-label":txt("Carica immagine","Upload image"),onChange:e=>{const f=e.target.files?.[0];if(!f||f.size>250000){notify(txt("Massimo 250 KB.","Maximum 250 KB."));return}const reader=new FileReader();reader.onload=()=>{if(!file.isConnected)return;if(validImage(reader.result))mutate(()=>n.src=reader.result);else notify(txt("Immagine non valida.","Invalid image."))};reader.readAsDataURL(f)}});
+   const file=h("input",{type:"file",accept:"image/png,image/jpeg,image/webp","aria-label":txt("Carica immagine","Upload image"),onChange:e=>{const f=e.target.files?.[0];if(!f)return;if(f.size>250000){notify(txt("Massimo 250 KB.","Maximum 250 KB."));return}const reader=new FileReader();reader.onload=()=>{if(!file.isConnected||!canEdit()||file.files?.[0]!==f)return;if(validImage(reader.result))mutate(()=>n.src=reader.result);else notify(txt("Immagine non valida.","Invalid image."))};reader.onerror=()=>{if(file.isConnected&&canEdit()&&file.files?.[0]===f)notify(txt('Impossibile leggere l’immagine.','Unable to read image.'))};reader.readAsDataURL(f)}});
    return h("figure",{class:"studio-visual-image"},n.src?h("img",{src:n.src,alt:local(n.alt)}):h("div",{class:"studio-visual-image-empty"},icon("image")),file,field(n,"caption",txt("Didascalia","Caption")),h("details",{},h("summary",{},txt("Accessibilità e fonte","Accessibility and source")),field(n,"alt",txt("Testo alternativo","Alternative text"),"",true),chooseSource(n,"source")),controls(b.items,i));
   })),footer(plus(txt("Aggiungi immagine","Add image"),()=>b.items.push({src:"",caption:bi(),alt:bi(),source:""}),b.items.length>=10)));
  }else if(b.type==="reference"){

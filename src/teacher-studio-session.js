@@ -1,4 +1,4 @@
-import {createDraft,parseDraft,compileDraft,compilePreview,clone,safeId} from './studio-core.js?v=teacherflow3';
+import {createDraft,parseDraft,compileDraft,compilePreview,clone,safeId} from './studio-core.js?v=0.7.14';
 const fail=code=>{const e=Error(code);e.code=code;throw e};
 const canonical=v=>v===null||typeof v!=='object'?v:Array.isArray(v)?v.map(canonical):Object.fromEntries(Object.keys(v).sort().map(k=>[k,canonical(v[k])]));
 const encode=v=>JSON.stringify(canonical(v));
@@ -87,27 +87,63 @@ export function previewStudioDocument(course,document){
 export function createStudioDraftSession({service,organization,row,document,course}){
  if(!service||!row||row.course_id!==course.id||!Number.isSafeInteger(row.revision))fail('invalid-session');
  const documents=studioDocuments(row.payload);
- let live=true,busy=false,revision=row.revision,baseline=encode(row.payload),error=null,work=clone(document),applied=false,changed=!documents.some(d=>d.id===document.id);
+ let live=true,busy=false,revision=row.revision,baseline=encode(row.payload),error=null,work=clone(document),applied=false,flight=null,changed=!documents.some(d=>d.id===document.id);
  if(!changed){try{changed=encode(stageStudioDocument(course,work,documents))!==baseline}catch{changed=true}}
  const read=()=>work;
  const snapshot=()=>stageStudioDocument(course,work,documents);
  function change(next){if(!live||applied||busy)return false;work=next;changed=true;return true}
  function dirty(){return live&&!applied&&changed}
+ const identity=saved=>saved&&saved.id===row.id&&saved.organization_id===organization&&saved.course_id===course.id;
+ const matches=(saved,pending)=>identity(saved)&&saved.revision===pending.revision+1&&equal(saved.payload,pending.payload);
+ async function readBack(pending){
+  if(typeof service.loadDraft!=='function')return {kind:'unknown'};
+  let remote;try{remote=await service.loadDraft(organization,row.id)}catch{return {kind:'unknown'}}
+  if(!live)fail('stale-request');
+  if(matches(remote,pending))return {kind:'saved',row:remote};
+  if(identity(remote)&&remote.revision===pending.revision&&encode(remote.payload)===baseline)return {kind:'unchanged'};
+  return {kind:'conflict'};
+ }
+ function accept(saved,pending){
+  revision=saved.revision;baseline=encode(pending.payload);applied=pending.apply;flight=null;changed=false;
+  if(!applied){try{changed=encode(snapshot())!==baseline}catch{changed=true}}
+  return saved;
+ }
  async function commit({apply=false}={}){
   if(!live||busy||applied)fail('studio-busy');
   const current=work;
   busy=true;error=null;
   try{
    const payload=apply?applyStudioDocument(course,current,documents):snapshot();
-   const saved=await service.saveDraft(organization,row.id,course.id,revision,payload);
-   if(!live)fail('stale-request');
-   if(!saved||saved.id!==row.id||saved.organization_id!==organization||saved.course_id!==course.id||saved.revision!==revision+1||!equal(saved.payload,payload))fail('save-unconfirmed');
-   revision=saved.revision;baseline=encode(payload);applied=apply;changed=false;
-   if(!apply){try{changed=encode(snapshot())!==baseline}catch{changed=true}}
-   return saved;
+   if(flight&&typeof service.loadDraft==='function'){
+    const prior=flight,observed=await readBack(prior);
+    if(!live)fail('stale-request');
+    if(observed.kind==='saved'){
+     if(prior.apply&&(!apply||!equal(payload,prior.payload)))fail('revision-conflict');
+     if(prior.apply===apply&&equal(payload,prior.payload))return accept(observed.row,prior);
+     accept(observed.row,prior);changed=true;
+    }else if(observed.kind==='unchanged')flight=null;
+    else fail(observed.kind==='conflict'?'revision-conflict':'save-unconfirmed');
+   }
+   const pending={revision,payload,apply};flight=pending;
+   let saved;
+   try{
+    saved=await service.saveDraft(organization,row.id,course.id,revision,payload);
+    if(!live)fail('stale-request');
+    if(!matches(saved,pending))fail('save-unconfirmed');
+   }catch(e){
+    if(!live)fail('stale-request');
+    if(e.code&&!['request-failed','save-failed','save-unconfirmed'].includes(e.code)){flight=null;throw e}
+    const observed=await readBack(pending);
+    if(!live)fail('stale-request');
+    if(observed.kind==='saved')return accept(observed.row,pending);
+    if(observed.kind==='unchanged')flight=null;
+    if(observed.kind==='conflict')fail('revision-conflict');
+    throw e;
+   }
+   return accept(saved,pending);
   }catch(e){if(live)error=e.code||'save-failed';throw e}
   finally{busy=false}
  }
- function invalidate(){live=false;work=null;baseline='';changed=false;service.invalidate?.()}
+ function invalidate(){live=false;work=null;baseline='';flight=null;changed=false;service.invalidate?.()}
  return {read,change,dirty,commit,invalidate,status:()=>({live,busy,error,revision,applied})};
 }
