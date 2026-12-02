@@ -178,7 +178,7 @@ try{
  await page.goto(portal+'/#teacher/courses');
  await page.getByRole('heading',{name:'Corso sintetico QA',exact:true}).waitFor();
  assert.equal(new URL(page.url()).hash,'#teacher/courses');await menu.waitFor();
- await page.locator('.personal-catalogue-row').filter({has:page.getByRole('heading',{name:'Corso sintetico QA',exact:true})}).getByRole('button',{name:'Gestisci',exact:true}).click();
+ await page.locator('.personal-catalogue-row').filter({has:page.getByRole('heading',{name:'Corso sintetico QA',exact:true})}).locator('.personal-catalogue-open').click();
  await page.getByRole('navigation',{name:'Gestione del corso',exact:true}).waitFor();
  await page.locator('.personal-course-detail-heading[data-page-band-heading] h1').waitFor();
  assert.match(new URL(page.url()).hash,/^#teacher\/course\//);
@@ -208,6 +208,7 @@ try{
  assert.equal(await page.getByRole('button',{name:'Revisioni',exact:true}).count(),0);
  await page.getByRole('link',{name:'Indietro',exact:true}).first().click();
  await tools.getByRole('button',{name:'Programma',exact:true}).click();
+ await page.locator('.personal-program-static').waitFor();await page.locator('.personal-program-static .teacher-module-recap').first().waitFor();assert.equal(await page.locator('.personal-program-static button').count(),0);
  await page.getByRole('button',{name:'Modifica programma',exact:true}).click();
  await page.locator('.teacher-editor-form').waitFor();
  // Open an actual teacher draft and exercise the cloud leave guard.
@@ -221,7 +222,7 @@ try{
  await lessonTitle.fill(originalTitle+' QA uscita');
  await page.locator('.editor-view .page-heading .back-link').click();
  const leave=page.getByRole('dialog',{name:'Salvare le modifiche?'});
- await leave.waitFor();await leave.getByRole('button',{name:'Annulla',exact:true}).click();
+ await leave.waitFor();const bounds=await leave.boundingBox(),viewport=page.viewportSize();assert.ok(Math.abs(bounds.x+bounds.width/2-viewport.width/2)<3&&Math.abs(bounds.y+bounds.height/2-viewport.height/2)<3,'leave dialog is centered');await leave.getByRole('button',{name:'Annulla',exact:true}).click();
  assert.equal(await lessonTitle.inputValue(),originalTitle+' QA uscita');
  await page.locator('.editor-view .page-heading .back-link').click();await leave.waitFor();
  await leave.getByRole('button',{name:'Non salvare',exact:true}).click();

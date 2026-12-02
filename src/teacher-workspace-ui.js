@@ -4,7 +4,8 @@ import {createApplicationUI} from './application-ui.js?v=4';
 import {createCourseTypePicker} from './course-type-picker.js?v=consolidation7';
 import {courseLanguages,contentLanguage,parseCourseInfo} from './course-info.js?v=1';
 import {diagnose,createDraft as lessonDraft} from './studio-core.js?v=teacherflow3';
-import {blankCourseDraft,appendCourseModule,renameCourseModule,moveCourseModule,moduleReferenced,removeCourseModule,validateCourseDraftMetadata,moveCourseLesson,renameCourseLesson,reorderCourseItem,courseModuleRecap} from './teacher-course-draft.js?v=teacherflow3';
+import {renderModuleRecap} from './course-programme-ui.js?v=1';
+import {blankCourseDraft,appendCourseModule,renameCourseModule,moveCourseModule,moduleReferenced,removeCourseModule,validateCourseDraftMetadata,moveCourseLesson,renameCourseLesson,reorderCourseItem} from './teacher-course-draft.js?v=teacherflow3';
 import {createQuestionBankPanel} from './question-bank-view.js?v=application-ui3';
 import {discardStudioDocument,applyStudioDocument,splitStudioPayload,studioDocuments} from './teacher-studio-session.js?v=teacherflow3';
 import {prepareCourseRelease} from './course-release.js?v=teacherflow3';
@@ -167,19 +168,7 @@ export function createTeacherWorkspaceView({h,btn,heading,stack,actions,icon,ser
         });
         return handle;
       }
-      function recap(m){
-        const data=courseModuleRecap(working,m.id,contentLocale),format=new Intl.NumberFormat(language()==='en'?'en':'it');
-        const metric=(glyph,n,label)=>h('span',{class:'teacher-module-stat',title:label},icon(glyph),h('strong',{},format.format(n)),h('span',{},label));
-        return h('footer',{class:'teacher-module-recap','aria-label':tr('Riepilogo modulo','Module summary')},
-          metric('book-open',data.lessons,tr('lezioni','lessons')),
-          metric('list-checks',data.steps,tr('step','steps')),
-          metric('file-text',data.words,tr('parole','words')+' ('+contentLocale.toUpperCase()+')'),
-          metric('workflow',data.diagrams,tr('schemi','diagrams')),
-          metric('eye',data.images,tr('immagini','images')),
-          metric('columns-2',data.tables,tr('tabelle','tables')),
-          metric('lightbulb',data.other,tr('altri blocchi','other blocks')),
-          data.legacy?h('span',{class:'teacher-module-stat muted',title:tr('Le lezioni senza Reader non hanno step definiti.','Lessons without Reader have no defined steps.')},icon('circle-help'),data.legacy+' '+tr('senza step Reader','without Reader steps')):null);
-      }
+      function recap(m){return renderModuleRecap({h,icon,tr,course:working,moduleId:m.id,contentLocale,language:language()})}
       function paintModules(focusId=null){
         if(!Array.isArray(working.modules)){redraw(modules,notice(errors('invalid-modules'),true));return}
         const move=(id,delta)=>{if(busy)return;working=moveCourseModule(working,id,delta);markDirty();paintModules(id)};

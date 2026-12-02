@@ -194,7 +194,7 @@ export function createLiveCloud({h,btn,stack,actions,heading,goto,language,lesso
    const orgs=c.lesson.organization?available.filter(o=>o.id===c.lesson.organization):available;
    if(!orgs.length){closeScreen(c);status(c,tr('Serve un ruolo docente o amministratore attivo.','An active teacher or admin role is required.'));return}
    if(orgs.length===1){await start(c,orgs[0].id);if(ctx===c&&!c.state){const failure=c.status.textContent;setup(c,orgs);status(c,failure)}return}setup(c,orgs);
-  }catch(e){if(ctx!==c)return;closeScreen(c);status(c,e.message==='login'?tr('Accedi prima di avviare Classroom.','Sign in before starting Classroom.'):tr('Servizio Classroom non disponibile.','Classroom service unavailable.'));c.orgs.replaceChildren(h('a',{href:'./account.html',class:'btn'},tr('Account','Account')))}
+  }catch(e){if(ctx!==c)return;closeScreen(c);status(c,e.message==='login'?tr('Accedi prima di avviare Classroom.','Sign in before starting Classroom.'):tr('Servizio Classroom non disponibile.','Classroom service unavailable.'));c.orgs.replaceChildren(h('a',{href:'./account.html',class:'btn','data-portal-login':'true'},tr('Account','Account')))}
  }
  function render(id){
   const l=lesson(id);if(ctx&&l&&ctx.lesson.id===id&&ctx.lesson.version===l.version&&ctx.lesson.user===l.user)return ctx.view;if(ctx)unmount();

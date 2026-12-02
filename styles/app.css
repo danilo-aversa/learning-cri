@@ -2510,3 +2510,26 @@ ol.content-list{list-style-type:decimal}
 .studio-leave-dialog{inline-size:min(28rem,calc(100% - var(--space-4)))}
 .studio-leave-dialog .actions{justify-content:flex-end}
 .studio-leave-dialog [role=status]:empty{display:none}
+
+/* Application dialogs and read-only course programme. */
+.studio-leave-dialog,.portal-login-dialog{position:fixed;inset:0;margin:auto;inline-size:min(28rem,calc(100% - var(--space-4)));max-block-size:calc(100dvh - var(--space-4));overflow:auto}
+.portal-login-dialog{padding:var(--space-5);border:var(--stroke) solid var(--control-border);border-radius:var(--br-large);background:var(--surface);color:var(--text);box-shadow:var(--surface-shadow)}
+.portal-login-dialog::backdrop{background:var(--dialog-backdrop)}
+.portal-login-dialog .actions{justify-content:flex-end}.portal-login-dialog [role=status]:empty{display:none}
+.panel.study-card.home-carousel-stage{grid-template-columns:minmax(0,1fr)}
+.personal-catalogue-row:has(.personal-catalogue-open){position:relative;grid-template-columns:auto minmax(0,1fr);cursor:pointer}
+.personal-catalogue-open{appearance:none;background:none;border:0;padding:0;color:inherit;font:inherit;text-align:start;cursor:pointer;overflow-wrap:anywhere}
+.personal-catalogue-open::after{content:"";position:absolute;inset:0;border-radius:var(--br-standard)}
+.personal-catalogue-open:focus-visible::after{outline:2px solid var(--accent);outline-offset:2px}
+.personal-program-static{display:grid;gap:var(--space-3);min-inline-size:0}
+.personal-program-static .teacher-module-head,.personal-program-static .teacher-lesson-row{display:flex;cursor:default}
+.personal-program-static :is(.teacher-module-head,.teacher-lesson-row):hover{background:transparent}
+.personal-program-static .teacher-module-name,.personal-program-static .teacher-lesson-name{overflow-wrap:anywhere}
+.personal-program-data{display:grid;gap:var(--space-2);margin:0;min-inline-size:0}
+.personal-program-data>div{display:grid;gap:var(--space-1);min-inline-size:0}
+.personal-program-data dt{font-size:var(--font-small);color:var(--text-muted)}
+.personal-program-data dd{margin:0;white-space:pre-wrap;overflow-wrap:anywhere}
+@media screen and (forced-colors:none){
+ #app[data-heading-band] .teacher-builder-bar:has(>[data-page-band-heading]){position:static;grid-template-columns:minmax(0,1fr);background:transparent;padding-block-start:0;border-block-end:0;z-index:auto}
+ #app[data-heading-band] .teacher-builder-bar>.teacher-builder-controls{justify-self:end}
+}
