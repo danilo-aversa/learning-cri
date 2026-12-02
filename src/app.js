@@ -1,6 +1,6 @@
 import {updateCommandLabel} from './application-shell.js?v=1';
 import {bindModalDialog} from './application-overlays.js?v=1';
-import {createPortalLoginDialog} from './portal-login-dialog.js?v=2';
+import {createPortalLoginDialog} from './portal-login-dialog.js?v=3';
 import {createReaderFrame} from './reader-frame.js?v=1';
 import {isManagementPage} from './management-ui.js?v=1';
 import {PAGE_EXIT_MS,PAGE_ENTER_MS,markPageTransition,clearPageTransition} from './page-transition.js?v=1';

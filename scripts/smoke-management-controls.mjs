@@ -30,8 +30,23 @@ try{
  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=document.documentElement.clientWidth+2),'no mobile horizontal overflow');
  console.log('PASS shared searchable course picker: lazy DOM, accent search, single tab stop, keyboard selection and dismissal');
  const desktop=await browser.newPage({viewport:{width:1280,height:800}});
- await desktop.setContent('<style>'+css+'</style><body data-management-ui="true"><main><button id="outside">Outside</button><label class="field">Title<input id="plain" value="OPEM"></label><label class="field">Description<textarea id="multi" rows="3">Two lines</textarea></label><div class="search-box"><input class="search-input" type="search" id="search"></div><label class="field">Invalid<input id="invalid" aria-invalid="true"></label><div class="reader-stage"><label class="field">Didactic<input id="didactic"></label></div><label class="field">Dropdown<select id="select"><option>OPEM</option></select></label></main></body>');
+ await desktop.setContent('<style>'+css+'</style><body data-management-ui="true"><main><button id="outside">Outside</button><label class="field">Title<input id="plain" value="OPEM"></label><label class="field">Description<textarea id="multi" rows="3">Two lines</textarea></label><div class="search-box"><input class="search-input" type="search" id="search"></div><label class="field">Invalid<input id="invalid" aria-invalid="true"></label><label class="field" for="empty-title"><span id="field-title-label">Title of course</span></label><input id="empty-title"><textarea id="empty-description" aria-label="Course description"></textarea><input id="custom-hint" placeholder="Specific example"><input id="untitled"><input id="read-only" readonly><input id="check" type="checkbox"><div class="reader-stage"><label class="field">Didactic<input id="didactic"></label></div><label class="field">Dropdown<select id="select"><option>OPEM</option></select></label></main></body>');
  const controls=await readFile(new URL('../src/management-controls.js',import.meta.url),'utf8');await desktop.addScriptTag({content:controls});
+ await desktop.waitForFunction(()=>document.querySelector('#empty-title').placeholder==='Title of course');
+ assert.equal(await desktop.locator('#empty-description').getAttribute('placeholder'),'Course description');
+ assert.equal(await desktop.locator('#custom-hint').getAttribute('placeholder'),'Specific example');
+ assert.ok(await desktop.locator('#untitled').getAttribute('placeholder'));
+ for(const id of ['didactic','read-only','check'])assert.equal(await desktop.locator('#'+id).getAttribute('placeholder'),null);
+ assert.equal(await desktop.locator('#empty-title').inputValue(),'');
+ assert.equal(await desktop.locator('#empty-title').evaluate(e=>e.matches(':placeholder-shown')),true);
+ await desktop.locator('#empty-title').fill('User input');assert.equal(await desktop.locator('#empty-title').evaluate(e=>e.matches(':placeholder-shown')),false);
+ await desktop.locator('#empty-title').fill('');assert.equal(await desktop.locator('#empty-title').evaluate(e=>e.matches(':placeholder-shown')),true);
+ await desktop.evaluate(()=>{document.documentElement.lang='en';document.querySelector('#field-title-label').textContent='New course title'});
+ await desktop.waitForFunction(()=>document.querySelector('#empty-title').placeholder==='New course title'&&document.querySelector('#untitled').placeholder==='Enter text…');
+ await desktop.evaluate(()=>{const el=document.createElement('input');el.id='late-field';el.setAttribute('aria-label','Edition name');document.querySelector('main').append(el)});
+ await desktop.waitForFunction(()=>document.querySelector('#late-field').placeholder==='Edition name');
+ assert.equal(await desktop.locator('#late-field').inputValue(),'');
+ console.log('PASS management field placeholders: labels, localization, dynamic insertion, custom examples and unchanged values');
  const wait=()=>desktop.waitForTimeout(220);
  const styleOf=selector=>desktop.locator(selector).evaluate(el=>{const s=getComputedStyle(el),r=el.getBoundingClientRect();return {bg:s.backgroundColor,border:s.borderTopColor,outline:s.outlineStyle,outlineWidth:s.outlineWidth,width:r.width,height:r.height,shadow:s.boxShadow}});
  for(const theme of ['light','dark']){

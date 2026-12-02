@@ -169,3 +169,6 @@
   :root[data-motion=reduce]:not([data-contrast=high]) @MANAGEMENT_SCOPE@ :is(@TEXT_CONTROLS@):not(:where(@SEARCH_INTERNALS@))@DIDACTIC_EXCLUSION@:not(:is([aria-invalid=true],:user-invalid)),
   :root[data-motion=reduce]:not([data-contrast=high]) @MANAGEMENT_SCOPE@ @SEARCH_HOST@@DIDACTIC_EXCLUSION@:not(:has(input:is([aria-invalid=true],:user-invalid))){transition:none}
 }
+
+/* Empty management fields retain a legible affordance without a background or border. */
+:root @MANAGEMENT_SCOPE@ :is(input:not([type]),input:is([type=text],[type=search],[type=email],[type=password],[type=url],[type=tel],[type=number]),textarea)@DIDACTIC_EXCLUSION@::placeholder{color:var(--text-muted);opacity:1}
