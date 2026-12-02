@@ -216,7 +216,7 @@ try{
  await tools.getByRole('button',{name:'Programma',exact:true}).click();
  await page.locator('.personal-program-static').waitFor();await page.locator('.personal-program-static .teacher-module-recap').first().waitFor();assert.equal(await page.locator('.personal-program-static button').count(),0);
  assert.equal(await page.locator('.personal-program-static details[open]').count(),0);
- const disclosure=page.locator('.programme-module-disclosure').first();await disclosure.locator('summary').click();assert.ok(await disclosure.locator('.teacher-module-lessons').isVisible());await disclosure.locator('summary').click();
+ const disclosure=page.locator('.programme-module-disclosure').first();await disclosure.locator('summary').click();await page.locator('.programme-module-disclosure[open]').first().waitFor();await disclosure.locator('.teacher-module-lessons').waitFor({state:'visible'});await disclosure.locator('summary').click();await disclosure.locator('.teacher-module-lessons').waitFor({state:'hidden'});
  assert.equal(await page.getByText('Lingua principale',{exact:true}).count(),0);assert.equal(await page.getByText('Dati del corso',{exact:true}).count(),0);
  await page.getByRole('button',{name:'Crea un’edizione',exact:true}).click();await page.getByRole('textbox',{name:'Nome edizione',exact:true}).waitFor();await page.locator('.teacher-programme-section .personal-edition-create').getByRole('button',{name:'Annulla',exact:true}).click();
  await page.getByRole('button',{name:'Modifica programma',exact:true}).click();
