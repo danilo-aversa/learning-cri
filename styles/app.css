@@ -2073,7 +2073,7 @@ ol.content-list{list-style-type:decimal}
 .teacher-builder-section-head.reader-step-header h3>.icon{color:inherit}
 .teacher-builder-grip{display:grid;place-items:center;inline-size:var(--icon-large);min-inline-size:var(--icon-large);block-size:var(--target);touch-action:none;user-select:none;flex:none;color:var(--text-muted)}
 .teacher-builder-grip:hover{color:var(--accent)}
-.teacher-module-head,.teacher-lesson-row{position:relative;transition:background-color var(--motion) var(--motion-ease);border-radius:var(--br-small)}
+.teacher-module-head,.teacher-lesson-row{position:relative;transition:background-color var(--motion) var(--motion-ease);border-radius:0}
 .teacher-module-head{border-radius:calc(var(--br-standard) - var(--stroke)) calc(var(--br-standard) - var(--stroke)) 0 0}
 .teacher-module-head:hover,.teacher-module-head:focus-within,.teacher-lesson-row:hover,.teacher-lesson-row:focus-within{background:var(--tint)}
 .teacher-module-head{padding:var(--space-1) var(--space-2)}
@@ -2542,7 +2542,33 @@ ol.content-list{list-style-type:decimal}
 @media(prefers-reduced-motion:reduce){.programme-module-chevron>.icon{transition:none}}
 :root[data-motion=reduce] .programme-module-chevron>.icon{transition:none}
 .personal-program-data .personal-course-tag{justify-self:start}
-.teacher-programme-section>.reader-step-header>.reader-step-header-content{flex-wrap:nowrap}
+/* Standard management section chrome: one row, one height, irrespective of commands.
+   The same fitter as page titles supplies --page-title-fit. Composite didactic
+   headers and management headers with real subtitles retain their own layout. */
+@media screen{
+ .teacher-reader-section>.reader-step-header>.reader-step-header-content:not(:has(.reader-step-subtitle)){
+  --management-header-padding:var(--reader-header-padding);
+  --management-header-title-min:1.25rem;
+  --management-header-row:max(var(--target),calc(var(--reader-header-title-size) * var(--leading-heading)));
+  display:flex;flex-wrap:nowrap;align-items:center;
+  padding:var(--management-header-padding);
+  block-size:calc(var(--management-header-row) + 2 * var(--management-header-padding));
+  min-block-size:calc(var(--management-header-row) + 2 * var(--management-header-padding));
+ }
+ .teacher-reader-section>.reader-step-header>.reader-step-header-content:not(:has(.reader-step-subtitle))>.reader-step-heading{
+  display:block;flex:1 1 0;min-inline-size:0;max-inline-size:100%;
+ }
+ .teacher-reader-section>.reader-step-header>.reader-step-header-content:not(:has(.reader-step-subtitle))>.reader-step-heading>:is(h1,h2){
+  display:block;inline-size:100%;min-inline-size:0;max-inline-size:100%;
+  block-size:var(--management-header-row);line-height:var(--management-header-row);
+  font-size:clamp(var(--management-header-title-min),var(--page-title-fit,var(--reader-header-title-size)),var(--reader-header-title-size));
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-wrap:nowrap;overflow-wrap:normal;hyphens:none;
+ }
+ .teacher-reader-section>.reader-step-header>.reader-step-header-content:not(:has(.reader-step-subtitle))>:not(.reader-step-heading){flex:none}
+}
+@media screen and (max-width:48rem){
+ .teacher-reader-section>.reader-step-header>.reader-step-header-content:not(:has(.reader-step-subtitle)){--management-header-padding:var(--mobile-panel-padding)}
+}
 .teacher-course-language-choices{display:flex;align-items:center;gap:var(--space-3);flex-wrap:wrap}
 .personal-edition-create{min-inline-size:0}
 
@@ -2762,3 +2788,23 @@ ol.content-list{list-style-type:decimal}
  .studio-final-question-row>.studio-projection-toggle{min-block-size:var(--target);min-inline-size:var(--target);justify-content:center}
  .studio-final-question-row>.studio-question-option{min-block-size:var(--target);align-items:center}
 }
+
+/* Shared lightweight question rows, consistent with the course catalogue. */
+.question-list{display:grid;gap:0;min-inline-size:0;padding:0;margin:0}
+.question-list>li{list-style:none}
+.question-list-row{display:flex;align-items:center;gap:var(--space-3);min-inline-size:0;padding:var(--space-2) var(--space-1);font-weight:var(--weight-normal)}
+.question-list-row>.symbol{flex:none;inline-size:var(--page-back-size);block-size:var(--page-back-size)}
+.question-list-copy{display:grid;gap:var(--space-1);min-inline-size:0;flex:1}
+.question-list-prompt{font-size:var(--font-body);font-weight:var(--weight-normal);line-height:var(--leading);overflow-wrap:anywhere}
+.question-list>li+li,.question-list>.qb-question-card+.qb-question-card{border-block-start:var(--stroke) solid var(--border)}
+.question-list-meta{color:var(--text-muted);font-size:var(--font-small)}
+.qb-question-card{border:0;background:transparent;box-shadow:none;margin:0;padding:0;min-inline-size:0}
+.qb-question-card>summary{list-style:none;cursor:pointer}
+.qb-question-card>summary::-webkit-details-marker{display:none}
+.qb-question-card>summary:hover,.qb-question-card>summary:focus-visible{background:var(--tint)}
+.qb-question-card>summary>.question-list-chevron{color:var(--text-muted);flex:none;transition:transform var(--motion)}
+.qb-question-card[open]>summary>.question-list-chevron{transform:rotate(180deg)}
+.qb-question-card-body{padding:var(--space-2) var(--space-3) var(--space-3);min-inline-size:0}
+.teacher-questions-toolbar{display:flex;align-items:center;gap:var(--space-3);flex-wrap:wrap}
+.teacher-questions-toolbar>.search-box{flex:1 1 12rem;min-inline-size:0}
+.teacher-questions-toolbar>.small{margin-inline-start:auto}

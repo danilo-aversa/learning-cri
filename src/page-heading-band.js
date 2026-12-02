@@ -11,16 +11,16 @@
  let fontRevision=0;
  // Measure actual inline content, including styled spans, at its available width.
  // Keep the title row independent of the selected font size.
- function fitTitle(host){
-  const title=host.querySelector(titleSelector);if(!title||title.clientWidth<1)return;
-  if(document.documentElement.dataset.largeText==='true'){
+ function fitTitle(host,selector=titleSelector,alwaysSingleLine=false){
+  const title=host.querySelector(selector);if(!title||title.clientWidth<1)return;
+  if(!alwaysSingleLine&&document.documentElement.dataset.largeText==='true'){
    title.style.removeProperty('--page-title-fit');
    if(title.dataset.pageTitleTruncated){delete title.dataset.pageTitleTruncated;title.removeAttribute('title')}
    titleFits.delete(title);return;
   }
   const full=title.textContent.trim(),style=getComputedStyle(title);
   const rem=parseFloat(getComputedStyle(document.documentElement).fontSize)||16;
-  const signature=JSON.stringify([full,title.clientWidth,window.innerWidth,rem,style.fontFamily,style.fontWeight,style.letterSpacing,fontRevision]);
+  const signature=JSON.stringify([full,title.clientWidth,window.innerWidth,rem,style.fontFamily,style.fontWeight,style.letterSpacing,alwaysSingleLine,fontRevision]);
   if(titleFits.get(title)===signature)return;
   title.style.removeProperty('--page-title-fit');
   const max=parseFloat(getComputedStyle(title).fontSize);
@@ -41,6 +41,18 @@
   if(clipped){title.dataset.pageTitleTruncated='true';title.title=full}
   else if(title.dataset.pageTitleTruncated){delete title.dataset.pageTitleTruncated;title.removeAttribute('title')}
   titleFits.set(title,signature);
+ }
+ // Management headers share the exact same measurement/ellipsis algorithm.
+ const sectionSelector='.teacher-reader-section>.reader-step-header>.reader-step-header-content:not(:has(.reader-step-subtitle))';
+ const sectionTitle=':scope > .reader-step-heading > :is(h1,h2)';
+ const observedSections=new Set();
+ const sectionSizes=new ResizeObserver(entries=>{for(const entry of entries)fitTitle(entry.target,sectionTitle,true)});
+ function fitSections(){
+  for(const old of observedSections)if(!old.isConnected||!old.matches(sectionSelector)){sectionSizes.unobserve(old);observedSections.delete(old)}
+  for(const host of root.querySelectorAll(sectionSelector)){
+   if(!observedSections.has(host)){observedSections.add(host);sectionSizes.observe(host)}
+   fitTitle(host,sectionTitle,true);
+  }
  }
  let bar=null,heading=null,homeTitle=null,shown=null,target=null,targetKind=null,frame=0;
  const number=n=>Math.round(n*100)/100;
@@ -94,6 +106,7 @@
   frame=requestAnimationFrame(tick);
  }
  function paint(){
+  fitSections();
   if(forced.matches||!bar?.isConnected){clear();return}
   const bounds=root.getBoundingClientRect(),b=bar.getBoundingClientRect();
   const w=number(bounds.width),barBottom=number(b.bottom-bounds.top);

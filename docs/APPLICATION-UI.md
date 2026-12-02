@@ -100,3 +100,7 @@ Directly editable list, sequence and table cells use an aria-hidden, normal-flow
 ### Expandable ordinary commands (0.7.1)
 
 The secondary command is the sole source of appearance. Header commands use the same class and constructor as the footer command; only data-expand-command enables a fixed compact slot. The regular button's target, color, surface, font, border, padding and gap are inherited, not duplicated. Actual Programme Edit/Preview are compared at rest and on hover in authenticated Chromium; the gallery also compares identical labels. Real page-back controls retain their existing specialized topbar geometry and are not used to implement expandable ordinary commands.
+
+### Fixed management section headers (0.7.3)
+
+Standard management Reader frames with a single title have one fixed height per viewport and text scale. The height includes the normal command target and standard vertical padding, regardless of whether a command is present. The same measured title fitter used for page chrome selects the largest fitting font down to 1.25rem, with native ellipsis and full text retained. Meaningful subtitles and didactic score/metric headers remain composite. Programme and Questions share this geometry; the latter restores the previously tested single Manage command and lightweight question rows, now reconciled onto 0.7.2 without reverting lesson-canvas changes.

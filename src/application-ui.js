@@ -55,9 +55,10 @@ export function createApplicationUI({h=defaultH,icon=defaultIcon,t=key=>key,butt
  };
  const catalogueRow=(symbol,title,meta,control,extra=null)=>h('article',{class:'personal-catalogue-row'},h('span',{class:'symbol','aria-hidden':'true'},icon(symbol)),h('div',{class:'personal-catalogue-copy'},h('h3',{},title),meta?h('p',{class:'small muted'},meta):null,extra),h('div',{class:'personal-catalogue-action'},control));
  const catalogueSection=(title,rows,tools=null)=>h('section',{class:'personal-catalogue-section'},h('div',{class:'personal-catalogue-heading'},h('h2',{},title),tools),h('div',{class:'personal-catalogue-list'},rows));
+ const questionRow=(prompt,meta=null,{disclosure=false}={})=>h(disclosure?'summary':'div',{class:'question-list-row'},h('span',{class:'symbol','aria-hidden':'true'},icon('circle-help')),h('div',{class:'question-list-copy'},h('span',{class:'question-list-prompt'},prompt),meta?h('span',{class:'question-list-meta'},meta):null),disclosure?h('span',{class:'question-list-chevron','aria-hidden':'true'},icon('chevron-down')):null);
  const teacherRow=(glyph,title,description,control)=>h('div',{class:'list-row teacher-action-row'},h('span',{class:'symbol'},icon(glyph)),h('div',{class:'stack compact teacher-overview-copy'},h('strong',{},title),description?h('small',{class:'muted'},description):null),control);
  // Management sections reuse the Reader's established visual frame, not its didactic content.
  const teacherSection=(readerHeader,readerDocument,title,content,subtitle=null)=>readerDocument(subtitle===null?readerHeader(title):readerHeader(title,subtitle),content,{class:'teacher-reader-section'});
  const header=(brandLabel,nav)=>createPortalHeader(h,{brandLabel,nav});
- return Object.freeze({h,icon,btn,link,stack,panel,actions,endActions,accordion,heading,sectionHead,command,headerCommand,headerTextCommand,submitCommand,iconButton,tag,progress,field,settingRow,settingToggle,choice,notice,searchControl,catalogueRow,catalogueSection,teacherRow,teacherSection,header});
+ return Object.freeze({h,icon,btn,link,stack,panel,actions,endActions,accordion,heading,sectionHead,command,headerCommand,headerTextCommand,submitCommand,iconButton,tag,progress,field,settingRow,settingToggle,choice,notice,searchControl,catalogueRow,catalogueSection,questionRow,teacherRow,teacherSection,header});
 }

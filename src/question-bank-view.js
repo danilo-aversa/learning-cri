@@ -1,4 +1,4 @@
-import {createApplicationUI} from './application-ui.js?v=4';
+import {createApplicationUI} from './application-ui.js?v=14';
 // Uses the existing Teacher Workspace components and auth-scoped service.
 export function createQuestionBankPanel({h,btn,icon,actions,language,service,org,role,current,refreshIcons,setBusy,setDirty=()=>{},courseUid=null,reviewOnly=false,showReviewQueue=true}){
  const tr=(it,en)=>language()==='en'?en:it,loc=v=>typeof v==='string'?v:v?.[language()]||v?.it||v?.en||'';
@@ -47,8 +47,8 @@ export function createQuestionBankPanel({h,btn,icon,actions,language,service,org
   const extra=[selected?.owner&&row.visibility!=='reserved'?btn(tr('Equivalenza','Equivalence'),()=>openGroup(row),false,'link'):null,selected?.owner&&row.visibility!=='reserved'?btn(tr('Equivalenze tra corsi','Cross-course equivalences'),()=>openEquivalences(row),false,'link'):null,revoke,row.pendingRequestId?btn(tr('Annulla richiesta precedente','Cancel legacy request'),()=>{if(confirm(tr('Annullare la precedente richiesta?','Cancel the legacy request?')))mutate(()=>service.decideQuestionShare(org,row.pendingRequestId,'withdrawn'),reload,feedback)},false,'x'):null].filter(Boolean);
   const more=h('div',{class:'stack compact',hidden:true},actions(extra));
   const toggle=extra.length?btn(tr('Altre azioni','More actions'),()=>{more.hidden=!more.hidden;toggle.setAttribute('aria-expanded',String(!more.hidden))},false,'ellipsis',{'aria-expanded':'false'}):null;
-  return h('details',{class:'panel stack compact qb-question-card'},h('summary',{},h('strong',{},textFor(row)),h('span',{class:'small muted'},' · '+visibility)),questionDetails(row),
-    actions(canEdit?btn(tr('Modifica','Edit'),()=>openEditor(row),true,'pencil',{disabled:!!row.pendingRequestId}):null,share,toggle),row.canAuthorize&&!completeForSharing?h('p',{class:'small muted'},tr('Domanda disponibile nel corso. Per condividerla nella banca comune, completa entrambe le traduzioni.','Available in the course. Complete both translations to share it in the common bank.')):null,extra.length?more:null,feedback);
+  return h('details',{class:'qb-question-card'},ui.questionRow(textFor(row),visibility,{disclosure:true}),h('div',{class:'stack compact qb-question-card-body'},questionDetails(row),
+    actions(canEdit?btn(tr('Modifica','Edit'),()=>openEditor(row),true,'pencil',{disabled:!!row.pendingRequestId}):null,share,toggle),row.canAuthorize&&!completeForSharing?h('p',{class:'small muted'},tr('Domanda disponibile nel corso. Per condividerla nella banca comune, completa entrambe le traduzioni.','Available in the course. Complete both translations to share it in the common bank.')):null,extra.length?more:null,feedback));
  }
  function openEditor(row=null){
   if(locked||!current()||!metadata||!selected||!discard())return;
@@ -196,7 +196,7 @@ export function createQuestionBankPanel({h,btn,icon,actions,language,service,org
    const [rows,meta]=await Promise.all([service.questionBank(org,course.id,cursors.at(-1),bankQuery),service.bankMetadata(org,course.id)]);if(!current()||request!==token||selected!==course)return;metadata=meta;
    const cards=rows.map(card),search=h('input',{type:'search',class:'search-input',maxlength:200,value:bankQuery,placeholder:tr('Cerca domanda…','Search questions…'),'aria-label':tr('Cerca nella banca domande','Search question bank')});
    const runSearch=()=>{if(locked||!current())return;bankQuery=search.value.trim();cursors=[null];loadQuestions()};
-   replace(list,h('h3',{},course.label),actions(btn(tr('Nuova domanda','New question'),()=>openEditor(),true,'plus')),h('form',{class:'actions',onSubmit:e=>{e.preventDefault();runSearch()}},search,btn(tr('Cerca','Search'),runSearch,false,'search')),rows.length?cards:notice(bankQuery?tr('Nessuna domanda trovata.','No matching questions.'):tr('Nessuna domanda nel corso.','No questions in this course.')),pageButtons(rows,cursors,loadQuestions));
+   replace(list,h('h3',{},course.label),actions(btn(tr('Nuova domanda','New question'),()=>openEditor(),true,'plus')),ui.searchControl(search,{submitLabel:tr('Cerca','Search'),onSubmit:runSearch}),rows.length?h('div',{class:'question-list'},cards):notice(bankQuery?tr('Nessuna domanda trovata.','No matching questions.'):tr('Nessuna domanda nel corso.','No questions in this course.')),pageButtons(rows,cursors,loadQuestions));
   }catch(e){if(current()&&request===token)replace(list,notice(error(e),true),btn(tr('Riprova','Retry'),loadQuestions))}
  }
  async function loadCourses(){
