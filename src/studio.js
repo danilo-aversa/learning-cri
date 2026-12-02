@@ -4,7 +4,8 @@ import {createApplicationUI} from './application-ui.js?v=10';
 import {courseLanguages,contentLanguage} from './course-info.js?v=1';
 import {normalizedPoint,positionMarker} from "./image-hotspots.js?v=0.5.87";
 import {renderSequence} from "./reader-sequence.js?v=0.5.69";
-import {visualEditor} from "./studio-visual.js?v=canonical-command1";
+import {visualEditor} from "./studio-visual.js?v=visual-canvas1";
+import {renderVisual} from "./reader-visual.js?v=visual-canvas1";
 import {componentGroups} from "./component-registry.js?v=0.5.95";
 import {diagramEditor} from "./diagram-editor.js?v=canonical-command1";
 import {renderComparison} from "./reader-comparison.js?v=0.5.30";
@@ -13,7 +14,7 @@ import {guardDelete} from "./studio-delete.js?v=0.5.11";
 import {richEditor,editSelection} from './studio-rich.js?v=canonical-command1';
 import {visualTypes} from "./reader-visual-schema.js?v=teacherflow3";
 // Teaching Studio UI. The serializable draft is the only authoring source of truth.
-import {createDraft,createStep,createBlock,blockTypes,clone,uid,bi,resourceIndex,move,duplicateStep,duplicateBlock,diagnose,compileDraft,compilePreview,historyFor,validImage,pilotFor,parseDraft,safeId} from './studio-core.js?v=teacherflow3';
+import {createDraft,createStep,createBlock,blockTypes,clone,uid,bi,resourceIndex,move,duplicateStep,duplicateBlock,diagnose,compileDraft,compilePreview,historyFor,validImage,pilotFor,parseDraft,safeId,visualPreviewBlock} from './studio-core.js?v=visual-canvas1';
 import {stepTypes,termTypes} from './reader.js?v=teacherflow3';
 export function createStudio(ctx){
  const {h,icon,btn,heading,stack,actions,loc,t,goto,save,render,getState,getCourse}=ctx;
@@ -106,13 +107,17 @@ export function createStudio(ctx){
   const sourceOpts=()=>[['',tr('Seleziona fonte','Select source')],...Object.entries(resources().sources).map(([id,s])=>[id,str(s.title)||id])];
   const conceptOpts=()=>[['',tr('Seleziona concetto','Select concept')],...resources().concepts.map(c=>[c.id,termLabel(c)])];
   const questionOpts=()=>[['',tr('Seleziona domanda','Select question')],...resources().questions.map(q=>[q.id,optionLabel(q)])];
-  function gotoTab(tab){ui.tab=tab;ui.diagnostic=false;redraw()}
-  function goStep(s){ui.step=s.id;ui.tab='lesson';redraw()}
+  function gotoTab(tab){ui.visualConfig=null;ui.tab=tab;ui.diagnostic=false;redraw()}
+  function goStep(s){ui.visualConfig=null;ui.step=s.id;ui.tab='lesson';redraw()}
   const stepName=s=>str(s.title)||t('step_'+s.type);
   const blockName=type=>type==='diagram'?tr('Schema','Diagram'):visualTypes.has(type)?({timeline:tr('Linea del tempo','Timeline'),hierarchy:tr('Organigramma','Organisation chart'),flowchart:tr('Percorso decisionale','Decision path'),'site-plan':tr('Planimetria esplorabile','Explorable site plan'),formula:tr('Formula interattiva','Interactive formula'),'bar-chart':tr('Grafico quantitativo','Quantitative chart'),gallery:tr('Galleria','Gallery'),matching:tr('Esercizio di associazione','Matching exercise'),ordering:tr('Esercizio di riordinamento','Ordering exercise'),reference:tr('Riferimento documentale','Document reference'),classification:tr('Classificazione','Classification'),flashcards:tr('Schede di ripasso','Flashcards'),checklist:tr('Checklist','Checklist'),completion:tr('Completamento','Fill in the blank')})[type]||type:type==='rich'?tr('Testo','Text'):type==='heading'?tr('Titolo','Heading'):type==='list'?tr('Elenco','List'):type==='table'?tr('Tabella','Table'):type==='image'?tr('Immagine','Image'):t('block_'+type);
   function addStep(type){if(d.steps.length>=50)return ctx.notify(tr('Limite di 50 step raggiunto.','50-step limit reached.'));mutate(x=>{const s=createStep(type);if(type==='final'&&x.steps.some(y=>y.type==='final'))return;const last=x.steps.findIndex(y=>y.type==='final');x.steps.splice(last<0?x.steps.length:last,0,s);ui.step=s.id;ui.tab='lesson'})}
   const blockIcon=type=>({rich:'file-text',heading:'file-text',list:'list-checks',table:'columns-2',image:'file-text','key-points':'bookmark',comparison:'columns-2',example:'lightbulb',warning:'triangle-alert',sequence:'workflow',recap:'list-checks',diagram:'workflow',timeline:'history',hierarchy:'workflow',flowchart:'workflow','site-plan':'pin',formula:'scale','bar-chart':'columns-2',gallery:'file-text',matching:'list-checks',ordering:'list-checks',reference:'scale',classification:'layout-grid',flashcards:'layers',checklist:'clipboard-check',completion:'file-text'})[type]||'book-open';
-  function addBlock(type){if(!step?.blocks)return;if(step.blocks.length>=40)return ctx.notify(tr('Limite di 40 blocchi raggiunto.','40-block limit reached.'));let inserted;mutate(()=>{const b=createBlock(type);step.blocks.push(b);ui.block=b.id;ui.tab='lesson';inserted=b.id});requestAnimationFrame(()=>document.getElementById('studio-block-body-'+inserted)?.querySelector('textarea,input:not([type=file]),[contenteditable=true]')?.focus({preventScroll:true}))}
+  const configuredVisual=type=>visualTypes.has(type)&&type!=='diagram';
+  function openVisualConfig(block){ui.visualConfig=block.id;ui.visualConfigScroll=0;redraw()}
+  function closeVisualConfig(block){ui.visualConfig=null;ui.visualConfigScroll=0;redraw();requestAnimationFrame(()=>document.getElementById('studio-block-body-'+block.id)?.parentElement?.querySelector('.studio-block-command')?.focus({preventScroll:true}))}
+  const visualSource=id=>ctx.sourceDisclosure?.(id,resources().sources,str);
+  function addBlock(type){if(!step?.blocks)return;if(step.blocks.length>=40)return ctx.notify(tr('Limite di 40 blocchi raggiunto.','40-block limit reached.'));let inserted;mutate(()=>{const b=createBlock(type);step.blocks.push(b);ui.block=b.id;ui.tab='lesson';inserted=b.id;if(configuredVisual(type)){ui.visualConfig=b.id;ui.visualConfigScroll=0}});if(!configuredVisual(type))requestAnimationFrame(()=>document.getElementById('studio-block-body-'+inserted)?.querySelector('textarea,input:not([type=file]),[contenteditable=true]')?.focus({preventScroll:true}))}
   function removeStep(){if(step)mutate(()=>{d.steps.splice(index,1);ui.step=d.steps[Math.max(0,index-1)]?.id})}
   function pasteBlock(){if(!step?.blocks||step.blocks.length>=40||ui.clipboard?.kind!=='block')return;mutate(()=>step.blocks.push(duplicateBlock(ui.clipboard.value)))}
   const choicePanel=(items,add,caption)=>h('details',{class:'studio-add'},h('summary',{},caption),h('div',{class:'studio-component-groups'},componentGroups.map(g=>h('section',{class:'studio-component-group'},h('h4',{class:'small muted'},tr(g.it,g.en)),h('div',{class:'studio-picker'},items.filter(([id])=>g.types.includes(id)).map(([id,text,ico])=>h('button',{type:'button',class:'studio-picker-option',onClick:()=>add(id)},h('span',{class:'studio-picker-circle','aria-hidden':'true'},icon(ico||'book-open')),h('span',{class:'studio-picker-label'},text))))))));
@@ -173,8 +178,7 @@ export function createStudio(ctx){
      picker(item,k),inlineField(item,'title',k),inlineField(item,'text',k),controls);
    };
    const preview=renderComparison(b,{h,icon,loc:str,title:blockName(b.type),editCell});
-   const add=iconButton('Aggiungi voce','Add item','plus',()=>{mutate(()=>b.items.push({title:bi(),text:bi()}));focusCell(b.items.length-1,'.studio-comparison-title')},{disabled:b.items.length>=6,class:'btn studio-icon-button studio-comparison-add'});
-   return h('div',{class:'studio-comparison-editor'},preview,h('div',{class:'studio-comparison-footer'},add));
+   return h('div',{class:'studio-comparison-editor'},preview);
   }
   // Inline editors share the semantic layout of their Reader renderers.
   function inlineItem(value,label,extra={}){
@@ -190,20 +194,16 @@ export function createStudio(ctx){
      iconButton('Elimina voce','Delete item','trash-2',()=>mutate(()=>items.splice(k,1)),{disabled:items.length<=min}));
   }
   function tableEditor(b){
-   const addColumn=()=>mutate(()=>{b.columns.push(bi());b.rows.forEach(row=>row.push(bi()))});
-   const addRow=()=>mutate(()=>b.rows.push(b.columns.map(()=>bi())));
    const removeColumn=i=>mutate(()=>{b.columns.splice(i,1);b.rows.forEach(row=>row.splice(i,1))});
    const head=h('thead',{},h('tr',{},b.columns.map((col,i)=>h('th',{scope:'col'},h('div',{class:'studio-inline-cell'},inlineItem(col,tr('Colonna','Column')+' '+(i+1)),iconButton('Rimuovi colonna','Remove column','trash-2',()=>removeColumn(i),{disabled:b.columns.length<=2,class:'btn studio-icon-button studio-table-delete'}))))));
    const rows=h('tbody',{},b.rows.map((row,i)=>h('tr',{},row.map((cell,j)=>h('td',{},h('div',{class:'studio-inline-cell'},inlineItem(cell,tr('Riga','Row')+' '+(i+1)+' · '+tr('Colonna','Column')+' '+(j+1)),j===row.length-1?iconButton('Rimuovi riga','Remove row','trash-2',()=>mutate(()=>b.rows.splice(i,1)),{disabled:b.rows.length<=1,class:'btn studio-icon-button studio-table-delete'}):null))))));
    const table=h('table',{class:'reader-table studio-inline-table','data-striped':String(b.rows.length>3)},head,rows);
-   return h('div',{class:'studio-inline-table-editor'},h('div',{class:'studio-inline-table-row'},h('div',{class:'reader-table-wrap',tabindex:'0',role:'region','aria-label':tr('Tabella','Table')},table),iconButton('Aggiungi colonna','Add column','plus',addColumn,{disabled:b.columns.length>=6})),h('div',{class:'studio-inline-add'},iconButton('Aggiungi riga','Add row','plus',addRow,{disabled:b.rows.length>=20})));
+   return h('div',{class:'studio-inline-table-editor'},h('div',{class:'reader-table-wrap',tabindex:'0',role:'region','aria-label':tr('Tabella','Table')},table));
   }
   function itemsEditor(b){
-   const append=()=>mutate(()=>b.items.push(bi()));
-   const toggle=b.type==='list'?h('div',{class:'studio-inline-list-mode',role:'group','aria-label':tr('Stile elenco','List style')},iconButton('Elenco puntato','Bulleted list','list',()=>mutate(()=>b.ordered=false),{'aria-pressed':String(!b.ordered)}),iconButton('Elenco numerato','Numbered list','list-ordered',()=>mutate(()=>b.ordered=true),{'aria-pressed':String(b.ordered)})):null;
    const edit=(value,k)=>h('div',{class:'studio-inline-list-row'},inlineItem(value,tr('Voce','Item')+' '+(k+1),{onKeydown:e=>{if(e.key==='Enter'&&!e.shiftKey&&b.items.length<12){e.preventDefault();mutate(()=>b.items.splice(k+1,0,bi()));requestAnimationFrame(()=>document.getElementById('studio-block-body-'+b.id)?.querySelectorAll('.studio-inline-item')[k+1]?.focus({preventScroll:true}))}}}),itemControls(b.items,k));
    const list=b.type==='sequence'?renderSequence(b.items.map(str),{h,label:blockName(b.type),editCell:(_,i)=>edit(b.items[i],i)}):h(b.type==='list'&&b.ordered?'ol':'ul',{class:b.type==='list'?'content-list reader-content-list studio-inline-list':'reader-list studio-inline-list'},b.items.map((v,k)=>h('li',{},edit(v,k))));
-   return h('div',{class:'studio-inline-items'},toggle,list,h('div',{class:'studio-inline-add'},iconButton('Aggiungi voce','Add item','plus',append,{disabled:b.items.length>=12})));
+   return h('div',{class:'studio-inline-items'},list);
   }
   function projectionToggle(checked,change,label=tr('Mostra in Classroom','Show in Classroom')){
    return h('label',{class:'studio-projection-toggle',title:label},h('input',{type:'checkbox',role:'switch',checked,'aria-label':label,onChange:e=>change(e.target.checked)}),h('span',{},icon('presentation'),h('span',{class:'studio-projection-label'},label)));
@@ -211,7 +211,16 @@ export function createStudio(ctx){
   function blockEditor(b,i){
    const name=blockName(b.type),commandsLabel=tr('Comandi blocco','Block commands')+' '+(i+1)+' · '+name;
    const trigger=iconButton('Comandi blocco','Block commands',blockIcon(b.type),()=>{}, {class:'btn studio-icon-button studio-block-command','aria-label':commandsLabel,title:commandsLabel});
+   const contentActions=configuredVisual(b.type)?[[tr('Modifica contenuto','Edit content'),'pencil',()=>openVisualConfig(b)]]:b.type==='table'?[
+    [tr('Aggiungi colonna','Add column'),'plus',()=>mutate(()=>{b.columns.push(bi());b.rows.forEach(row=>row.push(bi()))}),b.columns.length>=6],
+    [tr('Aggiungi riga','Add row'),'plus',()=>mutate(()=>b.rows.push(b.columns.map(()=>bi()))),b.rows.length>=20]
+   ]:b.type==='comparison'?[[tr('Aggiungi voce','Add item'),'plus',()=>{mutate(()=>b.items.push({title:bi(),text:bi()}));requestAnimationFrame(()=>document.getElementById('studio-block-body-'+b.id)?.querySelector('[data-comparison-index="'+(b.items.length-1)+'"] .studio-comparison-title')?.focus({preventScroll:true}))},b.items.length>=6]]:b.items?[
+    [tr('Aggiungi voce','Add item'),'plus',()=>mutate(()=>b.items.push(bi())),b.items.length>=12],
+    ...(b.type==='list'?[[b.ordered?tr('Elenco puntato','Bulleted list'):tr('Elenco numerato','Numbered list'),b.ordered?'list':'list-ordered',()=>mutate(()=>b.ordered=!b.ordered)]]:[])
+   ]:[];
    const menu=dropdown(trigger,[
+    contentActions,
+    [[b.classroomVisible!==false?tr('Nascondi in Classroom','Hide in Classroom'):tr('Mostra in Classroom','Show in Classroom'),'presentation',()=>mutate(()=>b.classroomVisible=b.classroomVisible===false)]],
     [[tr('Sposta su','Move up'),'arrow-up',()=>mutate(()=>move(step.blocks,i,-1)),i===0],[tr('Sposta giù','Move down'),'arrow-down',()=>mutate(()=>move(step.blocks,i,1)),i===step.blocks.length-1]],
     [[tr('Duplica','Duplicate'),'copy-plus',()=>mutate(()=>step.blocks.splice(i+1,0,duplicateBlock(b))),step.blocks.length>=40],[tr('Copia','Copy'),'copy',()=>{ui.clipboard={kind:'block',value:clone(b)};redraw()}]],
     [[tr('Elimina blocco','Delete block'),'trash-2',()=>mutate(()=>step.blocks.splice(i,1))]]
@@ -222,7 +231,7 @@ export function createStudio(ctx){
    trigger.addEventListener('dragend',e=>{e.stopPropagation();clearDrag()});
    const label=h('span',{class:'studio-block-command-label','aria-hidden':'true'},h('span',{},name));
    trigger.append(label);
-   const tool=h('div',{class:'studio-block-tools',role:'group','aria-label':commandsLabel},trigger,menu,projectionToggle(b.classroomVisible!==false,v=>mutate(()=>{b.classroomVisible=v})));
+   const tool=h('div',{class:'studio-block-tools',role:'group','aria-label':commandsLabel},trigger,menu);
    const alignLabel=()=>{
     if(getComputedStyle(tool).position!=='absolute')return;
     const r=tool.getBoundingClientRect(),rtl=getComputedStyle(tool).direction==='rtl';
@@ -233,7 +242,11 @@ export function createStudio(ctx){
    trigger.addEventListener('focus',alignLabel);
    menu.addEventListener('beforetoggle',e=>{if(e.newState==='open')alignLabel()});
    let content;
-   if(b.type==='diagram'){content=diagramEditor(b,{h,icon,tr,language:lang,onChange:(next,{continuation=false}={})=>{if(getCourse()!==c||drafts()[id]!==d)return;if(continuation){Object.assign(b,next);persist(d)}else mutate(()=>Object.assign(b,next),false)}})}else if(visualTypes.has(b.type)){content=visualEditor(b,{h,icon,tr,lang,mutate,capture:()=>{hist.push(d);setStatus()},persist:()=>persist(d),sourceOpts,notify:ctx.notify})}else if(b.type==='rich'||b.type==='heading'){
+   if(b.type==='diagram'){content=diagramEditor(b,{h,icon,tr,language:lang,onChange:(next,{continuation=false}={})=>{if(getCourse()!==c||drafts()[id]!==d)return;if(continuation){Object.assign(b,next);persist(d)}else mutate(()=>Object.assign(b,next),false)}})}else if(configuredVisual(b.type)){
+    const projected=visualPreviewBlock(b,lang,resources().sources);
+    content=projected?renderVisual(projected,{h,icon,loc:str,language:lang,sourceDisclosure:visualSource}):null;
+    if(!content)content=h('button',{type:'button',class:'studio-visual-incomplete',onClick:()=>openVisualConfig(b),'aria-label':tr('Configura','Configure')+' '+name},icon(blockIcon(b.type)),h('span',{},str(b.title)||name),h('span',{class:'small muted'},tr('Completa il contenuto','Complete the content')),icon('pencil'));
+   }else if(b.type==='rich'||b.type==='heading'){
     b.content[lang]??=[{text:''}];
     let captured=false;
     content=richEditor({h,icon,tr,lang,segments:()=>b.content[lang],terms:()=>d.terms,resources,termTypes,label:b.type==='heading'?tr('Titolo','Heading'):tr('Testo','Text'),
@@ -382,6 +395,19 @@ export function createStudio(ctx){
   ]:[];
   const help=h('section',{class:'panel stack'},h('h2',{},tr('Come usare l’editor','Using the editor')),h('p',{},tr('Crea una lezione in sei fasi oppure lavora direttamente. Compila i contenuti nelle lingue abilitate dal corso.','Create a lesson in six stages or work directly. Complete content in the languages enabled for the course.')),h('p',{},tr('Usa i blocchi disponibili, seleziona un testo per collegarlo alla KB, scegli domande distinte e verifica prima dell’anteprima.','Use the available blocks, select text to link it to the KB, choose distinct questions and validate before preview.')),button('Avvia guida','Start guide',()=>wizardStage(0),'play'),ctx.cloudMode?null:button('Esporta bozza','Export draft',()=>download('bozza-'+d.id+'.json',d),'file-text'));
   const central=ui.tab==='metadata'?meta():ui.tab==='kb'?kb():ui.tab==='questions'?questions():ui.tab==='sources'?sources():ui.tab==='help'?help:content();
+  // Configuration is separate from the lesson scene. Structural mutations may
+  // redraw the Studio, but the same modal stays selected and preserves its scroll.
+  const configured=selected&&step.blocks?.find(b=>b.id===ui.visualConfig&&configuredVisual(b.type));
+  let visualDialog=null;
+  if(configured){
+   const configTitle=tr('Modifica','Edit')+' · '+blockName(configured.type);
+   const configMutate=(fn,refresh=true)=>{if(visualDialog?.isConnected)ui.visualConfigScroll=visualDialog.scrollTop;mutate(fn,refresh)};
+   visualDialog=h('dialog',{class:'studio-visual-dialog','aria-label':configTitle,onCancel:e=>{e.preventDefault();closeVisualConfig(configured)}},
+    h('header',{class:'studio-visual-dialog-header'},h('h2',{},configTitle),iconButton('Chiudi','Close','x',()=>closeVisualConfig(configured))),
+    visualEditor(configured,{h,icon,tr,lang,mutate:configMutate,capture:()=>{hist.push(d);setStatus()},persist:()=>persist(d),sourceOpts,notify:ctx.notify,sourceDisclosure:visualSource,previewToggle:false}),
+    h('footer',{class:'studio-visual-dialog-footer'},button('Torna alla lezione','Return to lesson',()=>closeVisualConfig(configured),'check')));
+   queueMicrotask(()=>{if(visualDialog.isConnected&&ui.visualConfig===configured.id){visualDialog.showModal();visualDialog.scrollTop=ui.visualConfigScroll||0}});
+  }else if(ui.visualConfig)ui.visualConfig=null;
   const title=field(withLang(tr('Titolo lezione','Lesson title')),str(d.title),v=>{d.title[lang]=v;persist(d)},{attrs:{id:'studio-lesson-title',placeholder:tr('Lezione senza titolo','Untitled lesson'),maxlength:12000}});
   // The field's accessible name replaces the former duplicated heading/label.
   const titleInput=title.querySelector('input');title.replaceChildren(titleInput);
@@ -405,7 +431,7 @@ export function createStudio(ctx){
   return h('article',{class:'studio stack editor-view','aria-label':tr('Editor della lezione','Lesson editor')},heading(tr('Editor della lezione','Lesson editor'),ctx.cloudMode?'teacher/editor':'studio'),h('section',{class:'studio-toolbar panel'},h('div',{class:'studio-toolbar-title'},title,h('span',{id:'studio-save-state',class:'small muted',role:'status','data-error':String(ctx.saveStatus().error)},saveMessage())),
     h('div',{class:'studio-toolbar-actions'},language,iconButton('Verifica','Validate',errors?'circle-alert':'clipboard-check',verify,{class:'btn studio-icon-button studio-check-command','data-invalid':String(errors>0),title:tr('Verifica','Validate')+(errors?' · '+errors+' '+tr('errori','errors'):'')}),iconButton('Annulla','Undo','undo',()=>revert('undo'),{id:'studio-undo',disabled:!hist.past.length}),iconButton('Ripristina','Redo','redo',()=>revert('redo'),{id:'studio-redo',disabled:!hist.future.length}),saveButton,iconButton('Anteprima','Preview','eye',()=>compile('preview'),{class:'btn studio-icon-button primary'}),actionsTrigger,actionsMenu)),
     ui.notice?h('p',{role:'status',class:'studio-error'},ui.notice):null,wizard,
-    h('div',{class:'studio-stepper-row'},strip),h('div',{class:'studio-workspace'},h('div',{class:'studio-main stack'},diagnostics,central)),typeDialog);
+    h('div',{class:'studio-stepper-row'},strip),h('div',{class:'studio-workspace'},h('div',{class:'studio-main stack'},diagnostics,central)),typeDialog,visualDialog);
 
  }
  return {hub,editor,open};

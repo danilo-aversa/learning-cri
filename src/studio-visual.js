@@ -9,7 +9,7 @@ import {bi,uid,validImage} from "./studio-core.js?v=wiki-intro1";
 
 // The draft is the only source of truth. Structural changes use the Studio history;
 // typing captures one history entry per focus session and never redraws the page.
-export function visualEditor(b,{h,icon,tr,lang,mutate,capture,persist,sourceOpts,notify,sourceDisclosure=()=>null,sourcePicker=null}){
+export function visualEditor(b,{h,icon,tr,lang,mutate,capture,persist,sourceOpts,notify,sourceDisclosure=()=>null,sourcePicker=null,previewToggle=true}){
  const local=x=>x?.[lang]??"", txt=(it,en)=>tr(it,en);
  const title=txt("Titolo","Title"), description=txt("Descrizione","Description"), add=txt("Aggiungi","Add");
  const ui=createApplicationUI({h,icon});
@@ -104,6 +104,7 @@ export function visualEditor(b,{h,icon,tr,lang,mutate,capture,persist,sourceOpts
   body=h("div",{class:"studio-visual-stack"},h("ol",{class:"visual-order-list"},b.items.map((n,i)=>h("li",{},h("span",{class:"visual-order-position"},i+1),field(n,"text",txt("Passaggio","Step")),controls(b.items,i,2)))),footer(plus(txt("Aggiungi passaggio","Add step"),()=>b.items.push(item()),b.items.length>=10)),field(b,"feedback",txt("Feedback positivo","Success feedback")));
  }
  const editor=h("div",{class:"reader-visual studio-visual-editor","data-visual":b.type},field(b,"title",title,"visual-title"),body);
+ if(!previewToggle)return editor;
  const preview=h("div",{hidden:true}),toggle=btn(txt("Prova componente","Try component"),"eye",()=>{const showing=preview.hidden;preview.hidden=!showing;editor.hidden=showing;toggle.setAttribute("aria-pressed",String(showing));toggle.title=showing?txt("Modifica","Edit"):txt("Prova componente","Try component");toggle.setAttribute("aria-label",toggle.title);toggle.replaceChildren(icon(showing?"pencil":"eye"));if(showing){preview.replaceChildren(renderVisual(b,{h,icon,loc:local,language:lang,sourceDisclosure}));createIcons(preview)}else preview.replaceChildren();createIcons(toggle)});
  toggle.setAttribute("aria-pressed","false");
  return h("div",{class:"studio-visual-shell"},footer(toggle),editor,preview);

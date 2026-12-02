@@ -67,7 +67,9 @@ export function renderVisual(b,{h,loc,icon,language,sourceDisclosure,printing=fa
  }
  if(b.type==="matching"){
   if(printing)return section([h("dl",{class:"visual-solutions"},b.pairs.map(x=>[h("dt",{},loc(x.prompt)),h("dd",{},loc(x.answer))])),h("p",{},loc(b.feedback))]);
-  const key=p=>JSON.stringify([p.answer.it,p.answer.en]),unique=[...new Map(b.pairs.map(p=>[key(p),p])).values()],answers=practiceOrder(unique),fields=[],message=practiceFeedback({h,icon,tr});
+  // Equal visible answers are indistinguishable to the learner even if another
+  // translation differs. Deduplicate and score in the active content language.
+  const key=p=>loc(p.answer).trim().replace(/\s+/gu," "),unique=[...new Map(b.pairs.map(p=>[key(p),p])).values()],answers=practiceOrder(unique),fields=[],message=practiceFeedback({h,icon,tr});
   const rows=b.pairs.map(p=>{const select=h("select",{"aria-label":loc(p.prompt),onChange:()=>{message.clear();updateMatchActions()}},h("option",{value:""},tr("Scegli una risposta","Choose an answer")),answers.map(a=>h("option",{value:a.id},loc(a.answer))));fields.push(select);return h("label",{class:"visual-match-row practice-association-row"},h("span",{},loc(p.prompt)),select)});
   const check=button(tr("Conferma","Submit"),()=>{const n=fields.filter((f,i)=>answers.some(a=>a.id===f.value&&key(a)===key(b.pairs[i]))).length;message.show(n,fields.length,loc(b.feedback))},"check",{class:"btn primary visual-check"});
   const reset=button(tr("Azzera","Reset"),()=>{fields.forEach(f=>f.value="");message.clear();updateMatchActions();fields[0].focus()} ,null,{class:"btn visual-quiet-button"});
