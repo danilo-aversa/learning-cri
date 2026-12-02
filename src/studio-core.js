@@ -9,6 +9,17 @@ import {visualTypes,parseVisual} from "./reader-visual-schema.js?v=teacherflow3"
 import {parseCoursePackage} from './course-package.js?v=teacherflow3';
 import {stepTypes,termTypes} from './reader.js?v=teacherflow3';
 const visualBlock=(b,draft=false,languages=['it','en'])=>parseVisual(b,{draft,languages,bi:x=>{if(!x||typeof x.it!=="string"||typeof x.en!=="string"||(!draft&&languages.some(l=>!x[l].trim()))||x.it.length>12000||x.en.length>12000)throw Error("Invalid visual translation");return {it:x.it,en:x.en}},list:(x,n)=>{if(!Array.isArray(x)||!x.length||x.length>n)throw Error("Invalid visual list");return x},id:safeId,fail:()=>{throw Error("Invalid visual block")}});
+// The canvas may show a complete current-language visual before the other
+// course language is ready. This is a read-only projection, not publication validation.
+export function visualPreviewBlock(block,language,sources={}){
+ if(!visualTypes.has(block?.type)||!['it','en'].includes(language))return null;
+ try{
+  const value=visualBlock(block,false,[language]);
+  const refs=value.type==='gallery'?value.items.map(item=>item.source):value.type==='reference'?[value.source]:[];
+  if(refs.some(id=>!Object.hasOwn(sources,id)))return null;
+  return value;
+ }catch{return null}
+}
 export const blockTypes=componentTypes;
 export const clone=x=>JSON.parse(JSON.stringify(x));
 export const uid=(prefix='b')=>prefix+'-'+(globalThis.crypto?.randomUUID?.()||Date.now().toString(36)+'-'+Math.random().toString(36).slice(2));

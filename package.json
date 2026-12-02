@@ -1,6 +1,6 @@
 {
   "name": "learning-cri",
-  "version": "0.6.15",
+  "version": "0.7.0",
   "private": true,
   "type": "module",
   "scripts": {
@@ -19,7 +19,8 @@
     "test:live-cloud": "node --test tests/live-cloud.test.js tests/live-cloud-ui.test.js tests/live-cloud-slides.test.js tests/live-cloud-laser.test.js tests/live-cloud-ink.test.js tests/live-cloud-projection.test.js tests/live-cloud-break.test.js",
     "test:homework": "node --test tests/homework*.test.js",
     "test:consolidation": "node --test tests/progress-sync.test.js tests/course-cloud.test.js tests/live-phone-layout.test.js tests/personal-course-catalog.test.js tests/text-entry.test.js tests/teacher-area.test.js tests/calendar-cloud.test.js tests/calendar-ui.test.js tests/calendar.test.js tests/course-type-picker.test.js tests/course-personal-ui.test.js",
-    "qa:browser:offline": "npm run build && npm run smoke:wiki && npm run smoke && node scripts/smoke-homework.mjs && node scripts/smoke-management-controls.mjs && npm run smoke:ui",
+    "qa:lesson-canvas": "node scripts/smoke-lesson-canvas.mjs",
+    "qa:browser:offline": "npm run build && npm run smoke:wiki && npm run smoke && npm run qa:lesson-canvas && node scripts/smoke-homework.mjs && node scripts/smoke-management-controls.mjs && npm run smoke:ui",
     "qa:browser:cloud": "npm run build:cloud && node scripts/smoke-classroom-v2.mjs && node scripts/smoke-classroom-elements.mjs && node scripts/smoke-auth.mjs && node scripts/smoke-personal-courses.mjs && node scripts/smoke-question-bank.mjs && npm run smoke:calendar-cloud && node scripts/smoke-live-phone.mjs",
     "qa:local": "npm run check && npm test && npm run qa:browser:offline && npm run qa:browser:cloud",
     "ui:sync": "node scripts/sync-management-ui.mjs --write && node scripts/sync-account-header.mjs --write",

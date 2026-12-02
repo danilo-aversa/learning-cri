@@ -232,3 +232,15 @@ button.diagram-node-label:active{cursor:grabbing}
 .diagram-transcript-dialog .diagram-alternative{overflow-wrap:anywhere}
 .diagram-transcript-dialog .diagram-text-list{margin:0}
 .diagram-transcript-dialog .diagram-connection-list{margin-block:var(--space-1)}
+
+/* Direct diagram authoring: keep the toolbar and live status out of the scene. */
+@media screen{
+ .diagram-editor{position:relative;gap:var(--space-4)}
+ .diagram-editor .diagram-title-line{position:relative;display:block}
+ .studio .diagram-editor .diagram-inline-diagram-title{font-size:var(--font-large);line-height:var(--leading-heading);padding:0;font-weight:var(--weight-display)}
+ .diagram-title-line>.btn{position:absolute;inset-block-start:0;inset-inline-end:0;translate:0 -70%;opacity:.6;background:var(--surface);z-index:4}
+ .diagram-editor:is(:hover,:focus-within) .diagram-title-line>.btn{opacity:1}
+ .diagram-editor .diagram-viewport{max-block-size:var(--diagram-viewport-height);border:0;border-radius:0}
+ .diagram-editor-status:not([data-notice=true]){position:absolute;inline-size:1px;block-size:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;min-block-size:0}
+ .diagram-editor-status[data-notice=true]{position:absolute;inset-inline-start:var(--space-2);inset-block-end:var(--space-2);z-index:4;max-inline-size:calc(100% - 2 * var(--space-2));background:var(--surface);padding:var(--space-2);border-radius:var(--br-small);pointer-events:none}
+}

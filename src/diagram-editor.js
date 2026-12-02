@@ -13,7 +13,7 @@ export function diagramEditor(block,{h,icon,tr,language,onChange}){
  let data=parseDiagram(block,{draft:true}),selected=data.nodes[0]?.id,selectedEdge=null,geometry,gesture=null,emptyDescription=null,connectionSource=null,layoutTimer=null;
  const scene=createScene({h,icon,tr,editorControls:true}),props=h("div",{class:"diagram-editor-recovery"}),status=h("p",{class:"diagram-editor-status small muted",role:"status","aria-live":"polite"},tr("Clic destro: comandi · Alt + rotellina: zoom · Ctrl + rotellina: scorrimento orizzontale","Right-click: commands · Alt + wheel: zoom · Ctrl + wheel: horizontal scroll"));
  const local=v=>v?.[language]||"",nodeBy=id=>data.nodes.find(n=>n.id===id);
- const say=(it,en)=>{status.textContent=tr(it,en)};
+ const say=(it,en)=>{status.textContent=tr(it,en);status.dataset.notice="true"};
  const ui=createApplicationUI({h,icon});
  const button=(label,fn,attrs={},ico=null,only=false)=>only&&ico?ui.iconButton(label,ico,fn,{class:'btn studio-icon-button',...attrs}):ui.btn(only?'':label,fn,false,ico,{class:only?'btn studio-icon-button':'btn studio-tool','aria-label':label,title:label,...attrs});
  function field(label,value,max,multi=false){const input=h(multi?"textarea":"input",{"aria-label":label,maxlength:max,...(multi?{rows:3}:{type:"text"}),value});return {input,el:h("label",{class:"field"},label,input)}}
@@ -195,7 +195,8 @@ export function diagramEditor(block,{h,icon,tr,language,onChange}){
     action("Riduci","Zoom out",null,()=>finish(()=>scene.setZoom(scene.getZoom()-.15))),
     action("Adatta allo spazio","Fit","maximize",()=>finish(()=>scene.fit())),
     action("100%","100%",null,()=>finish(()=>scene.setZoom(1))))),
-    action("Disposizione automatica","Auto arrange","workflow",arrange)));
+    action("Disposizione automatica","Auto arrange","workflow",arrange),
+    action("Comandi e navigazione","Controls and navigation","circle-help",()=>finish(()=>say("Clic destro: comandi · Alt + rotellina: zoom · Ctrl + rotellina: scorrimento orizzontale","Right-click: commands · Alt + wheel: zoom · Ctrl + wheel: horizontal scroll")))));
  }
  function openMenu(mode,id,x,y,position=null){
   closeNodeMenu();menuMode=mode;menuNode=id;insertPosition=position;

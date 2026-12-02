@@ -2635,3 +2635,94 @@ ol.content-list{list-style-type:decimal}
  .print-question h3{break-inside:avoid;break-after:avoid;orphans:2;widows:2}
  .print-question .content-list>li{break-inside:avoid}
 }
+
+/* Lesson canvas: authoring chrome must not change reading geometry. */
+@media screen{
+ .reader-paragraph,.reader-content-heading,.reader-content-list li,.reader-list li,.reader-table :is(th,td),.block-content>p,.comparison-cell :is(h4,p),.visual-timeline-description,.visual-timeline-heading,.visual-date,.visual-detail p{white-space:pre-wrap;overflow-wrap:anywhere}
+ .studio-block-tools>.studio-block-command{opacity:.55}
+ .studio-block:is(:hover,:focus-within)>.studio-block-tools>.studio-block-command,.studio-block-tools>.studio-block-command:is(:hover,:focus-visible,[aria-expanded=true]){opacity:1}
+ .studio-inline-list-row,.studio-inline-cell,.studio-comparison-cell{position:relative}
+ .studio-inline-list-row,.studio-inline-cell{display:block;min-inline-size:0}
+ .studio-inline-table .studio-inline-cell{min-width:0}
+ .studio .studio-inline-item{padding:0;border:0;border-radius:var(--br-small);min-block-size:1lh;field-sizing:content;line-height:inherit;white-space:pre-wrap;overflow-wrap:anywhere}
+ .studio .studio-inline-item:focus{outline:2px solid var(--focus-ring);outline-offset:1px}
+ .studio-inline-controls,.studio-table-delete,.studio-comparison-tools{position:absolute;inset-inline-end:0;inset-block-start:100%;margin:0;padding:var(--space-1);background:var(--surface);border-radius:var(--br-small);box-shadow:var(--surface-shadow);z-index:2;opacity:0;pointer-events:none;transition:opacity var(--motion) var(--motion-ease)}
+ .studio-inline-list-row:is(:hover,:focus-within)>.studio-inline-controls,.studio-inline-cell:is(:hover,:focus-within)>.studio-table-delete,.studio-comparison-cell:is(:hover,:focus-within,.studio-dragging)>.studio-comparison-tools{opacity:1;pointer-events:auto}
+ .studio-inline-cell>.studio-table-delete{inset-block-start:0;inset-inline-end:0}
+ .studio-inline-controls .btn,.studio-table-delete{opacity:1}
+ .studio-comparison-tools{inset-inline-start:50%;inset-inline-end:auto;translate:-50% 0;inline-size:max-content;max-inline-size:none;flex-wrap:nowrap}
+ .studio-comparison-cell.studio-dragging .studio-comparison-tools{z-index:4}
+ .studio-visual-incomplete{display:flex;align-items:center;gap:var(--space-3);inline-size:100%;padding:var(--space-3);border:var(--stroke) dashed var(--border);border-radius:var(--br-standard);background:var(--surface);color:var(--text);font:inherit;text-align:start;cursor:pointer}
+ .studio-visual-incomplete>span:nth-of-type(2){margin-inline-start:auto}
+ .studio-visual-incomplete:hover{background:var(--tint)}
+ .studio-visual-dialog{inline-size:min(var(--reader-wide),calc(100% - var(--space-4)));max-block-size:calc(100dvh - var(--space-4));overflow:auto;padding:0;border:var(--stroke) solid var(--border);border-radius:var(--br-large);background:var(--surface);color:var(--text);box-shadow:var(--surface-shadow)}
+ .studio-visual-dialog::backdrop{background:var(--dialog-backdrop)}
+ .studio-visual-dialog-header,.studio-visual-dialog-footer{position:sticky;z-index:3;display:flex;align-items:center;justify-content:space-between;gap:var(--space-3);padding:var(--space-3);background:var(--surface)}
+ .studio-visual-dialog-header{inset-block-start:0;border-block-end:var(--stroke) solid var(--border)}
+ .studio-visual-dialog-header h2{margin:0;font-size:var(--font-heading)}
+ .studio-visual-dialog-footer{inset-block-end:0;justify-content:flex-end;border-block-start:var(--stroke) solid var(--border)}
+ .studio-visual-dialog>.studio-visual-editor{margin:var(--space-3);border:0;background:transparent;padding:0}
+}
+@media screen and (hover:none),screen and (pointer:coarse){
+ .studio-block-tools>.studio-block-command{opacity:1}
+ .studio-inline-controls,.studio-table-delete,.studio-comparison-tools{position:static;translate:none;opacity:1;pointer-events:auto;box-shadow:none;background:transparent;padding:0}
+ .studio-inline-controls,.studio-comparison-tools{justify-content:flex-end;inline-size:auto}
+ .studio-inline-cell>.studio-table-delete{display:block;margin-inline-start:auto}
+}
+/* Do not clip or silently collapse authored line breaks on paper. */
+@media print{.reader-paragraph,.reader-content-heading,.reader-content-list li,.reader-list li,.reader-table :is(th,td),.block-content>p,.comparison-cell :is(h4,p){white-space:pre-wrap;overflow-wrap:anywhere}}
+
+/* Assessment and media configuration stays outside the learner scene. */
+@media screen{
+ .studio-image-config,.studio-assessment-config{padding:var(--space-3);min-inline-size:0}
+ .studio-assessment-scene{position:relative;min-inline-size:0}
+ .studio-assessment-tools{position:absolute;inset-block-start:0;inset-inline-end:0;z-index:3;translate:0 -80%}
+ .studio-assessment-command{background:var(--surface);opacity:.6}
+ .studio-assessment-scene:is(:hover,:focus-within) .studio-assessment-command{opacity:1}
+ .studio-assessment-scene input[type=radio]{inline-size:var(--icon-size);flex:none}
+ .studio .studio-block-body>.reader-visual :is(input[type=checkbox],input[type=radio]){inline-size:var(--icon-size);flex:none}
+}
+@media screen and (max-width:67.999rem),screen and (hover:none),screen and (pointer:coarse){
+ .studio-block-tools,:root[data-large-text=true] .studio-block-tools{
+  position:absolute;inset-block-start:0;inset-inline-start:auto;inset-inline-end:0;translate:0 -50%;
+  margin:0;inline-size:auto;max-inline-size:100%;z-index:3;justify-content:flex-end;flex-wrap:nowrap
+ }
+ .studio-block-tools>.studio-block-command{min-inline-size:var(--target);min-block-size:var(--target);max-inline-size:var(--target);justify-content:center;opacity:1}
+ .studio-block-tools>.studio-block-command .studio-block-command-label{display:none}
+}
+@media screen and (hover:none),screen and (pointer:coarse){
+ .studio-inline-controls,.studio-table-delete,.studio-comparison-tools{
+  position:absolute;inset-block-start:100%;inset-inline-end:0;inset-inline-start:auto;translate:none;
+  opacity:0;pointer-events:none;background:var(--surface);box-shadow:var(--surface-shadow);padding:var(--space-1);z-index:4
+ }
+ .studio-inline-list-row:focus-within>.studio-inline-controls,.studio-inline-cell:focus-within>.studio-table-delete,.studio-comparison-cell:focus-within>.studio-comparison-tools{opacity:1;pointer-events:auto}
+ .studio-inline-controls .btn,.studio-table-delete,.studio-comparison-tools .studio-icon-button{min-inline-size:var(--target);min-block-size:var(--target)}
+ .studio-comparison-tools{flex-wrap:wrap;max-inline-size:min(100%,12rem)}
+ .studio-inline-cell>.studio-table-delete{margin:0}
+}
+
+/* Visual hierarchy and information density: use the usable lesson width. */
+@media screen{
+ .reader-image .popover-source{flex:0 0 auto}
+ .reader-image-carousel .gallery-slide-content>.reader-image{gap:var(--space-2)}
+ .reader-image-carousel .gallery-slide-navigation{margin-block-start:var(--space-1)}
+ .reader-chart-legend li strong{font-variant-numeric:tabular-nums}
+ .visual-org-tree .visual-org-node strong{overflow-wrap:anywhere;word-break:normal;hyphens:auto}
+ .visual-org-tree .visual-org-node p{overflow-wrap:anywhere}
+ @container lesson-content (max-width:34rem){
+  .visual-org-tree,.visual-org-tree ul.visual-org-children{display:grid;inline-size:100%;min-inline-size:0;justify-content:stretch;gap:var(--space-2)}
+  .visual-org-tree .visual-org-branch{align-items:stretch}
+  .visual-org-tree .visual-org-node{inline-size:100%;min-inline-size:0;text-align:start}
+  .visual-org-tree .visual-org-node strong{overflow-wrap:anywhere}
+  .visual-org-tree ul.visual-org-children{padding-block-start:var(--space-2);padding-inline-start:var(--space-3);margin-inline-start:0;border-inline-start:var(--visual-connector-width) solid var(--visual-connector-ink)}
+  .visual-org-tree ul.visual-org-children>.visual-org-branch{padding:0}
+  .visual-org-tree ul.visual-org-children::before,.visual-org-tree ul.visual-org-children>.visual-org-branch::before,.visual-org-tree ul.visual-org-children>.visual-org-branch::after{content:none}
+ }
+ @container lesson-content (max-width:24rem){
+  .visual-variables{grid-template-columns:repeat(auto-fit,minmax(min(7rem,100%),1fr));gap:var(--space-2)}
+ }
+ .visual-zone{container-name:plan-zone;container-type:inline-size}
+ @container plan-zone (min-width:5rem){
+  .visual-zone-label{display:block;max-inline-size:100%;overflow-wrap:anywhere;line-height:var(--leading-heading)}
+ }
+}
