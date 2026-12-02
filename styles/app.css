@@ -2953,3 +2953,8 @@ button.question-list-open.personal-catalogue-row{display:flex;align-items:center
 .studio .studio-comparison-input[data-kind=text] :is(.studio-comparison-field,.studio-comparison-mirror),.studio .studio-card-text-wrap :is(.studio-card-text,.studio-card-text-mirror){line-height:var(--reader-paragraph-leading)}
 .studio .studio-comparison-input[data-kind=title] :is(.studio-comparison-field,.studio-comparison-mirror){line-height:var(--leading-heading)}
 .image-hotspot-marker:is([aria-pressed=true],:focus-visible){z-index:2}
+
+/* Plan index controls share the diagram's selection without adding overlay geometry. */
+.visual-zone[aria-pressed=true]{z-index:1}
+.visual-plan-index-button{display:block;max-inline-size:100%;text-align:start;font:inherit;color:inherit;background:transparent;border:0;border-radius:var(--br-small);padding:var(--space-1);overflow-wrap:anywhere;cursor:pointer}
+.visual-plan-index-button:is(:hover,[aria-pressed=true]){background:var(--visual-subtle);color:var(--visual-ink)}

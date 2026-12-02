@@ -753,7 +753,7 @@ await page.locator('.studio-language-trigger').click();await page.locator('.stud
  assert.equal(await page.locator('.popover-title').innerText(),'Concept');
  assert.ok(await page.locator('.popover-head').evaluate(e=>{const a=e.getBoundingClientRect(),b=e.parentElement.getBoundingClientRect();return Math.abs(a.width-b.width)<=2&&Math.abs(a.top-b.top)<=1&&getComputedStyle(e).backgroundColor!=='rgba(0, 0, 0, 0)'}),'solid flush title bar');
  assert.equal(await page.locator('.popover-footer .popover-library').evaluate(e=>e.tagName),'A');
- await page.locator('.popover-source summary').click();assert.equal(await page.locator('.popover-source').getAttribute('open'),'');
+ await page.locator('.popover-source summary').click();assert.equal(await page.locator('.popover-source').getAttribute('open'),'');assert.equal(await page.locator('.term-pill').first().getAttribute('aria-controls'),await page.locator('.concept-popover').getAttribute('id'));
  await page.locator('.popover-source summary').click();
  await page.screenshot({path:'qa/concept-card-solid.png'});
  const beforeScroll=await page.locator('.concept-popover').boundingBox(), oldY=await page.evaluate(()=>scrollY);
