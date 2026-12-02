@@ -15,7 +15,7 @@ try{
   const errors=[];page.on('pageerror',e=>errors.push(String(e)));
   for(const route of routes){
    await page.goto(base+'#'+route);
-   await page.waitForFunction(()=>!!document.querySelector('#app')?.dataset.renderedRoute&&!document.querySelector('main[data-page-leaving]'));
+   await page.waitForFunction(()=>document.querySelector('#app')?.dataset.renderedRoute===(location.hash.slice(1)||'home')&&!document.querySelector('main[data-page-leaving]'));
    await page.evaluate(theme=>{document.documentElement.dataset.theme=theme},theme);
    await captureVisual(page,'offline-'+route,{variant:name,expectedRoute:route.split('/')[0]});
   }

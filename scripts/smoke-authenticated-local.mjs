@@ -189,7 +189,7 @@ try{
  assert.equal(await menu.locator('.step-tile.current').getAttribute('aria-label'),'Corsi');
  assert.equal(await page.locator('.teacher-tool-menu,.teacher-tool-menu .resource-card').count(),0);
  assert.equal(new URL(page.url()).hash,'#teacher/courses');
- await page.getByRole('heading',{name:'I miei corsi',exact:true}).waitFor();
+ await page.getByRole('heading',{name:'I miei corsi',exact:true}).waitFor();await page.getByRole('heading',{name:'Corso sintetico QA',exact:true}).waitFor();await captureVisual(page,'teacher-courses');
  await page.getByRole('heading',{name:'Corso sintetico QA',exact:true}).waitFor();
  await page.locator('#app[data-heading-band]').waitFor();
  assert.ok(await page.evaluate(()=>{const app=document.querySelector('#app'),bar=app.querySelector('.topbar'),heading=app.querySelector('[data-page-band-heading]'),surface=getComputedStyle(app,'::before');return surface.backgroundImage.startsWith('linear-gradient(')&&surface.clipPath.startsWith('path(')&&getComputedStyle(bar).backgroundImage===surface.backgroundImage&&getComputedStyle(bar).backgroundSize===surface.backgroundSize&&heading.getBoundingClientRect().top<=bar.getBoundingClientRect().bottom+1&&heading.getBoundingClientRect().bottom>bar.getBoundingClientRect().bottom}));
@@ -305,7 +305,7 @@ try{
  assert.ok(await questionDialog.locator('.course-question-text--prompt').evaluate(e=>getComputedStyle(e).backgroundColor!=='rgba(0, 0, 0, 0)'),'visible prompt editing surface');
  assert.equal(await questionDialog.getByText(/^Fonte:/).count(),0);
  const tagBox=questionDialog.getByRole('combobox',{name:'Tag',exact:true});await tagBox.fill('Tag condiviso');
- await questionDialog.getByRole('option',{name:'Tag condiviso QA',exact:true}).waitFor();assert.ok(await questionDialog.locator('.course-question-tag-suggestions').evaluate(e=>getComputedStyle(e).position==='absolute'),'suggestions do not reflow the editor');await tagBox.press('ArrowDown');await tagBox.press('Enter');
+ await questionDialog.getByRole('option',{name:'Tag condiviso QA',exact:true}).waitFor();await captureVisual(page,'teacher-question-tag-suggestions');assert.ok(await questionDialog.locator('.course-question-tag-suggestions').evaluate(e=>getComputedStyle(e).position==='absolute'),'suggestions do not reflow the editor');await tagBox.press('ArrowDown');await tagBox.press('Enter');
  await questionDialog.getByRole('button',{name:'Rimuovi tag Tag condiviso QA',exact:true}).waitFor();
  await tagBox.fill('Tag appena creato QA');await tagBox.press('Enter');
  await questionDialog.getByRole('button',{name:'Rimuovi tag Tag appena creato QA',exact:true}).click();assert.equal(await questionDialog.getByRole('button',{name:'Rimuovi tag Tag appena creato QA',exact:true}).count(),0);
@@ -326,8 +326,8 @@ try{
  await page.getByRole('button',{name:'Importa domanda',exact:true}).click();
  const importDialog=page.getByRole('dialog',{name:'Importa domanda'});await importDialog.waitFor();
  await importDialog.getByRole('checkbox',{name:'Mostra anche domande simili'}).waitFor();
- const candidate=importDialog.getByRole('button',{name:/Quale procedura di verifica si utilizza/});await candidate.waitFor();await assertQuestionCorners(importDialog.locator('.teacher-question-row'));await candidate.hover();await assertQuestionCorners(candidate);await candidate.click();
- const importedEditor=page.getByRole('dialog',{name:'Nuova domanda'});await importedEditor.waitFor();
+ const candidate=importDialog.getByRole('button',{name:/Quale procedura di verifica si utilizza/});await candidate.waitFor();await captureVisual(page,'teacher-question-import');await assertQuestionCorners(importDialog.locator('.teacher-question-row'));await candidate.hover();await assertQuestionCorners(candidate);await candidate.click();
+ const importedEditor=page.getByRole('dialog',{name:'Nuova domanda'});await importedEditor.waitFor();await captureVisual(page,'teacher-question-new');
  await importedEditor.getByRole('combobox',{name:'Modulo',exact:true}).selectOption('m1');
  await importedEditor.getByRole('button',{name:'Rimuovi tag Tag condiviso QA',exact:true}).waitFor();const importTags=importedEditor.getByRole('combobox',{name:'Tag',exact:true});await importTags.fill('Tag locale QA');await importTags.press('Enter');
  await importedEditor.getByRole('textbox',{name:'Domanda',exact:true}).fill('Domanda importata e modificata QA');
@@ -783,7 +783,7 @@ try{
  await captureVisual(l,'learner-course');
  assert.equal(await l.locator('.lesson-row .lesson-index.is-complete').count(),1);
  await l.getByRole('button',{name:'Compiti',exact:true}).click();
- await l.locator('.homework-row').filter({hasText:browserDoc.title}).getByRole('button',{name:'Apri',exact:true}).click();
+ await l.locator('.homework-row').filter({hasText:browserDoc.title}).waitFor();await captureVisual(l,'learner-homework-list');await l.locator('.homework-row').filter({hasText:browserDoc.title}).getByRole('button',{name:'Apri',exact:true}).click();
  const answer=l.getByRole('radio',{name:'Risposta QA corretta',exact:true});
  await answer.check();
  await l.getByRole('button',{name:'Salva risposte',exact:true}).click();
@@ -850,7 +850,7 @@ try{
  await t.goto(acceptancePortal+'/#teacher/courses');
  await t.getByRole('button',{name:'Nuovo corso',exact:true}).click();
  const creation=t.locator('.personal-course-create');
- await creation.getByPlaceholder('Nome del corso',{exact:true}).fill(newTitle);
+ await captureVisual(t,'teacher-course-create');await creation.getByPlaceholder('Nome del corso',{exact:true}).fill(newTitle);
  await creation.locator('.cri-type-picker summary').click();
  await creation.getByRole('button',{name:'Corso non ufficiale',exact:true}).click();
  await creation.getByRole('button',{name:'Crea corso',exact:true}).click();

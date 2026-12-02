@@ -37,6 +37,9 @@ jobs:
       - run: npm run build:cloud
       - run: npx playwright install --with-deps chromium
       - run: npm run smoke:calendar-cloud
+      - name: Calendar visual summary
+        if: always()
+        run: node scripts/visual-audit-report.mjs
       - uses: actions/upload-artifact@v4
         if: always()
         with:

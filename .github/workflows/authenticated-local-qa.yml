@@ -79,6 +79,9 @@ jobs:
           . "$RUNNER_TEMP/supabase-local.env"
           set +a
           node scripts/smoke-authenticated-local.mjs
+      - name: Authenticated visual contact sheets and summary
+        if: always()
+        run: node scripts/visual-audit-report.mjs
       - uses: actions/upload-artifact@v4
         if: always()
         with:
