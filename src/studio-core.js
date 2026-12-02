@@ -6,7 +6,8 @@ import {parseDiagram,newDiagram} from "./diagram-model.js?v=teacherflow3";
 import {hasIcon} from "./icons.js?v=0.5.16";
 import {visualTypes,parseVisual} from "./reader-visual-schema.js?v=teacherflow3";
 // Proprietary, serializable draft model. No DOM, AI, HTML or persistence dependency.
-import {parseCoursePackage} from './course-package.js?v=teacherflow3';
+import {validQuestionTags} from './course-questions.js?v=0.7.15';
+import {parseCoursePackage} from './course-package.js?v=0.7.15';
 import {stepTypes,termTypes} from './reader.js?v=teacherflow3';
 const visualBlock=(b,draft=false,languages=['it','en'])=>parseVisual(b,{draft,languages,bi:x=>{if(!x||typeof x.it!=="string"||typeof x.en!=="string"||(!draft&&languages.some(l=>!x[l].trim()))||x.it.length>12000||x.en.length>12000)throw Error("Invalid visual translation");return {it:x.it,en:x.en}},list:(x,n)=>{if(!Array.isArray(x)||!x.length||x.length>n)throw Error("Invalid visual list");return x},id:safeId,fail:()=>{throw Error("Invalid visual block")}});
 // The canvas may show a complete current-language visual before the other
@@ -156,7 +157,7 @@ export function diagnose(course,d){
  }
  for(const [id,m] of Object.entries(d.terms)){if(!cs.has(id)||!Object.hasOwn(termTypes,m.category))add('termMissing','term/'+id);if(m.expanded)biCheck(m.expanded,'term/'+id);if((m.fields||[]).length>8)add('limit','term/'+id);for(const f of m.fields||[]){biCheck(f.label,'term/'+id);biCheck(f.value,'term/'+id)}}
  for(const c of d.concepts){biCheck(c.title,'concept/'+c.id);biCheck(c.text,'concept/'+c.id);if(!Object.hasOwn(sources,c.source))add('sourceMissing','concept/'+c.id)}
- for(const q of d.questions){biCheck(q.prompt,'question/'+q.id);biCheck(q.explanation,'question/'+q.id);if(!cs.has(q.concept))add('termMissing','question/'+q.id);if(!q.options||q.options.length<2||q.options.length>8||!Number.isInteger(q.correct)||q.correct<0||q.correct>=q.options.length)add('solution','question/'+q.id);if(q.moduleId&&!modules.some(m=>m.id===q.moduleId))add('moduleMissing','question/'+q.id);for(const o of q.options||[])biCheck(o,'question/'+q.id);for(const lang of languages){const values=(q.options||[]).map(o=>o[lang]?.trim().toLocaleLowerCase()).filter(Boolean);if(new Set(values).size!==values.length)add('duplicateOption','question/'+q.id)}}
+ for(const q of d.questions){biCheck(q.prompt,'question/'+q.id);biCheck(q.explanation,'question/'+q.id);if(q.concept!==undefined&&!cs.has(q.concept)||q.tags!==undefined&&!validQuestionTags(q.tags)||q.concept===undefined&&!validQuestionTags(q.tags))add('termMissing','question/'+q.id);if(!q.options||q.options.length<2||q.options.length>8||!Number.isInteger(q.correct)||q.correct<0||q.correct>=q.options.length)add('solution','question/'+q.id);if(q.moduleId&&!modules.some(m=>m.id===q.moduleId))add('moduleMissing','question/'+q.id);for(const o of q.options||[])biCheck(o,'question/'+q.id);for(const lang of languages){const values=(q.options||[]).map(o=>o[lang]?.trim().toLocaleLowerCase()).filter(Boolean);if(new Set(values).size!==values.length)add('duplicateOption','question/'+q.id)}}
  for(const [id,s] of Object.entries(d.sources)){biCheck(s.title,'source/'+id);if(!s.file?.trim()||!s.pages?.trim())add('sourceMissing','source/'+id)}
  return out;
 }
@@ -225,7 +226,7 @@ export function parseDraft(text,course){
  const steps=list(d.steps,50,s=>{if(!s||!Object.hasOwn(stepTypes,s.type))fail();const b={id:unique(s.id),type:s.type,title:local(s.title),...visibilityFields(s,fail)};if(s.type==='checkpoint')return{...b,question:ref(s.question),...(s.recovery?{recovery:{text:local(s.recovery.text),question:ref(s.recovery.question)}}:{})};if(s.type==='final')return{...b,questions:list(s.questions,10,ref),...questionVisibilityFields(s,fail)};return{...b,blocks:list(s.blocks,40,block)}});
  const terms=dict(d.terms,1000,m=>{if(!m||!Object.hasOwn(termTypes,m.category))fail();return{category:m.category,...(m.expanded?{expanded:local(m.expanded)}:{}),fields:list(m.fields,8,f=>({label:local(f.label),value:local(f.value)}))}});
  const concepts=list(d.concepts,1000,c=>({id:unique(c.id),title:local(c.title),text:local(c.text),source:ref(c.source)}));
- const questions=list(d.questions,2000,q=>{if(!Number.isInteger(q.correct)||q.correct<-1||q.correct>7)fail();return{id:unique(q.id),prompt:local(q.prompt),options:list(q.options,8,local),correct:q.correct,concept:ref(q.concept),explanation:local(q.explanation),moduleId:ref(q.moduleId)}});
+ const questions=list(d.questions,2000,q=>{if(!Number.isInteger(q.correct)||q.correct<-1||q.correct>7)fail();return{id:unique(q.id),prompt:local(q.prompt),options:list(q.options,8,local),correct:q.correct,...(q.concept!==undefined?{concept:ref(q.concept)}:{}),...(q.tags!==undefined?(validQuestionTags(q.tags)?{tags:[...q.tags]}:fail()):{}),explanation:local(q.explanation),moduleId:ref(q.moduleId)}});
  const sources=dict(d.sources,1000,s=>({title:local(s.title),file:str(s.file),pages:str(s.pages)}));
  if(concepts.some(c=>course.concepts.some(x=>x.id===c.id))||questions.some(q=>course.questions.some(x=>x.id===q.id))||Object.keys(sources).some(k=>Object.hasOwn(course.sources,k)))fail();
  return{schemaVersion:2,id:d.id,lessonId:d.lessonId,courseId:course.id,courseVersion:course.version,baseVersion:d.baseVersion,moduleId:d.moduleId,title:local(d.title),audience:local(d.audience),prerequisites:local(d.prerequisites),objectives:local(d.objectives),steps,terms,concepts,questions,sources,wizard:Number.isInteger(d.wizard)&&d.wizard>=0&&d.wizard<=5?d.wizard:null,updatedAt:Date.now()};

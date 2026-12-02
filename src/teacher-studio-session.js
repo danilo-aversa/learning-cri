@@ -1,4 +1,4 @@
-import {createDraft,parseDraft,compileDraft,compilePreview,clone,safeId} from './studio-core.js?v=0.7.14';
+import {createDraft,parseDraft,compileDraft,compilePreview,clone,safeId} from './studio-core.js?v=0.7.15';
 const fail=code=>{const e=Error(code);e.code=code;throw e};
 const canonical=v=>v===null||typeof v!=='object'?v:Array.isArray(v)?v.map(canonical):Object.fromEntries(Object.keys(v).sort().map(k=>[k,canonical(v[k])]));
 const encode=v=>JSON.stringify(canonical(v));

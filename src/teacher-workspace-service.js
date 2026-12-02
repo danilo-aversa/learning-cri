@@ -1,5 +1,5 @@
-import {prepareCourseRelease} from './course-release.js?v=teacherflow3';
-import {assembleCourse} from './course-cloud.js?v=teacherflow3';
+import {prepareCourseRelease} from './course-release.js?v=0.7.15';
+import {assembleCourse} from './course-cloud.js?v=0.7.15';
 // Shared teacher access and draft transport. Never trust a cached role for a mutation.
 export class TeacherWorkspaceError extends Error {
   constructor(code){super(code);this.code=code;}
@@ -336,6 +336,15 @@ export function createTeacherWorkspace({clientFactory}){
       return rows;
     });
   }
+  function courseQuestionTags(org,course,query){
+    if(!uuid(course)||typeof query!=='string'||query.length>120)fail('invalid-page');
+    return scoped(org,async(c,user,role)=>{
+      if(role==='reviewer')fail('forbidden');
+      const rows=result(await c.rpc('cri_qb_course_tag_suggestions',{p_course:course,p_query:query}));
+      if(!Array.isArray(rows)||rows.length>20||rows.some(t=>typeof t!=='string'||!t.trim()||t.length>120))fail('request-failed');
+      return rows;
+    });
+  }
   function copyCourseQuestion(org,course,question,revision){
     if(!uuid(course)||!uuid(question)||!uuid(revision))fail('invalid-question');
     return scoped(org,async(c,user,role)=>{
@@ -365,5 +374,5 @@ export function createTeacherWorkspace({clientFactory}){
       return receipt;
     });
   }
-  return Object.freeze({access,invalidate,listVersions,listDrafts,loadDraft,createDraft,saveDraft,listReviews,loadReview,submitReview,decideReview,publishReview,publishDraft,adoptVersion,restoreReview,listBankCourses,questionBank,questionShareQueue,requestQuestionShare,shareQuestionDirect,decideQuestionShare,revokeQuestionShare,bankMetadata,saveQuestion,setQuestionGroup,duplicateCandidates,equivalenceCandidates,setQuestionEquivalence,bankAdoptionCatalog,adoptQuestionRevision,courseQuestionImportCatalog,copyCourseQuestion});
+  return Object.freeze({access,invalidate,listVersions,listDrafts,loadDraft,createDraft,saveDraft,listReviews,loadReview,submitReview,decideReview,publishReview,publishDraft,adoptVersion,restoreReview,listBankCourses,questionBank,questionShareQueue,requestQuestionShare,shareQuestionDirect,decideQuestionShare,revokeQuestionShare,bankMetadata,saveQuestion,setQuestionGroup,duplicateCandidates,equivalenceCandidates,setQuestionEquivalence,bankAdoptionCatalog,adoptQuestionRevision,courseQuestionImportCatalog,copyCourseQuestion,courseQuestionTags});
 }

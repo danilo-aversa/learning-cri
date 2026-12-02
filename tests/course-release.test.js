@@ -122,3 +122,12 @@ test('direct publisher does not accept bad content or invent a receipt',async()=
  const p=directPublisher();p.draft.payload.questions[0].correct=99;assert.equal((await p.publish(directCommand)).status,422);assert.equal(p.commits.length,0);
  const q=directPublisher({commitRelease:async()=>null});assert.equal((await q.publish(directCommand)).status,502);
 });
+
+test('tag-only question release preserves every tag without a fake concept or source',()=>{
+ const source=clone(fixture());delete source.questions[0].concept;source.questions[0].tags=['Triage','Sicurezza'];source.questions[0].explanation=bi('Why');
+ const {bundle}=prepareCourseRelease(source,'practice-only');
+ const v={id:ids.release,course_id:source.id,course_version:source.version,title:bundle.title,description:bundle.description,modules:bundle.modules,unit_count:bundle.units.length};
+ const assembled=assembleCourse(v,bundle.units.map((u,i)=>({...u,position:i+1,version_id:ids.release})));
+ assert.deepEqual(clone(assembled),source);
+ source.questions[0].tags=['Triage','triage'];assert.throws(()=>prepareCourseRelease(source,'practice-only'),{code:'invalid-course'});
+});

@@ -3,11 +3,11 @@ import {createReorderGrip} from './reorder-grip.js?v=1';
 import {createApplicationUI} from './application-ui.js?v=15';
 import {createCourseTypePicker} from './course-type-picker.js?v=consolidation7';
 import {courseLanguages,contentLanguage,parseCourseInfo} from './course-info.js?v=2';
-import {diagnose,createDraft as lessonDraft} from './studio-core.js?v=teacherflow3';
+import {diagnose,createDraft as lessonDraft} from './studio-core.js?v=0.7.15';
 import {renderModuleRecap} from './course-programme-ui.js?v=0.7.11';
 import {blankCourseDraft,appendCourseModule,renameCourseModule,moveCourseModule,moduleReferenced,removeCourseModule,validateCourseDraftMetadata,moveCourseLesson,renameCourseLesson,reorderCourseItem} from './teacher-course-draft.js?v=teacherflow3';
-import {discardStudioDocument,applyStudioDocument,splitStudioPayload,studioDocuments} from './teacher-studio-session.js?v=teacherflow3';
-import {prepareCourseRelease} from './course-release.js?v=teacherflow3';
+import {discardStudioDocument,applyStudioDocument,splitStudioPayload,studioDocuments} from './teacher-studio-session.js?v=0.7.15';
+import {prepareCourseRelease} from './course-release.js?v=0.7.15';
 // The workspace consumes the same portal DOM helpers; no separate UI framework.
 export function createTeacherWorkspaceView({h,btn,heading,stack,actions,icon,service,language,refreshIcons,enabled,onPreview,onEditLesson,takeResume,onBack,courseBackRoute,readerHeader,readerDocument,onPublished,takeStudioReceipt,loadCourseClassification,saveCourseClassification,accordion}){
   let generation=0,active=null,dirty=false,classificationDirty=false,activeBusy=()=>false,finishProgramme=null,programmeOpenModules=()=>[];
