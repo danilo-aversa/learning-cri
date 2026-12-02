@@ -665,9 +665,15 @@ function bootstrap({demo,validate,score,moveBlock,initialState,normalizeState,sh
  }
  const studio=createStudio({h,icon,btn,heading,stack,actions,loc,t,goto,save,render,getState:()=>state,getCourse:()=>demo,saveStatus:()=>({error:storageError,reason:saveReason}),notify:status,cloudWikiEnabled:cloudAccountEnabled});
  let studioSlidePreviewCleanup=()=>{};
- function studioPreviewContent(id){
+ function previewPage(reader,banner,...content){
+   // The global title band anchors the first page heading to the top bar.
+   // Move the reader heading ahead of preview controls so it cannot cover them.
+   const pageTitle=reader.querySelector(':scope > .page-heading');
+   return stack(pageTitle,banner,...content,reader);
+ }
+ function studioPreviewContent(id,banner){
    const reader=pilotLesson(id),l=lBy(id);
-   if(!l)return reader;
+   if(!l)return previewPage(reader,banner);
    const host=h('div',{class:'live-preview studio-slide-preview-frame',role:'region','aria-label':tr('Diapositiva','Slide')});
    const count=h('span',{class:'small',role:'status'}),diagnostic=h('p',{class:'live-layout-diagnostic',hidden:true,role:'status'});
    const message=h('p',{class:'muted',hidden:true},tr('Nessun elemento da proiettare.','No elements to project.'));
@@ -699,11 +705,12 @@ function bootstrap({demo,validate,score,moveBlock,initialState,normalizeState,sh
    }
    readerBtn.setAttribute('aria-pressed','true');slidesBtn.setAttribute('aria-pressed','false');
    studioSlidePreviewCleanup=()=>{dispose();dispose=()=>{}};
-   return stack(actions(readerBtn,slidesBtn),reader,preview);
+   const page=previewPage(reader,banner,actions(readerBtn,slidesBtn));
+   page.append(preview);return page;
  }
  function previewStudio(id){
    if(!studioSandbox)return studio.editor(id);
-   return h("div",{class:"stack"},h("div",{class:"studio-preview-banner screen-only"},h("div",{},h("strong",{},t("studioPreview")),h("p",{class:"small"},t("studioPreviewNote")),studioSandbox.missingComparisonFields?h("p",{class:"small",role:"status"},t("studioComparisonPreviewIncomplete")):null),btn(t("studioReturn"),()=>goto("editor/"+id),false,"arrow-left")),studioPreviewContent(id));
+   return studioPreviewContent(id,h("div",{class:"studio-preview-banner screen-only"},h("div",{},h("strong",{},t("studioPreview")),h("p",{class:"small"},t("studioPreviewNote")),studioSandbox.missingComparisonFields?h("p",{class:"small",role:"status"},t("studioComparisonPreviewIncomplete")):null),btn(t("studioReturn"),()=>goto("editor/"+id),false,"arrow-left")));
  }
  let localSlideRevealed=false;
  function presentation(id){
@@ -1024,7 +1031,7 @@ function bootstrap({demo,validate,score,moveBlock,initialState,normalizeState,sh
   function renderTeacherStudioPreview(id){
     const a=teacherEditing;
     if(!a||a.id!==id||!studioSandbox?.teacherStudio)return stack(heading(tr('Anteprima non disponibile','Preview unavailable'),'teacher'));
-    return stack(h('div',{class:'studio-preview-banner screen-only'},h('div',{},h('strong',{},tr('Anteprima lezione','Lesson preview')),h('p',{class:'small'},tr('Le risposte non vengono registrate.','Answers are not recorded.'))),btn(tr('Torna allo Studio','Return to Studio'),()=>goto('teacher-studio/'+id),false,'arrow-left')),studioPreviewContent(id));
+    return studioPreviewContent(id,h('div',{class:'studio-preview-banner screen-only'},h('div',{},h('strong',{},tr('Anteprima lezione','Lesson preview')),h('p',{class:'small'},tr('Le risposte non vengono registrate.','Answers are not recorded.'))),btn(tr('Torna allo Studio','Return to Studio'),()=>goto('teacher-studio/'+id),false,'arrow-left')));
   }
   function renderTeacherStudioGallery(routeId){
     const a=teacherEditing;if(!a||String(routeId||'').split('~')[1]!==a.id||a.scope!==teacherScopeKey)return stack(heading(tr('Galleria non disponibile','Gallery unavailable'),'teacher'));
@@ -1037,7 +1044,7 @@ function bootstrap({demo,validate,score,moveBlock,initialState,normalizeState,sh
  }
  function renderTeacherPreview(id){
    if(!studioSandbox?.teacher||!teacherPreview||teacherPreview.id!==id)return stack(heading(tr('Anteprima non disponibile','Preview unavailable'),'teacher'));
-   return stack(h('div',{class:'studio-preview-banner screen-only'},h('div',{},h('strong',{},tr('Anteprima revisione','Review preview')),h('p',{class:'small'},tr('Le risposte non vengono registrate.','Answers are not recorded.'))),btn(tr('Torna alle revisioni','Return to reviews'),()=>goto(teacherReviewReturn),false,'arrow-left')),pilotLesson(id));
+   return previewPage(pilotLesson(id),h('div',{class:'studio-preview-banner screen-only'},h('div',{},h('strong',{},tr('Anteprima revisione','Review preview')),h('p',{class:'small'},tr('Le risposte non vengono registrate.','Answers are not recorded.'))),btn(tr('Torna alle revisioni','Return to reviews'),()=>goto(teacherReviewReturn),false,'arrow-left')));
  }
  let teacherAllowed=false,teacherScopeKey=null,teacherTicket=0;
  const inTeacher=()=>['teacher','teacher-preview'].includes((location.hash.slice(1)||'home').split(/[/?]/)[0])||teacherStudioRoute(location.hash.slice(1));
