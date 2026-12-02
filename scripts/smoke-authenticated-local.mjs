@@ -44,16 +44,18 @@ assert.deepEqual(await query(otherTeacher,'cri_course_drafts?select=id&id=eq.'+d
 // Test the exact browser origin before any browser authoring. Never bypass CORS.
 const publisherUrl=base+'/functions/v1/course-publish';
 const preflight=await fetch(publisherUrl,{method:'OPTIONS',headers:{Origin:portalOrigin,'Access-Control-Request-Method':'POST','Access-Control-Request-Headers':'authorization,apikey,content-type,x-client-info'}});
-assert.equal(preflight.status,204,'local publisher preflight');
-assert.equal(preflight.headers.get('access-control-allow-origin'),portalOrigin,'local publisher origin');
-const forbiddenOrigin=await fetch(publisherUrl,{method:'OPTIONS',headers:{Origin:'https://invalid.example','Access-Control-Request-Method':'POST'}});
-assert.notEqual(forbiddenOrigin.headers.get('access-control-allow-origin'),'https://invalid.example');
-assert.equal(forbiddenOrigin.status,403,'foreign origin must be refused');
-console.log('PASS publisher CORS accepts disposable portal, denies foreign origin');
+// Kong may answer OPTIONS itself with 200 and a wildcard. The function's
+// origin authorization must be verified on actual POST, not gateway preflight.
+assert.ok(preflight.ok,'local publisher preflight HTTP '+preflight.status);
+assert.ok([portalOrigin,'*'].includes(preflight.headers.get('access-control-allow-origin')),'local publisher preflight origin');
 const command={draftId:draft.id,revision:1,confirmPracticeRights:true};
-const publish=(actor,expected)=>http('/functions/v1/course-publish',{token:actor.token,body:command,expected});
+const rejected=await http('/functions/v1/course-publish',{token:teacher.token,body:command,headers:{Origin:'https://invalid.example'},expected:403});
+assert.equal(rejected.code,'forbidden');
+assert.deepEqual(await query(teacher,'cri_course_versions?select=id&organization_id=eq.'+org+'&course_id=eq.'+courseId),[],'foreign origin cannot publish even with valid teacher JWT');
+const publish=(actor,expected)=>http('/functions/v1/course-publish',{token:actor.token,body:command,headers:{Origin:portalOrigin},expected});
 await publish(reviewer,403);await publish(admin,403);await publish(otherTeacher,403);await publish(otherAdmin,403);await publish(learner,403);
 const release=await publish(teacher,200);assert.ok(release.releaseId);
+console.log('PASS local publisher CORS: actual authenticated POST allowed for loopback and denied for foreign origin');
 assert.deepEqual(await publish(teacher,200),release);
 const version=release.releaseId;
 assert.equal((await query(teacher,'cri_course_units?select=lesson_id&version_id=eq.'+version)).length,2);
