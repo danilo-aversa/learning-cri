@@ -1,3 +1,4 @@
+import {captureVisual} from './visual-audit.mjs';
 import {testClassroomLayout,testPhoneToolbar} from './smoke-classroom-layout.mjs';
 import {testScrollbarFrame} from './smoke-scrollbar-frame.mjs';
 import assert from 'node:assert/strict';
@@ -289,6 +290,7 @@ try{
  await page.locator('.quiz-segment').nth(1).click();assert.equal(await page.locator('.quiz-segment').nth(1).getAttribute('aria-current'),'step');
  assert.equal(await quizNext.count(),1);
  await page.screenshot({path:'qa/guided-quiz-feedback.png',fullPage:true});
+ await captureVisual(page,'offline-quiz-feedback');
  page.once('dialog',d=>d.accept());await quizClose.click();
  await page.getByRole('heading',{name:'Risultato test',exact:true}).waitFor();
  const resultPage=page.locator('.quiz-result-page');
@@ -341,9 +343,10 @@ try{
  assert.equal(await page.locator('.quiz-didactic-heading').first().evaluate(e=>getComputedStyle(e).fontSize),await summaryToggle.evaluate(e=>getComputedStyle(e).fontSize));
  assert.equal(await page.locator('.quiz-topic-name').first().evaluate(e=>getComputedStyle(e).fontWeight),'400');
  await page.screenshot({path:'qa/quiz-result-polish.png',fullPage:true});
+ await captureVisual(page,'offline-quiz-result');
  await page.locator('.quiz-didactic>summary').click();
  await page.locator('.quiz-result-actions').getByRole('button',{name:'Analisi dettagliata',exact:true}).click();
- await page.getByRole('heading',{name:'Analisi dettagliata',exact:true}).waitFor();
+ await page.getByRole('heading',{name:'Analisi dettagliata',exact:true}).waitFor();await captureVisual(page,'offline-assessment-report');
  assert.equal(await page.locator('.quiz-report-metrics').count(),1);
  await page.goBack();await waitRendered();await page.getByRole('heading',{name:'Risultato test',exact:true}).waitFor();
  assert.equal(await page.locator('.quiz-result-page').getAttribute('data-result-phase'),'complete','reopened results must not replay');
@@ -563,7 +566,7 @@ try{
  await page.locator('.studio-check-command').click();assert.ok((await page.locator('.studio-diagnostics>p').first().innerText()).startsWith('0 errors'));
  const beforePreview=await page.evaluate(()=>localStorage.getItem('learning-cri-v01'));
  await page.screenshot({path:'qa/studio-editor.png',fullPage:true});
- await button('Preview').click();await page.locator('.studio-preview-banner').waitFor();await page.getByRole('heading',{name:'A system, not a single organisation',exact:true}).first().waitFor();
+ await button('Preview').click();await page.locator('.studio-preview-banner').waitFor();await captureVisual(page,'offline-studio-preview');await page.getByRole('heading',{name:'A system, not a single organisation',exact:true}).first().waitFor();
  const readerVisual=page.locator('.screen-only .reader-step .reader-visual[data-visual=timeline]');
  await readerVisual.waitFor();
  const readerGeometry=await readerVisual.evaluate(el=>({html:el.innerHTML,width:el.getBoundingClientRect().width,height:el.getBoundingClientRect().height,whiteSpace:getComputedStyle(el.querySelector('.visual-timeline-description')).whiteSpace}));
@@ -855,6 +858,7 @@ await page.locator('.studio-language-trigger').click();await page.locator('.stud
  const clearance=Math.min(t.left-c.left,c.right-t.right);number.textContent=previous;
  return e.getBoundingClientRect().width>=88&&clearance>=8;
  }),'100% fits inside score ring with at least 8px side clearance');await page.screenshot({path:'qa/reader-result-compact.png',fullPage:true});
+ await captureVisual(page,'offline-reader-result');
  await page.reload();await page.getByRole('heading',{name:'Lesson result'}).waitFor();assert.equal(await page.locator('.review-score-count').innerText(),'2 / 3');assert.equal(await page.locator('.review-card').count(),3);
  // Model a saved final answer followed by an interrupted navigation/completion receipt.
  await page.evaluate(()=>{const key='learning-cri-course-state/local-test/1',state=JSON.parse(localStorage.getItem(key)),id=Object.keys(state.readerSessions).find(k=>k.startsWith('l1/')&&k.endsWith('/reader2')),s=state.readerSessions[id];s.done=s.done.slice(0,-1);s.index=0;s.finished=false;state.completed=state.completed.filter(x=>x!=='l1');localStorage.setItem(key,JSON.stringify(state))});
@@ -1386,6 +1390,7 @@ await page.locator('.studio-language-trigger').click();await page.locator('.stud
  await openWorkspace();await workspaceMenu.getByRole('button',{name:'Auto arrange',exact:true}).click();
  assert.equal(await editorDiagram.locator('.diagram-edge').count(),1);
  await page.screenshot({path:'qa/diagram-editor.png',fullPage:true});
+ await captureVisual(page,'offline-diagram-editor');
  await page.reload();await page.locator('.studio-workspace').waitFor();
  await page.locator('.studio-step-row').first().click();
  const diagramBlock=page.locator('.studio-block').filter({has:page.locator('.diagram-editor')}).last();

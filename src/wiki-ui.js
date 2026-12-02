@@ -61,9 +61,9 @@ export function createWikiUI(ctx){
   }
   function draw(){
    for(const [key,el] of [['topic',topics],['type',types],['module',modules],['source',sources],['sort',sort]])el.value=p.get(key)||'';
-   results=search(opts());count.textContent=results.length+' '+tr(results.length===1?'voce':'voci',results.length===1?'entry':'entries');
+   const options=opts();results=search(options);count.textContent=results.length+' '+tr(results.length===1?'voce':'voci',results.length===1?'entry':'entries');
    list.replaceChildren(...results.slice(0,limit).map(row));
-   if(!results.length)list.append(h('p',{class:'wiki-empty'},tr(view==='bookmarks'&&!options.q?'Nessuna voce nei preferiti.':view==='recent'&&!options.q?'Nessuna voce consultata.':'Nessun risultato. Prova a modificare la ricerca o i filtri.','No matching entries. Try changing the search or filters.')));
+   if(!results.length)list.append(h('p',{class:'wiki-empty'},view==='bookmarks'&&!options.q?tr('Nessuna voce nei preferiti.','No bookmarked entries.'):view==='recent'&&!options.q?tr('Nessuna voce consultata.','No recently viewed entries.'):tr('Nessun risultato. Prova a modificare la ricerca o i filtri.','No matching entries. Try changing the search or filters.')));
    more.hidden=results.length<=limit;clear.hidden=!['q','type','topic','module','source','sort'].some(k=>p.get(k));
    filters.querySelector('.wiki-filter-count').textContent=String(['type','topic','module','source'].filter(k=>p.get(k)).length||'');
    createIcons(list);

@@ -1,3 +1,4 @@
+import {captureVisual} from './visual-audit.mjs';
 import assert from 'node:assert/strict';
 import {chromium} from 'playwright';
 import {spawn} from 'node:child_process';
@@ -35,6 +36,7 @@ try{
  await page.goto(base+'/#home');const button=n=>page.getByRole('button',{name:n,exact:true});
  await page.locator('.calendar-home .calendar-event-row').filter({hasText:'Evento ufficiale QA'}).waitFor();
  await page.locator('.calendar-home .calendar-event-row').filter({hasText:'Evento ufficiale QA'}).click();await page.locator('.calendar-detail').waitFor();
+ await captureVisual(page,'calendar-event-detail');
  assert.ok(await page.locator('.calendar-detail').getByText('Sede Ravenna',{exact:true}).isVisible());
  assert.ok(await page.locator('.calendar-detail').getByText('Scarpe antinfortunistiche',{exact:true}).isVisible());
  assert.equal(await button('Modifica serie').count(),0,'global schedule is read-only');
@@ -47,7 +49,7 @@ try{
  await page.getByText('Lezione QA',{exact:true}).first().waitFor();
  await page.getByText('Anteprima docente. I progressi e le risposte non vengono salvati.',{exact:true}).waitFor();
  await page.locator('.lesson-row').filter({hasText:'Lezione QA'}).locator('.lesson-open').click();
- await page.locator('.reader-step').waitFor();
+ await page.locator('.reader-step').waitFor();await captureVisual(page,'teacher-course-preview-reader');
  await button('Continua').click();
  assert.equal(await page.evaluate(()=>__calendarQA.data.cri_course_progress.length),0,'teacher preview must not persist study progress');
  assert.equal(await page.locator('#cloud-progress-status').count(),0);

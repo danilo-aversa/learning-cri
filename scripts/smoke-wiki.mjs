@@ -1,3 +1,4 @@
+import {captureVisual} from './visual-audit.mjs';
 import assert from 'node:assert/strict';
 import {chromium} from 'playwright';
 import {spawn} from 'node:child_process';
@@ -26,6 +27,15 @@ try{
  const page=await browser.newPage({viewport:{width:1280,height:800},acceptDownloads:true});
  const errors=[];page.on('pageerror',e=>errors.push(String(e)));
  await mkdir('qa',{recursive:true});
+ // Fresh account: direct access to either empty personal collection must render.
+ const empty=await browser.newPage({viewport:{width:390,height:844},locale:'it-IT'});
+ const emptyErrors=[];empty.on('pageerror',e=>emptyErrors.push(String(e)));
+ try{
+  await empty.goto(origin+'#library/bookmarks');await empty.getByText('Nessuna voce nei preferiti.',{exact:true}).waitFor();
+  await captureVisual(empty,'wiki-bookmarks-empty');
+  await empty.goto(origin+'?fresh=recent#library/recent');await empty.getByText('Nessuna voce consultata.',{exact:true}).waitFor();
+  await captureVisual(empty,'wiki-recent-empty');assert.deepEqual(emptyErrors,[]);
+ }finally{await empty.close()}
  // Compare actual browser geometry and visual properties against the existing Gallery.
  const measure=async selector=>page.locator(selector).evaluate(el=>{const s=getComputedStyle(el),b=el.querySelector('.reader-step-content'),h=el.querySelector('.reader-step-header'),bs=getComputedStyle(b),hs=h?getComputedStyle(h):null;return {width:el.getBoundingClientRect().width,background:s.backgroundColor,radius:s.borderTopLeftRadius,border:s.borderTopWidth,shadow:s.boxShadow,headerGradient:hs?.backgroundImage??null,headerColor:hs?.color??null,headerRadius:hs?.borderTopLeftRadius??null,paddingLeft:bs.paddingLeft,paddingRight:bs.paddingRight,fontSize:bs.fontSize,lineHeight:bs.lineHeight}});
  const sameFrame=(actual,expected,width,{header=true}={})=>{assert.ok(Math.abs(actual.width-expected.width)<1,'Wiki/Reader frame width differs at '+width);for(const k of Object.keys(expected).filter(k=>k!=='width')){const value=!header&&k.startsWith('header')?null:expected[k];assert.equal(actual[k],value,'Wiki/Reader '+k+' differs at '+width)}};
@@ -109,6 +119,7 @@ try{
  assert.ok(await page.locator('.wiki-lessons a').count()>0);
  await page.locator('.wiki-toc summary').click();await page.locator('.wiki-toc a').first().click();assert.ok(page.url().includes('section=wiki-block-heading-one'));
  await page.screenshot({path:'qa/wiki-article-desktop.png',fullPage:true});
+ await captureVisual(page,'wiki-article-desktop');
  await page.locator('.wiki-document .reader-paragraph a').click();
  await page.getByRole('heading',{name:'Previsione',exact:true,level:1}).waitFor();assert.equal(await page.locator('.wiki-article>.page-heading>h1').textContent(),'Previsione');
  assert.ok((await page.locator('.wiki-links-section').textContent()).includes('Prevenzione'));
@@ -120,6 +131,7 @@ try{
  assert.equal(await page.locator('.wiki-article-nav').count(),0);
  const mobileArticleOverflow=await page.evaluate(()=>({scroll:document.documentElement.scrollWidth,client:document.documentElement.clientWidth,offenders:[...document.querySelectorAll('#app *')].filter(e=>e.getBoundingClientRect().right>document.documentElement.clientWidth+1&&getComputedStyle(e).position!=='fixed').slice(0,12).map(e=>[String(e.className),e.getBoundingClientRect().right])}));assert.ok(mobileArticleOverflow.scroll<=mobileArticleOverflow.client+1,'mobile article has no horizontal page overflow: '+JSON.stringify(mobileArticleOverflow));
  await page.screenshot({path:'qa/wiki-article-mobile.png',fullPage:true});
+ await captureVisual(page,'wiki-article-mobile');
  await page.goto(origin+'#library');await search().waitFor();
  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=document.documentElement.clientWidth+1),'mobile catalogue has no horizontal page overflow');
  await page.screenshot({path:'qa/wiki-catalogue-mobile.png',fullPage:true});

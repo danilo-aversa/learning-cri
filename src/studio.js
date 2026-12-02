@@ -56,7 +56,7 @@ export function createStudio(ctx){
   ];
   const preset=h('select',{'aria-label':tr('Modello didattico','Teaching template')},[['theory',tr('Teoria','Theory')],['procedure',tr('Procedura','Procedure')],['deepening',tr('Approfondimento','Further reading')],['verification',tr('Verifica','Assessment')]].map(([v,n])=>h('option',{value:v},n)));
   const notice=h('p',{role:'status',class:'muted'});
-  const file=h('input',{type:'file',accept:'.json,.txt,.md,application/json,text/plain,text/markdown',class:'visually-hidden','aria-label':tr('Importa bozza o testo','Import draft or text'),onChange:async e=>{
+  const file=h('input',{type:'file',accept:'.json,.txt,.md,application/json,text/plain,text/markdown',hidden:true,'aria-label':tr('Importa bozza o testo','Import draft or text'),onChange:async e=>{
    try{
     const f=e.target.files?.[0],input=e.currentTarget,originalState=getState();if(!f||f.size>2000000)throw Error('size');
     const text=await f.text();if(!input.isConnected||getCourse()!==c||getState()!==originalState)return;let d;

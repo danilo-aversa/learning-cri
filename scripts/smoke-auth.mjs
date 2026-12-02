@@ -1,3 +1,4 @@
+import {captureVisual} from './visual-audit.mjs';
 import assert from 'node:assert/strict';
 import {chromium} from 'playwright';
 import {createServer} from 'node:http';
@@ -33,6 +34,7 @@ try{
  await page.goto(base+'/#profile');
  await page.getByRole('link',{name:'Account cloud',exact:true}).click();
  await page.locator('#login-view').waitFor({state:'visible'});
+ await captureVisual(page,'account-signed-out');
  assert.equal(await page.evaluate(()=>typeof window.supabase?.createClient),'function');
  assert.equal(await page.locator('#account-view').isVisible(),false);
  await page.locator('#email').fill('qa@invalid.example');await page.locator('#password').fill('synthetic-only');

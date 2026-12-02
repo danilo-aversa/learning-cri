@@ -4,6 +4,7 @@ on:
     paths:
       - '.github/workflows/authenticated-local-qa.yml'
       - 'scripts/smoke-authenticated-local.mjs'
+      - 'scripts/visual-audit.mjs'
       - 'scripts/acceptance-sql.mjs'
       - 'supabase/tests/**'
       - 'supabase/migrations/**'
@@ -40,7 +41,9 @@ permissions:
 jobs:
   local-stack:
     runs-on: ubuntu-24.04
-    timeout-minutes: 25
+    timeout-minutes: 30
+    env:
+      CRI_VISUAL_AUDIT: '1'
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -76,6 +79,15 @@ jobs:
           . "$RUNNER_TEMP/supabase-local.env"
           set +a
           node scripts/smoke-authenticated-local.mjs
+      - name: Authenticated visual contact sheets and summary
+        if: always()
+        run: node scripts/visual-audit-report.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: visual-audit-authenticated
+          path: qa/visual-audit/
+          if-no-files-found: warn
       - name: Destroy local stack
         if: always()
         run: |

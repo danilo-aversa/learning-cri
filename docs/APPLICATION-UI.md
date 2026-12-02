@@ -162,3 +162,13 @@ Question, answers and explanation form one ordered content column; module and ta
 
 ### Assessment hardening (0.7.18)
 Local timed assessments preserve confirmed answers at overall expiry and do not reopen timed-out items; invalid response shapes are not scored. Local topic filters and recovery use all authored tags, with normalized exact matches, retaining existing deduplication. Cloud receipts are checked against the requested attempt, recorded response and terminal status; uncertain acknowledgements reconcile by reading rather than repeating writes. Resuming active shared practice opens the first unanswered item and displays recorded-answer progress without revealing correctness. No schema or RPC change.
+
+### Rendered visual audit
+
+`npm run build && npm run qa:visual` opens offline route families in desktop, mobile and dark desktop views. Each checkpoint produces a screenshot and a JSON inventory of computed styles, geometry and review findings under `qa/visual-audit/`. Stateful authenticated screens are captured within existing real-auth smoke paths with disposable synthetic data. Reports are advisory: a route fallback, square command or overflow is a review finding, not a claim that the page is aesthetically wrong. Existing targeted functional and visual assertions remain hard gates. The screenshot corpus requires visual review; unvisited routes and additional state variants must not be reported as checked.
+
+### Visual audit and empty personal library (0.7.19)
+
+The Playwright route audit captures rendered pages, computed UI metrics, full-page evidence where useful, and authenticated flows using synthetic data. Reports are CI artifacts; findings are advisory except for explicitly asserted regression tests. Empty bookmarks and recent views now use the same search options as their result lists and are tested from fresh browser contexts.
+
+The Studio file chooser is hidden until its explicit import command opens it; this avoids the management field width rules expanding a visually hidden input. Studio and its Reader Gallery alias are checked for horizontal overflow in all three audit configurations.
