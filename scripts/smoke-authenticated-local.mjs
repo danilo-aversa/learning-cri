@@ -302,7 +302,7 @@ try{
  assert.deepEqual(errors,[]);
  await page.setViewportSize({width:1280,height:800});
  // The course detail intentionally hides the parent Area docente navigation.
- await page.locator('.personal-course-detail-heading').getByRole('button',{name:'I miei corsi',exact:true}).click();
+ await page.locator('.page-heading').getByRole('button',{name:'I miei corsi',exact:true}).click();
  await menu.waitFor();
  await menu.getByRole('button',{name:'Compiti',exact:true}).click();
  await page.getByRole('heading',{name:'Documenti',exact:true}).waitFor();
