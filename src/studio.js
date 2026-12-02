@@ -189,7 +189,7 @@ export function createStudio(ctx){
    const mirror=h('span',{class:'studio-inline-mirror','aria-hidden':'true'});
    const fit=v=>{mirror.textContent=(v||label)+(v.endsWith('\n')?'\u200b':'')};
    const input=h('textarea',{class:'studio-inline-item',rows:1,maxlength:12000,'aria-label':label,placeholder:label,onFocus:()=>{captured=false},onInput:e=>{if(getCourse()!==c||drafts()[id]!==d)return;if(!captured){hist.push(d);captured=true;setStatus()}value[lang]=e.target.value;fit(e.target.value);persist(d)},...extra});
-   input.value=str(value);fit(input.value);return h('div',{class:'studio-inline-size'},mirror,input);
+   input.value=str(value);fit(input.value);return h('div',{class:'studio-inline-size','data-didactic-surface':'true'},mirror,input);
   }
   function itemControls(items,k,min=1){
    return h('div',{class:'studio-inline-controls'},

@@ -52,7 +52,7 @@ try{
  for(let i=0;i<50;i++){try{if((await fetch(base)).ok){ready=true;break}}catch{}await new Promise(r=>setTimeout(r,200))}
  assert.ok(ready,'offline portal available');
  browser=await chromium.launch({headless:true});
- for(const viewport of [{width:1280,height:800},{width:390,height:844}]){
+ for(const viewport of [{width:1280,height:800},{width:390,height:844},{width:320,height:780}]){
   const mobile=viewport.width<500;
   const context=await browser.newContext({viewport,locale:'en-GB',reducedMotion:'reduce',isMobile:mobile,hasTouch:mobile});
   const page=await context.newPage();const errors=[];page.on('pageerror',e=>errors.push(String(e)));
@@ -110,11 +110,11 @@ try{
    return result;
   };
   const editorPlain=await plainMeasure('editor');
-  const noClip=()=>page.locator('.studio-document .studio-inline-item').evaluateAll(fields=>fields.every(e=>e.scrollHeight<=e.clientHeight+2&&e.scrollWidth<=e.clientWidth+2));
+  const noClip=()=>page.locator('.studio-document .studio-inline-item').evaluateAll(fields=>fields.every(e=>e.closest('[data-didactic-surface]')&&parseFloat(getComputedStyle(e).borderTopWidth)===0&&parseFloat(getComputedStyle(e).borderBottomWidth)===0&&e.scrollHeight<=e.clientHeight+2&&e.scrollWidth<=e.clientWidth+2));
   assert.ok(await noClip(),'inline controls do not clip authored text');
   if(!mobile){
    await page.setViewportSize({width:390,height:844});
-   await page.waitForFunction(()=>[...document.querySelectorAll('.studio-document .studio-inline-item')].every(e=>e.scrollHeight<=e.clientHeight+2&&e.scrollWidth<=e.clientWidth+2));
+   await page.waitForFunction(()=>[...document.querySelectorAll('.studio-document .studio-inline-item')].every(e=>e.closest('[data-didactic-surface]')&&parseFloat(getComputedStyle(e).borderTopWidth)===0&&parseFloat(getComputedStyle(e).borderBottomWidth)===0&&e.scrollHeight<=e.clientHeight+2&&e.scrollWidth<=e.clientWidth+2));
    await page.setViewportSize(viewport);
    assert.ok(await noClip(),'inline fields reflow after a live resize without redraw');
   }
@@ -228,7 +228,7 @@ try{
    await page.locator('.studio-dropdown:popover-open').getByRole('button',{name:'Edit content',exact:true}).click();
    const dialog=page.locator('.studio-visual-dialog[open]');await dialog.waitFor();
    assert.ok(await dialog.evaluate(e=>e.getBoundingClientRect().width<=innerWidth&&e.scrollWidth<=e.clientWidth+2),'mobile config fits viewport');
-   await dialog.screenshot({path:directory+'/390-config-dialog.png',animations:'disabled'});
+   await dialog.screenshot({path:directory+'/'+viewport.width+'-config-dialog.png',animations:'disabled'});
    const eventIcon=dialog.getByRole('button',{name:'Choose icon',exact:true}).first();await eventIcon.click();
    const iconPanel=dialog.locator('.studio-visual-icon-panel:popover-open');await iconPanel.waitFor();
    // Native popover toggle positioning runs after the browser opens the top layer.
@@ -236,7 +236,7 @@ try{
    assert.ok(await iconPanel.evaluate(e=>{const r=e.getBoundingClientRect();return r.left>=0&&r.right<=innerWidth+1&&r.top>=0&&r.bottom<=innerHeight+1}),'icon picker fits viewport');
    await iconPanel.getByRole('searchbox').fill('notebook-pen');
    assert.equal(await iconPanel.locator('.studio-visual-icon-grid button:not([hidden])').count(),1);
-   await iconPanel.screenshot({path:directory+'/390-icon-picker.png',animations:'disabled'});
+   await iconPanel.screenshot({path:directory+'/'+viewport.width+'-icon-picker.png',animations:'disabled'});
    await page.keyboard.press('Escape');await iconPanel.waitFor({state:'hidden'});
    await dialog.getByRole('button',{name:'Return to lesson',exact:true}).click();
    await dialog.waitFor({state:'detached'});
