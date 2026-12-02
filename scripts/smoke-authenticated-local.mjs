@@ -774,21 +774,37 @@ try{
  await phone.locator('#controller').waitFor();
  await phone.locator('#current-preview iframe').waitFor();
  assert.equal(await phone.locator('#position').textContent(),await position.textContent());
+ // A second login by the same teacher must not take over a JWT-bound lease.
+ await live(teacher,'state',realSession.id,{},403);
+ await live(otherTeacher,'state',realSession.id,{},403);
+ // Observe actual successful responses to the owning presenter (not a different
+ // login, service role, or browser-side synthetic state). Never export JWTs.
+ const observeSession=predicate=>presenter.waitForResponse(async res=>{
+  if(res.url()!==base+'/rest/v1/rpc/cri_live_teacher'||!res.ok()||res.request().method()!=='POST'||res.request().postDataJSON()?.p_session!==realSession.id)return false;
+  const snapshot=await res.json().catch(()=>null);return snapshot?.id===realSession.id&&predicate(snapshot);
+ });
+ const advanced=observeSession(x=>x.index===1);
  await phone.locator('[data-command="next"]').click();
+ await advanced;
  await presenter.waitForFunction(()=>document.querySelector('.live-desktop-position')?.textContent?.startsWith('2 / '));
- assert.equal((await live(teacher,'state',realSession.id,{})).index,1);
- await phone.locator('#blank-switch').check();
+ await phone.waitForFunction(()=>document.querySelector('#position')?.textContent?.startsWith('2 / '));
+ const blackout=observeSession(x=>x.index===1&&x.blank===true);
+ await phone.locator('.live-switch').click();
+ await blackout;
  await projector.locator('.live-screen-content iframe').waitFor({state:'detached'});
- assert.equal((await live(teacher,'state',realSession.id,{})).blank,true);
- await phone.locator('#blank-switch').uncheck();
+ assert.ok(await phone.locator('#blank-switch').isChecked());
+ const restored=observeSession(x=>x.index===1&&x.blank===false);
+ await phone.locator('.live-switch').click();
+ await restored;
  await projector.locator('.live-screen-content iframe').waitFor();
- assert.equal((await live(teacher,'state',realSession.id,{})).blank,false);
+ assert.equal(await phone.locator('#blank-switch').isChecked(),false);
+ const revoked=observeSession(x=>x.phone==='none');
  await presenter.getByRole('button',{name:'Revoca smartphone',exact:true}).click();
+ await revoked;
  await phone.locator('#controller').waitFor({state:'hidden'});
- assert.equal((await live(teacher,'state',realSession.id,{})).phone,'none');
- const closed=projector.waitForEvent('close');
+ const ended=observeSession(x=>x.closed===true),closed=projector.waitForEvent('close');
  await acceptConfirm(presenter,presenter.getByRole('button',{name:'Termina sessione',exact:true}),/Terminare la sessione/);
- await presenter.waitForURL(/#lesson\//);await closed;
+ await ended;await presenter.waitForURL(/#lesson\//);await closed;
  await phoneContext.close();await presenterContext.close();
  assert.deepEqual(errorsAcceptance,[]);
  console.log('PASS real Classroom presenter, explicit projector, independent mobile pairing/approval, slide navigation, blackout, revocation and closure');
