@@ -83,3 +83,5 @@ Acceptance: identical structured component DOM and geometry at a common viewport
 ### Reader session integrity
 
 Reader resume normalizes the persisted snapshot against the actual lesson and questions. Preserve the contiguous completed prefix, valid canonical answer indices, recovery status and valid question/option permutations. Reject impossible future progress and answer indices, recover the first unanswered final question, and never reinterpret a final positional answer using a corrupt question permutation. Legacy snapshots without an explicit permutation retain authored order. This is local state repair, not a change to server grading, course completion history or the database schema.
+
+The modular `qa:lesson-canvas` browser suite imports a complete synthetic lesson through the actual Editor UI, compares all structured renderer variants at desktop and mobile widths, verifies equivalent visible matching answers and isolated formula trials, and records side-by-side screenshots for visual review. It does not publish or write production data.

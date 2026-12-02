@@ -37,6 +37,15 @@ jobs:
             qa/lesson-complete-a4.pdf
             qa/reader-components.pdf
           if-no-files-found: warn
+      - name: Editor and Reader structured canvas parity
+        if: success() || failure()
+        run: npm run qa:lesson-canvas
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: lesson-canvas-qa
+          path: qa/lesson-canvas/
+          if-no-files-found: warn
       - name: Homework offline browser smoke
         if: success() || failure()
         run: node scripts/smoke-homework.mjs
