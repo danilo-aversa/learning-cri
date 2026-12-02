@@ -85,7 +85,7 @@ test('settings and Wiki editor use the same application constructors',()=>{
 test('Course commands share one constructor; only header contrast and alignment are contextual',()=>{
  const fn=()=>{};const preview=ui.command('Anteprima',fn,false,'eye'),publish=ui.command('Pubblica',fn,false,'upload'),edit=ui.command('Modifica',fn,false,'pencil');
  assert.equal(preview.attrs.class,publish.attrs.class);assert.equal(edit.attrs.class,publish.attrs.class);
- const header=ui.headerCommand('Modifica',fn,'pencil');assert.match(header.attrs.class,/^btn teacher-command back-link header-command$/);assert.equal(header.attrs['data-expand-command'],'true');assert.equal(header.attrs['aria-label'],'Modifica');
+ const header=ui.headerCommand('Modifica',fn,'pencil');assert.equal(header.attrs.class,ui.command('Modifica',fn,false,'pencil').attrs.class);assert.equal(header.attrs['data-expand-command'],'true');assert.equal(header.attrs['aria-label'],'Modifica');
  const save=ui.submitCommand('Salva','save');assert.equal(save.attrs.type,'submit');assert.equal(save.attrs.onClick,null);assert.match(save.attrs.class,/primary/);
  const row=ui.endActions(preview,publish,save);assert.match(row.attrs.class,/actions-end/);assert.deepEqual(row.children,[preview,publish,save]);
  const css=read('styles/app.css');assert.doesNotMatch(css,/\.programme-edit-command|\.teacher-workspace \.teacher-command:not\(\.primary\):not\(\.back-link\)/);assert.match(css,/\.actions\.actions-end\{justify-content:flex-end/);
@@ -94,6 +94,6 @@ test('Course commands share one constructor; only header contrast and alignment 
 
 test('management and authoring toolbar adapters delegate to canonical buttons',()=>{
  for(const p of ['studio-rich.js','studio-visual.js','diagram-editor.js','live-cloud-ui.js']){const source=read('src/'+p);assert.match(source,/createApplicationUI\(\{h,icon\}\)/);assert.match(source,/ui\.iconButton\(/)}
- const header=ui.headerTextCommand('Aggiungi modulo',()=>{},'plus');assert.equal(header.attrs.class,'btn teacher-command back-link header-command');assert.equal(header.attrs['data-expand-command'],'false');assert.equal(header.attrs.class,ui.headerCommand('Aggiungi modulo',()=>{},'plus').attrs.class);
+ const header=ui.headerTextCommand('Aggiungi modulo',()=>{},'plus');assert.equal(header.attrs.class,'btn teacher-command');assert.equal(header.attrs['data-expand-command'],'false');assert.equal(header.attrs.class,ui.headerCommand('Aggiungi modulo',()=>{},'plus').attrs.class);
  const css=read('styles/app.css');assert.doesNotMatch(css,/\.teacher-detail \.actions \.btn\[aria-label\]/);assert.doesNotMatch(css,/\.teacher-workspace \.teacher-builder-section-head \.teacher-command/);
 });
