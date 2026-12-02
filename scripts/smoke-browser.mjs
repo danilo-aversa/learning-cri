@@ -206,7 +206,7 @@ try{
  assert.equal(await page.locator('.calendar-editor,.calendar-filter').count(),0);
  assert.equal(await page.locator('.calendar-event-row').count(),0);
  await gotoRendered('http://127.0.0.1:8765/#home');
- await button('Corsi').click();await button('Apri').click();await button('Apri').first().click();
+ await button('Corsi').click();await button('Apri').click();await page.locator('.lesson-open').first().waitFor();assert.equal(await page.locator('.lesson-row button').count(),0);await page.locator('.lesson-open').first().click();
  const firstDemoQ=demo.questions.find(q=>q.id===demo.lessons[0].blocks.find(b=>b.type==='question').ref);
  await page.locator('.quiz-options').first().locator('input[type=radio][value="'+((firstDemoQ.correct+1)%firstDemoQ.options.length)+'"]').check();await button('Verifica').click();
  await page.locator('.answer-outcome.failure').waitFor();await button('Riprova').click();

@@ -115,7 +115,7 @@ try{
  const failedSave=()=>page.waitForFunction(()=>document.querySelector('#cloud-progress-status')?.textContent.includes('Salvataggio cloud non riuscito'));
  const synced=()=>page.waitForFunction(()=>document.querySelector('#cloud-progress-status')?.textContent==='Avanzamento sincronizzato');
  const retry=page.getByRole('button',{name:'Riprova salvataggio',exact:true});
- await page.locator('.lesson-row').filter({hasText:'l1'}).getByRole('button',{name:'Apri',exact:true}).click();
+ await page.locator('.lesson-row').filter({hasText:'l1'}).locator('.lesson-open').click();
  await failedSave();assert.equal((await readerProgress()).length,0);assert.ok(await retry.isVisible());
  fault=null;await retry.click();await synced();
  const firstProgress=await readerProgress();assert.equal(firstProgress.length,1);assert.equal(firstProgress[0].payload.last,'l1');assert.deepEqual(firstProgress[0].payload.completed,[]);
