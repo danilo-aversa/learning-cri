@@ -4,6 +4,8 @@ on:
     paths:
       - '.github/workflows/authenticated-local-qa.yml'
       - 'scripts/smoke-authenticated-local.mjs'
+      - 'scripts/acceptance-sql.mjs'
+      - 'supabase/tests/**'
       - 'supabase/migrations/**'
       - 'supabase/functions/course-publish/**'
       - 'src/course-*.js'
@@ -56,6 +58,14 @@ jobs:
           node scripts/build-course-publisher.mjs
           cp -R dist-course-publisher/shared supabase/functions/course-publish/
           supabase start > "$RUNNER_TEMP/supabase-local-start.log" 2>&1 || { tail -n 40 "$RUNNER_TEMP/supabase-local-start.log"; exit 1; }
+      - name: Run transactional SQL acceptance and privacy gates
+        run: |
+          set -e
+          supabase status -o env > "$RUNNER_TEMP/supabase-local.env"
+          set -a
+          . "$RUNNER_TEMP/supabase-local.env"
+          set +a
+          node scripts/acceptance-sql.mjs
       - name: Run real Auth, API, publisher and Chromium
         run: |
           set -e
