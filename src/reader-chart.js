@@ -4,6 +4,7 @@ const NS="http://www.w3.org/2000/svg";
 export function lineChartScale(values){
  const max=Math.max(0,...values);
  if(!max)return {max:1,ticks:[0,1]};
+ if(max<1e-12)return {max,ticks:[0,max]};
  const raw=max/4,power=10**Math.floor(Math.log10(raw));
  const integer=values.every(Number.isInteger);
  const step=Math.max(integer?1:0,[1,2,2.5,5,10].map(n=>n*power).find(n=>n>=raw)||power*10);

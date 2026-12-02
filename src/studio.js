@@ -5,7 +5,7 @@ import {courseLanguages,contentLanguage} from './course-info.js?v=1';
 import {normalizedPoint,positionMarker} from "./image-hotspots.js?v=0.5.87";
 import {renderSequence} from "./reader-sequence.js?v=0.5.69";
 import {visualEditor} from "./studio-visual.js?v=visual-canvas1";
-import {renderVisual,renderReaderImage} from "./reader-visual.js?v=readable-chart1";
+import {renderVisual,renderReaderImage} from "./reader-visual.js?v=lesson-canvas5";
 import {componentGroups} from "./component-registry.js?v=0.5.95";
 import {diagramEditor} from "./diagram-editor.js?v=lesson-canvas3";
 import {renderComparison} from "./reader-comparison.js?v=0.5.30";
@@ -107,8 +107,8 @@ export function createStudio(ctx){
   const sourceOpts=()=>[['',tr('Seleziona fonte','Select source')],...Object.entries(resources().sources).map(([id,s])=>[id,str(s.title)||id])];
   const conceptOpts=()=>[['',tr('Seleziona concetto','Select concept')],...resources().concepts.map(c=>[c.id,termLabel(c)])];
   const questionOpts=()=>[['',tr('Seleziona domanda','Select question')],...resources().questions.map(q=>[q.id,optionLabel(q)])];
-  function gotoTab(tab){ui.visualConfig=null;ui.assessmentConfig=false;ui.tab=tab;ui.diagnostic=false;redraw()}
-  function goStep(s){ui.visualConfig=null;ui.assessmentConfig=false;ui.step=s.id;ui.tab='lesson';redraw()}
+  function gotoTab(tab){ui.visualConfig=null;ui.assessmentConfig=false;ui.assessmentRecovery=false;ui.tab=tab;ui.diagnostic=false;redraw()}
+  function goStep(s){ui.visualConfig=null;ui.assessmentConfig=false;ui.assessmentRecovery=false;ui.step=s.id;ui.tab='lesson';redraw()}
   const stepName=s=>str(s.title)||t('step_'+s.type);
   const blockName=type=>type==='diagram'?tr('Schema','Diagram'):visualTypes.has(type)?({timeline:tr('Linea del tempo','Timeline'),hierarchy:tr('Organigramma','Organisation chart'),flowchart:tr('Percorso decisionale','Decision path'),'site-plan':tr('Planimetria esplorabile','Explorable site plan'),formula:tr('Formula interattiva','Interactive formula'),'bar-chart':tr('Grafico quantitativo','Quantitative chart'),gallery:tr('Galleria','Gallery'),matching:tr('Esercizio di associazione','Matching exercise'),ordering:tr('Esercizio di riordinamento','Ordering exercise'),reference:tr('Riferimento documentale','Document reference'),classification:tr('Classificazione','Classification'),flashcards:tr('Schede di ripasso','Flashcards'),checklist:tr('Checklist','Checklist'),completion:tr('Completamento','Fill in the blank')})[type]||type:type==='rich'?tr('Testo','Text'):type==='heading'?tr('Titolo','Heading'):type==='list'?tr('Elenco','List'):type==='table'?tr('Tabella','Table'):type==='image'?tr('Immagine','Image'):t('block_'+type);
   function addStep(type){if(d.steps.length>=50)return ctx.notify(tr('Limite di 50 step raggiunto.','50-step limit reached.'));mutate(x=>{const s=createStep(type);if(type==='final'&&x.steps.some(y=>y.type==='final'))return;const last=x.steps.findIndex(y=>y.type==='final');x.steps.splice(last<0?x.steps.length:last,0,s);ui.step=s.id;ui.tab='lesson'})}
@@ -294,18 +294,18 @@ export function createStudio(ctx){
   }
 
   function questionSummary(id){const q=resources().questions.find(q=>q.id===id);return q?h('div',{class:'studio-question-summary'},h('strong',{},optionLabel(q)),h('p',{class:'small muted'},tr('Soluzione','Correct answer')+': '+str(q.options[q.correct])),small('Apri banca domande','Open question bank',()=>{ui.question=q.id;gotoTab('questions')},'clipboard-check')):null}
-  function checkpointConfig(){
+  function checkpointConfig(mutate){
    return stack(projectionToggle(step.classroomVisible!==false,v=>mutate(()=>{step.classroomVisible=v})),select(tr('Domanda','Question'),questionOpts(),step.question,v=>mutate(()=>step.question=v)),questionSummary(step.question),h('label',{class:'studio-check'},h('input',{type:'checkbox',checked:!!step.recovery,onChange:e=>mutate(()=>{if(e.target.checked)step.recovery={text:bi(),question:''};else delete step.recovery})}),tr('Percorso di recupero','Recovery path')),step.recovery?stack(textBox(tr('Spiegazione alternativa','Alternative explanation'),step.recovery,'text'),select(tr('Domanda di recupero','Recovery question'),questionOpts(),step.recovery.question,v=>mutate(()=>step.recovery.question=v)),questionSummary(step.recovery.question)):null,
    button('Crea una domanda','Create a question',()=>newQuestion('checkpoint'),'clipboard-check'));
   }
-  function finalConfig(){
+  function finalConfig(mutate){
    const selected=new Set(step.questions||[]);
    const filter=h('input',{type:'search','aria-label':tr('Cerca domande','Search questions'),placeholder:tr('Cerca domande','Search questions'),onInput:e=>{const needle=e.target.value.toLocaleLowerCase();list.querySelectorAll('.studio-question-option').forEach(el=>el.hidden=!el.textContent.toLocaleLowerCase().includes(needle))}});
    const list=h('div',{class:'studio-bank-list'},resources().questions.map(q=>h('label',{class:'studio-question-option'},h('input',{type:'checkbox',value:q.id,checked:selected.has(q.id),disabled:!selected.has(q.id)&&selected.size>=10,onChange:e=>mutate(()=>{if(e.target.checked){if(!step.questions.includes(q.id)&&step.questions.length<10)step.questions.push(q.id)}else {step.questions=step.questions.filter(id=>id!==q.id);if(step.classroomHiddenQuestions)step.classroomHiddenQuestions=step.classroomHiddenQuestions.filter(id=>id!==q.id)}})}),h('span',{},optionLabel(q)))));
    return stack(projectionToggle(step.classroomVisible!==false,v=>mutate(()=>{step.classroomVisible=v})),h('div',{class:'stack compact'},resources().questions.filter(q=>selected.has(q.id)).map(q=>h('div',{class:'studio-projection-question'},h('span',{},optionLabel(q)),projectionToggle(!(step.classroomHiddenQuestions||[]).includes(q.id),v=>mutate(()=>{const hidden=new Set(step.classroomHiddenQuestions||[]);if(v)hidden.delete(q.id);else hidden.add(q.id);step.classroomHiddenQuestions=[...hidden]}))))),h('p',{class:'muted'},tr('Le domande e le opzioni vengono mescolate all’avvio di ogni nuovo tentativo.','Questions and options are shuffled at the start of each new attempt.')),h('p',{},selected.size+' '+tr('domande selezionate','selected questions')),filter,list,button('Crea una domanda','Create a question',()=>newQuestion('final'),'clipboard-check',{disabled:selected.size>=10}));
   }
   function assessmentContent(){
-   const final=step.type==='final',ids=final?step.questions||[]:[step.question],pool=resources().questions;
+   const final=step.type==='final',recovering=!final&&ui.assessmentRecovery&&step.recovery,ids=final?step.questions||[]:[recovering?step.recovery.question:step.question],pool=resources().questions;
    const i=Math.max(0,Math.min(ids.length-1,ui.assessmentIndex?.[step.id]||0)),q=pool.find(x=>x.id===ids[i]);
    const open=()=>{ui.assessmentConfig=true;redraw()};
    const configureLabel=final?tr('Gestisci domande','Manage questions'):tr('Configura verifica','Configure checkpoint');
@@ -314,10 +314,10 @@ export function createStudio(ctx){
     const confirm=button(final?'Conferma risposta':'Verifica',final?'Confirm answer':'Check',()=>{},null,{disabled:true});
     const presented=ctx.questionPreview(q,str,'studio-question-'+step.id+'-'+i,()=>{confirm.disabled=false});
     confirm.addEventListener('click',()=>{confirm.disabled=true;presented.querySelectorAll('input').forEach(x=>x.checked=false)});
-    content=stack(final?h('p',{class:'muted final-question-position'},tr('Domanda','Question')+' '+(i+1)+' / '+ids.length):null,presented,actions(confirm));
+    content=stack(final?h('p',{class:'muted final-question-position'},tr('Domanda','Question')+' '+(i+1)+' / '+ids.length):null,recovering?h('h3',{},tr('Recupero','Recovery')):null,recovering?h('p',{class:'reader-paragraph'},str(step.recovery.text)):null,presented,actions(confirm));
    }else content=h('button',{type:'button',class:'studio-visual-incomplete',onClick:open},icon('clipboard-check'),h('span',{},configureLabel),icon('pencil'));
    const trigger=iconButton('Gestisci verifica','Manage assessment','ellipsis',()=>{},{'aria-label':configureLabel,class:'btn studio-icon-button studio-assessment-command'});
-   const menu=dropdown(trigger,[[[configureLabel,'pencil',open],[tr('Apri banca domande','Open question bank'),'clipboard-check',()=>{if(q)ui.question=q.id;gotoTab('questions')}]],final&&ids.length>1?[[tr('Domanda precedente','Previous question'),'chevron-left',()=>{(ui.assessmentIndex??={})[step.id]=i-1;redraw()},i===0],[tr('Domanda successiva','Next question'),'chevron-right',()=>{(ui.assessmentIndex??={})[step.id]=i+1;redraw()},i===ids.length-1]]:[]],configureLabel);
+   const menu=dropdown(trigger,[[[configureLabel,'pencil',open],[tr('Apri banca domande','Open question bank'),'clipboard-check',()=>{if(q)ui.question=q.id;gotoTab('questions')}]],!final&&step.recovery?[[recovering?tr('Mostra verifica','Show checkpoint'):tr('Mostra recupero','Show recovery'),'eye',()=>{ui.assessmentRecovery=!recovering;redraw()}]]:[],final&&ids.length>1?[[tr('Domanda precedente','Previous question'),'chevron-left',()=>{(ui.assessmentIndex??={})[step.id]=i-1;redraw()},i===0],[tr('Domanda successiva','Next question'),'chevron-right',()=>{(ui.assessmentIndex??={})[step.id]=i+1;redraw()},i===ids.length-1]]:[]],configureLabel);
    return h('div',{class:'studio-assessment-scene'},content,h('div',{class:'studio-assessment-tools'},trigger,menu));
   }
   function content(){
@@ -427,14 +427,22 @@ export function createStudio(ctx){
    queueMicrotask(()=>{if(visualDialog.isConnected&&ui.visualConfig===configured.id){visualDialog.showModal();visualDialog.scrollTop=ui.visualConfigScroll||0}});
   }else if(ui.visualConfig)ui.visualConfig=null;
   let assessmentDialog=null;
+  const assessmentMutate=(fn,refresh=true)=>{
+   if(assessmentDialog?.isConnected){
+    const active=document.activeElement;
+    ui.assessmentScroll=assessmentDialog.scrollTop;
+    ui.assessmentFocus=active?.matches('.studio-question-option input')?active.value:null;
+   }
+   mutate(fn,refresh);
+  };
   if(selected&&ui.assessmentConfig&&['checkpoint','final'].includes(step.type)){
    const title=step.type==='final'?tr('Gestisci domande','Manage questions'):tr('Configura verifica','Configure checkpoint');
-   const close=()=>{ui.assessmentConfig=false;redraw();requestAnimationFrame(()=>document.querySelector('.studio-assessment-command')?.focus({preventScroll:true}))};
+   const close=()=>{ui.assessmentConfig=false;ui.assessmentScroll=0;ui.assessmentFocus=null;redraw();requestAnimationFrame(()=>document.querySelector('.studio-assessment-command')?.focus({preventScroll:true}))};
    assessmentDialog=h('dialog',{class:'studio-visual-dialog studio-assessment-dialog','aria-label':title,onCancel:e=>{e.preventDefault();close()}},
     h('header',{class:'studio-visual-dialog-header'},h('h2',{},title),iconButton('Chiudi','Close','x',close)),
-    h('div',{class:'studio-assessment-config'},step.type==='final'?finalConfig():checkpointConfig()),
+    h('div',{class:'studio-assessment-config'},step.type==='final'?finalConfig(assessmentMutate):checkpointConfig(assessmentMutate)),
     h('footer',{class:'studio-visual-dialog-footer'},button('Torna alla lezione','Return to lesson',close,'check')));
-   queueMicrotask(()=>{if(assessmentDialog.isConnected&&ui.assessmentConfig)assessmentDialog.showModal()});
+   queueMicrotask(()=>{if(assessmentDialog.isConnected&&ui.assessmentConfig){assessmentDialog.showModal();const active=[...assessmentDialog.querySelectorAll('.studio-question-option input')].find(x=>x.value===ui.assessmentFocus);active?.focus({preventScroll:true});assessmentDialog.scrollTop=ui.assessmentScroll||0}});
   }
   const title=field(withLang(tr('Titolo lezione','Lesson title')),str(d.title),v=>{d.title[lang]=v;persist(d)},{attrs:{id:'studio-lesson-title',placeholder:tr('Lezione senza titolo','Untitled lesson'),maxlength:12000}});
   // The field's accessible name replaces the former duplicated heading/label.

@@ -22,11 +22,13 @@ classification.groups.forEach((g,i)=>{g.title=bi('Gruppo '+(i+1),'Group '+(i+1))
 const matching={...createBlock('matching'),title:bi('Risposte equivalenti','Equivalent visible answers'),pairs:[{id:'one',prompt:bi('Prima','First'),answer:bi('Uno','Shared answer')},{id:'two',prompt:bi('Seconda','Second'),answer:bi('Due','Shared answer')}]};
 const blocks=[...visualSamples().filter(b=>visualTypes.has(b.type)&&b.type!=='diagram'),flow,classification,matching].map((b,i)=>({...b,id:'qa-visual-'+i}));
 assert.deepEqual(new Set(blocks.map(b=>b.type)),new Set([...visualTypes].filter(t=>t!=='diagram')),'every structured type except direct diagram workspace');
-d.steps[0].blocks=blocks;
+const imageBlocks=visualSamples().filter(b=>b.type==='image').map((b,i)=>({...b,id:'qa-image-'+i}));
+assert.equal(imageBlocks.length,2);
+d.steps[0].blocks=[...blocks,...imageBlocks];
 assert.deepEqual(diagnose(demo,d).filter(x=>x.severity==='error'),[]);
 for(const block of blocks)for(const lang of ['it','en'])assert.ok(visualPreviewBlock(block,lang,{...demo.sources,...d.sources}),block.type+' '+lang);
 const fixture=JSON.stringify(d);
-assert.equal(parseDraft(fixture,demo).steps[0].blocks.length,blocks.length,'fixture accepted by draft importer');
+assert.equal(parseDraft(fixture,demo).steps[0].blocks.length,blocks.length+imageBlocks.length,'fixture accepted by draft importer');
 const directory='qa/lesson-canvas';
 await mkdir(directory,{recursive:true});
 const server=spawn('python3',['-m','http.server','8766','--directory','dist'],{stdio:'ignore'});
@@ -74,6 +76,45 @@ try{
    return metrics;
   };
   const editor=await measure(canvas,'editor');
+  const media=page.locator('.studio-block-body[data-block-type=image] > figure');
+  assert.equal(await media.count(),2,'images render as Reader figures, not forms');
+  assert.equal(await page.locator('.studio-document input[type=file]').count(),0);
+  const mediaSize=async items=>{
+   const rects=[];
+   for(let i=0;i<2;i++){
+    const el=items.nth(i);await el.scrollIntoViewIfNeeded();
+    await el.locator('img').evaluateAll(async images=>{for(const image of images)await image.decode()});
+    rects.push(await el.evaluate(e=>{const r=e.getBoundingClientRect();return {w:r.width,h:r.height,caption:e.querySelector('figcaption').textContent}}));
+   }
+   return rects;
+  };
+  const editorMedia=await mediaSize(media);
+  const initialSnapshot=await page.evaluate(()=>localStorage.getItem('learning-cri-v01'));
+  const picture=page.locator('.studio-block-body[data-block-type=image]').last();
+  await picture.locator('xpath=..').locator('.studio-block-command').click();
+  await page.locator('.studio-dropdown:popover-open').getByRole('button',{name:'Edit content',exact:true}).click();
+  const imageConfig=page.locator('.studio-visual-dialog[open]');await imageConfig.waitFor();
+  assert.equal(await imageConfig.locator('input[type=file]').count(),1);
+  assert.ok(await imageConfig.getByLabel('Caption',{exact:true}).inputValue());
+  assert.equal(await imageConfig.locator('.studio-hotspot-map').count(),1);
+  await imageConfig.getByRole('button',{name:'Return to lesson',exact:true}).click();
+  assert.equal(await page.evaluate(()=>localStorage.getItem('learning-cri-v01')),initialSnapshot);
+  // Inspect the actual final question scene, then open its configuration.
+  await page.locator('.studio-step-row').last().click();
+  const assessment=page.locator('.studio-document .studio-assessment-scene');
+  assert.equal(await assessment.locator('.quiz-options').count(),1);
+  assert.equal(await assessment.locator('.studio-question-option').count(),0);
+  await assessment.locator('.quiz-options input[type=radio]').first().check();
+  await assessment.getByRole('button',{name:'Confirm answer',exact:true}).click();
+  assert.equal(await page.evaluate(()=>localStorage.getItem('learning-cri-v01')),initialSnapshot);
+  await assessment.locator('.studio-assessment-command').click();
+  await page.locator('.studio-dropdown:popover-open').getByRole('button',{name:'Manage questions',exact:true}).click();
+  const config=page.locator('.studio-assessment-dialog[open]');await config.waitFor();
+  assert.equal(await config.locator('.studio-question-option input:checked').count(),3);
+  await config.screenshot({path:directory+'/'+viewport.width+'-assessment-config.png',animations:'disabled'});
+  await config.getByRole('button',{name:'Return to lesson',exact:true}).click();
+  await page.locator('.studio-step-row').first().click();
+  console.log('PASS image configuration and final question scene at '+viewport.width+'px');
   // Preview interactions must never alter authored formula defaults or draft state.
   const snapshot=await page.evaluate(()=>localStorage.getItem('learning-cri-v01'));
   const formula=canvas.filter({has:page.locator('.visual-formula-result')}).first();
@@ -103,6 +144,13 @@ try{
   const actual=page.locator('.screen-only .reader-step[data-reader-step] .reader-step-content > .reader-visual');
   assert.equal(await actual.count(),blocks.length);
   const learner=await measure(actual,'reader');
+  const learnerMedia=await mediaSize(page.locator('.screen-only .reader-step[data-reader-step] .reader-step-content > figure'));
+  for(let i=0;i<2;i++){
+   assert.equal(learnerMedia[i].caption,editorMedia[i].caption);
+   assert.ok(Math.abs(learnerMedia[i].w-editorMedia[i].w)<2,'image width matches');
+   assert.ok(Math.abs(learnerMedia[i].h-editorMedia[i].h)<3,'image height matches');
+  }
+  console.log('PASS image/hotspot Reader geometry at '+viewport.width+'px');
   for(let i=0;i<blocks.length;i++){
    const a=editor[i],b=learner[i];
    assert.equal(a.type,b.type);assert.equal(a.title,b.title);
@@ -111,7 +159,7 @@ try{
   }
   assert.equal(await page.evaluate(()=>localStorage.getItem('learning-cri-v01')),snapshot,'Reader preview isolated from learner progress');
   assert.deepEqual(errors,[]);
-  report.push({viewport,types:blocks.map(b=>b.type),editor,learner});
+  report.push({viewport,types:blocks.map(b=>b.type),editor,learner,editorMedia,learnerMedia});
   console.log('PASS lesson canvas parity: '+blocks.length+' visual variants at '+viewport.width+'px; interactive trials isolated');
   await context.close();
  }

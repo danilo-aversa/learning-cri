@@ -2707,7 +2707,7 @@ ol.content-list{list-style-type:decimal}
  .reader-image-carousel .gallery-slide-content>.reader-image{gap:var(--space-2)}
  .reader-image-carousel .gallery-slide-navigation{margin-block-start:var(--space-1)}
  .reader-chart-legend li strong{font-variant-numeric:tabular-nums}
- .visual-org-tree .visual-org-node strong{overflow-wrap:normal;word-break:normal;hyphens:auto}
+ .visual-org-tree .visual-org-node strong{overflow-wrap:anywhere;word-break:normal;hyphens:auto}
  .visual-org-tree .visual-org-node p{overflow-wrap:anywhere}
  @container lesson-content (max-width:34rem){
   .visual-org-tree,.visual-org-tree ul.visual-org-children{display:grid;inline-size:100%;min-inline-size:0;justify-content:stretch;gap:var(--space-2)}
