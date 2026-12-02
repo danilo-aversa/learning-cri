@@ -26,11 +26,22 @@ const blocks=[...visualSamples().filter(b=>visualTypes.has(b.type)&&b.type!=='di
 assert.deepEqual(new Set(blocks.map(b=>b.type)),new Set([...visualTypes].filter(t=>t!=='diagram')),'every structured type except direct diagram workspace');
 const imageBlocks=visualSamples().filter(b=>b.type==='image').map((b,i)=>({...b,id:'qa-image-'+i}));
 assert.equal(imageBlocks.length,2);
-d.steps[0].blocks=[...blocks,...imageBlocks];
+// Ordinary, directly edited blocks must reflow like their Reader equivalents.
+const longText=bi('Descrizione più lunga, con parole che vanno a capo e un testo di esempio per la tabella.','A deliberately long description with enough words to wrap across several lines in the lesson.');
+const multiline=bi('Prima riga\nSeconda riga\nTerza riga','First line\nSecond line\nThird line');
+const ordinary=[
+ { ...createBlock('list'),id:'qa-unordered',items:[bi('Breve','Short'),longText,multiline],ordered:false },
+ { ...createBlock('list'),id:'qa-ordered',items:[longText,multiline],ordered:true },
+ { ...createBlock('table'),id:'qa-table',columns:[bi('ID','ID'),bi('Descrizione','Description')],rows:[[bi('A','A'),longText],[bi('B','B'),multiline]] },
+ { ...createBlock('sequence'),id:'qa-sequence',items:[bi('Inizio','Start'),longText,multiline] },
+ { ...createBlock('key-points'),id:'qa-key-points',items:[longText,multiline] },
+ { ...createBlock('recap'),id:'qa-recap',items:[bi('Sintesi','Summary'),multiline] }
+];
+d.steps[0].blocks=[...blocks,...imageBlocks,...ordinary];
 assert.deepEqual(diagnose(demo,d).filter(x=>x.severity==='error'),[]);
 for(const block of blocks)for(const lang of ['it','en'])assert.ok(visualPreviewBlock(block,lang,{...demo.sources,...d.sources}),block.type+' '+lang);
 const fixture=JSON.stringify(d);
-assert.equal(parseDraft(fixture,demo).steps[0].blocks.length,blocks.length+imageBlocks.length,'fixture accepted by draft importer');
+assert.equal(parseDraft(fixture,demo).steps[0].blocks.length,blocks.length+imageBlocks.length+ordinary.length,'fixture accepted by draft importer');
 const directory='qa/lesson-canvas';
 await mkdir(directory,{recursive:true});
 const server=spawn('python3',['-m','http.server','8766','--directory','dist'],{stdio:'ignore'});
@@ -78,6 +89,35 @@ try{
    return metrics;
   };
   const editor=await measure(canvas,'editor');
+  const plainSpecs=[
+   ['qa-unordered','ul.reader-content-list','li'],
+   ['qa-ordered','ol.reader-content-list','li'],
+   ['qa-table','.reader-table','th,td'],
+   ['qa-sequence','.reader-sequence','.sequence-piece'],
+   ['qa-key-points','.block-key-points .reader-list','li'],
+   ['qa-recap','.block-recap .reader-list','li']
+  ];
+  const plainMeasure=async mode=>{
+   const result=[];
+   for(const [id,selector,items] of plainSpecs){
+    const scope=mode==='editor'?page.locator('[data-studio-block="'+id+'"] .studio-block-body'):page.locator('.screen-only .reader-step[data-reader-step] .reader-step-content');
+    const el=scope.locator(selector);await el.scrollIntoViewIfNeeded();
+    const geometry=await el.locator(items).evaluateAll(nodes=>nodes.map(n=>{const r=n.getBoundingClientRect();return {w:r.width,h:r.height}}));
+    assert.ok(geometry.length&&geometry.every(g=>g.w>0&&g.h>0),id+' readable geometry '+mode);
+    result.push({id,geometry});
+    await el.screenshot({path:directory+'/'+viewport.width+'-'+mode+'-'+id+'.png',animations:'disabled'});
+   }
+   return result;
+  };
+  const editorPlain=await plainMeasure('editor');
+  const noClip=()=>page.locator('.studio-document .studio-inline-item').evaluateAll(fields=>fields.every(e=>e.scrollHeight<=e.clientHeight+2&&e.scrollWidth<=e.clientWidth+2));
+  assert.ok(await noClip(),'inline controls do not clip authored text');
+  if(!mobile){
+   await page.setViewportSize({width:390,height:844});
+   await page.waitForFunction(()=>[...document.querySelectorAll('.studio-document .studio-inline-item')].every(e=>e.scrollHeight<=e.clientHeight+2&&e.scrollWidth<=e.clientWidth+2));
+   await page.setViewportSize(viewport);
+   assert.ok(await noClip(),'inline fields reflow after a live resize without redraw');
+  }
   const media=page.locator('.studio-block-body[data-block-type=image] > figure');
   assert.equal(await media.count(),2,'images render as Reader figures, not forms');
   assert.equal(await page.locator('.studio-document input[type=file]').count(),0);
@@ -206,6 +246,15 @@ try{
   const actual=page.locator('.screen-only .reader-step[data-reader-step] .reader-step-content > .reader-visual');
   assert.equal(await actual.count(),blocks.length);
   const learner=await measure(actual,'reader');
+  const readerPlain=await plainMeasure('reader');
+  for(let i=0;i<plainSpecs.length;i++){
+   const a=editorPlain[i],b=readerPlain[i];assert.equal(a.id,b.id);assert.equal(a.geometry.length,b.geometry.length);
+   for(let j=0;j<a.geometry.length;j++){
+    assert.ok(Math.abs(a.geometry[j].w-b.geometry[j].w)<2,a.id+' item width parity at '+viewport.width+'px');
+    assert.ok(Math.abs(a.geometry[j].h-b.geometry[j].h)<3,a.id+' item height parity at '+viewport.width+'px');
+   }
+  }
+  console.log('PASS ordinary list/table/sequence/recap geometry at '+viewport.width+'px');
   const learnerMedia=await mediaSize(page.locator('.screen-only .reader-step[data-reader-step] .reader-step-content > figure'));
   for(let i=0;i<2;i++){
    assert.equal(learnerMedia[i].caption,editorMedia[i].caption);
@@ -221,7 +270,7 @@ try{
   }
   assert.equal(await page.evaluate(()=>localStorage.getItem('learning-cri-v01')),snapshot,'Reader preview isolated from learner progress');
   assert.deepEqual(errors,[]);
-  report.push({viewport,types:blocks.map(b=>b.type),editor,learner,editorMedia,learnerMedia});
+  report.push({viewport,types:blocks.map(b=>b.type),editor,learner,editorMedia,learnerMedia,editorPlain,readerPlain});
   console.log('PASS lesson canvas parity: '+blocks.length+' visual variants at '+viewport.width+'px; interactive trials isolated');
   await context.close();
  }

@@ -183,9 +183,13 @@ export function createStudio(ctx){
   // Inline editors share the semantic layout of their Reader renderers.
   function inlineItem(value,label,extra={}){
    let captured=false;
-   const input=h('textarea',{class:'studio-inline-item',rows:1,maxlength:12000,'aria-label':label,placeholder:label,onFocus:()=>{captured=false},onInput:e=>{if(getCourse()!==c||drafts()[id]!==d)return;if(!captured){hist.push(d);captured=true;setStatus()}value[lang]=e.target.value;persist(d);fit()},...extra});
-   function fit(){input.style.height='auto';const line=parseFloat(getComputedStyle(input).lineHeight)||24;input.style.height=Math.max(input.scrollHeight,line)+'px'}
-   input.value=str(value);requestAnimationFrame(()=>{if(input.isConnected)fit()});return input;
+   // Size the scene from normal-flow text, as the Reader does. An absolute
+   // textarea inherits that geometry without contributing its native intrinsic
+   // width or requiring per-frame height measurements on resize.
+   const mirror=h('span',{class:'studio-inline-mirror','aria-hidden':'true'});
+   const fit=v=>{mirror.textContent=(v||label)+(v.endsWith('\n')?'\u200b':'')};
+   const input=h('textarea',{class:'studio-inline-item',rows:1,maxlength:12000,'aria-label':label,placeholder:label,onFocus:()=>{captured=false},onInput:e=>{if(getCourse()!==c||drafts()[id]!==d)return;if(!captured){hist.push(d);captured=true;setStatus()}value[lang]=e.target.value;fit(e.target.value);persist(d)},...extra});
+   input.value=str(value);fit(input.value);return h('div',{class:'studio-inline-size'},mirror,input);
   }
   function itemControls(items,k,min=1){
    return h('div',{class:'studio-inline-controls'},
