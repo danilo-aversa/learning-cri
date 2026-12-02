@@ -332,9 +332,10 @@ try{
   await readerHotspot.locator('.hotspot-choice').last().click();assert.match(await readerHotspot.locator('.hotspot-detail').innerText(),/Area B/);
   await readerHotspot.locator('.hotspot-close').click();
   console.log('PASS overlapping hotspot accessibility and image geometry at '+viewport.width+'px');
-  const plan=page.locator('.reader-visual[data-visual="site-plan"]').first();
+  const plan=actual.filter({has:page.locator('.visual-plan-grid')});
   await plan.locator('.visual-plan-accordion summary').click();
   const area=plan.locator('.visual-plan-index-button').first();
+  assert.match(await area.getAttribute('aria-label'),/^Select area /);
   await area.click();assert.equal(await area.getAttribute('aria-pressed'),'true');
   assert.equal(await plan.locator('.visual-zone').first().getAttribute('aria-pressed'),'true');
   assert.ok(await plan.locator('.visual-plan-info').isVisible());

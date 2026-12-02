@@ -61,7 +61,7 @@ export function renderVisual(b,{h,loc,icon,language,sourceDisclosure,printing=fa
   grid.style.gridTemplateRows="repeat("+b.rows+",minmax(var(--visual-plan-cell),auto))";
   const legend=h("ol",{class:"visual-plan-legend"},b.zones.map((z,i)=>{
    const label=(i+1)+". "+loc(z.title);
-   const name=printing?h("strong",{},label):h("button",{type:"button",class:"visual-plan-index-button","aria-pressed":"false",onClick:()=>select(i)},h("strong",{},label));
+   const name=printing?h("strong",{},label):h("button",{type:"button",class:"visual-plan-index-button","aria-label":tr("Seleziona area ","Select area ")+label,"aria-pressed":"false",onClick:()=>select(i)},h("strong",{},label));
    if(!printing)indexButtons.push(name);
    return h("li",{},name,h("p",{},loc(z.text)));
   }));
