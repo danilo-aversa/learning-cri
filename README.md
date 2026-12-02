@@ -323,3 +323,7 @@ See [Application UI contracts](docs/APPLICATION-UI.md). Run `npm run ui:sync` to
 ## Lesson experience 0.7.4
 
 Reader and Studio share the first didactic polish pass: native horizontal stepper, readable tables, adaptive sequences, static warnings, neutral comparisons, more directly labelled charts and response-specific formative practice feedback. See [Application UI contracts](docs/APPLICATION-UI.md). No course schema or database changes.
+
+## Unified programme 0.7.5
+
+Teachers view and edit their programme in a single course page using the header switch. Turning editing off saves the draft, without publishing. See [Application UI contracts](docs/APPLICATION-UI.md).

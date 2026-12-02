@@ -280,16 +280,58 @@ try{
  const disclosure=page.locator('.programme-module-disclosure').first();await disclosure.locator('summary').click();await page.locator('.programme-module-disclosure[open]').first().waitFor();await disclosure.locator('.teacher-module-lessons').waitFor({state:'visible'});await disclosure.locator('summary').click();await disclosure.locator('.teacher-module-lessons').waitFor({state:'hidden'});
  assert.equal(await page.getByText('Lingua principale',{exact:true}).count(),0);assert.equal(await page.getByText('Dati del corso',{exact:true}).count(),0);
  await page.getByRole('button',{name:'Crea un’edizione',exact:true}).click();await page.getByRole('textbox',{name:'Nome edizione',exact:true}).waitFor();await page.locator('.teacher-programme-section .personal-edition-create').getByRole('button',{name:'Annulla',exact:true}).click();
- const previewButton=page.getByRole('button',{name:'Anteprima',exact:true}),editButton=page.getByRole('button',{name:'Modifica programma',exact:true});assert.ok(await previewButton.evaluate(e=>e.classList.contains('teacher-command')));assert.equal(await editButton.getAttribute('class'),await previewButton.getAttribute('class'));assert.equal(await editButton.getAttribute('data-expand-command'),'true');assert.equal(await previewButton.evaluate(e=>getComputedStyle(e.parentElement).justifyContent),'flex-end');
- // Compare the REAL Programme controls, not only synthetic gallery specimens.
- const actualButtonStyle=locator=>locator.evaluate(e=>{const s=getComputedStyle(e),r=e.getBoundingClientRect();return {height:r.height,width:r.width,color:s.color,background:s.backgroundColor,border:s.borderTopColor,borderWidth:s.borderTopWidth,font:s.fontSize,weight:s.fontWeight,line:s.lineHeight,radius:s.borderTopLeftRadius,padding:s.paddingInlineStart+' '+s.paddingInlineEnd,gap:s.columnGap,shadow:s.boxShadow,icon:e.querySelector('.icon')?.getBoundingClientRect().width}});
- await page.mouse.move(0,0);await page.waitForTimeout(300);
- const collapsed=await actualButtonStyle(editButton),previewIdle=await actualButtonStyle(previewButton);for(const key of ['height','color','background','border','borderWidth','font','weight','line','radius','shadow','icon'])assert.equal(collapsed[key],previewIdle[key],'Programme collapsed Edit and Preview '+key);assert.ok(Math.abs(collapsed.width-collapsed.height)<2,'Edit is circular at rest');
- await previewButton.hover();await page.waitForTimeout(300);const previewHover=await actualButtonStyle(previewButton);
- await editButton.hover();await page.waitForFunction(()=>{const e=document.querySelector('[aria-label="Modifica programma"]'),r=e?.getBoundingClientRect();return r&&r.width>r.height+10});await page.waitForTimeout(300);
- const editHover=await actualButtonStyle(editButton);for(const key of Object.keys(previewHover))if(key!=='width')assert.equal(editHover[key],previewHover[key],'Programme actual Edit and Preview '+key);assert.ok(editHover.width>editHover.height);
- console.log('PASS actual Programme button parity '+JSON.stringify({collapsed,previewIdle,previewHover,editHover}));
- await editButton.click();
+ const previewButton=page.getByRole('button',{name:'Anteprima',exact:true}),editSwitch=page.getByRole('switch',{name:'Modifica programma',exact:true});
+ assert.ok(await previewButton.evaluate(e=>e.classList.contains('teacher-command')));
+ assert.equal(await previewButton.evaluate(e=>getComputedStyle(e.parentElement).justifyContent),'flex-end');
+ assert.equal(await editSwitch.isChecked(),false);
+ const programmeRoute=new URL(page.url()).hash;
+ const headingBefore=await sectionHeight();
+ await sectionHeader().evaluate(el=>el.dataset.qaProgrammeHeader='stable');
+ await tools.evaluate(el=>el.dataset.qaCourseStepper='stable');
+ await disclosure.locator('summary').click();
+ await editSwitch.check();
+ await page.locator('.teacher-editor-form').waitFor();
+ assert.equal(new URL(page.url()).hash,programmeRoute,'edit never changes route');
+ assert.equal(await sectionHeader().getAttribute('data-qa-programme-header'),'stable');
+ assert.equal(await tools.getAttribute('data-qa-course-stepper'),'stable');
+ assert.ok(Math.abs((await sectionHeight())-headingBefore)<.5,'same Programme header height while editing');
+ assert.equal(await page.locator('.teacher-builder-bar').count(),0,'no duplicate editor heading');
+ assert.equal(await page.locator('.teacher-module-toggle').first().getAttribute('aria-expanded'),'true','open module stays open when enabling editing');
+ assert.equal(await page.locator('.personal-program-static').count(),0,'only one programme content region');
+ // Save-and-lock persists edits without publishing and keeps the existing page chrome.
+ const originalDescription=await page.locator('#teacher-description').inputValue();
+ const changedDescription=originalDescription+' QA switch';
+ await page.locator('#teacher-description').fill(changedDescription);
+ await editSwitch.uncheck();
+ await page.locator('.personal-program-static').waitFor();
+ assert.equal(await editSwitch.isChecked(),false);
+ assert.equal(new URL(page.url()).hash,programmeRoute);
+ assert.equal(await sectionHeader().getAttribute('data-qa-programme-header'),'stable');
+ assert.equal(await disclosure.getAttribute('open'),'','expanded module remains open in read mode');
+ assert.ok((await page.locator('.personal-program-data').innerText()).includes(changedDescription),'read-only programme reflects saved draft');
+ assert.equal(await page.locator('.teacher-editor-form').count(),0);
+ await editSwitch.check();await page.locator('#teacher-description').waitFor();
+ assert.equal(await page.locator('#teacher-description').inputValue(),changedDescription,'reopening uses cloud-saved values');
+ // Inject one rejected CAS write; the switch must stay on with unsaved edits intact.
+ const isSave=url=>url.pathname.endsWith('/rpc/cri_teacher_save_draft');
+ await page.route(isSave,route=>route.fulfill({status:409,contentType:'application/json',body:JSON.stringify({code:'40001',message:'synthetic save refusal'})}));
+ try{
+  await page.locator('#teacher-description').fill(originalDescription);
+  await editSwitch.uncheck();
+  await page.locator('.teacher-builder-status').filter({hasText:/Operazione non riuscita|revisione è cambiata/i}).waitFor();
+  assert.equal(await editSwitch.isChecked(),true,'failed save keeps editing enabled');
+  assert.equal(await page.locator('#teacher-description').inputValue(),originalDescription,'failed save keeps typed content');
+ }finally{await page.unroute(isSave)}
+ await editSwitch.uncheck();await page.locator('.personal-program-static').waitFor();
+ assert.equal(await editSwitch.isChecked(),false);
+ await editSwitch.check();await page.locator('.teacher-editor-form').waitFor();
+ for(const width of [1280,390,320]){
+  await page.setViewportSize({width,height:900});
+  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=document.documentElement.clientWidth+2),'unified programme editor has no page overflow '+width);
+  assert.ok(await editSwitch.evaluate(el=>{const r=el.getBoundingClientRect();return r.width>0&&r.left>=0&&r.right<=innerWidth+1}));
+ }
+ await page.setViewportSize({width:1280,height:900});
+ console.log('PASS unified Programme switch, stable chrome, module disclosure, persisted save, failed save and responsive bounds');
  await page.locator('.teacher-builder-footer').waitFor();
  assert.equal(await page.locator('.teacher-builder-bar button[type=submit]').count(),0);
  assert.equal(await page.locator('.teacher-builder-footer .actions-end').evaluate(e=>getComputedStyle(e).justifyContent),'flex-end');
@@ -347,7 +389,8 @@ try{
  await leave.getByRole('button',{name:'Salva',exact:true}).click();
  await page.locator('.teacher-editor-form').waitFor();
  console.log('PASS teacher Studio icon toolbar, cancel, discard, save in place and save on exit');
- await page.getByRole('button',{name:'Torna al corso',exact:true}).click();
+ assert.equal(new URL(page.url()).hash,programmeRoute,'lesson editor returns to the same programme');
+ await editSwitch.uncheck();await page.locator('.personal-program-static').waitFor();
  await tools.getByRole('button',{name:'Programma',exact:true}).waitFor();
  for(const width of [1280,768,390,320]){await page.setViewportSize({width,height:800});assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=document.documentElement.clientWidth+2),'teacher responsive overflow '+width)}
  assert.deepEqual(errors,[]);
@@ -670,7 +713,7 @@ try{
  await creation.getByRole('button',{name:'Crea corso',exact:true}).click();
  await t.waitForURL(/#teacher\/course\//);
  const authoredCourseId=new URL(t.url()).hash.split('/')[2];
- await t.getByRole('button',{name:'Modifica programma',exact:true}).click();
+ await t.getByRole('switch',{name:'Modifica programma',exact:true}).check();
  const editor=t.locator('.teacher-editor-form');await editor.waitFor();
  assert.equal(await editor.locator('#teacher-title').inputValue(),newTitle);
  await editor.locator('#teacher-description').fill('Corso sintetico per il collaudo di authoring.');
@@ -734,8 +777,8 @@ try{
  await t.getByRole('dialog',{name:'Salvare le modifiche?'}).getByRole('button',{name:'Salva',exact:true}).click();
  await editor.locator('.teacher-validation-ready').waitFor();
  // Reopen the persisted course rather than relying on browser-local editor state.
- await editor.getByRole('button',{name:'Torna al corso',exact:true}).click();
- await t.getByRole('button',{name:'Modifica programma',exact:true}).click();
+ await t.getByRole('switch',{name:'Modifica programma',exact:true}).uncheck();await t.locator('.personal-program-static').waitFor();
+ await t.getByRole('switch',{name:'Modifica programma',exact:true}).check();
  await editor.locator('.teacher-validation-ready').waitFor();
  const publicationResponse=t.waitForResponse(res=>res.url()===publisherUrl&&res.request().method()==='POST');
  await acceptConfirm(t,editor.getByRole('button',{name:'Pubblica',exact:true}),/Confermi che il materiale è autorizzato/);
@@ -752,8 +795,7 @@ try{
  assert.deepEqual(authoredUnits[0].reader.steps.map(s=>s.type),['theory','checkpoint','recap','final']);
  assert.equal(authoredUnits[0].reader.steps.at(-1).questions.length,3);
  assert.deepEqual(await query(peer,'cri_course_versions?select=id&id=eq.'+authoredVersion),[]);
- await t.getByRole('button',{name:'Torna al corso',exact:true}).click();
- await t.locator('.personal-program-static').waitFor();
+ await t.locator('.personal-program-static').waitFor();assert.equal(await t.getByRole('switch',{name:'Modifica programma',exact:true}).isChecked(),false);
  const nav=t.getByRole('navigation',{name:'Gestione del corso',exact:true});
  await nav.getByRole('button',{name:'Edizioni',exact:true}).click();
  // Delay only the detail read, not catalogue or publication operations.
