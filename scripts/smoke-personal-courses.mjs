@@ -44,7 +44,7 @@ try{
  // Exercise the real heading and action geometry; no session is created.
  await page.goto(base+'/#lesson/l1');
  const lessonHeader=page.locator('.lesson-view > .page-heading[data-page-band-heading]');
- await lessonHeader.waitFor();
+ try{await lessonHeader.waitFor()}catch(e){console.error('Published lesson diagnostic',JSON.stringify({route:new URL(page.url()).hash,errors,main:await page.locator('main').innerText({timeout:1500}).catch(()=>null),heading:await page.locator('.page-heading').count(),appPage:await page.locator('#app').getAttribute('data-page').catch(()=>null),scripts:await page.locator('script[src]').evaluateAll(nodes=>nodes.map(n=>n.getAttribute('src')))}));throw e}
  assert.equal(await page.getByRole('button',{name:'Esercitati su questa lezione',exact:true}).count(),0,'no redundant lesson practice command');
  const back=lessonHeader.locator('.page-back-slot:not(.page-command-end) > .back-link');
  const classroom=lessonHeader.locator('.page-command-end > .page-classroom-command');

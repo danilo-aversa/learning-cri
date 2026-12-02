@@ -11,6 +11,7 @@ const origin=new URL(API_URL);
 assert.equal(origin.protocol,'http:');assert.ok(['127.0.0.1','localhost'].includes(origin.hostname));assert.ok(origin.port);
 assert.ok(['127.0.0.1','localhost'].includes(new URL(DB_URL).hostname));
 assert.ok(ANON_KEY&&SERVICE_ROLE_KEY&&ANON_KEY!==SERVICE_ROLE_KEY,'local credentials required');
+const portalOrigin='http://127.0.0.1:18765';
 const base=origin.origin,uuid=()=>randomUUID(),run=uuid().slice(0,8),org=uuid(),foreignOrg=uuid(),actors={};
 async function http(path,{token=ANON_KEY,key=ANON_KEY,body,method=body===undefined?'GET':'POST',expected=200,headers={}}={}){
  const response=await fetch(base+path,{method,headers:{apikey:key,Authorization:'Bearer '+token,'Content-Type':'application/json',...headers},body:body===undefined?undefined:JSON.stringify(body),signal:AbortSignal.timeout(30000)});
@@ -40,10 +41,21 @@ const courseId=payload.id;
 const draft=(await rpc(teacher,'cri_teacher_create_draft',{p_expected_user:teacher.id,p_org:org,p_course_id:courseId,p_base_version:null,p_payload:payload}))[0];
 assert.ok(draft.id);
 assert.deepEqual(await query(otherTeacher,'cri_course_drafts?select=id&id=eq.'+draft.id),[]);
+// Test the exact browser origin before any browser authoring. Never bypass CORS.
+const publisherUrl=base+'/functions/v1/course-publish';
+const preflight=await fetch(publisherUrl,{method:'OPTIONS',headers:{Origin:portalOrigin,'Access-Control-Request-Method':'POST','Access-Control-Request-Headers':'authorization,apikey,content-type,x-client-info'}});
+// Kong may answer OPTIONS itself with 200 and a wildcard. The function's
+// origin authorization must be verified on actual POST, not gateway preflight.
+assert.ok(preflight.ok,'local publisher preflight HTTP '+preflight.status);
+assert.ok([portalOrigin,'*'].includes(preflight.headers.get('access-control-allow-origin')),'local publisher preflight origin');
 const command={draftId:draft.id,revision:1,confirmPracticeRights:true};
-const publish=(actor,expected)=>http('/functions/v1/course-publish',{token:actor.token,body:command,expected});
+const rejected=await http('/functions/v1/course-publish',{token:teacher.token,body:command,headers:{Origin:'https://invalid.example'},expected:403});
+assert.equal(rejected.code,'forbidden');
+assert.deepEqual(await query(teacher,'cri_course_versions?select=id&organization_id=eq.'+org+'&course_id=eq.'+courseId),[],'foreign origin cannot publish even with valid teacher JWT');
+const publish=(actor,expected)=>http('/functions/v1/course-publish',{token:actor.token,body:command,headers:{Origin:portalOrigin},expected});
 await publish(reviewer,403);await publish(admin,403);await publish(otherTeacher,403);await publish(otherAdmin,403);await publish(learner,403);
 const release=await publish(teacher,200);assert.ok(release.releaseId);
+console.log('PASS local publisher CORS: actual authenticated POST allowed for loopback and denied for foreign origin');
 assert.deepEqual(await publish(teacher,200),release);
 const version=release.releaseId;
 assert.equal((await query(teacher,'cri_course_units?select=lesson_id&version_id=eq.'+version)).length,2);
@@ -75,10 +87,10 @@ await writeFile(cfg,'export const supabaseConfig=Object.freeze('+JSON.stringify(
 const original=await readFile(foundation,'utf8'),start=original.indexOf('export function validateConfig('),end=original.indexOf('export async function checkFoundation');
 assert.ok(start>=0&&end>start);
 await writeFile(foundation,original.slice(0,start)+'export function validateConfig(config){if(config.url!== '+JSON.stringify(base)+' || config.publishableKey!== '+JSON.stringify(ANON_KEY)+')throw Error("local-config-only");return new URL(config.url).origin;}\n'+original.slice(end));
-for(const file of ['index.html','account.html']){const path=root+'/'+file;await writeFile(path,(await readFile(path,'utf8')).replaceAll('https://prcsqoiewfxjglwwipbi.supabase.co',base))}
+for(const file of ['index.html','account.html','live-phone.html']){const path=root+'/'+file;await writeFile(path,(await readFile(path,'utf8')).replaceAll('https://prcsqoiewfxjglwwipbi.supabase.co',base))}
 const mime={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.svg':'image/svg+xml'};
 const server=createServer(async(req,res)=>{try{const path=decodeURIComponent(new URL(req.url,'http://127.0.0.1').pathname);const target=resolve(root,'.'+(path.endsWith('/')?path+'index.html':path));if(!target.startsWith(root+sep))throw Error('path');res.setHeader('content-type',mime[extname(target)]||'application/octet-stream');res.end(await readFile(target))}catch{res.statusCode=404;res.end('Not found')}});
-await new Promise(r=>server.listen(0,'127.0.0.1',r));const portal='http://127.0.0.1:'+server.address().port;
+await new Promise(r=>server.listen(18765,'127.0.0.1',r));const portal='http://127.0.0.1:'+server.address().port;
 let browser;
 try{
  browser=await chromium.launch({headless:true});
@@ -304,10 +316,11 @@ try{
  for(const width of [1280,768,390,320]){await page.setViewportSize({width,height:800});assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=document.documentElement.clientWidth+2),'teacher responsive overflow '+width)}
  assert.deepEqual(errors,[]);
  await page.setViewportSize({width:1280,height:800});
- // The course detail intentionally hides the parent Area docente navigation.
+ // This course was opened through #courses, so its contextual Back returns there.
  await page.locator('.page-heading[data-page-band-heading]').getByRole('button',{name:'I miei corsi',exact:true}).click();
- await page.waitForURL(/#courses$/);await page.locator('#teacher-workspace-link').click();
- await menu.waitFor();
+ await page.waitForURL(/#courses$/);await page.getByRole('heading',{name:'Corsi che gestisco',exact:true}).waitFor();
+ assert.equal(await menu.count(),0,'personal catalogue has no teacher navigation');
+ await page.locator('#teacher-workspace-link').click();await page.waitForURL(/#teacher\/courses$/);await menu.waitFor();
  await menu.getByRole('button',{name:'Compiti',exact:true}).click();
  await page.getByRole('heading',{name:'Documenti',exact:true}).waitFor();
  assert.equal(await page.locator('.teacher-reader-section .reader-step-header').count(),2);
@@ -509,7 +522,7 @@ const browserDoc={schema:1,id:'acceptance-'+run,courseId,title:'Compito browser 
 const browserDocId=(await hw(teacher,'document_create',{p_edition:edition,p_draft:browserDoc})).id;
 const errorsAcceptance=[];
 const acceptedBrowser=await chromium.launch({headless:true});
-await new Promise(r=>server.listen(0,'127.0.0.1',r));
+await new Promise(r=>server.listen(18765,'127.0.0.1',r));
 const acceptancePortal='http://127.0.0.1:'+server.address().port;
 const newActorPage=async(actor,viewport)=>{
  const ctx=await acceptedBrowser.newContext({viewport,locale:'it-IT',reducedMotion:'reduce'});
@@ -607,4 +620,215 @@ try{
  await qb(peer,'attempt',{p_attempt:examBrowser.id},403);
  assert.deepEqual(errorsAcceptance,[]);
  console.log('PASS acceptance browser: filtered exam from shared pool, server grading, private immutable result');
-}catch(e){for(const context of acceptedBrowser.contexts())for(const p of context.pages()){const route=new URL(p.url()).hash;const visible=await p.locator('main').innerText({timeout:1500}).catch(()=>'(no main)');console.error('Acceptance diagnostic route '+route+': '+visible.slice(0,1200))}throw e}finally{await acceptedBrowser.close();await new Promise(r=>server.close(r))}
+
+ // New course acceptance: no course/lesson fixtures or authoring API writes.
+ // The UI performs every authoring action; HTTP reads independently verify the receipts.
+ const newTitle='Corso creato da zero '+run, newLessonTitle='Lezione creata da zero '+run;
+ const newEditionTitle='Edizione authoring '+run;
+ await t.goto(acceptancePortal+'/#teacher/courses');
+ await t.getByRole('button',{name:'Nuovo corso',exact:true}).click();
+ const creation=t.locator('.personal-course-create');
+ await creation.getByPlaceholder('Nome del corso',{exact:true}).fill(newTitle);
+ await creation.locator('.cri-type-picker summary').click();
+ await creation.getByRole('button',{name:'Corso non ufficiale',exact:true}).click();
+ await creation.getByRole('button',{name:'Crea corso',exact:true}).click();
+ await t.waitForURL(/#teacher\/course\//);
+ const authoredCourseId=new URL(t.url()).hash.split('/')[2];
+ await t.getByRole('button',{name:'Modifica programma',exact:true}).click();
+ const editor=t.locator('.teacher-editor-form');await editor.waitFor();
+ assert.equal(await editor.locator('#teacher-title').inputValue(),newTitle);
+ await editor.locator('#teacher-description').fill('Corso sintetico per il collaudo di authoring.');
+ await editor.getByRole('button',{name:'Aggiungi modulo',exact:true}).click();
+ await editor.getByRole('textbox',{name:'Titolo modulo 1',exact:true}).fill('Modulo sintetico');
+ // Publication must be refused while the course is incomplete, without a publisher request.
+ await editor.locator('button[type=submit]').click();
+ await editor.locator('.teacher-builder-status').filter({hasText:'Programma salvato.'}).waitFor();
+ const authoredCourse=(await query(teacher,'cri_courses?select=id,course_id&id=eq.'+authoredCourseId))[0];assert.ok(authoredCourse?.id);
+ assert.deepEqual(await query(otherTeacher,'cri_courses?select=id&id=eq.'+authoredCourse.id),[]);
+ assert.deepEqual(await query(teacher,'cri_course_versions?select=id&organization_id=eq.'+org+'&course_id=eq.'+authoredCourse.course_id),[]);
+ await editor.getByRole('button',{name:'Pubblica',exact:true}).click();
+ await editor.getByText('Aggiungi almeno una lezione completa.',{exact:true}).waitFor();
+ await editor.locator('.teacher-module-toggle[aria-expanded=false]').click();
+ await editor.getByRole('button',{name:'Nuova lezione',exact:true}).click();
+ await t.locator('#studio-lesson-title').waitFor();
+ await t.locator('#studio-lesson-title').fill(newLessonTitle);
+ const studio=t.locator('.editor-view'), stepRows=studio.locator('.studio-step-row');
+ const goMenu=async(name)=>{await studio.getByRole('button',{name:'Azioni',exact:true}).click();await studio.locator('.studio-dropdown:popover-open').getByRole('button',{name,exact:true}).click()};
+ await studio.getByRole('button',{name:'Passa all’editor',exact:true}).click();
+ assert.equal(await stepRows.count(),4);
+ // The guided draft begins with theory, checkpoint, recap and final assessment.
+ await stepRows.nth(0).click();
+ await studio.getByRole('textbox',{name:'Titolo dello step',exact:true}).fill('Teoria QA');
+ await studio.getByRole('textbox',{name:'Testo',exact:true}).fill('La verifica sintetica controlla che il testo sia pubblicato senza perdita.');
+ await goMenu('Fonti');
+ await studio.getByRole('button',{name:'Nuova fonte',exact:true}).click();
+ await studio.getByRole('textbox',{name:'Titolo fonte',exact:true}).fill('Fonte sintetica QA');
+ await studio.getByRole('textbox',{name:'Documento / riferimento',exact:true}).fill('Fixture originale QA');
+ await studio.getByRole('textbox',{name:'Pagine / sezione',exact:true}).fill('1');
+ await goMenu('Enciclopedia');
+ await studio.getByRole('button',{name:'Nuovo concetto',exact:true}).click();
+ await studio.getByRole('textbox',{name:'Titolo concetto',exact:true}).fill('Concetto QA authoring');
+ await studio.getByRole('textbox',{name:'Definizione',exact:true}).fill('Definizione sintetica creata nella UI.');
+ await studio.getByLabel('Fonte',{exact:true}).selectOption({label:'Fonte sintetica QA'});
+ const fillQuestion=async(n)=>{
+   const resource=studio.locator('.studio-resource-editor');
+   await resource.getByRole('textbox',{name:'Domanda',exact:true}).fill('Domanda authoring '+n+'?');
+   await resource.getByLabel('Concetto verificato',{exact:true}).selectOption({label:'Concetto QA authoring'});
+   await resource.getByRole('textbox',{name:'Opzione 1',exact:true}).fill('Corretta '+n);
+   await resource.getByRole('textbox',{name:'Opzione 2',exact:true}).fill('Errata '+n);
+   await resource.getByRole('textbox',{name:'Spiegazione della risposta',exact:true}).fill('Spiegazione sintetica '+n);
+ };
+ await stepRows.nth(1).click();
+ await studio.getByRole('textbox',{name:'Titolo dello step',exact:true}).fill('Verifica QA');
+ await studio.getByRole('button',{name:'Crea una domanda',exact:true}).click();await fillQuestion(1);
+ await stepRows.nth(2).click();
+ await studio.getByRole('textbox',{name:'Titolo dello step',exact:true}).fill('Riepilogo QA');
+ await studio.getByRole('textbox',{name:'Voce 1',exact:true}).fill('Riepilogo sintetico.');
+ for(let n=2;n<=4;n++){
+   await stepRows.nth(3).click();
+   await studio.getByRole('button',{name:'Crea una domanda',exact:true}).click();await fillQuestion(n);
+ }
+ await stepRows.nth(3).click();
+ await studio.locator('.studio-check-command').click();
+ await studio.locator('.studio-diagnostics>p').first().filter({hasText:/^0 errori/}).waitFor();
+ await studio.getByRole('button',{name:'Anteprima',exact:true}).click();
+ await t.getByText('Anteprima lezione',{exact:true}).waitFor();
+ await t.getByRole('button',{name:'Torna allo Studio',exact:true}).click();
+ await studio.locator('.page-heading .back-link').click();
+ await t.getByRole('dialog',{name:'Salvare le modifiche?'}).getByRole('button',{name:'Salva',exact:true}).click();
+ await editor.locator('.teacher-validation-ready').waitFor();
+ // Reopen the persisted course rather than relying on browser-local editor state.
+ await editor.getByRole('button',{name:'Torna al corso',exact:true}).click();
+ await t.getByRole('button',{name:'Modifica programma',exact:true}).click();
+ await editor.locator('.teacher-validation-ready').waitFor();
+ const publicationResponse=t.waitForResponse(res=>res.url()===publisherUrl&&res.request().method()==='POST');
+ await acceptConfirm(t,editor.getByRole('button',{name:'Pubblica',exact:true}),/Confermi che il materiale è autorizzato/);
+ const published=await publicationResponse;
+ const publicationReceipt=await published.json().catch(()=>({}));
+ assert.ok(published.ok(),'Browser publication HTTP '+published.status()+' code '+(publicationReceipt.code||'none'));
+ assert.ok(publicationReceipt.releaseId);
+ await t.getByText(/Versione pubblicata\. Le edizioni esistenti/).waitFor();
+ const authoredVersions=await query(teacher,'cri_course_versions?select=id,status,unit_count&organization_id=eq.'+org+'&course_id=eq.'+authoredCourse.course_id);
+ assert.equal(authoredVersions.length,1);assert.equal(authoredVersions[0].status,'published');assert.equal(authoredVersions[0].unit_count,1);
+ const authoredVersion=authoredVersions[0].id;
+ const authoredUnits=await query(teacher,'cri_course_units?select=lesson_id,lesson,reader&version_id=eq.'+authoredVersion);
+ assert.equal(authoredUnits.length,1);assert.equal(authoredUnits[0].lesson.title.it,newLessonTitle);
+ assert.deepEqual(authoredUnits[0].reader.steps.map(s=>s.type),['theory','checkpoint','recap','final']);
+ assert.equal(authoredUnits[0].reader.steps.at(-1).questions.length,3);
+ assert.deepEqual(await query(peer,'cri_course_versions?select=id&id=eq.'+authoredVersion),[]);
+ await t.getByRole('button',{name:'Torna al corso',exact:true}).click();
+ await t.locator('.personal-program-static').waitFor();
+ const nav=t.getByRole('navigation',{name:'Gestione del corso',exact:true});
+ await nav.getByRole('button',{name:'Edizioni',exact:true}).click();
+ // Delay only the detail read, not catalogue or publication operations.
+ const isProgrammeRead=url=>url.pathname==='/rest/v1/cri_course_units'||(url.pathname==='/rest/v1/cri_course_drafts'&&url.searchParams.has('id')&&url.searchParams.get('select')?.split(',').includes('payload'));
+ let releaseProgramme;const programmeGate=new Promise(resolve=>{releaseProgramme=resolve});
+ let markRead;const readHeld=new Promise(resolve=>{markRead=resolve});
+ await t.route(isProgrammeRead,async route=>{markRead();await programmeGate;await route.continue()});
+ try{
+  await nav.getByRole('button',{name:'Programma',exact:true}).click();
+  await t.getByText('Caricamento programma…',{exact:true}).waitFor();
+  await t.getByRole('button',{name:'Crea un’edizione',exact:true}).click();
+  const editionName=t.getByRole('textbox',{name:'Nome edizione',exact:true});
+  await editionName.fill(newEditionTitle);
+  await editionName.evaluate(el=>{el.dataset.qaSameInput='true'});
+  await Promise.race([readHeld,new Promise((_,reject)=>setTimeout(()=>reject(Error('Programme detail request not intercepted')),10000))]);
+  releaseProgramme();
+  await t.locator('.personal-program-static').waitFor();
+  assert.equal(await editionName.inputValue(),newEditionTitle,'async programme read must preserve edition name');
+  assert.equal(await editionName.getAttribute('data-qa-same-input'),'true','async programme read must preserve form node');
+  console.log('PASS edition input survives delayed programme detail read');
+ }finally{releaseProgramme();await t.unroute(isProgrammeRead)}
+ await t.getByRole('button',{name:'Crea edizione',exact:true}).click();
+ await t.getByRole('button',{name:'Invita studente',exact:true}).waitFor();
+ await t.getByLabel('E-mail account',{exact:true}).fill(peer.email);
+ await t.getByRole('button',{name:'Invita studente',exact:true}).click();
+ await t.getByText(peer.email,{exact:true}).waitFor();
+ const authoredEdition=(await query(teacher,'cri_course_editions?select=id&course_id=eq.'+authoredCourse.course_id))[0];assert.ok(authoredEdition?.id);
+ const {p:student}=await newActorPage(peer,{width:390,height:844});
+ await student.getByRole('button',{name:'Accetta',exact:true}).click();
+ await student.getByRole('button',{name:'Accetta',exact:true}).waitFor({state:'hidden'});
+ await student.goto(acceptancePortal+'/#courses');
+ await student.locator('.personal-catalogue-row').filter({hasText:newEditionTitle}).getByRole('button',{name:'Apri corso',exact:true}).click();
+ await student.locator('.lesson-row').filter({hasText:newLessonTitle}).locator('.lesson-open').click();
+ const visibleReaderParagraph=student.locator('.reader-step-content .reader-paragraph:visible').filter({hasText:'La verifica sintetica controlla che il testo sia pubblicato senza perdita.'});
+ await visibleReaderParagraph.waitFor();assert.equal(await visibleReaderParagraph.count(),1);assert.equal(await visibleReaderParagraph.innerText(),'La verifica sintetica controlla che il testo sia pubblicato senza perdita.');
+ assert.equal((await query(peer,'cri_course_versions?select=id&id=eq.'+authoredVersion)).length,1);
+ assert.ok(await student.evaluate(()=>document.documentElement.scrollWidth<=document.documentElement.clientWidth+2),'authored Reader mobile overflow');
+ assert.deepEqual(errorsAcceptance,[]);
+ console.log('PASS acceptance browser: complete new course, guided lesson, source, concept, four questions, publication, edition, invitation, independent mobile Reader');
+
+ {
+ // Exercise the real session across independent presenter, projector and mobile
+ // browser contexts. Pairing capability URLs never appear in diagnostics.
+ const {p:presenter,ctx:presenterContext}=await newActorPage(teacher,{width:1280,height:800});
+ await presenter.goto(acceptancePortal+'/#teacher/courses');
+ await presenter.locator('.personal-catalogue-row').filter({has:presenter.getByRole('heading',{name:'Corso sintetico QA',exact:true})}).locator('.personal-catalogue-open').click();
+ await presenter.getByRole('navigation',{name:'Gestione del corso',exact:true}).getByRole('button',{name:'Edizioni',exact:true}).click();
+ await presenter.getByRole('button',{name:'Gestisci edizione',exact:true}).click();
+ await presenter.getByRole('button',{name:'Apri lezioni',exact:true}).click();
+ await presenter.locator('.lesson-row .lesson-open').first().click();
+ const started=presenter.waitForResponse(res=>res.url()===base+'/rest/v1/rpc/cri_live_teacher'&&res.request().method()==='POST'&&res.request().postDataJSON()?.p_action==='start');
+ await presenter.getByRole('button',{name:'Classroom',exact:true}).click();
+ const liveStart=await started;assert.ok(liveStart.ok(),'Classroom session start rejected');
+ const realSession=await liveStart.json();assert.ok(realSession.id);
+ const position=presenter.locator('.live-desktop-position');
+ await presenter.waitForFunction(()=>{const match=document.querySelector('.live-desktop-position')?.textContent?.match(/^1 \/ (\d+)$/);return match&&Number(match[1])>=2});
+ assert.equal(presenterContext.pages().length,1,'no projector before explicit user command');
+ const popupPromise=presenter.waitForEvent('popup');
+ await presenter.getByRole('button',{name:'Apri proiezione',exact:true}).click();
+ const projector=await popupPromise;
+ await projector.locator('.live-screen-content iframe').waitFor();
+ await presenter.getByRole('button',{name:'Collega smartphone',exact:true}).click();
+ const pairLink=presenter.getByRole('link',{name:'Apri collegamento',exact:true});
+ await pairLink.waitFor();
+ const pairUrl=await pairLink.getAttribute('href');
+ assert.equal(new URL(pairUrl).origin,portalOrigin);
+ const phoneContext=await acceptedBrowser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true,locale:'it-IT',reducedMotion:'reduce'});
+ const phone=await phoneContext.newPage();phone.on('pageerror',()=>errorsAcceptance.push('classroom-phone-pageerror'));
+ await phone.route('https://prcsqoiewfxjglwwipbi.supabase.co/**',r=>r.abort());
+ await phone.goto(pairUrl);
+ await phone.getByText('In attesa di approvazione dal computer.',{exact:true}).first().waitFor();
+ assert.equal(await phone.locator('#controller').isVisible(),false);
+ await presenter.getByRole('button',{name:'Approva smartphone',exact:true}).click();
+ await phone.locator('#controller').waitFor();
+ await phone.locator('#current-preview iframe').waitFor();
+ assert.equal(await phone.locator('#position').textContent(),await position.textContent());
+ // A second login by the same teacher must not take over a JWT-bound lease.
+ await live(teacher,'state',realSession.id,{},403);
+ await live(otherTeacher,'state',realSession.id,{},403);
+ // Observe actual successful responses to the owning presenter (not a different
+ // login, service role, or browser-side synthetic state). Never export JWTs.
+ const observeSession=predicate=>presenter.waitForResponse(async res=>{
+  if(res.url()!==base+'/rest/v1/rpc/cri_live_teacher'||!res.ok()||res.request().method()!=='POST'||res.request().postDataJSON()?.p_session!==realSession.id)return false;
+  const snapshot=await res.json().catch(()=>null);return snapshot?.id===realSession.id&&predicate(snapshot);
+ });
+ const advanced=observeSession(x=>x.index===1);
+ await phone.locator('[data-command="next"]').click();
+ await advanced;
+ await presenter.waitForFunction(()=>document.querySelector('.live-desktop-position')?.textContent?.startsWith('2 / '));
+ await phone.waitForFunction(()=>document.querySelector('#position')?.textContent?.startsWith('2 / '));
+ const blackout=observeSession(x=>x.index===1&&x.blank===true);
+ await phone.locator('.live-switch').click();
+ await blackout;
+ await projector.locator('.live-screen-content iframe').waitFor({state:'detached'});
+ assert.ok(await phone.locator('#blank-switch').isChecked());
+ const restored=observeSession(x=>x.index===1&&x.blank===false);
+ await phone.locator('.live-switch').click();
+ await restored;
+ await projector.locator('.live-screen-content iframe').waitFor();
+ assert.equal(await phone.locator('#blank-switch').isChecked(),false);
+ const revoked=observeSession(x=>x.phone==='none');
+ await presenter.getByRole('button',{name:'Revoca smartphone',exact:true}).click();
+ await revoked;
+ await phone.locator('#controller').waitFor({state:'hidden'});
+ const ended=observeSession(x=>x.closed===true),closed=projector.waitForEvent('close');
+ await acceptConfirm(presenter,presenter.getByRole('button',{name:'Termina sessione',exact:true}),/Terminare la sessione/);
+ await ended;await presenter.waitForURL(/#lesson\//);await closed;
+ await phoneContext.close();await presenterContext.close();
+ assert.deepEqual(errorsAcceptance,[]);
+ console.log('PASS real Classroom presenter, explicit projector, independent mobile pairing/approval, slide navigation, blackout, revocation and closure');
+ }
+
+
+}catch(e){for(const context of acceptedBrowser.contexts())for(const p of context.pages()){const url=new URL(p.url());const route=url.pathname.endsWith('live-phone.html')?'phone-redacted':url.hash;const visible=await p.locator('main').innerText({timeout:1500}).catch(()=>'(no main)');console.error('Acceptance diagnostic route '+route+': '+visible.slice(0,1200))}throw e}finally{await acceptedBrowser.close();await new Promise(r=>server.close(r))}

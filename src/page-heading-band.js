@@ -13,6 +13,11 @@
  // Keep the title row independent of the selected font size.
  function fitTitle(host){
   const title=host.querySelector(titleSelector);if(!title||title.clientWidth<1)return;
+  if(document.documentElement.dataset.largeText==='true'){
+   title.style.removeProperty('--page-title-fit');
+   if(title.dataset.pageTitleTruncated){delete title.dataset.pageTitleTruncated;title.removeAttribute('title')}
+   titleFits.delete(title);return;
+  }
   const full=title.textContent.trim(),style=getComputedStyle(title);
   const rem=parseFloat(getComputedStyle(document.documentElement).fontSize)||16;
   const signature=JSON.stringify([full,title.clientWidth,window.innerWidth,rem,style.fontFamily,style.fontWeight,style.letterSpacing,fontRevision]);
