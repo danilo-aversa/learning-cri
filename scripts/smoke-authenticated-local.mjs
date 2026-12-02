@@ -17,7 +17,7 @@ async function http(path,{token=ANON_KEY,key=ANON_KEY,body,method=body===undefin
  const response=await fetch(base+path,{method,headers:{apikey:key,Authorization:'Bearer '+token,'Content-Type':'application/json',...headers},body:body===undefined?undefined:JSON.stringify(body),signal:AbortSignal.timeout(30000)});
  const raw=await response.text();let data;try{data=JSON.parse(raw)}catch{data=raw}
  const accepted=Array.isArray(expected)?expected:[expected];
- if(!accepted.includes(response.status))throw Error(path.split('?')[0]+' HTTP '+response.status+' expected '+accepted.join('/')+' code '+(typeof data==='object'&&data?.code||'none'));
+ if(!accepted.includes(response.status))throw Error(path.split('?')[0]+' HTTP '+response.status+' expected '+accepted.join('/')+' code '+(typeof data==='object'&&data?.code||'none')+' message '+String(data?.message||'').slice(0,300));
  return data;
 }
 const rpc=(actor,name,body,expected=200)=>http('/rest/v1/rpc/'+name,{token:actor.token,body,expected});

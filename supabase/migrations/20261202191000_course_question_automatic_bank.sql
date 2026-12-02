@@ -80,7 +80,7 @@ end $$;
 create function cri_question_private.sync_course_question_index(p_course uuid,p_payload jsonb,p_actor uuid) returns integer
 language plpgsql security definer set search_path='' as $$
 declare c public.cri_courses; item jsonb; concept jsonb; src jsonb; langs jsonb; qr cri_question_private.questions;
- obj uuid; rev uuid; n int; content jsonb; answer jsonb; source_ref jsonb; active uuid[]:=array[]::uuid[]; total int:=0;
+ obj uuid; rev uuid; n int; v_content jsonb; v_answer jsonb; v_source_ref jsonb; active uuid[]:=array[]::uuid[]; total int:=0;
 begin
  select * into c from public.cri_courses where id=p_course and archived_at is null for share;
  if not found then return 0;end if;
@@ -111,17 +111,17 @@ begin
   if not found or qr.custodian_id<>c.owner_id then continue;end if;
   -- Use the same canonical representation as import_version, so publication can
   -- reuse an existing exact revision instead of creating redundant snapshots.
-  content:=jsonb_build_object('id',item->'id','prompt',item->'prompt','options',item->'options','concept',item->'concept','moduleId',item->'moduleId');
-  answer:=jsonb_build_object('correct',item->'correct','explanation',item->'explanation');
-  source_ref:=jsonb_build_object('key',concept->>'source','source',src,'concept',concept);
+  v_content:=jsonb_build_object('id',item->'id','prompt',item->'prompt','options',item->'options','concept',item->'concept','moduleId',item->'moduleId');
+  v_answer:=jsonb_build_object('correct',item->'correct','explanation',item->'explanation');
+  v_source_ref:=jsonb_build_object('key',concept->>'source','source',src,'concept',concept);
   select r.id into rev from cri_question_private.question_revisions r join cri_question_private.question_solutions s on s.revision_id=r.id
-   where r.question_id=qr.id and r.format='legacy-single' and r.content=content and r.objective_id=obj
-     and r.source_ref=source_ref and s.answer_key=answer order by r.revision desc limit 1;
+   where r.question_id=qr.id and r.format='legacy-single' and r.content=v_content and r.objective_id=obj
+     and r.source_ref=v_source_ref and s.answer_key=v_answer order by r.revision desc limit 1;
   if not found then
    select coalesce(max(revision),0)+1 into n from cri_question_private.question_revisions where question_id=qr.id;
    insert into cri_question_private.question_revisions(question_id,course_type,revision,format,content,objective_id,source_ref,authored_by)
-    values(qr.id,c.type_code,n,'legacy-single',content,obj,source_ref,p_actor) returning id into rev;
-   insert into cri_question_private.question_solutions(revision_id,answer_key) values(rev,answer);
+    values(qr.id,c.type_code,n,'legacy-single',v_content,obj,v_source_ref,p_actor) returning id into rev;
+   insert into cri_question_private.question_solutions(revision_id,answer_key) values(rev,v_answer);
   end if;
   perform cri_question_private.set_automatic_share(qr.id,rev,c.owner_id);
   active:=array_append(active,qr.id);total:=total+1;
