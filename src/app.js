@@ -32,7 +32,7 @@ import {parseCoursePackage,questionOrder} from './course-package.js?v=teacherflo
 import {createIcons} from './icons.js?v=teacherpolish1';
 import {createApplicationUI} from './application-ui.js?v=15';
 import {stepTypes,termTypes,newSession,sessionFor,canVisit,answer,advance,finalScore} from './reader.js?v=reader-session1';
-import {createStudio} from './studio.js?v=0.7.4';
+import {createStudio} from './studio.js?v=course-questions1';
 import {beginStudioDocument,createStudioDraftSession,previewStudioDocument,applyStudioDocument} from './teacher-studio-session.js?v=teacherflow4';
 import {pilotFor,compilePreview} from './studio-core.js?v=teacherflow4';
 import {writeSnapshot} from './storage.js?v=0.5.66';
@@ -1015,8 +1015,8 @@ function bootstrap({demo,validate,score,moveBlock,initialState,normalizeState,sh
       a.studio=createStudio({h,icon,btn,heading,stack,actions,loc,t,goto:editorGoto,sourceDisclosure,questionPreview,
         save:()=>active()&&a.session.change(a.state.studioDrafts[a.id]),render:()=>{if(active()&&location.hash==='#teacher-studio/'+a.id)render(false)},
         getState:()=>a.state,getCourse:()=>active()?a.course:null,saveStatus:()=>studioSaveStatus(a),notify:status,cloudMode:true,cloudWikiEnabled:false,commit,
-        bankCatalog:async(query,after)=>{const uid=await bankCourse();const rows=await service.bankAdoptionCatalog(org,uid,query,after);if(!active()||location.hash!=='#teacher-studio/'+a.id)throw Error('stale-request');return rows},
-        adoptBankQuestion:async(question,revision,concept,module)=>{const uid=await bankCourse();const receipt=await service.adoptQuestionRevision(org,uid,question,revision,concept,module);if(!active()||location.hash!=='#teacher-studio/'+a.id)throw Error('stale-request');return receipt},
+        bankCatalog:async(query,after)=>{const uid=await bankCourse();const rows=await service.courseQuestionImportCatalog(org,uid,query,after,false);if(!active()||location.hash!=='#teacher-studio/'+a.id)throw Error('stale-request');return rows},
+        adoptBankQuestion:async(question,revision,concept,module)=>{const uid=await bankCourse();const payload=await service.copyCourseQuestion(org,uid,question,revision);const receipt={payload:{...payload,concept,moduleId:module}};if(!active()||location.hash!=='#teacher-studio/'+a.id)throw Error('stale-request');return receipt},
         preview:d=>{if(!active()||a.session.status().busy)return;const projection=previewStudioDocument(a.course,d);a.preview=projection;goto('teacher-studio-preview/'+a.id)}
       });
       teacherResume={org,id:row.id,user:expectedUser};

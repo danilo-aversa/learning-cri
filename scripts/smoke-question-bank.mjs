@@ -87,20 +87,22 @@ try{
   const state={language:'it',studioDrafts:{[d.id]:d}};
   let studio;const draw=()=>document.getElementById('qa').replaceChildren(studio.editor(d.id));
   studio=createStudio({h,btn,icon,stack,actions,heading:name=>h('h1',{},name),loc:v=>v?.it||'',t:k=>k,goto:()=>{},save:()=>true,render:draw,getState:()=>state,getCourse:()=>course,saveStatus:()=>({error:false,message:'QA'}),notify:()=>{},cloudMode:true,cloudWikiEnabled:false,commit:()=>{},preview:()=>{},
-   bankCatalog:async()=>[{id:question,revisionId:revision,revision:1,prompt:bi('Domanda condivisa QA'),own:false}],
-   adoptBankQuestion:async(q,r,concept,module)=>{calls.push(['adopt',q,r,concept,module]);return {adoptionId:adoption,questionId:q,revisionId:r,revision:1,payload:{id:'qb-adopt-'+adoption,prompt:bi('Domanda condivisa QA'),options:[bi('A'),bi('B')],correct:1,explanation:bi('QA'),concept,moduleId:module}}}});
+   bankCatalog:async()=>[{id:question,revisionId:revision,revision:1,prompt:bi('Domanda condivisa QA'),courseType:'opem',similar:false}],
+   adoptBankQuestion:async(q,r,concept,module)=>{calls.push(['adopt',q,r,concept,module]);return {adoptionId:adoption,questionId:q,revisionId:r,revision:1,payload:{id:'question-'+adoption,prompt:bi('Domanda condivisa QA'),options:[bi('A'),bi('B')],correct:1,explanation:bi('QA'),concept,moduleId:module}}}});
   globalThis.__qb.studioState=state;globalThis.__qb.lesson=d.id;draw();
  });
  await page.getByRole('button',{name:'Azioni',exact:true}).click();
  await page.getByRole('button',{name:'Banca domande',exact:true}).click();
+ await page.getByRole('button',{name:'Importa domanda',exact:true}).click();
  await page.getByRole('button',{name:'Cerca',exact:true}).click();
- await page.getByRole('button',{name:/Domanda condivisa QA.*Condivisa/}).click();
+ await page.getByRole('button',{name:/Domanda condivisa QA.*OPEM/}).click();
  await page.getByLabel('Concetto della lezione',{exact:true}).selectOption('c1');
- await page.getByRole('button',{name:'Adotta revisione',exact:true}).click();
- await page.getByText(/Revisione adottata: testo, soluzione/).waitFor();
+ await page.getByRole('button',{name:'Importa',exact:true}).click();
+ await page.getByText(/Domanda importata\. Puoi modificarla/).waitFor();
  const adopted=await page.evaluate(()=>__qb.studioState.studioDrafts[__qb.lesson].questions[0]);
- assert.equal(adopted.concept,'c1');assert.equal(adopted.moduleId,'m1');assert.equal(adopted.correct,1);assert.match(adopted.id,/^qb-adopt-/);
- assert.equal(await page.getByRole('button',{name:'Duplica per modificare',exact:true}).count(),1);
+ assert.equal(adopted.concept,'c1');assert.equal(adopted.moduleId,'m1');assert.equal(adopted.correct,1);assert.match(adopted.id,/^question-/);
+ assert.equal(await page.getByRole('button',{name:'Duplica per modificare',exact:true}).count(),0);
+ assert.ok(await page.getByRole('textbox',{name:'Domanda',exact:true}).isEditable());
  // Actual Homework Builder controls and cloud author workspace, mock transport.
  await page.evaluate(async()=>{
   const {createHomework}=await import('/src/homework-ui.js'),{createHomeworkCloudUI}=await import('/src/homework-cloud-ui.js');
@@ -228,5 +230,5 @@ try{
  await page.getByText('Correzione completion',{exact:true}).waitFor();
  assert.deepEqual(await page.evaluate(()=>__qb.calls.filter(c=>c[0]==='typed-answer').map(c=>c.slice(1))),[['multiple',[0,2]],['boolean',1],['matching',[1,2,0]],['ordering',[2,1,0]],['completion',{language:'it',text:'Croce Rossa'}]]);
  assert.deepEqual(errors,[]);
- console.log('PASS Question Bank authoring, duplicate search, equivalence exact Lesson Studio adoption and pinned Homework Builder in Chromium (mock service; SQL security separately tested)');
+ console.log('PASS Question Bank authoring, duplicate search, equivalence and editable Lesson Studio import and pinned Homework Builder in Chromium (mock service; SQL security separately tested)');
 }finally{await browser?.close();await new Promise(r=>server.close(r))}
