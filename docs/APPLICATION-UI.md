@@ -49,3 +49,7 @@ Studio field wrappers and native selects, Wiki native filters/search/commands, a
 ## Settings and Wiki editing (phase five)
 
 The settings rows, their native checkbox tracks and Wiki filters share the `settingRow` / `settingToggle` constructors with existing CSS and accessible labels. The Wiki editor uses the same standard wrapped field, native choice and command constructors as the other management views; content editors, domain confirmation, persistence and source/tag selection policy remain local. The gallery exercises settings choice and checkbox events with no actual preference persistence. Preserve the existing didactic boundary; do not migrate quiz response controls or retired sandbox routes for the sake of coverage.
+
+## Management CSS source consolidation (phase six)
+
+Repeated selector fragments are expanded verbatim by `scripts/sync-management-ui.mjs`. The checked-in `styles/text-entry.css` is byte-identical to the accepted v0.6.6 stylesheet; no cascade, specificity or geometry changes are intended. Native select affordances, borderless text fields, neutral hover/focus fills, strong keyboard focus, invalid states, touch and didactic exclusions are preserved. `npm run check` rejects unexpanded fragments and generated drift. Do not remove legacy declarations in a separate pass without computed-style and visual evidence.
