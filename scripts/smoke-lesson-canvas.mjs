@@ -120,7 +120,7 @@ try{
   const prompt=(await selectedQuestion.locator('.studio-question-option span').innerText()).trim();
   const questionId=await selectedQuestion.locator('.studio-question-option input').getAttribute('value');
   await search.fill(prompt);
-  const filtered=config.locator('.studio-final-question-row').filter({has:config.locator('.studio-question-option input[value="'+questionId+'"]')});
+  const filtered=config.locator('.studio-final-question-row').filter({has:page.locator('.studio-question-option input[value="'+questionId+'"]')});
   assert.equal(await filtered.isVisible(),true);
   const classroom=filtered.getByRole('switch');
   const initialVisibility=await classroom.isChecked();
