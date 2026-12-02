@@ -32,7 +32,7 @@ import {parseCoursePackage,questionOrder} from './course-package.js?v=teacherflo
 import {createIcons} from './icons.js?v=teacherpolish1';
 import {createApplicationUI} from './application-ui.js?v=11';
 import {stepTypes,termTypes,newSession,sessionFor,canVisit,answer,advance,finalScore} from './reader.js?v=reader-session1';
-import {createStudio} from './studio.js?v=visual-canvas1';
+import {createStudio} from './studio.js?v=visual-canvas3';
 import {beginStudioDocument,createStudioDraftSession,previewStudioDocument,applyStudioDocument} from './teacher-studio-session.js?v=teacherflow4';
 import {pilotFor,compilePreview} from './studio-core.js?v=teacherflow4';
 import {writeSnapshot} from './storage.js?v=0.5.66';
@@ -294,6 +294,10 @@ function bootstrap({demo,validate,score,moveBlock,initialState,normalizeState,sh
    const outcome=disabled&&reveal?(answer===q.correct?"success":"failure"):null;
    const rows=order.map(i=>questionChoice({name,value:i,checked:answer===i,disabled,onChange:()=>onChange(i),label:loc(q.options[i])}));
    return questionPresentation({id:q.id,prompt:loc(q.prompt),rows,outcome,fresh:freshOutcome===name});
+ }
+ function questionPreview(q,localize,name,onChange){
+   const rows=q.options.map((option,i)=>questionChoice({name,value:i,checked:false,disabled:false,onChange:()=>onChange(i),label:localize(option)}));
+   return questionPresentation({id:q.id,prompt:localize(q.prompt),rows});
  }
  function explanation(q,answer,summary=false){
    const c=cBy(q.concept);
@@ -663,7 +667,7 @@ function bootstrap({demo,validate,score,moveBlock,initialState,normalizeState,sh
    const solutions=demo.questions.filter(q=>questionIds.has(q.id)).map(q=>h("p",{},loc(q.prompt)+" — "+loc(q.options[q.correct])));
    return h("article",{class:"reading stack manual-print-preview"},heading(t("printTitle"),"course"),h("p",{},courseTitle()),h("p",{class:"small muted"},disclaimer()),h("div",{class:"screen-only"},actions(btn(t("print"),()=>window.print(),true,"printer"))),sections,h("section",{class:"stack"},h("h2",{},t("solutions")),solutions,h("h2",{},t("sources")),Object.keys(demo.sources).map(id=>source(id,true))));
  }
- const studio=createStudio({h,icon,btn,heading,stack,actions,loc,t,goto,save,render,sourceDisclosure,getState:()=>state,getCourse:()=>demo,saveStatus:()=>({error:storageError,reason:saveReason}),notify:status,cloudWikiEnabled:cloudAccountEnabled});
+ const studio=createStudio({h,icon,btn,heading,stack,actions,loc,t,goto,save,render,sourceDisclosure,questionPreview,getState:()=>state,getCourse:()=>demo,saveStatus:()=>({error:storageError,reason:saveReason}),notify:status,cloudWikiEnabled:cloudAccountEnabled});
  let studioSlidePreviewCleanup=()=>{};
  function studioPreviewContent(id){
    const reader=pilotLesson(id),l=lBy(id);
@@ -1008,7 +1012,7 @@ function bootstrap({demo,validate,score,moveBlock,initialState,normalizeState,sh
         if(!active()||location.hash!=='#teacher-studio/'+a.id||!found)throw Error('course-unavailable');
         return found.id;
       };
-      a.studio=createStudio({h,icon,btn,heading,stack,actions,loc,t,goto:editorGoto,sourceDisclosure,
+      a.studio=createStudio({h,icon,btn,heading,stack,actions,loc,t,goto:editorGoto,sourceDisclosure,questionPreview,
         save:()=>active()&&a.session.change(a.state.studioDrafts[a.id]),render:()=>{if(active()&&location.hash==='#teacher-studio/'+a.id)render(false)},
         getState:()=>a.state,getCourse:()=>active()?a.course:null,saveStatus:()=>studioSaveStatus(a),notify:status,cloudMode:true,cloudWikiEnabled:false,commit,
         bankCatalog:async(query,after)=>{const uid=await bankCourse();const rows=await service.bankAdoptionCatalog(org,uid,query,after);if(!active()||location.hash!=='#teacher-studio/'+a.id)throw Error('stale-request');return rows},

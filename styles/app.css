@@ -2671,3 +2671,32 @@ ol.content-list{list-style-type:decimal}
 }
 /* Do not clip or silently collapse authored line breaks on paper. */
 @media print{.reader-paragraph,.reader-content-heading,.reader-content-list li,.reader-list li,.reader-table :is(th,td),.block-content>p,.comparison-cell :is(h4,p){white-space:pre-wrap;overflow-wrap:anywhere}}
+
+/* Assessment and media configuration stays outside the learner scene. */
+@media screen{
+ .studio-image-config,.studio-assessment-config{padding:var(--space-3);min-inline-size:0}
+ .studio-assessment-scene{position:relative;min-inline-size:0}
+ .studio-assessment-tools{position:absolute;inset-block-start:0;inset-inline-end:0;z-index:3;translate:0 -80%}
+ .studio-assessment-command{background:var(--surface);opacity:.6}
+ .studio-assessment-scene:is(:hover,:focus-within) .studio-assessment-command{opacity:1}
+ .studio-assessment-scene input[type=radio]{inline-size:var(--icon-size);flex:none}
+ .studio .studio-block-body>.reader-visual :is(input[type=checkbox],input[type=radio]){inline-size:var(--icon-size);flex:none}
+}
+@media screen and (max-width:67.999rem),screen and (hover:none),screen and (pointer:coarse){
+ .studio-block-tools,:root[data-large-text=true] .studio-block-tools{
+  position:absolute;inset-block-start:0;inset-inline-start:auto;inset-inline-end:0;translate:0 -50%;
+  margin:0;inline-size:auto;max-inline-size:100%;z-index:3;justify-content:flex-end;flex-wrap:nowrap
+ }
+ .studio-block-tools>.studio-block-command{min-inline-size:var(--target);min-block-size:var(--target);max-inline-size:var(--target);justify-content:center;opacity:1}
+ .studio-block-tools>.studio-block-command .studio-block-command-label{display:none}
+}
+@media screen and (hover:none),screen and (pointer:coarse){
+ .studio-inline-controls,.studio-table-delete,.studio-comparison-tools{
+  position:absolute;inset-block-start:100%;inset-inline-end:0;inset-inline-start:auto;translate:none;
+  opacity:0;pointer-events:none;background:var(--surface);box-shadow:var(--surface-shadow);padding:var(--space-1);z-index:4
+ }
+ .studio-inline-list-row:focus-within>.studio-inline-controls,.studio-inline-cell:focus-within>.studio-table-delete,.studio-comparison-cell:focus-within>.studio-comparison-tools{opacity:1;pointer-events:auto}
+ .studio-inline-controls .btn,.studio-table-delete,.studio-comparison-tools .studio-icon-button{min-inline-size:var(--target);min-block-size:var(--target)}
+ .studio-comparison-tools{flex-wrap:wrap;max-inline-size:min(100%,12rem)}
+ .studio-inline-cell>.studio-table-delete{margin:0}
+}

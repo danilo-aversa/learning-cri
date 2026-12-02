@@ -680,13 +680,13 @@ try{
  };
  await stepRows.nth(1).click();
  await studio.getByRole('textbox',{name:'Titolo dello step',exact:true}).fill('Verifica QA');
- await studio.getByRole('button',{name:'Crea una domanda',exact:true}).click();await fillQuestion(1);
+ await studio.locator('.studio-assessment-command').click();await studio.locator('.studio-dropdown:popover-open').getByRole('button',{name:/^(Gestisci domande|Configura verifica)$/}).click();await studio.getByRole('button',{name:'Crea una domanda',exact:true}).click();await fillQuestion(1);
  await stepRows.nth(2).click();
  await studio.getByRole('textbox',{name:'Titolo dello step',exact:true}).fill('Riepilogo QA');
  await studio.getByRole('textbox',{name:'Voce 1',exact:true}).fill('Riepilogo sintetico.');
  for(let n=2;n<=4;n++){
    await stepRows.nth(3).click();
-   await studio.getByRole('button',{name:'Crea una domanda',exact:true}).click();await fillQuestion(n);
+   await studio.locator('.studio-assessment-command').click();await studio.locator('.studio-dropdown:popover-open').getByRole('button',{name:/^(Gestisci domande|Configura verifica)$/}).click();await studio.getByRole('button',{name:'Crea una domanda',exact:true}).click();await fillQuestion(n);
  }
  await stepRows.nth(3).click();
  await studio.locator('.studio-check-command').click();

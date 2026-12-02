@@ -518,7 +518,7 @@ try{
  await button('Undo').click();assert.equal(await page.locator('.studio-block').count(),count);
 
  await button('Undo').click();await button('Redo').click();await button('Undo').click();
- await page.locator('.studio-step-row').last().click();for(const id of ['q2','q3','q4'])await page.locator('.studio-question-option input[value="'+id+'"]').check();
+ await page.locator('.studio-step-row').last().click();await page.locator('.studio-assessment-command').click();await page.locator('.studio-dropdown:popover-open').getByRole('button',{name:'Manage questions',exact:true}).click();for(const id of ['q2','q3','q4'])await page.locator('.studio-question-option input[value="'+id+'"]').check();await page.locator('.studio-assessment-dialog').getByRole('button',{name:'Return to lesson',exact:true}).click();assert.equal(await page.locator('.studio-document .studio-question-option').count(),0);assert.equal(await page.locator('.studio-document .quiz-options').count(),1);
  await page.locator('.studio-check-command').click();assert.ok((await page.locator('.studio-diagnostics>p').first().innerText()).startsWith('0 errors'));
  // A structured visual is configured away from the scene, then rendered by
  // the real Reader component in the selected authoring language.
@@ -571,8 +571,8 @@ try{
  assert.ok(Math.abs(readerGeometry.height-canvasGeometry.height)<2,'same visual height in Editor and Reader');
  console.log('PASS structured visual configuration outside canvas; identical Reader DOM and geometry');
  await button('Continue').click();await page.locator('.reader-step .quiz-options').waitFor();assert.equal(await page.evaluate(()=>localStorage.getItem('learning-cri-v01')),beforePreview);
- await button('Back to editor').click();await page.locator('.studio-workspace').waitFor();await page.locator('.studio-step-row').last().click();assert.equal(await page.locator('.studio-question-option input:checked').count(),3);
- await page.reload();await page.locator('.studio-step-row').last().click();assert.equal(await page.locator('.studio-question-option input:checked').count(),3);
+ await button('Back to editor').click();await page.locator('.studio-workspace').waitFor();await page.locator('.studio-step-row').last().click();await page.locator('.studio-assessment-command').click();await page.locator('.studio-dropdown:popover-open').getByRole('button',{name:'Manage questions',exact:true}).click();assert.equal(await page.locator('.studio-question-option input:checked').count(),3);await page.locator('.studio-assessment-dialog').getByRole('button',{name:'Return to lesson',exact:true}).click();
+ await page.reload();await page.locator('.studio-step-row').last().click();await page.locator('.studio-assessment-command').click();await page.locator('.studio-dropdown:popover-open').getByRole('button',{name:'Manage questions',exact:true}).click();assert.equal(await page.locator('.studio-question-option input:checked').count(),3);await page.locator('.studio-assessment-dialog').getByRole('button',{name:'Return to lesson',exact:true}).click();
  await gotoRendered('http://127.0.0.1:8765/#studio');await page.getByRole('heading',{name:'Teaching Studio',exact:true}).waitFor();assert.ok(await page.locator('.studio-draft-row').count()>0);
  await page.locator('.studio-hub-grid button').nth(1).click();await page.locator('.studio-workspace').waitFor();assert.equal(await page.locator('.studio-step-strip .step-tile').count(),1);assert.equal(await page.locator('.studio-step-strip .step-link').count(),0);
  await button('Add step').click();await page.locator('.studio-dropdown:popover-open').waitFor();await page.keyboard.press('Escape');await page.locator('.studio-dropdown:popover-open').waitFor({state:'hidden'});await button('Add step').click();await page.locator('.studio-dropdown:popover-open').getByRole('button',{name:'Theory',exact:true}).click();
