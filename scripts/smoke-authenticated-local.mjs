@@ -11,6 +11,7 @@ const origin=new URL(API_URL);
 assert.equal(origin.protocol,'http:');assert.ok(['127.0.0.1','localhost'].includes(origin.hostname));assert.ok(origin.port);
 assert.ok(['127.0.0.1','localhost'].includes(new URL(DB_URL).hostname));
 assert.ok(ANON_KEY&&SERVICE_ROLE_KEY&&ANON_KEY!==SERVICE_ROLE_KEY,'local credentials required');
+const portalOrigin='http://127.0.0.1:18765';
 const base=origin.origin,uuid=()=>randomUUID(),run=uuid().slice(0,8),org=uuid(),foreignOrg=uuid(),actors={};
 async function http(path,{token=ANON_KEY,key=ANON_KEY,body,method=body===undefined?'GET':'POST',expected=200,headers={}}={}){
  const response=await fetch(base+path,{method,headers:{apikey:key,Authorization:'Bearer '+token,'Content-Type':'application/json',...headers},body:body===undefined?undefined:JSON.stringify(body),signal:AbortSignal.timeout(30000)});
@@ -40,6 +41,15 @@ const courseId=payload.id;
 const draft=(await rpc(teacher,'cri_teacher_create_draft',{p_expected_user:teacher.id,p_org:org,p_course_id:courseId,p_base_version:null,p_payload:payload}))[0];
 assert.ok(draft.id);
 assert.deepEqual(await query(otherTeacher,'cri_course_drafts?select=id&id=eq.'+draft.id),[]);
+// Test the exact browser origin before any browser authoring. Never bypass CORS.
+const publisherUrl=base+'/functions/v1/course-publish';
+const preflight=await fetch(publisherUrl,{method:'OPTIONS',headers:{Origin:portalOrigin,'Access-Control-Request-Method':'POST','Access-Control-Request-Headers':'authorization,apikey,content-type,x-client-info'}});
+assert.equal(preflight.status,204,'local publisher preflight');
+assert.equal(preflight.headers.get('access-control-allow-origin'),portalOrigin,'local publisher origin');
+const forbiddenOrigin=await fetch(publisherUrl,{method:'OPTIONS',headers:{Origin:'https://invalid.example','Access-Control-Request-Method':'POST'}});
+assert.notEqual(forbiddenOrigin.headers.get('access-control-allow-origin'),'https://invalid.example');
+assert.equal(forbiddenOrigin.status,403,'foreign origin must be refused');
+console.log('PASS publisher CORS accepts disposable portal, denies foreign origin');
 const command={draftId:draft.id,revision:1,confirmPracticeRights:true};
 const publish=(actor,expected)=>http('/functions/v1/course-publish',{token:actor.token,body:command,expected});
 await publish(reviewer,403);await publish(admin,403);await publish(otherTeacher,403);await publish(otherAdmin,403);await publish(learner,403);
@@ -75,10 +85,10 @@ await writeFile(cfg,'export const supabaseConfig=Object.freeze('+JSON.stringify(
 const original=await readFile(foundation,'utf8'),start=original.indexOf('export function validateConfig('),end=original.indexOf('export async function checkFoundation');
 assert.ok(start>=0&&end>start);
 await writeFile(foundation,original.slice(0,start)+'export function validateConfig(config){if(config.url!== '+JSON.stringify(base)+' || config.publishableKey!== '+JSON.stringify(ANON_KEY)+')throw Error("local-config-only");return new URL(config.url).origin;}\n'+original.slice(end));
-for(const file of ['index.html','account.html']){const path=root+'/'+file;await writeFile(path,(await readFile(path,'utf8')).replaceAll('https://prcsqoiewfxjglwwipbi.supabase.co',base))}
+for(const file of ['index.html','account.html','live-phone.html']){const path=root+'/'+file;await writeFile(path,(await readFile(path,'utf8')).replaceAll('https://prcsqoiewfxjglwwipbi.supabase.co',base))}
 const mime={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.svg':'image/svg+xml'};
 const server=createServer(async(req,res)=>{try{const path=decodeURIComponent(new URL(req.url,'http://127.0.0.1').pathname);const target=resolve(root,'.'+(path.endsWith('/')?path+'index.html':path));if(!target.startsWith(root+sep))throw Error('path');res.setHeader('content-type',mime[extname(target)]||'application/octet-stream');res.end(await readFile(target))}catch{res.statusCode=404;res.end('Not found')}});
-await new Promise(r=>server.listen(0,'127.0.0.1',r));const portal='http://127.0.0.1:'+server.address().port;
+await new Promise(r=>server.listen(18765,'127.0.0.1',r));const portal='http://127.0.0.1:'+server.address().port;
 let browser;
 try{
  browser=await chromium.launch({headless:true});
@@ -507,7 +517,7 @@ const browserDoc={schema:1,id:'acceptance-'+run,courseId,title:'Compito browser 
 const browserDocId=(await hw(teacher,'document_create',{p_edition:edition,p_draft:browserDoc})).id;
 const errorsAcceptance=[];
 const acceptedBrowser=await chromium.launch({headless:true});
-await new Promise(r=>server.listen(0,'127.0.0.1',r));
+await new Promise(r=>server.listen(18765,'127.0.0.1',r));
 const acceptancePortal='http://127.0.0.1:'+server.address().port;
 const newActorPage=async(actor,viewport)=>{
  const ctx=await acceptedBrowser.newContext({viewport,locale:'it-IT',reducedMotion:'reduce'});
@@ -686,7 +696,12 @@ try{
  await editor.getByRole('button',{name:'Torna al corso',exact:true}).click();
  await t.getByRole('button',{name:'Modifica programma',exact:true}).click();
  await editor.locator('.teacher-validation-ready').waitFor();
+ const publicationResponse=t.waitForResponse(res=>res.url()===publisherUrl&&res.request().method()==='POST');
  await acceptConfirm(t,editor.getByRole('button',{name:'Pubblica',exact:true}),/Confermi che il materiale è autorizzato/);
+ const published=await publicationResponse;
+ const publicationReceipt=await published.json().catch(()=>({}));
+ assert.ok(published.ok(),'Browser publication HTTP '+published.status()+' code '+(publicationReceipt.code||'none'));
+ assert.ok(publicationReceipt.releaseId);
  await t.getByText(/Versione pubblicata\. Le edizioni esistenti/).waitFor();
  const authoredVersions=await query(teacher,'cri_course_versions?select=id,status,unit_count&organization_id=eq.'+org+'&course_id=eq.'+authoredCourse.course_id);
  assert.equal(authoredVersions.length,1);assert.equal(authoredVersions[0].status,'published');assert.equal(authoredVersions[0].unit_count,1);

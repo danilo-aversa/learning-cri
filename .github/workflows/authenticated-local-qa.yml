@@ -57,6 +57,8 @@ jobs:
           supabase init
           node scripts/build-course-publisher.mjs
           cp -R dist-course-publisher/shared supabase/functions/course-publish/
+          # Only the disposable stack accepts this loopback origin. Production CORS is unchanged.
+          printf '%s\n' 'COURSE_PUBLISH_ORIGIN=http://127.0.0.1:18765' > supabase/functions/.env
           supabase start > "$RUNNER_TEMP/supabase-local-start.log" 2>&1 || { tail -n 40 "$RUNNER_TEMP/supabase-local-start.log"; exit 1; }
       - name: Run transactional SQL acceptance and privacy gates
         run: |
@@ -78,4 +80,4 @@ jobs:
         if: always()
         run: |
           supabase stop --no-backup >/dev/null 2>&1 || true
-          rm -f "$RUNNER_TEMP/supabase-local.env" "$RUNNER_TEMP/supabase-local-start.log"
+          rm -f supabase/functions/.env "$RUNNER_TEMP/supabase-local.env" "$RUNNER_TEMP/supabase-local-start.log"

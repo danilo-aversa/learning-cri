@@ -13,7 +13,7 @@ CASES = {
     "manual-a4": ["Demo handbook"],
     "lesson-complete-a4": ["Pilot theory", "Pilot checkpoint", "Review this concept",
                            "Pilot recap", "Final check", "Synthetic example"],
-    "reader-components": [],
+    "reader-components": ["Preparation", "Execution", "Evaluation"],
 }
 
 def run(*args):
