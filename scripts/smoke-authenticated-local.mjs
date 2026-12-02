@@ -199,6 +199,9 @@ try{
  await page.getByRole('navigation',{name:'Gestione del corso',exact:true}).waitFor();
  await page.locator('.page-heading[data-page-band-heading] h1').filter({hasText:'Corso sintetico QA'}).waitFor();
  await page.locator('.personal-program-static').waitFor();
+ const headerOrder=await page.locator('.topbar .header-actions').evaluate(e=>Array.from(e.children).map(c=>c.querySelector('#header-profile-label')?'account':c.id==='teacher-workspace-link'?'teacher':c.id==='header-settings'?'settings':c.id));assert.deepEqual(headerOrder,['account','teacher','settings']);
+ const programmeFields=await page.locator('.personal-program-data').evaluate(e=>{const a=e.querySelector('.personal-program-classification'),b=e.querySelector('.personal-program-title');return [a.getBoundingClientRect().x,a.getBoundingClientRect().y,b.getBoundingClientRect().x,b.getBoundingClientRect().y]});assert.ok(programmeFields[0]<programmeFields[2]&&Math.abs(programmeFields[1]-programmeFields[3])<1,'classification precedes title on same row');
+ const moduleRadius=await page.locator('.programme-module-disclosure>summary').first().evaluate(e=>{const s=getComputedStyle(e);return [s.borderBottomLeftRadius,s.borderBottomRightRadius]});assert.deepEqual(moduleRadius,['0px','0px']);
  const finalChrome=await chromeGeometry();
  const frames=await page.evaluate(()=>{window.__chromeTrace=false;return window.__chromeFrames});
  assert.ok(frames.length>2,'sample rendered route transition');
@@ -303,6 +306,7 @@ try{
  await page.setViewportSize({width:1280,height:800});
  // The course detail intentionally hides the parent Area docente navigation.
  await page.locator('.page-heading[data-page-band-heading]').getByRole('button',{name:'I miei corsi',exact:true}).click();
+ await page.waitForURL(/#courses$/);await page.locator('#teacher-workspace-link').click();
  await menu.waitFor();
  await menu.getByRole('button',{name:'Compiti',exact:true}).click();
  await page.getByRole('heading',{name:'Documenti',exact:true}).waitFor();

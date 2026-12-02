@@ -24,8 +24,11 @@ function measure(slot){
      const bounds=p.getBoundingClientRect();edge=expandRight?Math.min(edge,bounds.right):Math.max(edge,bounds.left);
    }
  }
- const font=parseFloat(getComputedStyle(btn).fontSize)||16;
- const required=Math.ceil(rect.width+label.scrollWidth+font*.85);
+ const rem=parseFloat(getComputedStyle(document.documentElement).fontSize)||16;
+ const tail=getComputedStyle(btn).getPropertyValue('--compact-command-tail').trim();
+ // Resolve the common tail token via a measured length (tokens use rem).
+ const padding=(parseFloat(tail)||.75)*(tail.endsWith('px')?1:rem);
+ const required=Math.ceil(rect.width+label.scrollWidth+padding);
  const available=expandRight?edge-rect.left-6:rect.right-edge-6;
  slot.style.setProperty('--page-back-expanded',required+'px');
  // Clamp immediately on viewport resize, including while inline-size is animating.

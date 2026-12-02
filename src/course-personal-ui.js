@@ -1,7 +1,7 @@
-import {createApplicationUI} from './application-ui.js?v=9';
+import {createApplicationUI} from './application-ui.js?v=11';
 import {createCourseTypePicker} from './course-type-picker.js?v=consolidation7';
 import {createCategoryStepper} from './category-stepper.js?v=1';
-import {renderProgrammeSummary} from './course-programme-ui.js?v=2';
+import {renderProgrammeSummary} from './course-programme-ui.js?v=3';
 
 /** Personal roster: invitations are not course access; the server decides every mutation. */
 export function createPersonalCourseView({h,btn,stack,actions,heading,sectionHead,readerHeader,readerDocument,icon,language,loc,service,onOpen,onEdit,onRefresh,canNavigate,refreshIcons,current,teacherMode=false,onVersions,onQuestions,onProgramme,onBank,onHomework,onCalendar,initialCourseId=null,initialTitle=null,initialTab=null,initialEdition=null,onCourseSelected,onGoTeacher,onCatalogueBack}){
