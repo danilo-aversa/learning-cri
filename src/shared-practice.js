@@ -6,7 +6,11 @@ const local=x=>x&&typeof x.it==='string'&&typeof x.en==='string';
 export const PRACTICE_TYPES=Object.freeze(['single','multiple','boolean','matching','ordering','completion']);
 const typed=['multiple','boolean','matching','ordering','completion'];
 const labels=(tr,type)=>({single:tr('Scelta singola','Single choice'),multiple:tr('Scelta multipla','Multiple choice'),boolean:tr('Vero / falso','True / false'),matching:tr('Associazioni','Matching'),ordering:tr('Ordinamento','Ordering'),completion:tr('Completamento','Completion')})[type];
-const strictBi=x=>local(x)&&Object.keys(x).length===2&&x.it.trim()&&x.en.trim();
+const plainBi=x=>local(x)&&Object.keys(x).length===2;
+const strictBi=x=>plainBi(x)&&x.it.trim()&&x.en.trim();
+const sameResponse=(q,a,b)=>q.type==='completion'?a?.language===b?.language&&a?.text===b?.text:q.type==='multiple'?Array.isArray(a)&&Array.isArray(b)&&a.length===b.length&&a.every(v=>b.includes(v)):Array.isArray(b)?Array.isArray(a)&&a.length===b.length&&a.every((v,i)=>v===b[i]):a===b;
+export const answeredPracticeItem=q=>q.type===undefined?q.selectedIndex!==null:q.response!==null;
+export function practiceResumeIndex(a){if(a?.status!=='active')return 0;const next=a.items.findIndex(q=>!answeredPracticeItem(q));return next<0?a.items.length-1:next}
 const indices=(v,n,min=1,max=n)=>Array.isArray(v)&&v.length>=min&&v.length<=max&&new Set(v).size===v.length&&v.every(i=>Number.isInteger(i)&&i>=0&&i<n);
 const textNorm=v=>v.normalize('NFKC').toLowerCase().replace(/\s+/gu,' ').trim();
 const typedResponse=(q,v)=>q.type==='completion'?!!(v&&typeof v==='object'&&!Array.isArray(v)&&Object.keys(v).length===2&&['it','en'].includes(v.language)&&typeof v.text==='string'&&textNorm(v.text).length>=1&&textNorm(v.text).length<=500&&v.text.length<=2000):q.type==='boolean'?Number.isInteger(v)&&v>=0&&v<2:q.type==='multiple'?indices(v,q.options.length):indices(v,q.options.length,q.options.length);
@@ -22,7 +26,7 @@ function validateTypedItem(q,finished){
    const v=q.correctResponse;if(!v||Object.keys(v).length!==2||!['it','en'].every(k=>Array.isArray(v[k])&&v[k].length>=1&&v[k].length<=10&&v[k].every(x=>typeof x==='string'&&textNorm(x).length>=1&&textNorm(x).length<=500)))fail('invalid-attempt');
    // The server decides correctness; avoid duplicating locale-sensitive grading.
   }else if(!typedResponse(q,q.correctResponse)||q.type==='multiple'&&!indices(q.correctResponse,q.options.length,2,q.options.length-1))fail('invalid-attempt');
-  if(q.response===null&&q.isCorrect)fail('invalid-attempt');
+  if(q.response===null&&q.isCorrect||q.type!=='completion'&&q.response!==null&&q.isCorrect!==sameResponse(q,q.response,q.correctResponse))fail('invalid-attempt');
  }
 }
 export function canonicalPracticeFilters(input={}){
@@ -50,15 +54,16 @@ export function validatePracticeFacets(value){
 export function validateSharedAttempt(a){
  if(!a||!uuid(a.id)||!['active','finished','expired'].includes(a.status)||!['training','exam'].includes(a.mode)||!Number.isInteger(a.requestedCount)||a.requestedCount<1||a.requestedCount>100||!Number.isInteger(a.itemCount)||a.itemCount<1||a.itemCount>a.requestedCount||a.shortfall!==a.requestedCount-a.itemCount||!Array.isArray(a.items)||a.items.length!==a.itemCount)fail('invalid-attempt');
  if(Object.hasOwn(a,'filters')){const f=canonicalPracticeFilters(a.filters);if(f.recoveryFrom!==null&&a.mode!=='training')fail('invalid-attempt');a={...a,filters:f}}
- const finished=a.status==='finished',ids=new Set();
+ const finished=a.status==='finished',ids=new Set(),revisions=new Set();
+ if(Object.keys(a).some(k=>!['id','mode','status','filters','requestedCount','itemCount','shortfall','expiresAt','items',...(finished?['correctCount','finishedAt']:[])].includes(k)))fail('invalid-attempt');
  if(finished&&(!Number.isInteger(a.correctCount)||a.correctCount<0||a.correctCount>a.itemCount)||!finished&&Object.hasOwn(a,'correctCount'))fail('invalid-attempt');
  for(const [i,q] of a.items.entries()){
-  if(!q||q.position!==i+1||!uuid(q.questionId)||ids.has(q.questionId)||!uuid(q.revisionId)||!local(q.prompt))fail('invalid-attempt');
-  ids.add(q.questionId);
+  if(!q||q.position!==i+1||!uuid(q.questionId)||ids.has(q.questionId.toLowerCase())||!uuid(q.revisionId)||revisions.has(q.revisionId.toLowerCase())||!plainBi(q.prompt))fail('invalid-attempt');
+  ids.add(q.questionId.toLowerCase());revisions.add(q.revisionId.toLowerCase());
   if(!finished&&['isCorrect','correctIndex','correct','explanation','answer_key','solution','correctResponse','accepted'].some(k=>Object.hasOwn(q,k)))fail('answer-key-exposed');
   if(q.type!==undefined){validateTypedItem(q,finished);if(a.filters?.types&&!a.filters.types.includes(q.type))fail('invalid-attempt');continue}
-  if(a.filters?.types&&!a.filters.types.includes('single')||!Array.isArray(q.options)||q.options.length<2||q.options.length>8||!q.options.every(local)||q.selectedIndex!==null&&(!Number.isInteger(q.selectedIndex)||q.selectedIndex<0||q.selectedIndex>=q.options.length))fail('invalid-attempt');
-  if(finished){if(typeof q.isCorrect!=='boolean'||!Number.isInteger(q.correctIndex)||q.correctIndex<0||q.correctIndex>=q.options.length||q.isCorrect!==(q.selectedIndex===q.correctIndex))fail('invalid-attempt')}
+  if(Object.keys(q).some(k=>!['position','questionId','revisionId','prompt','options','selectedIndex',...(finished?['isCorrect','correctIndex','explanation']:[])].includes(k))||a.filters?.types&&!a.filters.types.includes('single')||!Array.isArray(q.options)||q.options.length<2||q.options.length>8||!q.options.every(plainBi)||q.selectedIndex!==null&&(!Number.isInteger(q.selectedIndex)||q.selectedIndex<0||q.selectedIndex>=q.options.length))fail('invalid-attempt');
+  if(finished){if(q.explanation!=null&&!plainBi(q.explanation)||typeof q.isCorrect!=='boolean'||!Number.isInteger(q.correctIndex)||q.correctIndex<0||q.correctIndex>=q.options.length||q.isCorrect!==(q.selectedIndex===q.correctIndex))fail('invalid-attempt')}
   else if(['isCorrect','correctIndex','correct','explanation','answer_key','solution'].some(k=>Object.hasOwn(q,k)))fail('answer-key-exposed');
  }
  if(finished&&a.items.filter(q=>q.isCorrect).length!==a.correctCount)fail('invalid-attempt');
@@ -81,6 +86,17 @@ export function createSharedPracticeService({clientFactory}){
   const identity=async()=>{const r=await c.auth.getUser();if(r?.error||r?.data?.user?.id!==user||r.data.user.is_anonymous===true||!r.data.user.email_confirmed_at)fail('account-changed')};
   try{await identity();const data=result(await c.rpc(name,args));await identity();return data}finally{await c.auth.stopAutoRefresh?.()}
  }
+ const scopedAttempt=async(user,id)=>{const a=validateSharedAttempt(await call(user,'cri_qb_attempt',{p_attempt:id}));if(a.id!==id)fail('invalid-attempt');return a};
+ const recoverable=e=>!e?.code||e.code==='request-failed';
+ // A failed acknowledgement may follow a committed mutation. Read only;
+ // accept the receipt if its identity and recorded response match exactly.
+ async function record(user,id,name,args,verify){
+  let uncertain=null;
+  try{if(await call(user,name,args)!==true)fail('request-failed')}catch(e){if(!recoverable(e))throw e;uncertain=e}
+  const a=await scopedAttempt(user,id);
+  if(!verify(a)){if(uncertain)throw uncertain;fail('invalid-attempt')}
+  return a;
+ }
  return {
   async facets(user,edition){if(!uuid(edition))fail('forbidden');return validatePracticeFacets(await call(user,'cri_qb_practice_facets',{p_edition:edition}))},
   async history(user,edition,before=null){
@@ -94,7 +110,7 @@ export function createSharedPracticeService({clientFactory}){
    return a;
   },
   async latest(user,edition){if(!uuid(edition))fail('forbidden');const a=await call(user,'cri_qb_latest_practice',{p_edition:edition});return a===null?null:validateSharedAttempt(a)},
-  async start(user,edition,request,mode,count){if(!uuid(edition)||!uuid(request)||!['training','exam'].includes(mode)||!Number.isInteger(count)||count<1||count>100)fail('invalid-attempt');return validateSharedAttempt(await call(user,'cri_qb_start_practice',{p_edition:edition,p_request:request,p_mode:mode,p_count:count}))},
+  async start(user,edition,request,mode,count){if(!uuid(edition)||!uuid(request)||!['training','exam'].includes(mode)||!Number.isInteger(count)||count<1||count>100)fail('invalid-attempt');const a=validateSharedAttempt(await call(user,'cri_qb_start_practice',{p_edition:edition,p_request:request,p_mode:mode,p_count:count}));if(a.mode!==mode||a.requestedCount!==count)fail('invalid-attempt');return a},
   async startFiltered(user,edition,request,mode,count,input){
    if(!uuid(edition)||!uuid(request)||!['training','exam'].includes(mode)||!Number.isInteger(count)||count<1||count>100)fail('invalid-attempt');
    const filters=canonicalPracticeFilters(input);if(filters.recoveryFrom!==null&&mode!=='training')fail('question_recovery_invalid');
@@ -102,9 +118,9 @@ export function createSharedPracticeService({clientFactory}){
    if(a.mode!==mode||a.requestedCount!==count||!a.filters||JSON.stringify(a.filters)!==JSON.stringify(filters))fail('invalid-attempt');
    return a;
   },
-  async answer(user,id,position,selected){if(!uuid(id)||!Number.isInteger(position)||position<1||position>100||!Number.isInteger(selected)||selected<0||selected>7)fail('invalid-answer');if(await call(user,'cri_qb_answer_practice',{p_attempt:id,p_position:position,p_selected:selected})!==true)fail('request-failed');return validateSharedAttempt(await call(user,'cri_qb_attempt',{p_attempt:id}))},
-  async answerTyped(user,id,question,response){if(!uuid(id)||!question||!Number.isInteger(question.position)||question.position<1||question.position>100||!typed.includes(question.type)||!typedResponse(question,response))fail('invalid-answer');if(await call(user,'cri_qb_answer_typed_practice',{p_attempt:id,p_position:question.position,p_response:response})!==true)fail('request-failed');return validateSharedAttempt(await call(user,'cri_qb_attempt',{p_attempt:id}))},
-  async finish(user,id){if(!uuid(id))fail('invalid-attempt');return validateSharedAttempt(await call(user,'cri_qb_finish_practice',{p_attempt:id}))}
+  async answer(user,id,position,selected){if(!uuid(id)||!Number.isInteger(position)||position<1||position>100||!Number.isInteger(selected)||selected<0||selected>7)fail('invalid-answer');return record(user,id,'cri_qb_answer_practice',{p_attempt:id,p_position:position,p_selected:selected},a=>{const q=a.items[position-1];return q?.type===undefined&&q?.selectedIndex===selected})},
+  async answerTyped(user,id,question,response){if(!uuid(id)||!question||!Number.isInteger(question.position)||question.position<1||question.position>100||!typed.includes(question.type)||!typedResponse(question,response))fail('invalid-answer');return record(user,id,'cri_qb_answer_typed_practice',{p_attempt:id,p_position:question.position,p_response:response},a=>{const q=a.items[question.position-1];return q?.questionId===question.questionId&&q?.revisionId===question.revisionId&&q?.type===question.type&&sameResponse(q,q.response,response)})},
+  async finish(user,id){if(!uuid(id))fail('invalid-attempt');let a;try{a=validateSharedAttempt(await call(user,'cri_qb_finish_practice',{p_attempt:id}))}catch(e){if(!recoverable(e))throw e;a=await scopedAttempt(user,id);if(a.status!=='finished')throw e}if(a.id!==id||a.status!=='finished')fail('invalid-attempt');return a}
  };
 }
 export function createSharedPracticeView({h,btn,stack,actions,heading,icon,language,scope,routeActive,service,questionChoice,questionPresentation,feedbackPresentation,refreshIcons}){
@@ -125,8 +141,8 @@ export function createSharedPracticeView({h,btn,stack,actions,heading,icon,langu
   const msg=e=>e?.code==='question_pool_empty'?tr('Non ci sono ancora domande condivise per questo tipo di corso.','There are no shared questions for this course type yet.'):e?.code==='question_filter_empty'?tr('Nessuna domanda condivisa corrisponde ai filtri scelti.','No approved shared question matches these filters.'):e?.code==='question_filter_unavailable'?tr('Alcuni argomenti o obiettivi non sono più disponibili. Ricarica i filtri.','Some topics or objectives are no longer available. Reload the filters.'):e?.code==='question_recovery_empty'?tr('Non ci sono errori recuperabili o domande condivise compatibili.','There are no recoverable errors or compatible shared questions.'):e?.code==='question_recovery_invalid'||e?.code==='question_filter_invalid'?tr('Configurazione non valida. Controlla i filtri.','Invalid configuration. Check your filters.'):e?.code==='question_attempt_conflict'?tr('Richiesta già usata con parametri diversi. Ricarica.','Request already used with different parameters. Reload.'):e?.code==='question_attempt_active'?tr('È già presente una sessione in corso. Riprendila.','A session is already active. Resume it.'):e?.code==='question_attempt_closed'?tr('La sessione è scaduta o conclusa. Ricarica.','The session expired or ended. Reload.'):e?.code==='forbidden'||e?.code==='account-changed'?tr('Accesso non disponibile.','Access unavailable.'):tr('Operazione non riuscita. Riprova.','Operation failed. Retry.');
   const perform=async(fn,reset=false)=>{if(busy||!current())return;busy=true;problem='';draw();try{const next=await fn();if(current()){attempt=next;if(reset){index=0;resetDrafts();draft={...draft,recoveryFrom:null}}pending=null}}catch(e){if(current()){if(e.code==='account-changed'||e.code==='forbidden'){attempt=null;facets=null;pending=null;draft=canonicalPracticeFilters({types:PRACTICE_TYPES});resetDrafts()}problem=msg(e)}}finally{busy=false;if(current())draw()}};
   async function load(){
-   if(busy||!current())return;historyOpen=false;historical=false;historyRows=[];historyMore=false;busy=true;problem='';draw();
-   try{const a=await service.latest(captured.user,captured.edition);if(!current())return;attempt=a;index=0;pending=null;resetDrafts();
+   if(busy||!current())return;if(drafts.size&&!confirm(tr('Ricaricare perdendo le modifiche non registrate?','Reload and discard unsaved responses?')))return;historyOpen=false;historical=false;historyRows=[];historyMore=false;busy=true;problem='';draw();
+   try{const a=await service.latest(captured.user,captured.edition);if(!current())return;attempt=a;index=practiceResumeIndex(a);pending=null;resetDrafts();
     try{facets=await service.facets(captured.user,captured.edition);facetsError=''}catch(e){if(e.code==='account-changed'||e.code==='forbidden')throw e;facets=null;facetsError=msg(e)}
    }catch(e){if(current()){attempt=null;facets=null;problem=msg(e)}}finally{busy=false;if(current())draw()}
   }
@@ -181,7 +197,7 @@ export function createSharedPracticeView({h,btn,stack,actions,heading,icon,langu
     notice(tr('Più obiettivi o argomenti selezionati ampliano la scelta all’interno del gruppo; i gruppi di filtri si combinano. Le quantità disponibili precedono la deduplicazione.','Multiple objectives or topics broaden each filter group; filter groups combine. Availability counts precede deduplication.')),
     actions(btn(tr('Avvia test configurato','Start configured test'),()=>start(kind,requested,draft),true,'clipboard-check',{disabled:!canStart}),btn(tr('Azzera filtri','Reset filters'),()=>{draft=canonicalPracticeFilters({types:PRACTICE_TYPES});search={objectives:'',topics:''};limit={objectives:20,topics:20};draw()},false,'rotate-ccw',{disabled:busy})));
   }
-  const answered=q=>q.type===undefined?q.selectedIndex!==null:q.response!==null;
+  const answered=answeredPracticeItem;
   function responseText(q,v){
    if(v===null)return tr('Nessuna risposta','No answer');
    if(q.type==='completion')return v.text;
@@ -217,7 +233,7 @@ export function createSharedPracticeView({h,btn,stack,actions,heading,icon,langu
    }
    return [content,actions(saveButton,dirty?btn(tr('Ripristina risposta registrata','Restore recorded answer'),()=>{drafts.delete(k);draw()},false,'rotate-ccw',{disabled:blocked}):null),dirty?notice(tr('Modifiche non registrate.','Unsaved response.')):saved!==null?notice(tr('Risposta registrata.','Answer saved.')):null];
   }
-  function move(delta){const q=attempt.items[index];if(drafts.has(keyFor(q))){problem=tr('Registra o ripristina la risposta prima di cambiare domanda.','Save or restore the response before moving to another item.');draw();return}problem='';index+=delta;draw()}
+  function move(delta){if(busy||!current()||!attempt||index+delta<0||index+delta>=attempt.items.length)return;const q=attempt.items[index];if(drafts.has(keyFor(q))){problem=tr('Registra o ripristina la risposta prima di cambiare domanda.','Save or restore the response before moving to another item.');draw();return}problem='';index+=delta;draw()}
   function draw(){
    const limitation=mode==='topic'?notice(tr('Seleziona uno o più obiettivi o argomenti condivisi. Gli identificativi locali delle lezioni non sono automaticamente equivalenti tra docenti.','Select shared objectives or topics. Local lesson identifiers are not automatically equivalent across teachers.')):mode==='recovery'&&!missed()?notice(tr('Il recupero richiede un tentativo condiviso concluso con errori.','Recovery requires a finished shared attempt with missed items.')):null;
    const info=notice(tr('Domande condivise dai docenti dello stesso tipo di corso. Correzione finale sul server. Non è un esame ufficiale.','Shared teacher questions of the same course type. Server-side final grading. Not an official exam.'));
@@ -231,9 +247,10 @@ export function createSharedPracticeView({h,btn,stack,actions,heading,icon,langu
    const rows=q.type===undefined?q.options.map((o,i)=>questionChoice({name:'shared-practice-'+q.position,value:i,checked:q.selectedIndex===i,disabled:busy||finished,onChange:()=>perform(()=>service.answer(captured.user,attempt.id,q.position,i)),label:loc(o)})):typedRows(q,finished);
    const selection=attempt.filters?.recoveryFrom?notice(tr('Recupero mirato · tentativo collegato','Targeted recovery · linked attempt')):null;
    const summary=finished?h('div',{class:'panel stack compact'},h('h2',{},tr('Risultato','Result')),h('strong',{},attempt.correctCount+' / '+attempt.itemCount+' · '+Math.round(100*attempt.correctCount/attempt.itemCount)+'%')):null;
+   const progress=finished?null:h('p',{class:'small muted',role:'status'},attempt.items.filter(answered).length+' / '+attempt.itemCount+' '+tr('risposte registrate','answers saved'));
    const shortfall=attempt.shortfall?notice(tr('Domande disponibili senza ripetizioni: ','Available non-duplicate questions: ')+attempt.itemCount+' / '+attempt.requestedCount):null;
-   const finish=()=>{if(drafts.size){problem=tr('Registra o ripristina le risposte non salvate prima di concludere.','Save or restore unsaved responses before finishing.');draw();return}const left=attempt.items.filter(x=>!answered(x)).length;if(left&&!confirm(tr('Concludere anche con '+left+' domande senza risposta?','Finish with '+left+' unanswered questions?')))return;perform(()=>service.finish(captured.user,attempt.id))};
-   paint(info,limitation,selection,summary,shortfall,feedback,h('section',{class:'panel stack compact'},h('p',{class:'small muted'},tr('Domanda ','Question ')+(index+1)+' / '+attempt.itemCount+' · '+labels(tr,q.type||'single')),questionPresentation({id:q.questionId,prompt:loc(q.prompt),rows,outcome:finished?(q.isCorrect?'success':'failure'):null}),
+   const finish=()=>{if(busy||!current()||attempt.status!=='active')return;if(drafts.size){problem=tr('Registra o ripristina le risposte non salvate prima di concludere.','Save or restore unsaved responses before finishing.');draw();return}const left=attempt.items.filter(x=>!answered(x)).length;if(left&&!confirm(tr('Concludere anche con '+left+' domande senza risposta?','Finish with '+left+' unanswered questions?')))return;perform(()=>service.finish(captured.user,attempt.id))};
+   paint(info,limitation,selection,summary,shortfall,feedback,progress,h('section',{class:'panel stack compact'},h('p',{class:'small muted'},tr('Domanda ','Question ')+(index+1)+' / '+attempt.itemCount+' · '+labels(tr,q.type||'single')),questionPresentation({id:q.questionId,prompt:loc(q.prompt),rows,outcome:finished?(q.isCorrect?'success':'failure'):null}),
     finished?feedbackPresentation({ok:q.isCorrect,correction:correctionText(q),explanation:loc(q.explanation),sourceId:null,summary:true,given:answered(q)?(q.type===undefined?loc(q.options[q.selectedIndex]):responseText(q,q.response)):tr('Nessuna risposta','No answer'),outcomeLabel:answered(q)?null:tr('Non risposta','Unanswered')}):null,
     actions(btn(tr('Indietro','Previous'),()=>move(-1),false,'chevron-left',{disabled:busy||index===0}),btn(tr('Avanti','Next'),()=>move(1),false,'chevron-right',{disabled:busy||index===attempt.itemCount-1}),!finished?btn(tr('Concludi','Finish'),finish,true,'check',{disabled:busy}):null)),
     historical?actions(btn(tr('Torna allo storico','Back to history'),()=>{historyOpen=true;historical=false;draw()},false,'chevron-left')):finished?startControls:actions(reload));

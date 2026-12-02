@@ -158,3 +158,7 @@ Integration note: the concurrent 0.7.15 question-tag release is preserved; local
 ### Question editor content-first layout (0.7.17)
 
 Question, answers and explanation form one ordered content column; module and tags form a narrower classification column. All four headers have the same size, with a compact add-answer command. The tag pills and input share one surface; editable text remains adaptive without manual resize handles. Authenticated Chromium checks verify geometry, semantic order and field affordances. No change to the question schema or database.
+
+
+### Assessment hardening (0.7.18)
+Local timed assessments preserve confirmed answers at overall expiry and do not reopen timed-out items; invalid response shapes are not scored. Local topic filters and recovery use all authored tags, with normalized exact matches, retaining existing deduplication. Cloud receipts are checked against the requested attempt, recorded response and terminal status; uncertain acknowledgements reconcile by reading rather than repeating writes. Resuming active shared practice opens the first unanswered item and displays recorded-answer progress without revealing correctness. No schema or RPC change.
