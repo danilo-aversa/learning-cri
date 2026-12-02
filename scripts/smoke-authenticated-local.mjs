@@ -215,7 +215,12 @@ try{
  assert.equal(await tools.locator('.step-tile.current').getAttribute('aria-label'),'Programma');
  await assertIcons(tools.locator('.step-tile'));
  await tools.getByRole('button',{name:'Domande',exact:true}).click();
- await page.getByRole('button',{name:'Gestisci banca domande',exact:true}).click();
+ await page.locator('.teacher-questions-section .question-list').waitFor();
+ assert.equal(await page.getByText('Domande del programma selezionato. Gestisci e condividi le domande nella banca del corso.',{exact:true}).count(),0);
+ assert.equal(await page.getByRole('button',{name:'Modifica nel Teaching Studio',exact:true}).count(),0);
+ assert.ok(await page.locator('.teacher-questions-section .question-list-prompt').evaluateAll(nodes=>nodes.length>0&&nodes.every(n=>getComputedStyle(n).fontWeight==='400')));
+ const manageQuestions=page.locator('.teacher-questions-section .reader-step-header').getByRole('button',{name:'Gestisci',exact:true});
+ await manageQuestions.click();
  await page.getByRole('heading',{name:'Banca domande',exact:true}).waitFor();
  await page.getByRole('button',{name:'Nuova domanda',exact:true}).waitFor();
  assert.equal(await page.getByRole('searchbox',{name:'Cerca un corso'}).count(),0);
@@ -237,7 +242,7 @@ try{
  await tools.getByRole('button',{name:'Programma',exact:true}).click();
  await page.locator('.personal-program-static').waitFor();await page.locator('.personal-program-static .teacher-module-recap').first().waitFor();assert.equal(await page.locator('.personal-program-static button').count(),0);
  assert.equal(await page.locator('.personal-program-static details[open]').count(),0);
- const disclosure=page.locator('.programme-module-disclosure').first();await disclosure.locator('summary').click();await page.locator('.programme-module-disclosure[open]').first().waitFor();await disclosure.locator('.teacher-module-lessons').waitFor({state:'visible'});await disclosure.locator('summary').click();await disclosure.locator('.teacher-module-lessons').waitFor({state:'hidden'});
+ const disclosure=page.locator('.programme-module-disclosure').first();await disclosure.locator('summary').click();await page.locator('.programme-module-disclosure[open]').first().waitFor();await disclosure.locator('.teacher-module-lessons').waitFor({state:'visible'});assert.ok(await disclosure.locator('.teacher-lesson-row').evaluateAll(nodes=>nodes.every(e=>getComputedStyle(e).borderTopLeftRadius==='0px'&&getComputedStyle(e).borderTopRightRadius==='0px')));await disclosure.locator('summary').click();await disclosure.locator('.teacher-module-lessons').waitFor({state:'hidden'});
  assert.equal(await page.getByText('Lingua principale',{exact:true}).count(),0);assert.equal(await page.getByText('Dati del corso',{exact:true}).count(),0);
  await page.getByRole('button',{name:'Crea un’edizione',exact:true}).click();await page.getByRole('textbox',{name:'Nome edizione',exact:true}).waitFor();await page.locator('.teacher-programme-section .personal-edition-create').getByRole('button',{name:'Annulla',exact:true}).click();
  const previewButton=page.getByRole('button',{name:'Anteprima',exact:true}),editButton=page.getByRole('button',{name:'Modifica programma',exact:true});assert.ok(await previewButton.evaluate(e=>e.classList.contains('teacher-command')));assert.ok(await editButton.evaluate(e=>e.classList.contains('teacher-command')&&e.classList.contains('header-command')));assert.equal(await previewButton.evaluate(e=>getComputedStyle(e.parentElement).justifyContent),'flex-end');

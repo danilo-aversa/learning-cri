@@ -3,7 +3,7 @@ import {createCommandPopover,bindModalDialog} from './application-overlays.js?v=
 import {createSectionSelection} from './application-selection.js?v=1';
 import {createReorderGrip} from './reorder-grip.js?v=1';
 // Technical gallery: no authentication, external calls, storage or real learner/course data.
-import {createApplicationUI} from './application-ui.js?v=11';
+import {createApplicationUI} from './application-ui.js?v=12';
 import {createReaderFrame} from './reader-frame.js?v=1';
 import {createCourseTypePicker} from './course-type-picker.js?v=consolidation7';
 import {createCategoryStepper} from './category-stepper.js?v=1';

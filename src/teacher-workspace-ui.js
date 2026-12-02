@@ -1,12 +1,12 @@
 import {createSectionSelection} from './application-selection.js?v=1';
 import {createReorderGrip} from './reorder-grip.js?v=1';
-import {createApplicationUI} from './application-ui.js?v=11';
+import {createApplicationUI} from './application-ui.js?v=12';
 import {createCourseTypePicker} from './course-type-picker.js?v=consolidation7';
 import {courseLanguages,contentLanguage,parseCourseInfo} from './course-info.js?v=2';
 import {diagnose,createDraft as lessonDraft} from './studio-core.js?v=teacherflow3';
 import {renderModuleRecap} from './course-programme-ui.js?v=2';
 import {blankCourseDraft,appendCourseModule,renameCourseModule,moveCourseModule,moduleReferenced,removeCourseModule,validateCourseDraftMetadata,moveCourseLesson,renameCourseLesson,reorderCourseItem} from './teacher-course-draft.js?v=teacherflow3';
-import {createQuestionBankPanel} from './question-bank-view.js?v=application-ui3';
+import {createQuestionBankPanel} from './question-bank-view.js?v=question-list1';
 import {discardStudioDocument,applyStudioDocument,splitStudioPayload,studioDocuments} from './teacher-studio-session.js?v=teacherflow3';
 import {prepareCourseRelease} from './course-release.js?v=teacherflow3';
 // The workspace consumes the same portal DOM helpers; no separate UI framework.
