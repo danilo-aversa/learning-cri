@@ -1,10 +1,10 @@
 import {createApplicationUI} from './application-ui.js?v=14';
 import {createCourseTypePicker} from './course-type-picker.js?v=consolidation7';
 import {createCategoryStepper} from './category-stepper.js?v=1';
-import {renderProgrammeSummary} from './course-programme-ui.js?v=3';
+import {renderProgrammeSummary} from './course-programme-ui.js?v=0.7.5';
 
 /** Personal roster: invitations are not course access; the server decides every mutation. */
-export function createPersonalCourseView({h,btn,stack,actions,heading,sectionHead,readerHeader,readerDocument,icon,language,loc,service,onOpen,onEdit,onRefresh,canNavigate,refreshIcons,current,teacherMode=false,onVersions,onQuestions,onProgramme,onBank,onHomework,onCalendar,initialCourseId=null,initialTitle=null,initialTab=null,initialEdition=null,onCourseSelected,onGoTeacher,onCatalogueBack}){
+export function createPersonalCourseView({h,btn,stack,actions,heading,sectionHead,readerHeader,readerDocument,icon,language,loc,service,onOpen,onEdit,onRefresh,canNavigate,refreshIcons,current,teacherMode=false,onVersions,onQuestions,onProgramme,onProgrammeEditor,onProgrammeMode,initialProgrammeEdit=false,onBank,onHomework,onCalendar,initialCourseId=null,initialTitle=null,initialTab=null,initialEdition=null,onCourseSelected,onGoTeacher,onCatalogueBack}){
  const tr=(it,en)=>language()==='en'?en:it;
  const pageHead=heading(teacherMode?(initialTitle||tr('Gestione corso','Course management')):tr('I miei corsi','My courses'),teacherMode?'courses':'home');const view=stack(pageHead);
  const ui=createApplicationUI({h,icon,buttonFactory:btn});
@@ -15,9 +15,10 @@ export function createPersonalCourseView({h,btn,stack,actions,heading,sectionHea
  // One heading throughout loading, programme refresh and edition changes.
  const headingTitle=pageHead.querySelector('h1');
  let headingBack=null,headingBackText=null;
+ let programmeSession=null,programmeClosing=false,programmeSwitch=null,programmeReadActions=null,programmeEdition=null,programmeOpenModules=[],requestedProgrammeEdit=initialProgrammeEdit;
  if(teacherMode){
   headingBackText=h('span',{},tr('I miei corsi','My courses'));
-  headingBack=ui.command(headingBackText,()=>{if(busy)return;if(selectedEdition){selectedEdition=null;onCourseSelected?.(selected,'editions',null);managedRoster=null;report=null;render()}else{selected=null;onCourseSelected?.(null);onCatalogueBack?.()}},false,'arrow-left',{class:'btn teacher-command back-link'});
+  headingBack=ui.command(headingBackText,()=>{if(busy||!leaveProgramme())return;if(selectedEdition){selectedEdition=null;onCourseSelected?.(selected,'editions',null);managedRoster=null;report=null;render()}else{selected=null;onCourseSelected?.(null);onCatalogueBack?.()}},false,'arrow-left',{class:'btn teacher-command back-link'});
   pageHead.querySelector('.back-link').replaceWith(headingBack);
  }
  function updateHeading(c=null){
@@ -117,26 +118,76 @@ export function createPersonalCourseView({h,btn,stack,actions,heading,sectionHea
  const sections=[['program','Programma','Programme','list-tree'],['questions','Domande','Questions','list-checks'],['editions','Edizioni','Editions','users'],['settings','Impostazioni','Settings','settings'],['homework','Compiti','Homework','clipboard-check'],['results','Risultati','Results','chart-no-axes-column'],['versions','Versioni','Versions','history']];
  async function readReport(c,edition){const ticket=++detailTicket,origin=snapshot,request={edition,loading:true};report=request;const current=()=>alive()&&ticket===detailTicket&&snapshot===origin&&report===request&&selected===c.id;render();try{const rows=await service.editionResults(origin.user,edition);if(current()){report={edition,rows};render()}}catch{if(current()){report={edition,error:true};render()}}}
  // The async read owns only the summary, never the surrounding edition form.
- function programmeContent(c){const content=[];
+ function programmeContent(c){if(programmeSession)return [programmeSession.node];const content=[];
     if(programmeData?.loading)content.push(h('p',{role:'status','data-load-scope':'inline'},tr('Caricamento programma…','Loading programme…')));
     else if(programmeData?.error)content.push(h('p',{role:'alert'},tr('Programma non disponibile.','Programme unavailable.')),action(tr('Riprova','Retry'),()=>readProgramme(c),false,'refresh-cw'));
-    else if(programmeData?.course)content.push(renderProgrammeSummary({h,icon,tr,language:language(),course:programmeData.course,classification:c.type_code==='other'?tr('Corso non ufficiale','Unofficial course'):c.type_code?.toUpperCase()||tr('Non classificato','Unclassified')}));
+    else if(programmeData?.course)content.push(renderProgrammeSummary({h,icon,tr,language:language(),course:programmeData.course,openModules:programmeOpenModules,classification:c.type_code==='other'?tr('Corso non ufficiale','Unofficial course'):c.type_code?.toUpperCase()||tr('Non classificato','Unclassified')}));
     else if(programmeData&&Object.hasOwn(programmeData,'course'))content.push(h('p',{class:'muted'},tr('Nessun programma disponibile.','No programme available.')));
   return content;
  }
- function paintProgramme(c){const region=view.querySelector('.personal-programme-content');if(!region){render();return}region.replaceChildren(...programmeContent(c));refreshIcons(region)}
- async function readProgramme(c){const ticket=++detailTicket,origin=snapshot,request={loading:true};programmeData=request;const current=()=>alive()&&ticket===detailTicket&&snapshot===origin&&programmeData===request&&selected===c.id&&courseTab==='program';paintProgramme(c);try{const course=await onProgramme(c,origin.user);if(current()){programmeData={course};paintProgramme(c)}}catch{if(current()){programmeData={error:true};paintProgramme(c)}}}
+ function syncProgrammeMode(){
+  if(programmeSwitch){programmeSwitch.checked=!!programmeSession;programmeSwitch.disabled=busy||programmeClosing||creatingEdition||!programmeSession&&!programmeData?.course;programmeSwitch.setAttribute('aria-busy',String(programmeClosing))}
+  if(programmeReadActions)programmeReadActions.hidden=!!programmeSession;
+  if(programmeEdition)programmeEdition.hidden=!!programmeSession;
+ }
+ function paintProgramme(c){const region=view.querySelector('.personal-programme-content');if(!region){render();return}region.replaceChildren(...programmeContent(c));refreshIcons(region);syncProgrammeMode()}
+ function endProgramme(c){
+  if(!programmeSession)return;
+  programmeOpenModules=programmeSession.openModules();
+  programmeSession.dispose();programmeSession=null;
+  onProgrammeMode?.(c?.id||selected,false,c?label(c):null);
+  syncProgrammeMode();
+ }
+ function leaveProgramme(){
+  if(programmeClosing)return false;
+  if(!programmeSession)return true;
+  if(!programmeSession.canLeave())return false;
+  endProgramme(snapshot?.courses.find(c=>c.id===selected));return true;
+ }
+ async function switchProgramme(c,enabled){
+  if(!alive()||busy||programmeClosing||selected!==c.id||courseTab!=='program'){syncProgrammeMode();return}
+  if(enabled){
+   if(programmeSession||!programmeData?.course||!onProgrammeEditor||c.archived||creatingEdition){syncProgrammeMode();return}
+   programmeOpenModules=Array.from(view.querySelectorAll('.programme-module-disclosure[open]')).map(el=>el.dataset.programmeModule);
+   detailTicket++;
+   const live=()=>alive()&&selected===c.id&&courseTab==='program'&&!!programmeSession;
+   try{
+    programmeSession=onProgrammeEditor(c,snapshot.user,{openModules:programmeOpenModules,
+      onSaved:row=>{if(!live())return;c.draft={id:row.id,course_id:row.course_id,organization_id:row.organization_id,title:row.payload.title};programmeData={course:row.payload};updateHeading(c);onProgrammeMode?.(c.id,true,label(c))},
+      onClassification:code=>{if(live())c.type_code=code},
+      onPublished:()=>{if(!live())return;endProgramme(c);void reload().then(ok=>{if(ok&&alive())message('Versione pubblicata. Le edizioni esistenti conservano la propria versione.','Version published. Existing editions keep their version.')})}
+    });
+    onProgrammeMode?.(c.id,true,label(c));paintProgramme(c);
+   }catch{programmeSession=null;syncProgrammeMode();message('Impossibile aprire la bozza. Verifica i permessi.','Cannot open the draft. Check permissions.')}
+  }else if(programmeSession){
+   const session=programmeSession;programmeClosing=true;syncProgrammeMode();
+   try{
+    const ok=await session.finish();
+    if(!alive()||programmeSession!==session)return;
+    if(ok){endProgramme(c);paintProgramme(c)}
+   }catch{if(alive())message('Salvataggio non riuscito. Le modifiche restano nell’editor.','Save failed. Changes remain in the editor.')}
+   finally{programmeClosing=false;if(alive())syncProgrammeMode()}
+  }else syncProgrammeMode();
+ }
+ function programmeToggle(c){
+  const label=tr('Modifica programma','Edit programme');
+  programmeSwitch=h('input',{type:'checkbox',role:'switch','aria-label':label,checked:!!programmeSession,disabled:busy||programmeClosing||creatingEdition||!programmeSession&&!programmeData?.course,onChange:e=>void switchProgramme(c,e.target.checked)});
+  return h('label',{class:'programme-edit-toggle',title:label},h('span',{class:'programme-edit-label'},tr('Modifica','Edit')),h('span',{class:'settings-switch'},programmeSwitch,h('span',{class:'settings-switch-track','aria-hidden':'true'},h('span',{class:'settings-switch-thumb'}))));
+ }
+ async function readProgramme(c){const ticket=++detailTicket,origin=snapshot,request={loading:true};programmeData=request;const current=()=>alive()&&ticket===detailTicket&&snapshot===origin&&programmeData===request&&selected===c.id&&courseTab==='program';paintProgramme(c);try{const course=await onProgramme(c,origin.user);if(current()){programmeData={course};paintProgramme(c);if(requestedProgrammeEdit&&course&&!c.archived){requestedProgrammeEdit=false;void switchProgramme(c,true)}}}catch{if(current()){programmeData={error:true};paintProgramme(c)}}}
  async function readQuestions(c){const ticket=++detailTicket,origin=snapshot,request={loading:true};questionData=request;const current=()=>alive()&&ticket===detailTicket&&snapshot===origin&&questionData===request&&selected===c.id;render();try{const rows=await onQuestions(c,origin.user);if(current()){questionData={rows};render()}}catch{if(current()){questionData={error:true};render()}}}
  function teacherDetails(c,settings,editions,collaborators){
   if(!['program','questions','editions','settings'].includes(courseTab))courseTab='program';
   const latest=c.versions[0],published=c.versions.filter(v=>v.status==='published');
-  const selectTab=key=>{if(busy)return;courseTab=key;creatingEdition=false;selectedEdition=null;onCourseSelected?.(c.id,key);detailTicket++;managedRoster=null;questionData=null;report=null;render();if(key==='questions'&&onQuestions)void readQuestions(c);if(key==='program'&&onProgramme)void readProgramme(c);if(key==='results'&&c.editions.length&&!c.archived)void readReport(c,c.editions[0].id)};
+  const selectTab=key=>{if(busy||!leaveProgramme())return;requestedProgrammeEdit=false;courseTab=key;creatingEdition=false;selectedEdition=null;onCourseSelected?.(c.id,key);detailTicket++;managedRoster=null;questionData=null;report=null;render();if(key==='questions'&&onQuestions)void readQuestions(c);if(key==='program'&&onProgramme)void readProgramme(c);if(key==='results'&&c.editions.length&&!c.archived)void readReport(c,c.editions[0].id)};
   const tabs=createCategoryStepper({h,icon,label:tr('Gestione del corso','Course management'),className:'teacher-course-stepper',dataAttribute:'data-course-section',items:sections.filter(x=>['program','questions','editions','settings'].includes(x[0])).map(([id,it,en,glyph])=>({id,label:tr(it,en),icon:glyph})),selected:courseTab,disabled:busy,onSelect:key=>{if(key!==courseTab)selectTab(key)}});
   const title=sections.find(x=>x[0]===courseTab),body=[];
   if(courseTab==='program'){
     body.push(h('div',{class:'stack personal-programme-content'},programmeContent(c)));
-    body.push(ui.endActions(latest?action(tr('Anteprima','Preview'),()=>onOpen(latest,null,snapshot.user),false,'eye'):null,!c.archived&&published.length&&!creatingEdition?action(tr('Crea un’edizione','Create an edition'),()=>{creatingEdition=true;render();view.querySelector('.personal-edition-create input')?.focus()},true,'plus'):null));
-    if(creatingEdition&&!c.archived&&published.length)body.push(editionForm(c,published,true));
+    programmeReadActions=ui.endActions(latest?action(tr('Anteprima','Preview'),()=>onOpen(latest,null,snapshot.user),false,'eye'):null,!c.archived&&published.length&&!creatingEdition?action(tr('Crea un’edizione','Create an edition'),()=>{creatingEdition=true;render();view.querySelector('.personal-edition-create input')?.focus()},true,'plus'):null);
+    programmeReadActions.classList.add('programme-read-actions');programmeReadActions.hidden=!!programmeSession;body.push(programmeReadActions);
+    programmeEdition=creatingEdition&&!c.archived&&published.length?editionForm(c,published,true):null;
+    if(programmeEdition){programmeEdition.hidden=!!programmeSession;body.push(programmeEdition)}
   }else if(courseTab==='editions'){
     body.push(selectedEdition?action(tr('Torna alle edizioni','Back to editions'),()=>{selectedEdition=null;onCourseSelected?.(c.id,'editions',null);managedRoster=null;report=null;render()},false,'arrow-left'):null,editions.length?editions:h('p',{class:'muted'},tr('Pubblica il programma per creare la prima edizione.','Publish the programme to create the first edition.')));if(selectedEdition&&report?.edition===selectedEdition){body.push(h('h3',{},tr('Risultati','Results')),report.loading?h('p',{role:'status','data-load-scope':'inline'},tr('Caricamento…','Loading…')):report.error?h('p',{role:'alert'},tr('Risultati non disponibili.','Results unavailable.')):report.rows?.length?report.rows.map(r=>h('div',{class:'list-row'},h('strong',{},r.display_name),h('span',{class:'small muted'},r.completed+' / '+r.total+' '+tr('lezioni','lessons')+' · '+r.homework_graded+' / '+r.homework_assigned+' '+tr('compiti valutati','homework graded')))):h('p',{class:'muted'},tr('Nessun corsista iscritto.','No enrolled learners.')));}
   }else if(courseTab==='questions'){
@@ -163,7 +214,7 @@ export function createPersonalCourseView({h,btn,stack,actions,heading,sectionHea
   }else if(courseTab==='versions'){
     body.push(c.versions.length?c.versions.map(v=>h('div',{class:'list-row'},h('strong',{},'v'+v.course_version),h('span',{class:'small muted'},v.status==='published'?tr('Pubblicato','Published'):tr('Bozza','Draft')))):h('p',{class:'muted'},tr('Nessuna versione pubblicata.','No published versions.')),onVersions?action(tr('Apri storico','Open history'),()=>onVersions(c,snapshot.user),true,'history'):null);
   }else if(courseTab==='settings'){body.push(settings,collaborators,onVersions?action(tr('Storico delle versioni','Version history'),()=>onVersions(c,snapshot.user),false,'history'):null)}
-  if(courseTab==='editions'&&selectedEdition){const ed=c.editions.find(e=>e.id===selectedEdition);if(ed){return h('section',{class:'stack teacher-course-detail'},h('p',{class:'small muted personal-edition-context'},label(c)+' · '+tr('Versione ','Version ')+ed.course_version),teacherSection(tr('Organizzazione didattica','Teaching operations'),body.slice(1)))}}const content=courseTab==='program'?readerDocument(readerHeader(tr(title[1],title[2]),null,!c.archived&&onEdit?ui.headerCommand(tr('Modifica','Edit'),()=>onEdit(c,snapshot.user),'pencil',{'aria-label':tr('Modifica programma','Edit programme'),disabled:busy}):null),body,{class:'teacher-reader-section teacher-programme-section'}):courseTab==='questions'?readerDocument(readerHeader(tr(title[1],title[2]),null,!c.archived&&onBank?ui.headerCommand(tr('Gestisci','Manage'),()=>onBank(c,snapshot.user),'database',{disabled:busy}):null),body,{class:'teacher-reader-section teacher-questions-section'}):teacherSection(tr(title[1],title[2]),body);return h('section',{class:'stack teacher-course-detail'},tabs,content);
+  if(courseTab==='editions'&&selectedEdition){const ed=c.editions.find(e=>e.id===selectedEdition);if(ed){return h('section',{class:'stack teacher-course-detail'},h('p',{class:'small muted personal-edition-context'},label(c)+' · '+tr('Versione ','Version ')+ed.course_version),teacherSection(tr('Organizzazione didattica','Teaching operations'),body.slice(1)))}}const content=courseTab==='program'?readerDocument(readerHeader(tr(title[1],title[2]),null,!c.archived&&onProgrammeEditor?programmeToggle(c):null),body,{class:'teacher-reader-section teacher-programme-section'}):courseTab==='questions'?readerDocument(readerHeader(tr(title[1],title[2]),null,!c.archived&&onBank?ui.headerCommand(tr('Gestisci','Manage'),()=>onBank(c,snapshot.user),'database',{disabled:busy}):null),body,{class:'teacher-reader-section teacher-questions-section'}):teacherSection(tr(title[1],title[2]),body);return h('section',{class:'stack teacher-course-detail'},tabs,content);
  }
  function render(){if(!alive()||!snapshot)return;body.replaceChildren(notice);notice.setAttribute('role','status');delete notice.dataset.loadScope;notice.textContent=busy?tr('Salvataggio…','Saving…'):'';
  const c=snapshot.courses.find(c=>c.id===selected&&c.staff);

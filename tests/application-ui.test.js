@@ -89,7 +89,7 @@ test('Course commands share one constructor; only header contrast and alignment 
  const save=ui.submitCommand('Salva','save');assert.equal(save.attrs.type,'submit');assert.equal(save.attrs.onClick,null);assert.match(save.attrs.class,/primary/);
  const row=ui.endActions(preview,publish,save);assert.match(row.attrs.class,/actions-end/);assert.deepEqual(row.children,[preview,publish,save]);
  const css=read('styles/app.css');assert.doesNotMatch(css,/\.programme-edit-command|\.teacher-workspace \.teacher-command:not\(\.primary\):not\(\.back-link\)/);assert.match(css,/\.actions\.actions-end\{justify-content:flex-end/);
- const personal=read('src/course-personal-ui.js'),editor=read('src/teacher-workspace-ui.js');assert.match(personal,/ui\.headerCommand\(tr\('Modifica'/);assert.match(personal,/ui\.endActions\(latest\?action\(tr\('Anteprima'/);assert.match(editor,/publicationCheck,modules,h\('footer',\{class:'teacher-builder-footer'\},state,ui\.endActions\(publishDraft,save\)\)/);
+ const personal=read('src/course-personal-ui.js'),editor=read('src/teacher-workspace-ui.js');assert.doesNotMatch(personal,/ui\.headerCommand\(tr\('Modifica'/);assert.match(personal,/type:'checkbox',role:'switch','aria-label':label/);assert.match(personal,/programmeToggle\(c\)/);assert.match(personal,/ui\.endActions\(latest\?action\(tr\('Anteprima'/);assert.match(editor,/publicationCheck,modules,h\('footer',\{class:'teacher-builder-footer'\},state,ui\.endActions\(publishDraft,save\)\)/);
 });
 
 test('management and authoring toolbar adapters delegate to canonical buttons',()=>{
