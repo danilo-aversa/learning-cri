@@ -4,7 +4,7 @@ import {createApplicationUI} from './application-ui.js?v=15';
 import {createCourseTypePicker} from './course-type-picker.js?v=consolidation7';
 import {courseLanguages,contentLanguage,parseCourseInfo} from './course-info.js?v=2';
 import {diagnose,createDraft as lessonDraft} from './studio-core.js?v=teacherflow3';
-import {renderModuleRecap} from './course-programme-ui.js?v=2';
+import {renderModuleRecap} from './course-programme-ui.js?v=0.7.8';
 import {blankCourseDraft,appendCourseModule,renameCourseModule,moveCourseModule,moduleReferenced,removeCourseModule,validateCourseDraftMetadata,moveCourseLesson,renameCourseLesson,reorderCourseItem} from './teacher-course-draft.js?v=teacherflow3';
 import {discardStudioDocument,applyStudioDocument,splitStudioPayload,studioDocuments} from './teacher-studio-session.js?v=teacherflow3';
 import {prepareCourseRelease} from './course-release.js?v=teacherflow3';
@@ -187,7 +187,7 @@ export function createTeacherWorkspaceView({h,btn,heading,stack,actions,icon,ser
           const input=h('input',{id:'module-'+m.id+'-'+contentLocale,type:'text',maxlength:12000,lang:contentLocale,'aria-label':tr('Titolo modulo ','Module title ')+(i+1),'aria-required':'true',placeholder:tr('Titolo del modulo','Module title'),onInput:e=>{working=renameCourseModule(working,m.id,contentLocale,e.target.value);markDirty()}});
           input.value=m.title?.[contentLocale]||'';
           const toggleLabel=closed?tr('Espandi lezioni','Expand lessons'):tr('Comprimi lezioni','Collapse lessons');
-          return h('section',{class:'teacher-module','data-programme-module':m.id},
+          return h('section',{class:'teacher-module'+(closed?' is-collapsed':''),'data-programme-module':m.id},
             h('div',{class:'teacher-module-head','data-teacher-item':m.id},
               dragHandle('module',m.id),h('span',{class:'teacher-module-number','aria-hidden':'true'},String(i+1).padStart(2,'0')),
               h('div',{class:'teacher-module-name'},input),
@@ -200,17 +200,17 @@ export function createTeacherWorkspaceView({h,btn,heading,stack,actions,icon,ser
             h('div',{id:'teacher-module-lessons-'+m.id,class:'teacher-module-lessons',hidden:closed},
               list.map((l,j)=>h('div',{class:'teacher-lesson-row','data-teacher-item':l.id,'data-teacher-module':m.id},
                 dragHandle('lesson',l.id,m.id),h('span',{class:'teacher-lesson-marker','aria-hidden':'true'},icon('book-open')),
-                h('div',{class:'teacher-lesson-name'},h('strong',{id:'teacher-lesson-'+l.id,tabindex:'-1',lang:contentLocale},pending.find(d=>d.id===l.id)?.title?.[contentLocale]||l.title?.[contentLocale]||tr('Lezione senza titolo','Untitled lesson')),pending.some(d=>d.id===l.id)?h('span',{class:'small muted'},tr('Da completare','To complete')):null),
+                h('div',{class:'teacher-lesson-name'},h('strong',{id:'teacher-lesson-'+l.id,tabindex:'-1',lang:contentLocale},pending.find(d=>d.id===l.id)?.title?.[contentLocale]||l.title?.[contentLocale]||tr('Lezione senza titolo','Untitled lesson')),pending.some(d=>d.id===l.id)?h('span',{class:'teacher-lesson-pending'},tr('Da completare','To complete')):null),
                 h('div',{class:'teacher-builder-tools teacher-hover-tools'},
                   tool(tr('Sposta lezione su','Move lesson up'),'arrow-up',()=>moveLesson(l.id,-1),j===0),
                   tool(tr('Sposta lezione giù','Move lesson down'),'arrow-down',()=>moveLesson(l.id,1),j===list.length-1),
                   lessonEditAllowed?tool(tr('Modifica lezione','Edit lesson'),'pencil',()=>editLesson(l.id,m.id)):null
                 )
               )),
-              drafts.map(d=>h('div',{class:'teacher-lesson-row'},h('span',{class:'teacher-lesson-marker','aria-hidden':'true'},icon('pencil')),h('div',{class:'teacher-lesson-name'},h('strong',{},d.title?.[contentLocale]||tr('Nuova lezione senza titolo','New untitled lesson')),h('span',{class:'small muted'},tr('Da completare','To complete'))),command(tr('Completa','Complete'),'pencil',()=>editLesson(d.id,m.id)))),
+              drafts.map(d=>h('div',{class:'teacher-lesson-row'},h('span',{class:'teacher-lesson-marker','aria-hidden':'true'},icon('pencil')),h('div',{class:'teacher-lesson-name'},h('strong',{},d.title?.[contentLocale]||tr('Nuova lezione senza titolo','New untitled lesson')),h('span',{class:'teacher-lesson-pending'},tr('Da completare','To complete'))),command(tr('Completa','Complete'),'pencil',()=>editLesson(d.id,m.id)))),
               !list.length&&!drafts.length?h('p',{class:'teacher-module-empty small muted'},tr('Nessuna lezione','No lessons')):null,
               lessonEditAllowed?command(tr('Nuova lezione','New lesson'),'plus',()=>editLesson(null,m.id),false,{class:'btn teacher-command teacher-add-lesson'}):null
-            ),recap(m)
+            ),closed?null:recap(m)
           );
         });
         redraw(modules,h('div',{class:'teacher-builder-section-head reader-step-header reader-step-header-content'},h('h3',{},icon('list-checks'),tr('Moduli e lezioni','Modules and lessons')),ui.headerCommand(tr('Aggiungi modulo','Add module'),add,'plus',{disabled:working.modules.length>=100})),

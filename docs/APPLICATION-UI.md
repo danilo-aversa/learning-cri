@@ -123,7 +123,11 @@ Course classification changes re-index under the new category without invalidati
 
 The 0.7.5 checkbox is replaced by the canonical expandable circular command: Modifica (notebook-pen) becomes Salva (save) in the same button and fixed slot. While the pointer remains over the pill, the measured width is retained when the label shortens; the asynchronous save uses guarded aria-disabled rather than disabling the native button and collapsing its hover state. Leaving the pointer restores the standard compact geometry. Add module uses the same expandable command. Save-and-lock, permissions and failure recovery are unchanged.
 
-### Visual didactic refinement (0.7.8)
+### Programme and question management polish (0.7.8)
+
+Module recaps are only visible while expanded. Pending lessons have a right-aligned error-coloured status. Programme overview keeps the classification, title and description visible and folds additional metadata into a native disclosure. Course question lists use the personal catalogue row style and their creation/import commands sit above the list. The question editor uses a fixed dialog header/footer, independently scrollable content, shared builder fields and an explicit selected correct answer. No question schema or server changes.
+
+### Visual didactic refinement (0.7.9)
 
 Diagram routing penalizes crossings and shared segments without changing authored ports or node coordinates; measured multiline arrow labels prefer collision-free positions and contribute to scene bounds. Dense hierarchy trees use the existing nested layout instead of forcing wide scrolling; compact hierarchies keep the conventional organisation chart. Hotspot coordinates remain unchanged, but a numbered, horizontally scrollable index makes even coincident markers individually accessible. Selected details appear immediately below the image rather than obscuring it. Formula controls show the authored range/step, mark invalid entries, distinguish undefined results from zero and offer a reset to the authored defaults. Small nonzero and very large results use scientific notation. These Reader renderers are also used in Studio previews. No schema or database changes. Complex diagram layout is still bounded and cannot guarantee a crossing-free embedding for arbitrary graphs.
 
