@@ -2580,3 +2580,9 @@ ol.content-list{list-style-type:decimal}
  #app[data-heading-band] [data-page-band-heading]{--page-title-size:var(--title-narrow)}
  :root[data-large-text=true] #app[data-heading-band] [data-page-band-heading].page-heading:has(>.page-heading-actions>.page-back-slot){grid-template-columns:var(--page-back-size) minmax(0,1fr)}
 }
+
+/* Never retain a measured desktop width for a paint after a narrow resize.
+   The mobile content frame already has the common symmetric page gutters. */
+@media screen and (max-width:63.999rem) and (forced-colors:none){
+ #app[data-heading-band] [data-page-band-heading]{inline-size:100%;max-inline-size:100%;left:0}
+}

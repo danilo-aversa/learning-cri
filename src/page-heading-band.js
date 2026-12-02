@@ -97,12 +97,14 @@
   const shell=root.querySelector(':scope > .shell');
   const compact=room>0,anchor=b.bottom-(compact?1.5*rem:0);
   const width=compact?room:Math.max(0,frameWidth-parseFloat(getComputedStyle(shell).paddingLeft)-parseFloat(getComputedStyle(shell).paddingRight));
-  heading.style.setProperty('--page-band-width',number(width)+'px');
-  heading.style.setProperty('--page-band-shift-y','0px');
-  heading.style.setProperty('--page-band-shift-x','0px');
+  const set=(key,value)=>{if(heading.style.getPropertyValue(key)!==value)heading.style.setProperty(key,value)};
+  set('--page-band-width',number(width)+'px');
+  // Use the effective offsets already applied by CSS, so repeated observations
+  // do not temporarily remove the alignment and trigger scroll anchoring.
+  const actualStyle=getComputedStyle(heading),currentY=parseFloat(actualStyle.marginBlockStart)||0,currentX=parseFloat(actualStyle.left)||0;
   const natural=heading.getBoundingClientRect();
-  heading.style.setProperty('--page-band-shift-y',number(anchor-natural.top)+'px');
-  heading.style.setProperty('--page-band-shift-x',number(frameCenter-(natural.left+natural.right)/2)+'px');
+  set('--page-band-shift-y',number(currentY+anchor-natural.top)+'px');
+  set('--page-band-shift-x',desktop.matches?number(currentX+frameCenter-(natural.left+natural.right)/2)+'px':'0px');
   const h=heading.getBoundingClientRect();
   const y=barBottom,bottom=number(h.bottom-bounds.top),l=number(h.left-bounds.left),r=number(h.right-bounds.left);
   if(l<0||r>w+.1||r<=l){clearHeading();setShape(rect(w,barBottom),'plain');return}
