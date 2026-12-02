@@ -10,10 +10,12 @@ function projectionRandom(block){let state=2166136261;for(const c of JSON.string
 // without hiding the inputs or recording an assessment result.
 export function practiceFeedback({h,icon,tr}){
  const el=h("div",{class:"visual-status practice-feedback feedback",role:"status","aria-live":"polite",hidden:true});
- function clear(){el.hidden=true;el.replaceChildren();el.removeAttribute("data-outcome")}
- function show(correct,total,explanation){
+ let marked=[];
+ function clear(){el.hidden=true;el.replaceChildren();el.removeAttribute("data-outcome");for(const row of marked){delete row.dataset.practiceResult;row.querySelector(".practice-item-result")?.remove();row.querySelector("select")?.removeAttribute("aria-invalid")}marked=[]}
+ function show(correct,total,explanation,items=[]){
+  clear();for(const [row,ok] of items){if(!row)continue;marked.push(row);row.dataset.practiceResult=ok?"correct":"retry";const field=row.querySelector("select");if(field)field.setAttribute("aria-invalid",String(!ok));row.append(h("span",{class:"practice-item-result"},ok?tr("Corretto","Correct"):tr("Da rivedere","Review this answer")))}
   const ok=correct===total,kind=ok?"success":"failure";el.hidden=false;el.dataset.outcome=ok?"success":"retry";
-  el.replaceChildren(h("div",{class:"answer-outcome "+kind+" is-new"},h("div",{class:"outcome-display"},h("div",{class:"outcome-symbol"},icon(ok?"check":"x")),h("span",{class:"outcome-label"},ok?tr("Corretto","Correct"):tr("Non corretto","Incorrect")))),h("div",{class:"practice-feedback-copy"},h("strong",{},correct+" / "+total),h("p",{class:"feedback-explanation"},ok?explanation:tr("Riprova.","Try again."))));createIcons(el);
+  el.replaceChildren(h("div",{class:"answer-outcome "+kind+" is-new"},h("div",{class:"outcome-display"},h("div",{class:"outcome-symbol"},icon(ok?"check":"x")),h("span",{class:"outcome-label"},ok?tr("Corretto","Correct"):tr("Non corretto","Incorrect")))),h("div",{class:"practice-feedback-copy"},h("strong",{},correct+" / "+total),h("p",{class:"feedback-explanation"},ok?explanation:tr("Rivedi le risposte indicate e riprova.","Review the marked answers and try again."))));createIcons(el);
  }
  return {el,clear,show};
 }
@@ -55,7 +57,7 @@ export function renderPractice(b,{h,loc,icon,language,sourceDisclosure,printing=
   if(staticMode)return section(showSolutions?h("dl",{class:"visual-solutions"},b.groups.flatMap(g=>[h("dt",{},loc(g.title)),h("dd",{},g.items.map(x=>loc(x.text)).join(" · "))])):h("div",{},h("p",{},b.groups.map(g=>loc(g.title)).join(" / ")),h("ul",{class:"content-list"},mixed.map(x=>h("li",{},loc(x.text))))));
   const fields=[],message=feedback();
   const rows=mixed.map(x=>{const sel=h("select",{"aria-label":loc(x.text),onChange:()=>{message.clear();check.disabled=fields.some(f=>!f.el.value)}},h("option",{value:""},tr("Scegli categoria","Choose category")),b.groups.map(g=>h("option",{value:g.id},loc(g.title))));fields.push({el:sel,group:x.group});return h("label",{class:"choice visual-match-row practice-answer-row"},h("span",{},loc(x.text)),sel)});
-  const check=button(tr("Conferma","Submit"),()=>message.show(fields.filter(f=>f.el.value===f.group).length,fields.length,loc(b.feedback)),"check",{class:"btn primary visual-check",disabled:true});
+  const check=button(tr("Conferma","Submit"),()=>{const results=fields.map(f=>[f.el.closest(".practice-answer-row"),f.el.value===f.group]);message.show(results.filter(([,ok])=>ok).length,fields.length,loc(b.feedback),results)},"check",{class:"btn primary visual-check",disabled:true});
   return section(h("div",{class:"visual-match-list answer-list"},rows),h("div",{class:"visual-actions quiz-action-row"},check,button(tr("Azzera","Reset"),()=>{fields.forEach(f=>f.el.value="");message.clear();check.disabled=true},null,{class:"btn visual-quiet-button"})),message.el);
  }
  if(b.type==="completion"){
@@ -69,7 +71,7 @@ export function renderPractice(b,{h,loc,icon,language,sourceDisclosure,printing=
    fields.push({el:sel,correct:x.correct,key});
    return h("div",{class:"practice-gap practice-completion-row"},h("span",{},loc(x.before)),sel,h("span",{},loc(x.after)))
   });
-  const check=button(tr("Conferma","Submit"),()=>message.show(fields.filter(f=>f.el.value!==""&&f.key(Number(f.el.value))===f.key(f.correct)).length,fields.length,loc(b.feedback)),"check",{class:"btn primary visual-check",disabled:true});
+  const check=button(tr("Conferma","Submit"),()=>{const results=fields.map(f=>[f.el.closest(".practice-completion-row"),f.el.value!==""&&f.key(Number(f.el.value))===f.key(f.correct)]);message.show(results.filter(([,ok])=>ok).length,fields.length,loc(b.feedback),results)},"check",{class:"btn primary visual-check",disabled:true});
   return section(h("div",{class:"answer-list practice-answer-list"},rows),h("div",{class:"visual-actions quiz-action-row"},check,button(tr("Azzera","Reset"),()=>{fields.forEach(f=>f.el.value="");message.clear();check.disabled=true},null,{class:"btn visual-quiet-button"})),message.el);
  }
  return null;

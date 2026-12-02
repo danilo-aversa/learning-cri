@@ -1,8 +1,8 @@
 import {renderEquation,formulaSymbols} from "./formula-expression.js?v=0.5.87";
 import {renderHotspotImage} from "./image-hotspots.js?v=0.5.87";
-import {renderChartGraphic} from "./reader-chart.js?v=lesson-canvas5";
-import {practiceOrder,practiceFeedback} from "./reader-practice.js?v=lesson-canvas5";
-import {renderPractice} from "./reader-practice.js?v=lesson-canvas5";
+import {renderChartGraphic} from "./reader-chart.js?v=0.7.4";
+import {practiceOrder,practiceFeedback} from "./reader-practice.js?v=0.7.4";
+import {renderPractice} from "./reader-practice.js?v=0.7.4";
 import {renderDiagram} from "./diagram-view.js?v=0.5.83";
 import {createIcons} from "./icons.js?v=0.5.15";
 import {calculateFormula} from "./reader-visual-schema.js?v=0.5.87";
@@ -71,7 +71,7 @@ export function renderVisual(b,{h,loc,icon,language,sourceDisclosure,printing=fa
   // translation differs. Deduplicate and score in the active content language.
   const key=p=>loc(p.answer).trim().replace(/\s+/gu," "),unique=[...new Map(b.pairs.map(p=>[key(p),p])).values()],answers=practiceOrder(unique),fields=[],message=practiceFeedback({h,icon,tr});
   const rows=b.pairs.map(p=>{const select=h("select",{"aria-label":loc(p.prompt),onChange:()=>{message.clear();updateMatchActions()}},h("option",{value:""},tr("Scegli una risposta","Choose an answer")),answers.map(a=>h("option",{value:a.id},loc(a.answer))));fields.push(select);return h("label",{class:"visual-match-row practice-association-row"},h("span",{},loc(p.prompt)),select)});
-  const check=button(tr("Conferma","Submit"),()=>{const n=fields.filter((f,i)=>answers.some(a=>a.id===f.value&&key(a)===key(b.pairs[i]))).length;message.show(n,fields.length,loc(b.feedback))},"check",{class:"btn primary visual-check"});
+  const check=button(tr("Conferma","Submit"),()=>{const results=fields.map((f,i)=>[f.closest(".practice-association-row"),answers.some(a=>a.id===f.value&&key(a)===key(b.pairs[i]))]);message.show(results.filter(([,ok])=>ok).length,fields.length,loc(b.feedback),results)},"check",{class:"btn primary visual-check"});
   const reset=button(tr("Azzera","Reset"),()=>{fields.forEach(f=>f.value="");message.clear();updateMatchActions();fields[0].focus()} ,null,{class:"btn visual-quiet-button"});
   function updateMatchActions(){check.disabled=fields.some(f=>!f.value);reset.hidden=fields.every(f=>!f.value)}
   updateMatchActions();
@@ -98,7 +98,7 @@ export function renderVisual(b,{h,loc,icon,language,sourceDisclosure,printing=fa
    if(focusId){const el=[...list.querySelectorAll("button")].find(x=>x.dataset.move===focusId||x.dataset.grip+":grip"===focusId);if(el?.disabled)el.parentElement.querySelector("button:not(:disabled)")?.focus();else el?.focus()}
   }
   draw();
-  return section([h("p",{class:"muted"},tr("Trascina i passaggi o usa le frecce.","Drag the steps or use the arrows.")),list,h("div",{class:"visual-actions quiz-action-row"},button(tr("Conferma","Submit"),()=>{const n=items.filter((x,i)=>x.id===b.items[i].id).length;message.show(n,items.length,loc(b.feedback))},"check",{class:"btn primary visual-check"}),button(tr("Azzera","Reset"),()=>{items.splice(0,items.length,...initial);clear();draw();list.querySelector("button:not(:disabled)")?.focus()},null,{class:"btn visual-quiet-button"})),message.el],"inline-quiz");
+  return section([h("p",{class:"muted"},tr("Trascina i passaggi o usa le frecce.","Drag the steps or use the arrows.")),list,h("div",{class:"visual-actions quiz-action-row"},button(tr("Conferma","Submit"),()=>{const results=items.map((x,i)=>[list.children[i],x.id===b.items[i].id]);message.show(results.filter(([,ok])=>ok).length,items.length,loc(b.feedback),results)},"check",{class:"btn primary visual-check"}),button(tr("Azzera","Reset"),()=>{items.splice(0,items.length,...initial);clear();draw();list.querySelector("button:not(:disabled)")?.focus()},null,{class:"btn visual-quiet-button"})),message.el],"inline-quiz");
  }
  return null;
 }

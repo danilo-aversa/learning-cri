@@ -319,3 +319,7 @@ The organization-wide cloud Wiki uses `cri_wiki_entries`, immutable `cri_wiki_re
 ### Application UI design system
 
 See [Application UI contracts](docs/APPLICATION-UI.md). Run `npm run ui:sync` to regenerate management field boundaries after editing the single scope definition; `npm run check` detects drift. `npm run build`, then `npm run smoke:ui` exercise the standalone `design-system.html` technical gallery using actual production modules and styles. It is not linked from learner navigation and contains synthetic examples only. `npm run ui:inventory` records component usage and raw CSS values for audit, not a blanket lint prohibition.
+
+## Lesson experience 0.7.4
+
+Reader and Studio share the first didactic polish pass: native horizontal stepper, readable tables, adaptive sequences, static warnings, neutral comparisons, more directly labelled charts and response-specific formative practice feedback. See [Application UI contracts](docs/APPLICATION-UI.md). No course schema or database changes.
