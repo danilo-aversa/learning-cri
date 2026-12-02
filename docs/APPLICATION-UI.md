@@ -144,3 +144,7 @@ Site-plan area index selects the same zone as the spatial grid and exposes every
 
 ### Editor hardening (0.7.14)
 Compatible step conversion preserves authored blocks, identifiers and projection visibility; a new final step is moved to the end and ordinary reordering cannot displace a valid final step. Shared field lengths match draft parser bounds. Editing callbacks check active document and save state; stale file reads cannot replace a newer selection. Cloud Studio reconciles uncertain writes only against an exact authoritative identity/revision/payload receipt, and retains edits on genuine conflicts. No schema or RPC change.
+
+### 0.7.15: question tags and adaptive question editor
+
+Course question editing uses a keyboard-accessible tag input, existing visible course and shared-bank topic suggestions, and free text tags saved as a bounded canonical array. Legacy question concept/source references remain intact; new questions can be tag-only. Shared topic links are revision-bound and included in practice facets. Source is not displayed in the question editor. The four editor headers use equal block sizes; all textareas grow with content within viewport-relative caps, and the answer list is independently scrollable when necessary.

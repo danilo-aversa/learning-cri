@@ -12,7 +12,7 @@ export function validQuestionTags(tags){
 export function questionTags(course,q,lang='it'){
  if(Array.isArray(q.tags))return [...q.tags];
  const c=course.concepts.find(c=>c.id===q.concept),label=normalizeQuestionTag(c?.title?.[lang]||c?.title?.it||c?.title?.en);
- return label?[label.slice(0,120)]:[];
+ return label?[normalizeQuestionTag(label.slice(0,120))]:[];
 }
 const fail=code=>{const e=Error(code);e.code=code;throw e};
 export function newCourseQuestion(course,id='question-'+crypto.randomUUID()){

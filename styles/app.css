@@ -3015,9 +3015,9 @@ button.teacher-question-row:focus-visible{outline:var(--focus-width) solid var(-
 .course-question-editor-section>.teacher-builder-section-head{box-sizing:border-box;block-size:calc(var(--target) + 2 * var(--space-1));min-block-size:calc(var(--target) + 2 * var(--space-1));padding:var(--space-1) var(--space-2);align-items:center}
 .course-question-editor-section>.teacher-builder-section-head h3{line-height:var(--leading-heading)}
 .course-question-editor-section>.teacher-builder-section-head .command-expand-slot,.course-question-editor-section>.teacher-builder-section-head .command-expand-slot>.btn{block-size:var(--target);min-block-size:var(--target);padding-block:0}
-.course-question-editor-section .course-question-text{field-sizing:content;min-block-size:var(--target);max-block-size:clamp(7rem,26dvh,17rem);resize:vertical;overflow-y:auto;overflow-wrap:anywhere;white-space:pre-wrap}
+.course-question-editor-section .course-question-text{field-sizing:content;min-block-size:var(--target);max-block-size:clamp(6rem,22dvh,17rem);resize:vertical;overflow-y:auto;overflow-wrap:anywhere;white-space:pre-wrap}
 .course-question-editor-section .course-question-text--answer{max-block-size:clamp(4rem,17dvh,10rem)}
-.course-question-options{max-block-size:clamp(9rem,39dvh,24rem);overflow-y:auto;overscroll-behavior:contain}
+.course-question-options{max-block-size:clamp(8rem,34dvh,24rem);overflow-y:auto;overscroll-behavior:contain}
 .course-question-option{align-items:start}
 .course-question-option>.course-question-text{align-self:start}
 .course-question-tag-editor{display:grid;gap:var(--space-1);min-inline-size:0}

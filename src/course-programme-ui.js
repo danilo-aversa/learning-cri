@@ -1,6 +1,6 @@
 import {courseModuleRecap} from './teacher-course-draft.js?v=teacherflow3';
 import {contentLanguage,courseLanguages} from './course-info.js?v=2';
-import {studioDocuments} from './teacher-studio-session.js?v=teacherflow3';
+import {studioDocuments} from './teacher-studio-session.js?v=0.7.15';
 export function renderModuleRecap({h,icon,tr,course,moduleId,contentLocale,language}){
         const data=courseModuleRecap(course,moduleId,contentLocale),format=new Intl.NumberFormat(language==='en'?'en':'it');
         const metric=(glyph,n,label)=>h('span',{class:'teacher-module-stat',title:label},icon(glyph),h('strong',{},format.format(n)),h('span',{},label));

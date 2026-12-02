@@ -96,7 +96,7 @@ begin
   if not found or qr.custodian_id<>c.owner_id then continue;end if;
   -- Use the same canonical representation as import_version, so publication can
   -- reuse an existing exact revision instead of creating redundant snapshots.
-  v_content:=item-'correct'-'explanation';
+  v_content:=jsonb_build_object('id',item->'id','prompt',item->'prompt','options',item->'options','moduleId',item->'moduleId')||case when item ? 'concept' then jsonb_build_object('concept',item->'concept') else '{}'::jsonb end||case when item ? 'tags' then jsonb_build_object('tags',item->'tags') else '{}'::jsonb end;
   v_answer:=jsonb_build_object('correct',item->'correct','explanation',item->'explanation');
   select r.id into rev from cri_question_private.question_revisions r join cri_question_private.question_solutions s on s.revision_id=r.id
    where r.question_id=qr.id and r.format='legacy-single' and r.content=v_content and r.objective_id=obj
@@ -307,4 +307,5 @@ create function public.cri_qb_course_tag_suggestions(p_course uuid,p_query text)
 language sql stable security invoker set search_path='' as $$select cri_question_private.course_tag_suggestions(p_course,p_query)$$;
 revoke all on function cri_question_private.tag_key(text),cri_question_private.valid_course_tags(jsonb),cri_question_private.course_tag_objective(uuid,text,text),cri_question_private.link_course_tags(uuid,text,jsonb),cri_question_private.course_tag_suggestions(uuid,text),public.cri_qb_course_tag_suggestions(uuid,text) from public,anon,authenticated;
 grant execute on function cri_question_private.course_tag_suggestions(uuid,text),public.cri_qb_course_tag_suggestions(uuid,text) to authenticated;
+grant execute on function cri_question_private.tag_key(text),cri_question_private.valid_course_tags(jsonb) to service_role;
 commit;
