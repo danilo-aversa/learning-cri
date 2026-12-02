@@ -49,7 +49,7 @@ import {createTeacherWorkspace} from './teacher-workspace-service.js?v=course-qu
 import {createTeacherWorkspaceView} from './teacher-workspace-ui.js?v=course-questions1';
 import {createSharedPracticeService,createSharedPracticeView} from './shared-practice.js?v=application-ui6';
 import {verifyClassroomQuestions} from './classroom-question-bank.js?v=qb4';
-const RELEASE = '0.7.5';
+const RELEASE = '0.7.6';
 const cloudAccountEnabled=document.querySelector('meta[name=cloud-auth]')?.content==='enabled';
 const homeworkCloudEnabled=cloudAccountEnabled&&document.querySelector('meta[name=homework-cloud]')?.content==='enabled';
 function bootstrap({demo,validate,score,moveBlock,initialState,normalizeState,shuffled,translate,direction}){
@@ -252,7 +252,7 @@ function bootstrap({demo,validate,score,moveBlock,initialState,normalizeState,sh
    if(!courseCloud)return stack(heading(tr('I miei corsi','My courses'),'home'));
    const ticket=++cloudGeneration;let view;
    view=createPersonalCourseView({h,btn,stack,actions,heading,sectionHead,readerHeader,readerDocument,icon,language:()=>state.language,loc,service:courseCloud,
-     onOpen:(row,edition,user)=>activateCloudCourse(row,edition,user,view),onEdit:openTeacherCourse,teacherMode,initialCourseId:teacherMode?teacherSelected?.id:null,initialTitle:teacherMode?teacherSelected?.title:null,initialTab:teacherMode?teacherSelected?.tab:null,initialEdition:teacherMode?teacherSelected?.edition:null,onCourseSelected:teacherMode?(id,tab,edition=null)=>{teacherSelected=id?{id,tab,edition,title:teacherSelected?.id===id?teacherSelected.title:null}:null}:null,onCatalogueBack:()=>{teacherSelected=null;goto(teacherCatalogueRoute)},onGoTeacher:c=>{if(!canCloseCloud()||!c?.staff)return;restoreCloud();teacherSelected={id:c.id,tab:'program',title:loc(c.draft?.title||c.versions[0]?.title)||c.course_id};teacherTrail='courses';goto(teacherCourseRoute())},onVersions:(c,user)=>{teacherReviewScope={user,org:c.organization_id,courseId:c.course_id};goto('teacher/versions')},onQuestions:teacherQuestions,onSaveQuestions:saveTeacherQuestions,onQuestionImportCatalog:teacherQuestionImportCatalog,onCopyQuestion:copyTeacherQuestion,onProgramme:teacherProgramme,onHomework:homeworkCloudEnabled?(c,v,e,u)=>activateCloudCourse(v,e,u,view,null,'homework-cloud-studio'):null,onCalendar:(c,v,e,u)=>activateCloudCourse(v,e,u,view,null,'calendar'),onRefresh:()=>render(false),canNavigate:canCloseCloud,refreshIcons:createIcons,current:v=>v.isConnected&&ticket===cloudGeneration});
+     onOpen:(row,edition,user)=>activateCloudCourse(row,edition,user,view),onEdit:openTeacherCourse,teacherMode,initialCourseId:teacherMode?teacherSelected?.id:null,initialTitle:teacherMode?teacherSelected?.title:null,initialTab:teacherMode?teacherSelected?.tab:null,initialEdition:teacherMode?teacherSelected?.edition:null,onCourseSelected:teacherMode?(id,tab,edition=null)=>{teacherSelected=id?{id,tab,edition,title:teacherSelected?.id===id?teacherSelected.title:null}:null}:null,onCatalogueBack:()=>{teacherSelected=null;goto(teacherCatalogueRoute)},onGoTeacher:c=>{if(!canCloseCloud()||!c?.staff)return;restoreCloud();teacherSelected={id:c.id,tab:'program',title:loc(c.draft?.title||c.versions[0]?.title)||c.course_id};teacherTrail='courses';goto(teacherCourseRoute())},onVersions:(c,user)=>{teacherReviewScope={user,org:c.organization_id,courseId:c.course_id};goto('teacher/versions')},onQuestions:teacherQuestions,onSaveQuestions:saveTeacherQuestions,onQuestionImportCatalog:teacherQuestionImportCatalog,onCopyQuestion:copyTeacherQuestion,onProgramme:teacherProgramme,onProgrammeEditor:mountProgrammeEditor,initialProgrammeEdit:teacherMode&&!!teacherSelected?.editProgramme,onProgrammeMode:(id,editing,title)=>{if(teacherSelected?.id===id)teacherSelected={...teacherSelected,editProgramme:editing,...(title?{title}:{})}},onHomework:homeworkCloudEnabled?(c,v,e,u)=>activateCloudCourse(v,e,u,view,null,'homework-cloud-studio'):null,onCalendar:(c,v,e,u)=>activateCloudCourse(v,e,u,view,null,'calendar'),onRefresh:()=>render(false),canNavigate:canCloseCloud,refreshIcons:createIcons,current:v=>v.isConnected&&ticket===cloudGeneration});
    return view;
  }
  async function openCalendarEdition(edition,lessonId=null,destination=null){const selection=++cloudGeneration,sourceRoute=location.hash,routeEpoch=cloudRouteEpoch;const current=()=>selection===cloudGeneration&&sourceRoute===location.hash&&routeEpoch===cloudRouteEpoch;try{const {user,courses}=await courseCloud.list();if(!current())return;const c=courses.find(c=>c.editions.some(e=>e.id===edition)),e=c?.editions.find(e=>e.id===edition),v=c?.versions.find(v=>v.course_version===e?.course_version);if(v)await activateCloudCourse(v,edition,user,null,lessonId,destination);else status(tr('Corso non disponibile.','Course unavailable.'))}catch{if(current())status(tr('Corso non disponibile.','Course unavailable.'))}}
@@ -900,12 +900,14 @@ function bootstrap({demo,validate,score,moveBlock,initialState,normalizeState,sh
  const homeworkCloud=createHomeworkCloudUI({h,btn,stack,panel,actions,heading,goto,icon,readerHeader,readerDocument,readerStage,readerNavButton,course:()=>cloudActive?{...demo,cloudOrganization:cloudActive.organization,cloudEdition:cloudActive.edition}:{id:null,version:null},language:()=>state.language,refresh:()=>render(false),api:createHomeworkCloud(),controls:homework,enabled:()=>homeworkCloudEnabled,confirm:s=>window.confirm(s)});
  const teacherCalendarService=cloudAccountEnabled?createCalendarCloud():null;
  const calendar=createCalendar({h,btn,icon,heading,goto,readerHeader,readerDocument,teacherMode:()=>teacherAllowed&&(location.hash==='#teacher/calendar'||teacherTrail==='calendar'||teacherTrail==='courses'&&!!cloudActive?.staff),course:()=>({...demo,cloudOrganization:cloudActive?.organization||null,cloudEdition:cloudActive?.edition||null,cloudAll:!!courseCloud&&!cloudActive&&!isLocal(),cloudStaffOnly:location.hash==='#teacher/calendar'}),language:()=>state.language,completed:completedCount,refresh:(focusKey=null)=>{const p=(location.hash.slice(1)||'home').split('/')[0];if(p==='calendar'||location.hash==='#teacher/calendar'){const active=document.activeElement,wasCalendar=!!active?.closest('.calendar-page'),key=focusKey||active?.dataset?.calendarFocus,id=wasCalendar?active.id:null,range=wasCalendar&&typeof active.selectionStart==='number'?[active.selectionStart,active.selectionEnd]:null;render(false);const target=key?[...root.querySelectorAll('[data-calendar-focus]')].find(el=>el.dataset.calendarFocus===key):id?document.getElementById(id):null;if(target){target.focus({preventScroll:true});if(range&&typeof target.setSelectionRange==='function')try{target.setSelectionRange(...range)}catch{}}else if(wasCalendar){const next=root.querySelector('.calendar-editor input:not([type=checkbox]):not(:disabled),.calendar-detail button:not(:disabled),.calendar-day[tabindex="0"]');next?.focus({preventScroll:true})}}else if(p==='home'){const old=root.querySelector('.calendar-home');if(old){const next=calendar.home();old.replaceWith(next);createIcons(next)}}},cloud:cloudAccountEnabled?createCalendarCloud({homeworkEnabled:homeworkCloudEnabled}):null,launchClassroom:cloudAccountEnabled?id=>{if(cloudLesson(id))live.launch(id)}:null,canLaunchClassroom:id=>!!cloudLesson(id),openEdition:openCalendarEdition,manageEdition:id=>openCalendarEdition(id,null,'calendar'),storage:courseStorage,refreshIcons:createIcons});
- async function openTeacherCourse(c,user){
-   if(!canCloseCloud())return;const ticket=++cloudGeneration;
-   try{const service=createTeacherWorkspace({clientFactory:teacherClient}),access=await service.access();if(access.user!==user||ticket!==cloudGeneration)return;let draft=c.draft;
-     if(!draft&&c.versions[0])draft=await service.adoptVersion(c.organization_id,c.versions[0].id);
-     if(!draft||ticket!==cloudGeneration)return;restoreCloud();teacherTrail='courses';teacherSelected={id:c.id,tab:'program'};teacherResume={user,org:c.organization_id,id:draft.id};goto('teacher/editor')
-   }catch{if(ticket===cloudGeneration){render(false);status(tr('Impossibile aprire la bozza. Verifica i permessi.','Cannot open the draft. Check permissions.'))}}
+ function openTeacherCourse(c,user){
+   if(!canCloseCloud()||!c?.staff||c.archived)return;
+   restoreCloud();teacherTrail='courses';teacherSelected={id:c.id,tab:'program',title:loc(c.draft?.title||c.versions[0]?.title)||c.course_id,editProgramme:true};goto(teacherCourseRoute());
+ }
+ function mountProgrammeEditor(c,user,callbacks){
+   if(!c.staff||c.archived||location.hash!=='#teacher/course/'+encodeURIComponent(c.id))throw Error('forbidden');
+   const node=teacherWorkspace.render({mode:'programme',courseScope:{user,org:c.organization_id,courseId:c.course_id,draftId:c.draft?.id,versionId:c.versions[0]?.id,openModules:callbacks.openModules},programmeCallbacks:callbacks});
+   return {node,finish:teacherWorkspace.finishProgramme,canLeave:teacherWorkspace.canLeave,openModules:teacherWorkspace.openProgrammeModules,dispose:teacherWorkspace.leave};
  }
  const teacherClient=async()=>createPortalClient(await loadLiveSdk());
  const sharedRoute=(route=location.hash.slice(1))=>!!cloudActive?.edition&&(route==='shared-practice'||/^shared-practice\/(training|exam|topic|recovery)$/.test(route)||/^practice-level\/(training|exam)$/.test(route));
@@ -968,7 +970,8 @@ function bootstrap({demo,validate,score,moveBlock,initialState,normalizeState,sh
     if(el){el.textContent=s.message;el.dataset.error=String(s.error)}
   }
   async function openTeacherLesson(org,row,lessonId,moduleId,expectedUser){
-    if(!cloudAccountEnabled||cloudActive||!teacherAllowed||location.hash!=='#teacher/editor')throw Object.assign(Error('forbidden'),{code:'forbidden'});
+    const returnRoute=teacherCourseRoute(),sourceRoute='#'+returnRoute;
+    if(!cloudAccountEnabled||cloudActive||!teacherAllowed||!teacherSelected?.editProgramme||!returnRoute.startsWith('teacher/course/')||location.hash!==sourceRoute)throw Object.assign(Error('forbidden'),{code:'forbidden'});
     clearTeacherEditing();const ticket=teacherOpening,scope=teacherScopeKey;
     const service=createTeacherWorkspace({clientFactory:teacherClient});
     try{
@@ -976,16 +979,16 @@ function bootstrap({demo,validate,score,moveBlock,initialState,normalizeState,sh
       if(access.user!==expectedUser||!access.organizations.some(o=>o.id===org&&['teacher','admin'].includes(o.role)))throw Object.assign(Error('forbidden'),{code:'forbidden'});
       const latest=await service.loadDraft(org,row.id);
       if(latest.revision!==row.revision)throw Object.assign(Error('revision-conflict'),{code:'revision-conflict'});
-      if(ticket!==teacherOpening||scope!==teacherScopeKey||location.hash!=='#teacher/editor')throw Object.assign(Error('stale-request'),{code:'stale-request'});
+      if(ticket!==teacherOpening||scope!==teacherScopeKey||location.hash!==sourceRoute)throw Object.assign(Error('stale-request'),{code:'stale-request'});
       const {course:workingCourse,document,documents}=beginStudioDocument(latest.payload,{lessonId,moduleId});
       const session=createStudioDraftSession({service,organization:org,row:latest,course:workingCourse,document});
       const editorState={...initialState(),...prefs(),studioDrafts:{[document.id]:session.read()}};
-      const a={session,course:workingCourse,pendingDocuments:documents,state:editorState,id:document.id,user:expectedUser,org,draftId:row.id,scope,studio:null,preview:null};
+      const a={session,course:workingCourse,pendingDocuments:documents,state:editorState,id:document.id,user:expectedUser,org,draftId:row.id,scope,returnRoute,studio:null,preview:null};
       teacherEditing=a;
       const active=()=>teacherEditing===a&&a.session.status().live;
       const editorGoto=route=>{
         if(!active())return;
-        if(route==='studio')goto('teacher/editor');
+        if(route==='studio')goto(a.returnRoute);
         else if(route==='editor/'+a.id)goto('teacher-studio/'+a.id);
         else if(route.startsWith('studio-gallery/'))goto('teacher-studio-gallery/'+route.slice('studio-gallery/'.length));
       };
@@ -1019,7 +1022,6 @@ function bootstrap({demo,validate,score,moveBlock,initialState,normalizeState,sh
         adoptBankQuestion:async(question,revision,concept,module)=>{const uid=await bankCourse();const payload=await service.copyCourseQuestion(org,uid,question,revision);const receipt={payload:{...payload,concept,moduleId:module}};if(!active()||location.hash!=='#teacher-studio/'+a.id)throw Error('stale-request');return receipt},
         preview:d=>{if(!active()||a.session.status().busy)return;const projection=previewStudioDocument(a.course,d);a.preview=projection;goto('teacher-studio-preview/'+a.id)}
       });
-      teacherResume={org,id:row.id,user:expectedUser};
       goto('teacher-studio/'+a.id);
     }catch(e){service.invalidate();throw e}
   }
@@ -1098,7 +1100,7 @@ function bootstrap({demo,validate,score,moveBlock,initialState,normalizeState,sh
      return cloudCourses(true);
    }
    if(section==='calendar')return calendar.render();
-   if(section==='editor')return teacherWorkspace.render({mode:'editor'});
+   if(section==='editor'){const target=teacherCourseRoute();queueMicrotask(()=>{if(location.hash==='#teacher/editor')location.replace('#'+target)});return stack(heading(tr('Programma','Programme'),'courses'))}
    if(section==='versions')return teacherWorkspace.render({mode:'versions',courseScope:teacherReviewScope});
    if(section==='bank'){if(teacherSelected?.id){teacherSelected={...teacherSelected,tab:'questions'};return cloudCourses(true)}return cloudCourses()}
    if(section==='reviews'||section==='bank-reviews')return stack(heading(tr('Versioni','Versions'),'teacher'),btn(tr('I miei corsi','My courses'),()=>goto('courses'),true,'arrow-right'));
@@ -1178,8 +1180,8 @@ function bootstrap({demo,validate,score,moveBlock,initialState,normalizeState,sh
    for(const entry of [...conceptCards.values()])if(!entry.pinned()||previousRoute!==upcomingRoute)entry.close(false);
    if(previousRoute!==upcomingRoute)releaseNav();
    if(studioSandbox&&studioSandbox.route!==upcomingRoute){demo=studioSandbox.demo;state=studioSandbox.state;if(studioSandbox.teacher)teacherPreview=null;studioSandbox=null}
-    if(!teacherStudioRoute(upcomingRoute)&&(teacherEditing||previousRoute==='teacher/editor'&&upcomingRoute!=='teacher/editor'))clearTeacherEditing();
-    if(upcomingRoute!=='teacher/editor'&&!teacherStudioRoute(upcomingRoute))teacherResume=null;
+    if(!teacherStudioRoute(upcomingRoute)&&teacherEditing)clearTeacherEditing();
+    if(!teacherStudioRoute(upcomingRoute))teacherResume=null;
     if(!cloudActive&&!studioSandbox&&teacherEditing?.preview&&teacherEditing.scope===teacherScopeKey&&teacherAllowed&&upcomingRoute==='teacher-studio-preview/'+teacherEditing.id){const p=teacherEditing.preview;const isolated={...initialState(),...prefs()};studioSandbox={route:upcomingRoute,demo,state,teacherStudio:true,returnRoute:'teacher-studio/'+teacherEditing.id,missingComparisonFields:p.missingComparisonFields};demo=p.package;state=isolated;}
     if(!cloudActive&&!studioSandbox&&upcomingRoute.startsWith('teacher-preview/')&&teacherPreview&&teacherPreview.scope===teacherScopeKey&&teacherAllowed&&upcomingRoute==='teacher-preview/'+teacherPreview.id){
       const isolated={...initialState(),...prefs()};studioSandbox={route:upcomingRoute,demo,state,teacher:true,returnRoute:teacherReviewReturn};demo=teacherPreview.course;state=isolated;
@@ -1193,7 +1195,7 @@ function bootstrap({demo,validate,score,moveBlock,initialState,normalizeState,sh
    const routes={home,courses,course,lesson,teacher:teacherRoute,'homework-cloud':homeworkCloud.learnerList,'homework-cloud-run':homeworkCloud.learnerRun,'homework-cloud-studio':homeworkCloud.studio,'homework-cloud-document':homeworkCloud.documentPage,'homework-cloud-new':homeworkCloud.newDocument,'homework-cloud-edition':homeworkCloud.edition,'homework-cloud-assignment':homeworkCloud.assignment,'homework-cloud-review':homeworkCloud.review,'teacher-preview':renderTeacherPreview,'teacher-studio':renderTeacherStudio,'teacher-studio-preview':renderTeacherStudioPreview,'teacher-studio-gallery':renderTeacherStudioGallery,'cloud-courses':cloudCourses,calendar:calendar.render,"reader-gallery":studio.hub,"studio-gallery":readerGallery,"print-lesson":printLesson,library,'wiki-cloud':cloudLibrary,practice,quiz,result,profile,settings,manual,studio:studio.hub,editor:studio.editor,draft:studio.editor,"studio-preview":previewStudio,present:presentation,import:importCourse};
    const assessmentPage=["practice-level","assessment","assessment-bank","assessment-run","assessment-result","assessment-report","assessment-history","assessment-mastery","assessment-analytics","assessment-class"].includes(page);
    if(page!=='library')wiki.unmount();
-    if(routeChanged&&!(page==='teacher'&&['editor','versions','bank'].includes(id)))teacherWorkspace.leave();
+    if(routeChanged&&!(page==='teacher'&&['versions','bank'].includes(id)))teacherWorkspace.leave();
    if(!page.startsWith('homework-cloud'))homeworkCloud.unmount();
    if(page!=='wiki-cloud')wikiCloud.leave();
    if(routeChanged&&page!=='calendar'&&!(page==='teacher'&&id==='calendar'))calendar.leave();
@@ -1263,6 +1265,7 @@ function bootstrap({demo,validate,score,moveBlock,initialState,normalizeState,sh
     if(previousRoute?.split(/[/?]/)[0]==='teacher'&&previousRoute!==(location.hash.slice(1)||'home')&&!teacherWorkspace.canLeave()){
       history.replaceState(history.state,'','#'+previousRoute);return;
     }
+    if(previousRoute?.startsWith('teacher/course/')&&previousRoute!==target&&!teacherStudioRoute(target)&&teacherSelected)teacherSelected={...teacherSelected,editProgramme:false};
     if(teacherEditing&&teacherStudioRoute(previousRoute)){
       const a=teacherEditing,origin=previousRoute,s=a.session.status();
       const permitted=studioLeavePermit?.a===a&&studioLeavePermit.target===target;studioLeavePermit=null;
