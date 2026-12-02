@@ -111,6 +111,8 @@ try{
   await page.locator('.studio-dropdown:popover-open').getByRole('button',{name:'Manage questions',exact:true}).click();
   const config=page.locator('.studio-assessment-dialog[open]');await config.waitFor();
   assert.equal(await config.locator('.studio-question-option input:checked').count(),3);
+  assert.equal(await config.locator('.studio-final-question-row .studio-projection-toggle').count(),3,'one Classroom control per selected question; no duplicate question list');
+  assert.equal(await config.locator('.studio-projection-question').count(),0);
   await config.screenshot({path:directory+'/'+viewport.width+'-assessment-config.png',animations:'disabled'});
   await config.getByRole('button',{name:'Return to lesson',exact:true}).click();
   await page.locator('.studio-step-row').first().click();
@@ -136,6 +138,10 @@ try{
    const dialog=page.locator('.studio-visual-dialog[open]');await dialog.waitFor();
    assert.ok(await dialog.evaluate(e=>e.getBoundingClientRect().width<=innerWidth&&e.scrollWidth<=e.clientWidth+2),'mobile config fits viewport');
    await dialog.screenshot({path:directory+'/390-config-dialog.png',animations:'disabled'});
+   const eventIcon=dialog.getByRole('button',{name:'Choose icon',exact:true}).first();await eventIcon.click();
+   const iconPanel=dialog.locator('.studio-visual-icon-panel:popover-open');await iconPanel.waitFor();
+   assert.ok(await iconPanel.evaluate(e=>{const r=e.getBoundingClientRect();return r.left>=0&&r.right<=innerWidth+1&&r.top>=0&&r.bottom<=innerHeight+1}),'icon picker fits viewport');
+   await page.keyboard.press('Escape');await iconPanel.waitFor({state:'hidden'});
    await dialog.getByRole('button',{name:'Return to lesson',exact:true}).click();
    await dialog.waitFor({state:'detached'});
   }

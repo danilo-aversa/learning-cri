@@ -1,4 +1,5 @@
 import {createApplicationUI} from './application-ui.js?v=10';
+import {bindAnchoredPopover} from './application-overlays.js?v=1';
 import {renderEquation,formulaSymbols,formulaExpression} from "./formula-expression.js?v=0.5.87";
 import {renderChartGraphic} from "./reader-chart.js";
 import {calculateFormula} from "./reader-visual-schema.js?v=0.5.87";
@@ -35,11 +36,11 @@ export function visualEditor(b,{h,icon,tr,lang,mutate,capture,persist,sourceOpts
  const entry=()=>({id:uid("node"),title:bi(),text:bi()});
  const item=()=>({id:uid("item"),text:bi()});
  const fields=n=>[field(n,"title",title,"studio-visual-heading"),field(n,"text",description,"",true)];
- const iconPicker=n=>{const wrap=h("div",{class:"studio-visual-icon-picker"});const trigger=btn(txt("Scegli icona","Choose icon"),n.icon||"history",()=>{panel.hidden=!panel.hidden;if(!panel.hidden)search.focus()});
+ const iconPicker=n=>{const wrap=h("div",{class:"studio-visual-icon-picker"});const trigger=btn(txt("Scegli icona","Choose icon"),n.icon||"history",()=>{});
   const search=h("input",{type:"search",placeholder:txt("Cerca icona","Search icon"),"aria-label":txt("Cerca icona","Search icon")});
   const grid=h("div",{class:"studio-visual-icon-grid"},[...iconNames].sort().map(name=>btn(name,name,()=>mutate(()=>n.icon=name))));
   search.addEventListener("input",()=>{for(const child of grid.children)child.hidden=!child.title.includes(search.value.toLowerCase())});
-  const panel=h("div",{class:"studio-visual-icon-panel",hidden:true},search,grid);wrap.append(trigger,panel);return wrap;
+  const panel=h("div",{id:uid("visual-icons"),class:"studio-visual-icon-panel studio-dropdown",popover:"auto","aria-label":txt("Scegli icona","Choose icon")},search,grid);wrap.append(trigger,panel);bindAnchoredPopover(trigger,panel,{focusTarget:'input[type=search]',preferAbove:true});return wrap;
  };
  let body;
  if(b.type==="timeline"){
