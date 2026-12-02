@@ -49,7 +49,7 @@ import {createTeacherWorkspace} from './teacher-workspace-service.js?v=teacherfl
 import {createTeacherWorkspaceView} from './teacher-workspace-ui.js?v=canonical-command1';
 import {createSharedPracticeService,createSharedPracticeView} from './shared-practice.js?v=application-ui6';
 import {verifyClassroomQuestions} from './classroom-question-bank.js?v=qb4';
-const RELEASE = '0.6.12';
+const RELEASE = '0.6.13';
 const cloudAccountEnabled=document.querySelector('meta[name=cloud-auth]')?.content==='enabled';
 const homeworkCloudEnabled=cloudAccountEnabled&&document.querySelector('meta[name=homework-cloud]')?.content==='enabled';
 function bootstrap({demo,validate,score,moveBlock,initialState,normalizeState,shuffled,translate,direction}){
@@ -661,19 +661,13 @@ function bootstrap({demo,validate,score,moveBlock,initialState,normalizeState,sh
    const sections=demo.lessons.map(l=>h("section",{class:"print-section stack"},h("h2",{},loc(l.title)),lessonPaper(l)));
    const questionIds=new Set(demo.lessons.flatMap(l=>{const p=pilotFor(demo,l.id);return p?p.steps.flatMap(s=>s.questions||[s.question,s.recovery?.question].filter(Boolean)):l.blocks.filter(b=>b.type==="question").map(b=>b.ref)}));
    const solutions=demo.questions.filter(q=>questionIds.has(q.id)).map(q=>h("p",{},loc(q.prompt)+" — "+loc(q.options[q.correct])));
-   return h("article",{class:"reading stack"},heading(t("printTitle"),"course"),h("p",{},courseTitle()),h("p",{class:"small muted"},disclaimer()),actions(btn(t("print"),()=>window.print(),true,"printer")),sections,h("section",{class:"stack"},h("h2",{},t("solutions")),solutions,h("h2",{},t("sources")),Object.keys(demo.sources).map(id=>source(id,true))));
+   return h("article",{class:"reading stack"},heading(t("printTitle"),"course"),h("p",{},courseTitle()),h("p",{class:"small muted"},disclaimer()),h("div",{class:"screen-only"},actions(btn(t("print"),()=>window.print(),true,"printer"))),sections,h("section",{class:"stack"},h("h2",{},t("solutions")),solutions,h("h2",{},t("sources")),Object.keys(demo.sources).map(id=>source(id,true))));
  }
  const studio=createStudio({h,icon,btn,heading,stack,actions,loc,t,goto,save,render,getState:()=>state,getCourse:()=>demo,saveStatus:()=>({error:storageError,reason:saveReason}),notify:status,cloudWikiEnabled:cloudAccountEnabled});
  let studioSlidePreviewCleanup=()=>{};
- function previewPage(reader,banner,...content){
-   // The global title band anchors the first page heading to the top bar.
-   // Move the reader heading ahead of preview controls so it cannot cover them.
-   const pageTitle=reader.querySelector(':scope > .page-heading');
-   return stack(pageTitle,banner,...content,reader);
- }
- function studioPreviewContent(id,banner){
+ function studioPreviewContent(id){
    const reader=pilotLesson(id),l=lBy(id);
-   if(!l)return previewPage(reader,banner);
+   if(!l)return reader;
    const host=h('div',{class:'live-preview studio-slide-preview-frame',role:'region','aria-label':tr('Diapositiva','Slide')});
    const count=h('span',{class:'small',role:'status'}),diagnostic=h('p',{class:'live-layout-diagnostic',hidden:true,role:'status'});
    const message=h('p',{class:'muted',hidden:true},tr('Nessun elemento da proiettare.','No elements to project.'));
@@ -705,12 +699,15 @@ function bootstrap({demo,validate,score,moveBlock,initialState,normalizeState,sh
    }
    readerBtn.setAttribute('aria-pressed','true');slidesBtn.setAttribute('aria-pressed','false');
    studioSlidePreviewCleanup=()=>{dispose();dispose=()=>{}};
-   const page=previewPage(reader,banner,actions(readerBtn,slidesBtn));
-   page.append(preview);return page;
+   return stack(actions(readerBtn,slidesBtn),reader,preview);
+ }
+ function previewPage(banner,content){
+   const title=content.querySelector('.page-heading');
+   return stack(title,banner,content);
  }
  function previewStudio(id){
    if(!studioSandbox)return studio.editor(id);
-   return studioPreviewContent(id,h("div",{class:"studio-preview-banner screen-only"},h("div",{},h("strong",{},t("studioPreview")),h("p",{class:"small"},t("studioPreviewNote")),studioSandbox.missingComparisonFields?h("p",{class:"small",role:"status"},t("studioComparisonPreviewIncomplete")):null),btn(t("studioReturn"),()=>goto("editor/"+id),false,"arrow-left")));
+   return previewPage(h("div",{class:"studio-preview-banner screen-only"},h("div",{},h("strong",{},t("studioPreview")),h("p",{class:"small"},t("studioPreviewNote")),studioSandbox.missingComparisonFields?h("p",{class:"small",role:"status"},t("studioComparisonPreviewIncomplete")):null),btn(t("studioReturn"),()=>goto("editor/"+id),false,"arrow-left")),studioPreviewContent(id));
  }
  let localSlideRevealed=false;
  function presentation(id){
@@ -1031,7 +1028,7 @@ function bootstrap({demo,validate,score,moveBlock,initialState,normalizeState,sh
   function renderTeacherStudioPreview(id){
     const a=teacherEditing;
     if(!a||a.id!==id||!studioSandbox?.teacherStudio)return stack(heading(tr('Anteprima non disponibile','Preview unavailable'),'teacher'));
-    return studioPreviewContent(id,h('div',{class:'studio-preview-banner screen-only'},h('div',{},h('strong',{},tr('Anteprima lezione','Lesson preview')),h('p',{class:'small'},tr('Le risposte non vengono registrate.','Answers are not recorded.'))),btn(tr('Torna allo Studio','Return to Studio'),()=>goto('teacher-studio/'+id),false,'arrow-left')));
+    return previewPage(h('div',{class:'studio-preview-banner screen-only'},h('div',{},h('strong',{},tr('Anteprima lezione','Lesson preview')),h('p',{class:'small'},tr('Le risposte non vengono registrate.','Answers are not recorded.'))),btn(tr('Torna allo Studio','Return to Studio'),()=>goto('teacher-studio/'+id),false,'arrow-left')),studioPreviewContent(id));
   }
   function renderTeacherStudioGallery(routeId){
     const a=teacherEditing;if(!a||String(routeId||'').split('~')[1]!==a.id||a.scope!==teacherScopeKey)return stack(heading(tr('Galleria non disponibile','Gallery unavailable'),'teacher'));
@@ -1044,7 +1041,7 @@ function bootstrap({demo,validate,score,moveBlock,initialState,normalizeState,sh
  }
  function renderTeacherPreview(id){
    if(!studioSandbox?.teacher||!teacherPreview||teacherPreview.id!==id)return stack(heading(tr('Anteprima non disponibile','Preview unavailable'),'teacher'));
-   return previewPage(pilotLesson(id),h('div',{class:'studio-preview-banner screen-only'},h('div',{},h('strong',{},tr('Anteprima revisione','Review preview')),h('p',{class:'small'},tr('Le risposte non vengono registrate.','Answers are not recorded.'))),btn(tr('Torna alle revisioni','Return to reviews'),()=>goto(teacherReviewReturn),false,'arrow-left')));
+   return previewPage(h('div',{class:'studio-preview-banner screen-only'},h('div',{},h('strong',{},tr('Anteprima revisione','Review preview')),h('p',{class:'small'},tr('Le risposte non vengono registrate.','Answers are not recorded.'))),btn(tr('Torna alle revisioni','Return to reviews'),()=>goto(teacherReviewReturn),false,'arrow-left')),pilotLesson(id));
  }
  let teacherAllowed=false,teacherScopeKey=null,teacherTicket=0;
  const inTeacher=()=>['teacher','teacher-preview'].includes((location.hash.slice(1)||'home').split(/[/?]/)[0])||teacherStudioRoute(location.hash.slice(1));

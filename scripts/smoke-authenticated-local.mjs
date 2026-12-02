@@ -301,9 +301,11 @@ try{
  for(const width of [1280,768,390,320]){await page.setViewportSize({width,height:800});assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=document.documentElement.clientWidth+2),'teacher responsive overflow '+width)}
  assert.deepEqual(errors,[]);
  await page.setViewportSize({width:1280,height:800});
- // The course detail intentionally hides the parent Area docente navigation.
- await page.locator('.page-heading').getByRole('button',{name:'I miei corsi',exact:true}).click();
- await menu.waitFor();
+ // This course was opened through #courses, so its contextual Back returns there.
+ await page.locator('.page-heading[data-page-band-heading]').getByRole('button',{name:'I miei corsi',exact:true}).click();
+ await page.waitForURL(/#courses$/);await page.getByRole('heading',{name:'Corsi che gestisco',exact:true}).waitFor();
+ assert.equal(await menu.count(),0,'personal catalogue has no teacher navigation');
+ await page.locator('#teacher-workspace-link').click();await page.waitForURL(/#teacher\/courses$/);await menu.waitFor();
  await menu.getByRole('button',{name:'Compiti',exact:true}).click();
  await page.getByRole('heading',{name:'Documenti',exact:true}).waitFor();
  assert.equal(await page.locator('.teacher-reader-section .reader-step-header').count(),2);
@@ -615,6 +617,9 @@ try{
  await creation.locator('.cri-type-picker summary').click();
  await creation.getByRole('button',{name:'Corso non ufficiale',exact:true}).click();
  await creation.getByRole('button',{name:'Crea corso',exact:true}).click();
+ await t.waitForURL(/#teacher\/course\//);
+ const authoredCourseId=new URL(t.url()).hash.split('/')[2];
+ await t.getByRole('button',{name:'Modifica programma',exact:true}).click();
  const editor=t.locator('.teacher-editor-form');await editor.waitFor();
  assert.equal(await editor.locator('#teacher-title').inputValue(),newTitle);
  await editor.locator('#teacher-description').fill('Corso sintetico per il collaudo di authoring.');
@@ -623,8 +628,7 @@ try{
  // Publication must be refused while the course is incomplete, without a publisher request.
  await editor.locator('button[type=submit]').click();
  await editor.locator('.teacher-builder-status').filter({hasText:'Programma salvato.'}).waitFor();
- const managed=(await query(teacher,'cri_courses?select=id,course_id&organization_id=eq.'+org)).filter(c=>c.id!==registry.id);
- assert.equal(managed.length,1);const authoredCourse=managed[0];
+ const authoredCourse=(await query(teacher,'cri_courses?select=id,course_id&id=eq.'+authoredCourseId))[0];assert.ok(authoredCourse?.id);
  assert.deepEqual(await query(otherTeacher,'cri_courses?select=id&id=eq.'+authoredCourse.id),[]);
  assert.deepEqual(await query(teacher,'cri_course_versions?select=id&organization_id=eq.'+org+'&course_id=eq.'+authoredCourse.course_id),[]);
  await editor.getByRole('button',{name:'Pubblica',exact:true}).click();
@@ -693,6 +697,7 @@ try{
  assert.equal(authoredUnits[0].reader.steps.at(-1).questions.length,3);
  assert.deepEqual(await query(peer,'cri_course_versions?select=id&id=eq.'+authoredVersion),[]);
  await t.getByRole('button',{name:'Torna al corso',exact:true}).click();
+ await t.getByRole('navigation',{name:'Gestione del corso',exact:true}).getByRole('button',{name:'Programma',exact:true}).click();
  await t.getByRole('button',{name:'Crea un’edizione',exact:true}).click();
  await t.getByRole('textbox',{name:'Nome edizione',exact:true}).fill(newEditionTitle);
  await t.getByRole('button',{name:'Crea edizione',exact:true}).click();

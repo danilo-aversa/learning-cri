@@ -2567,10 +2567,11 @@ ol.content-list{list-style-type:decimal}
 /* Page chrome is positioned from a single shell frame, never from a loaded panel.
    Only the gradient outline morphs; title and return action retain their anchor. */
 @media screen and (forced-colors:none){
- #app[data-heading-band] [data-page-band-heading]{position:relative;left:var(--page-band-shift-x,0px);inline-size:var(--page-band-width,100%);max-inline-size:none;min-inline-size:0;margin-inline:auto;margin-block-start:var(--page-band-shift-y,0px);flex:none;--page-title-size:var(--title-display);--page-title-row:max(var(--page-back-size),calc(var(--page-title-size) * var(--leading-heading)))}
+ #app[data-heading-band] [data-page-band-heading]{position:relative;left:var(--page-band-shift-x,0px);inline-size:var(--page-band-width,100%);max-inline-size:none;min-inline-size:0;margin-inline:auto;margin-block-start:var(--page-band-shift-y,0px);flex:none;--page-title-size:var(--title-display);--page-title-min:1.25rem;--page-title-row:max(var(--page-back-size),calc(var(--page-title-size) * var(--leading-heading)))}
  #app[data-heading-band] [data-page-band-heading]:is(.page-heading,.personal-course-detail-heading,.teacher-builder-heading){align-items:start;min-block-size:calc(var(--page-title-row) + var(--space-3) + var(--space-2))}
  #app[data-heading-band][data-heading-band-compact] [data-page-band-heading]{min-block-size:calc(var(--page-title-row) + var(--space-3) + var(--space-1))}
- #app[data-heading-band] [data-page-band-heading] :is(h1,.teacher-builder-heading-copy>h2){font-size:var(--page-title-size);line-height:var(--leading-heading);padding-block-start:max(0px,calc((var(--page-back-size) - var(--page-title-size) * var(--leading-heading))/2))}
+ #app[data-heading-band] [data-page-band-heading] :is(h1,.teacher-builder-heading-copy>h2){display:block;inline-size:100%;min-inline-size:0;max-inline-size:100%;block-size:var(--page-title-row);font-size:clamp(var(--page-title-min),var(--page-title-fit,var(--page-title-size)),var(--page-title-size));line-height:var(--page-title-row);padding-block:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-wrap:nowrap;overflow-wrap:normal;hyphens:none}
+ #app[data-heading-band] [data-page-band-heading] :is(h1,.teacher-builder-heading-copy>h2)[data-page-title-truncated=true]{text-align:start}
  #app[data-heading-band] [data-page-band-heading] .page-back-slot{align-self:start;margin-block-start:max(0px,calc((var(--page-title-row) - var(--page-back-size))/2))}
  #app[data-heading-band] [data-page-band-heading].page-heading:has(>.page-heading-actions>.page-back-slot){display:grid;grid-template-columns:var(--heading-side) minmax(0,1fr) var(--heading-side)}
  #app[data-heading-band] [data-page-band-heading] .account-title{align-items:start}
@@ -2585,4 +2586,11 @@ ol.content-list{list-style-type:decimal}
    The mobile content frame already has the common symmetric page gutters. */
 @media screen and (max-width:63.999rem) and (forced-colors:none){
  #app[data-heading-band] [data-page-band-heading]{inline-size:100%;max-inline-size:100%;left:0}
+}
+
+/* Keep full titles readable under the enlarged-text preference. The normal
+   title fit/ellipsis policy is not an accessibility substitute. */
+@media screen {
+ :root[data-large-text=true] #app[data-heading-band] [data-page-band-heading] :is(h1,.teacher-builder-heading-copy>h2){block-size:auto;min-block-size:var(--page-title-row);font-size:var(--page-title-size);line-height:var(--leading-heading);white-space:normal;overflow:visible;text-overflow:clip;text-wrap:pretty;overflow-wrap:break-word;hyphens:auto}
+ :root[data-large-text=true] #app .page-heading:has(>.page-heading-actions>.page-back-slot)>h1{overflow-wrap:break-word;word-break:normal;text-wrap:pretty;hyphens:none}
 }
