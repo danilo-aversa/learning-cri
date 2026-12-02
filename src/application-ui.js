@@ -7,12 +7,17 @@ export function createApplicationUI({h=defaultH,icon=defaultIcon,t=key=>key,butt
  const link=(label,route,ico)=>h("a",{href:"#"+route,class:"btn"},ico?icon(ico):null,label);
  const stack=(...c)=>h("div",{class:"stack flex flex-col gap-[var(--space-5)]"},c);
  const panel=(...c)=>h("section",{class:"panel stack"},c);
- const actions=(...c)=>h("div",{class:"actions screen-only flex flex-wrap items-center"},c);
+ const actionGroup=(alignment,c)=>h("div",{class:"actions screen-only flex flex-wrap items-center"+(alignment==='end'?' actions-end':'')},c);
+ const actions=(...c)=>actionGroup('start',c);
+ const endActions=(...c)=>actionGroup('end',c);
  const accordion=(label,...children)=>h("details",{class:"wb-accordion"},h("summary",{},h("span",{},label),icon("chevron-down")),h("div",{class:"accordion-content stack compact"},children));
  const heading=(name,back)=>h("div",{class:"page-heading stack"},back?h("div",{class:"page-heading-actions screen-only"},h("a",{href:"#"+back,class:"btn teacher-command back-link"},icon("arrow-left"),t("back"))):null,h("h1",{tabindex:"-1"},name));
  const sectionHead=(name,ico)=>h("div",{class:"section-head flex items-center"},h("span",{class:"symbol"},icon(ico)),h("h2",{},name));
 
  const command=(label,fn,primary=false,ico=null,attrs={})=>(buttonFactory||btn)(label,fn,primary,ico,{class:'btn teacher-command'+(primary?' primary':''),...attrs});
+ // One command family. Header presentation changes only contrast and compact expansion.
+ const headerCommand=(label,fn,ico,attrs={})=>command(label,fn,false,ico,{class:'btn teacher-command back-link header-command','data-expand-command':'true',...commandLabel(label),...attrs});
+ const submitCommand=(label,ico,attrs={})=>command(label,null,true,ico,{type:'submit',...attrs});
  // Icon-only controls have an explicit accessible name; the visual variant is contextual.
  const iconButton=(label,glyph,fn,attrs={})=>{
   const options={class:'btn atelier-icon-button',...commandLabel(Object.hasOwn(attrs,'aria-label')?attrs['aria-label']:label,Object.hasOwn(attrs,'title')?attrs.title:label),...attrs};
@@ -53,5 +58,5 @@ export function createApplicationUI({h=defaultH,icon=defaultIcon,t=key=>key,butt
  // Management sections reuse the Reader's established visual frame, not its didactic content.
  const teacherSection=(readerHeader,readerDocument,title,content,subtitle=null)=>readerDocument(subtitle===null?readerHeader(title):readerHeader(title,subtitle),content,{class:'teacher-reader-section'});
  const header=(brandLabel,nav)=>createPortalHeader(h,{brandLabel,nav});
- return Object.freeze({h,icon,btn,link,stack,panel,actions,accordion,heading,sectionHead,command,iconButton,tag,progress,field,settingRow,settingToggle,choice,notice,searchControl,catalogueRow,catalogueSection,teacherRow,teacherSection,header});
+ return Object.freeze({h,icon,btn,link,stack,panel,actions,endActions,accordion,heading,sectionHead,command,headerCommand,submitCommand,iconButton,tag,progress,field,settingRow,settingToggle,choice,notice,searchControl,catalogueRow,catalogueSection,teacherRow,teacherSection,header});
 }

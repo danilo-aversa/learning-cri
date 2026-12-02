@@ -1933,8 +1933,6 @@ ol.content-list{list-style-type:decimal}
 .teacher-org-copy{display:grid;gap:var(--space-1);min-inline-size:0;flex:1}
 .teacher-organization-select{inline-size:100%;min-inline-size:0;min-block-size:var(--target);padding:var(--space-2) var(--space-3);border:var(--stroke) solid var(--border);border-radius:var(--br-standard);background:var(--surface);color:var(--text);font-weight:var(--weight-medium)}
 /* The command shape is shared globally by .btn.teacher-command. */
-.teacher-workspace .teacher-command:not(.primary):not(.back-link){border-color:transparent;background:var(--canvas);color:var(--accent);box-shadow:none}
-.teacher-workspace .teacher-command:not(.primary):not(.back-link):hover:not(:disabled){background:var(--tint)}
 .teacher-tabs{display:flex;align-items:center;gap:var(--space-2);flex-wrap:wrap;padding-block-end:var(--space-3);border-block-end:var(--stroke) solid var(--border)}
 .teacher-workspace .teacher-tab{border-radius:var(--br-pill);border-color:transparent;background:transparent;color:var(--text-muted);box-shadow:none}
 .teacher-workspace .teacher-tab[aria-pressed=true]{background:var(--step-selected-bg);color:var(--step-selected-ink);border-color:transparent}
@@ -1983,11 +1981,10 @@ ol.content-list{list-style-type:decimal}
 .teacher-section:has(.teacher-editor-form)>.teacher-list,.teacher-section:has(.teacher-editor-form)>.teacher-section-heading{display:none}
 .teacher-detail:has(.teacher-editor-form){padding:0;border:0;border-radius:0;background:transparent}
 .teacher-editor-form{gap:var(--space-4);min-inline-size:0}
-.teacher-builder-bar{position:sticky;inset-block-start:0;z-index:4;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:var(--space-2) var(--space-4);padding:var(--space-3) 0;background:var(--page-background,var(--surface));border-block-end:var(--stroke) solid var(--border)}
-.teacher-builder-heading,.teacher-builder-controls{display:flex;align-items:center;gap:var(--space-2);min-inline-size:0;flex-wrap:wrap}
+.teacher-builder-bar{display:flex;align-items:center;gap:var(--space-2) var(--space-4);padding:var(--space-3) 0;background:transparent}
+.teacher-builder-heading{display:flex;align-items:center;gap:var(--space-2);min-inline-size:0;flex-wrap:wrap}
 .teacher-builder-heading-copy{display:grid;gap:var(--space-1);min-inline-size:0}
 .teacher-builder-heading h2{font-size:var(--font-heading)}
-.teacher-builder-controls{justify-content:flex-end}
 .teacher-builder-language{display:flex;align-items:center;gap:var(--space-2);flex-wrap:wrap}
 .teacher-builder-language-select{min-block-size:var(--target);max-inline-size:100%;padding:var(--space-1) var(--space-3);border:var(--stroke) solid var(--control-border);border-radius:var(--br-pill);background:var(--surface);color:var(--text);font-size:var(--font-small)}
 .teacher-builder-status{flex:1 0 100%;color:var(--text);margin:0;overflow-wrap:anywhere}
@@ -2021,7 +2018,6 @@ ol.content-list{list-style-type:decimal}
 :root[data-contrast=high] .teacher-builder-tool{border-color:var(--control-border)}
 @media(max-width:48rem){
  .teacher-builder-bar{position:static}
- .teacher-builder-controls{justify-content:flex-start;inline-size:100%}
  .teacher-builder-language{flex:1 1 100%}
  .teacher-module-head{display:grid;grid-template-columns:auto minmax(0,1fr)}
  .teacher-module-head>.teacher-builder-tools{grid-column:2;justify-content:flex-start}
@@ -2235,13 +2231,11 @@ ol.content-list{list-style-type:decimal}
 @media(max-width:30rem){.cri-type-editor-compact{max-inline-size:100%}.cri-type-option{grid-template-columns:minmax(3rem,auto) minmax(0,1fr) auto}.teacher-language-settings{gap:var(--space-2)}}
 
 /* Compact course editor: stable actions, dense metadata, one validation section. */
-.teacher-builder-bar{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:var(--space-2) var(--space-3);padding-block:var(--space-2)}
+.teacher-builder-bar{display:grid;grid-template-columns:minmax(0,1fr);gap:var(--space-2) var(--space-3);padding-block:var(--space-2)}
 .teacher-builder-heading{flex-wrap:nowrap;min-inline-size:0}
 .teacher-builder-heading>.btn{flex:none}
 .teacher-builder-heading-copy{gap:0;min-inline-size:0}
 .teacher-builder-heading-copy h2{overflow-wrap:anywhere;line-height:var(--leading-heading)}
-.teacher-builder-controls{inline-size:auto;flex-wrap:nowrap;justify-content:flex-end;align-self:start}
-.teacher-builder-controls>.btn{flex:none;white-space:nowrap}
 .teacher-builder-status{grid-column:1/-1}
 .teacher-builder-metadata{padding:var(--space-2);gap:var(--space-2);container-type:inline-size}
 .teacher-course-meta-grid{display:grid;grid-template-columns:minmax(11rem,15rem) minmax(0,1fr);align-items:start;gap:var(--space-2) var(--space-3);min-inline-size:0}
@@ -2267,8 +2261,7 @@ ol.content-list{list-style-type:decimal}
 .teacher-validation-count{font-size:var(--font-small);font-weight:var(--weight-normal)}
 .teacher-validation-ready{display:flex;align-items:center;gap:var(--space-2);padding:var(--space-2);margin:0}
 @media(max-width:40rem){.teacher-course-meta-grid{grid-template-columns:minmax(0,1fr)}.teacher-extra-grid{grid-template-columns:minmax(0,1fr)}}
-@media(max-width:30rem){.teacher-builder-bar{grid-template-columns:minmax(0,1fr)}.teacher-builder-controls{justify-content:flex-end}.teacher-publication-copy{flex-basis:70%}}
-:root[data-large-text=true] .teacher-builder-bar{grid-template-columns:minmax(0,1fr)}
+@media(max-width:30rem){.teacher-publication-copy{flex-basis:70%}}
 
 .teacher-validation-details.wb-accordion{box-shadow:none;background:var(--surface)}.teacher-validation-details>.accordion-content{padding:0}.teacher-validation-details>summary{--accordion-padding:var(--space-2) var(--space-3)}.teacher-validation-details .teacher-publication-body{border:0}.teacher-validation-ready{border:var(--stroke) solid var(--border);border-radius:var(--br-standard)}
 
@@ -2529,7 +2522,6 @@ ol.content-list{list-style-type:decimal}
 .personal-program-data dd{margin:0;white-space:pre-wrap;overflow-wrap:anywhere}
 @media screen and (forced-colors:none){
  #app[data-heading-band] .teacher-builder-bar:has(>[data-page-band-heading]){position:static;grid-template-columns:minmax(0,1fr);background:transparent;padding-block-start:0;border-block-end:0;z-index:auto}
- #app[data-heading-band] .teacher-builder-bar>.teacher-builder-controls{justify-self:end}
 }
 
 .personal-catalogue-row:has(.personal-catalogue-open)>.personal-catalogue-action{display:none}
@@ -2546,8 +2538,6 @@ ol.content-list{list-style-type:decimal}
 :root[data-motion=reduce] .programme-module-chevron>.icon{transition:none}
 .personal-program-data .personal-course-tag{justify-self:start}
 .teacher-programme-section>.reader-step-header>.reader-step-header-content{flex-wrap:nowrap}
-.teacher-programme-section .programme-edit-command{background:var(--white);color:var(--red-deep);border-color:transparent}
-.teacher-programme-section .programme-edit-command:hover:not(:disabled){background:var(--white);color:var(--red-deep);border-color:var(--red-deep)}
 .teacher-course-language-choices{display:flex;align-items:center;gap:var(--space-3);flex-wrap:wrap}
 .personal-edition-create{min-inline-size:0}
 
@@ -2566,3 +2556,14 @@ ol.content-list{list-style-type:decimal}
 :root[data-contrast=high] .personal-catalogue-row:has(.personal-catalogue-open){border-color:var(--control-border)}
 @media(prefers-reduced-motion:reduce){.lesson-open.lesson-label{transition:none}}
 :root[data-motion=reduce] .lesson-open.lesson-label{transition:none}
+
+/* Canonical command placement: the container controls alignment, never individual buttons. */
+.actions.actions-end{justify-content:flex-end;gap:var(--space-2);min-inline-size:0}
+.teacher-builder-footer{display:flex;align-items:center;justify-content:flex-end;flex-wrap:wrap;gap:var(--space-2);min-inline-size:0}
+.teacher-builder-footer>.teacher-builder-status{flex:1 1 12rem;min-inline-size:0}
+.teacher-builder-footer>.actions-end{margin-inline-start:auto}
+/* Header presentation of the same secondary command: contrast, not a bespoke geometry. */
+.btn.header-command{background:var(--white);background-image:none;color:var(--red-deep);border-color:transparent;box-shadow:none}
+.btn.header-command:hover:not(:disabled){background:var(--white);color:var(--red-deep);border-color:var(--red-deep)}
+.btn.header-command:focus-visible{--focus-local-ring:var(--white);--focus-subtle-edge:var(--white)}
+:root[data-contrast=high] .btn.header-command{border-color:currentColor}
