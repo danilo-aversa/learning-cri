@@ -1,4 +1,4 @@
-import {MODES,TYPES,COGNITIVE,IMPORTANCE,PROFILES,bankFor,questionErrors,generate,createSession,enter,remaining,draft,hint,submit,move,finish,manualGrade,summary,allowedErrors,mastery,questionAnalytics,localize,legacyObservation,profileMetrics,validSession,guidedConfig,generateGuided,markSkipped,questionProgress,canMove,nextUnanswered,resultDetails,learnerTests,comparableTests,generateRecovery} from './assessment-core.js?v=0.5.56';
+import {MODES,TYPES,COGNITIVE,IMPORTANCE,PROFILES,bankFor,questionErrors,generate,createSession,enter,remaining,draft,hint,submit,move,finish,manualGrade,summary,allowedErrors,mastery,questionAnalytics,localize,legacyObservation,profileMetrics,validSession,guidedConfig,generateGuided,markSkipped,questionProgress,canMove,nextUnanswered,resultDetails,learnerTests,comparableTests,generateRecovery,recoveryCandidates} from './assessment-core.js?v=0.7.12';
 import {writeSnapshot} from './storage.js';
 const labels={
  it:{training:'Allenamento',verification:'Verifica',exam:'Simulazione',recovery:'Recupero',review:'Ripasso',adaptive:'Adattiva',challenge:'Sfida',diagnostic:'Valutazione iniziale',easy:'Facile',normal:'Intermedio',hard:'Difficile',expert:'Esperto',extreme:'Sfida',single:'Scelta singola',multiple:'Scelta multipla',boolean:'Vero/Falso',ordering:'Ordinamento',matching:'Associazione',completion:'Completamento',scenario:'Scenario decisionale',visual:'Riconoscimento visivo',open:'Risposta aperta',recall:'Memorizzazione',understand:'Comprensione',apply:'Applicazione',analyse:'Analisi',evaluate:'Valutazione',create:'Creazione',secondary:'Secondaria',ordinary:'Ordinaria',fundamental:'Fondamentale',critical:'Critica',draft:'Bozza',published:'Pubblicata',archived:'Archiviata',insufficient:'Dati insufficienti',consolidated:'Consolidato',developing:'In sviluppo',weak:'Da recuperare',graded:'Valutata',pending:'In attesa di correzione',timeout:'Tempo scaduto',skipped:'Non risposta'},
@@ -156,7 +156,7 @@ export function createAssessment({h,btn,panel,stack,actions,heading,goto,icon,ri
  function solution(q){if(q.type==='open')return loc(q.rubric);if(q.type==='completion')return q.accepted[lang()].join(' / ');if(q.type==='matching')return answerText(q,Object.fromEntries(q.pairs.map(p=>[p.id,p.answer])));return answerText(q,q.correct)}
  function feedback(q,a,recap=false){
   if(a.status==='pending')return h('p',{class:'muted'},L(a.status));
-  return stack(feedbackPresentation({ok:a.credit===1,correction:solution(q),explanation:loc(q.explanation),sourceId:q.source,summary:recap}),recap&&q.lessonId?btn(tr('Ripassa la lezione','Review lesson'),()=>goto('lesson/'+q.lessonId)):null);
+  return stack(feedbackPresentation({ok:a.credit===1,correction:solution(q),explanation:loc(q.explanation),sourceId:q.source,summary:recap,given:a.value==null?tr('Nessuna risposta','No answer'):answerText(q,a.value),outcomeLabel:reviewState(a).label}),recap&&course().lessons.some(l=>l.id===q.lessonId)?btn(tr('Ripassa la lezione','Review lesson'),()=>goto('lesson/'+q.lessonId)):null);
  }
  function segmentedProgress(s,navigate){
   const names={current:tr('In corso','Current'),unanswered:tr('Da rispondere','Unanswered'),correct:tr('Corretta','Correct'),incorrect:tr('Errata','Incorrect'),skipped:tr('Saltata','Skipped'),recorded:tr('Registrata','Recorded')};
@@ -231,7 +231,7 @@ export function createAssessment({h,btn,panel,stack,actions,heading,goto,icon,ri
    h('div',{class:'quiz-didactic-body stack'},h('h3',{class:'quiz-didactic-heading'},tr('Risultati per argomento','Results by topic')),topicRows(d),
     h('h3',{class:'quiz-didactic-heading'},tr('Argomenti da ripassare','Topics to review')),
     weak.length?h('ul',{class:'quiz-review-topics'},weak.map(reviewTopic)):message('Nessun errore o domanda saltata.','No errors or skipped items.'),
-    weak.length?button('Esercitati sui tuoi errori','Practice your mistakes',()=>recovery(s),true):null,
+    weak.length?(recoveryCandidates(bank(),s).length?button('Esercitati sui tuoi errori','Practice your mistakes',()=>recovery(s),true):message('Non ci sono ancora domande disponibili per questi argomenti. Puoi ripassare le lezioni collegate.','No questions are available for these topics yet. You can review the linked lessons.')):null,
     s.config.guided?guidedNotice(s):s.shortfall?message('Il test contiene meno domande del richiesto.','The test contains fewer questions than requested.'):null,
     message('I risultati descrivono questo tentativo, non certificano la preparazione complessiva.','These results describe this attempt, not overall readiness.')));
  }

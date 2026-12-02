@@ -136,3 +136,7 @@ The canvas regression now includes formatted text, headings, comparisons, exampl
 ### 0.7.11: compact course questions
 
 Course questions use the same native module disclosure constructor as Programme. Each module displays its question count and opens to dense lesson-style rows; search expands matching groups. Search and disclosure state survive saves within the course view. The editor uses shared red section headers, adaptive-height textareas, a two-column desktop layout and a single-column mobile fallback. All question content and programme mapping remain available in the same modal.
+
+
+### Didactic continuity (0.7.12)
+Site-plan area index selects the same zone as the spatial grid and exposes every area even when its label is hidden in compact layouts. Print retains the authored column count and includes the legend. Concept cards expose the controlling dialog ID and do not steal focus on an outside pointer press. Source details re-clamp a visible card when expansion exceeds the viewport; print source citations include file and pages. Feedback displays the learner's response and correction only at the existing reveal boundary. Recovery availability uses the same eligible closed-question pool as generation; missing pools offer linked lesson review instead of a dead-end action. No changes to content schema, grading or cloud RPC contracts.

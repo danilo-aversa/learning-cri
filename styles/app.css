@@ -3002,3 +3002,9 @@ button.teacher-question-row:focus-visible{outline:var(--focus-width) solid var(-
 @media(max-width:48rem){.course-question-editor-fields{grid-template-columns:minmax(0,1fr)}.course-question-dialog--editor{inline-size:calc(100% - var(--space-2))}.course-question-dialog .course-question-dialog-body{padding:var(--space-2)}.course-question-dialog-head>h2{font-size:var(--font-large)}.teacher-question-count{font-size:var(--font-small)}.teacher-question-row-meta{display:none}}
 @media(max-width:30rem){.teacher-question-groups .teacher-module-head{gap:var(--space-1)}.teacher-question-count{white-space:normal;text-align:end;max-inline-size:4.5rem}.course-questions-panel .teacher-questions-toolbar>.actions{inline-size:100%;justify-content:flex-end}}
 @media(forced-colors:active){.course-question-remove-answer,.teacher-question-row-action{opacity:1;pointer-events:auto}.course-question-option:has(input:checked){outline:1px solid Highlight}}
+
+
+/* Plan index controls share the diagram's selection without adding overlay geometry. */
+.visual-zone[aria-pressed=true]{z-index:1}
+.visual-plan-index-button{display:block;max-inline-size:100%;text-align:start;font:inherit;color:inherit;background:transparent;border:0;border-radius:var(--br-small);padding:var(--space-1);overflow-wrap:anywhere;cursor:pointer}
+.visual-plan-index-button:is(:hover,[aria-pressed=true]){background:var(--visual-subtle);color:var(--visual-ink)}

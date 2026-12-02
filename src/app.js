@@ -21,18 +21,18 @@ import {createWikiUI} from './wiki-ui.js?v=canonical-command1';
 import {createWikiCloudUI} from './wiki-cloud-ui.js?v=canonical-command1';
 import {wikiArticleRoute,boundedWikiQuery,WIKI_QUERY_LIMIT} from './wiki-core.js?v=wiki3';
 import {createClassroom,privateClassroomEnabled} from "./classroom-ui.js?v=management-fields1";
-import {createAssessment} from "./assessment-ui.js?v=qb5";
+import {createAssessment} from "./assessment-ui.js?v=0.7.12";
 import {renderComparison} from "./reader-comparison.js?v=0.7.4";
 import {renderSequence,mountSequences} from "./reader-sequence.js?v=0.7.4";
 import {visualTypes} from "./reader-visual-schema.js?v=0.5.87";
-import {renderVisual,renderReaderImage} from "./reader-visual.js?v=0.7.8-2";
+import {renderVisual,renderReaderImage} from "./reader-visual.js?v=0.7.12";
 import {readerGalleryGroups,gallerySampleId} from "./reader-visual-demo.js?v=0.5.96";
 import {demo} from './demo.js?v=0.5.66';import {validate,score,moveBlock,initialState,normalizeState,shuffled,stableOrder} from './core.js?v=motion-bool1';import {translate,direction} from './i18n.js?v=0.5.81';
 import {parseCoursePackage,questionOrder} from './course-package.js?v=teacherflow4';
 import {createIcons} from './icons.js?v=teacherpolish1';
 import {createApplicationUI} from './application-ui.js?v=15';
 import {stepTypes,termTypes,newSession,sessionFor,canVisit,answer,advance,finalScore} from './reader.js?v=reader-session1';
-import {createStudio} from './studio.js?v=0.7.8-3';
+import {createStudio} from './studio.js?v=0.7.12';
 import {beginStudioDocument,createStudioDraftSession,previewStudioDocument,applyStudioDocument} from './teacher-studio-session.js?v=teacherflow4';
 import {pilotFor,compilePreview} from './studio-core.js?v=teacherflow4';
 import {writeSnapshot} from './storage.js?v=0.5.66';
@@ -47,9 +47,9 @@ import {createAccountService} from './supabase-auth-service.js?v=0.5.79';
 import {personalGreeting} from './personal-greeting.js?v=0.5.79';
 import {createTeacherWorkspace} from './teacher-workspace-service.js?v=course-questions1';
 import {createTeacherWorkspaceView} from './teacher-workspace-ui.js?v=0.7.11';
-import {createSharedPracticeService,createSharedPracticeView} from './shared-practice.js?v=application-ui6';
+import {createSharedPracticeService,createSharedPracticeView} from './shared-practice.js?v=0.7.12';
 import {verifyClassroomQuestions} from './classroom-question-bank.js?v=qb4';
-const RELEASE = '0.7.11';
+const RELEASE = '0.7.12';
 const cloudAccountEnabled=document.querySelector('meta[name=cloud-auth]')?.content==='enabled';
 const homeworkCloudEnabled=cloudAccountEnabled&&document.querySelector('meta[name=homework-cloud]')?.content==='enabled';
 function bootstrap({demo,validate,score,moveBlock,initialState,normalizeState,shuffled,translate,direction}){
@@ -116,8 +116,8 @@ function bootstrap({demo,validate,score,moveBlock,initialState,normalizeState,sh
  const progress=()=>progressControl(completedCount(),demo.lessons.length,t("progress"));
  const status=msg=>{const el=document.getElementById("status");if(el)el.textContent=msg};
  function source(id,printing=false,sources=demo.sources,localize=loc){
-   const s=sources[id];if(!s)return null;
-   return h("p",{class:"small muted "+(printing?"print-source":"")},t("source")+": ",s.url?h("a",{href:s.url,target:"_blank",rel:"noopener noreferrer"},localize(s.title)):localize(s.title),printing&&s.url?" — "+s.url:null);
+   const s=Object.hasOwn(sources||{},id)?sources[id]:null;if(!s)return null;
+   return h("p",{class:"small muted "+(printing?"print-source":"")},t("source")+": ",s.url?h("a",{href:s.url,target:"_blank",rel:"noopener noreferrer"},localize(s.title)):localize(s.title),printing&&s.pages?" · "+s.pages:null,printing&&s.file&&!localize(s.title).includes(s.file)?" · "+s.file:null,printing&&s.url?" — "+s.url:null);
  }
  let homeCarouselDispose=()=>{},invitationCount=0,invitationTicket=0;
  function homeCard({chip,title,detail,action,run,glyph='book-open',completed=null,total=null}){
@@ -271,7 +271,7 @@ function bootstrap({demo,validate,score,moveBlock,initialState,normalizeState,sh
    return null;
  }
  function sourceDisclosure(id,sources=demo.sources,localize=loc){
-   const ref=sources[id];return ref?h("details",{class:"popover-source"},h("summary",{title:localize(ref.title)},icon("file-text"),h("span",{},t("source")+(ref.pages?" · "+ref.pages:""))),h("div",{class:"popover-source-detail"},source(id,false,sources,localize),ref.file&&!localize(ref.title).includes(ref.file)?h("p",{},ref.file):null)):null;
+   const ref=Object.hasOwn(sources||{},id)?sources[id]:null;return ref?h("details",{class:"popover-source"},h("summary",{title:localize(ref.title)},icon("file-text"),h("span",{},t("source")+(ref.pages?" · "+ref.pages:""))),h("div",{class:"popover-source-detail"},source(id,false,sources,localize),ref.file&&!localize(ref.title).includes(ref.file)?h("p",{},ref.file):null)):null;
  }
  // Shared Reader/assessment presentation: one DOM structure and one CSS contract.
  function questionChoice({name,value,checked,disabled,onChange,label,multiple=false}){
@@ -285,12 +285,14 @@ function bootstrap({demo,validate,score,moveBlock,initialState,normalizeState,sh
    const overlay=outcome?h("div",{class:"answer-outcome "+outcome+(fresh?" is-new":"")+(navigation?" has-navigation":""),role:navigation?null:"status"},navigation?h("div",{class:"quiz-outcome-slot quiz-outcome-prev"},navigation.previous):null,display,navigation?h("div",{class:"quiz-outcome-slot quiz-outcome-next"},navigation.next):null):null;
    return h("fieldset",{class:"quiz-options"+(outcome?" is-answered":""),"data-question-id":id},h("legend",{},prompt),h("div",{class:"answer-stage"},h("div",{class:"answer-list stack compact"},rows),overlay));
  }
- function feedbackPresentation({ok,correction,explanation:body,sourceId,summary=false}){
-   return h("div",{class:"feedback"+(ok?"":" error")},summary?h("div",{class:"feedback-status"},icon(ok?"check":"x"),h("strong",{},t(ok?"outcomeCorrect":"outcomeIncorrect"))):null,
-     !ok?h("p",{class:"feedback-correction"},h("span",{class:"feedback-label"},t("correctOption")),h("strong",{},correction)):null,
-     h("p",{class:"feedback-explanation"},body),h("div",{class:"feedback-footer"},sourceDisclosure(sourceId)));
- }
- function choices(q,name,answer,disabled,onChange,reveal=true,order=q.options.map((_,i)=>i)){
+ function feedbackPresentation({ok,correction,explanation:body,sourceId,summary=false,given=null,outcomeLabel=null}){
+    const reference=sourceDisclosure(sourceId);
+    return h("div",{class:"feedback"+(ok?"":" error")},summary?h("div",{class:"feedback-status"},icon(ok?"check":"x"),h("strong",{},outcomeLabel||t(ok?"outcomeCorrect":"outcomeIncorrect"))):null,
+      !ok&&given!==null?h("p",{class:"feedback-correction"},h("span",{class:"feedback-label"},state.language==="en"?"Your answer":"La tua risposta"),h("strong",{},given)):null,
+      !ok?h("p",{class:"feedback-correction"},h("span",{class:"feedback-label"},t("correctOption")),h("strong",{},correction)):null,
+      body?h("p",{class:"feedback-explanation"},body):null,reference?h("div",{class:"feedback-footer"},reference):null);
+  }
+  function choices(q,name,answer,disabled,onChange,reveal=true,order=q.options.map((_,i)=>i)){
    const outcome=disabled&&reveal?(answer===q.correct?"success":"failure"):null;
    const rows=order.map(i=>questionChoice({name,value:i,checked:answer===i,disabled,onChange:()=>onChange(i),label:loc(q.options[i])}));
    return questionPresentation({id:q.id,prompt:loc(q.prompt),rows,outcome,fresh:freshOutcome===name});
@@ -301,7 +303,7 @@ function bootstrap({demo,validate,score,moveBlock,initialState,normalizeState,sh
  }
  function explanation(q,answer,summary=false){
    const c=cBy(q.concept);
-   return feedbackPresentation({ok:answer===q.correct,correction:loc(q.options[q.correct]),explanation:loc(q.explanation||c.text),sourceId:c.source,summary});
+   return feedbackPresentation({ok:answer===q.correct,correction:loc(q.options[q.correct]),explanation:loc(q.explanation||c?.text),sourceId:Object.hasOwn(demo.sources||{},q.source)?q.source:c?.source,summary,given:answer==null?(state.language==="en"?"No answer":"Nessuna risposta"):loc(q.options[answer])});
  }
  function reviewScore(count,total){
    return h("div",{class:"review-score"},ring(percent(count,total),t("score")),
@@ -392,10 +394,10 @@ function bootstrap({demo,validate,score,moveBlock,initialState,normalizeState,sh
      let pinned=false, released=false, drag=null, timer, closed=false;
      const listeners=new AbortController(), signal=listeners.signal;
      const listen=(el,event,handler,options={})=>el.addEventListener(event,handler,{...options,signal});
-     const close=(restore=true)=>{if(closed)return;closed=true;clearTimeout(timer);listeners.abort();conceptCards.delete(c.id);card.remove();const triggers=[...root.querySelectorAll(".term-pill")].filter(e=>e.dataset.concept===c.id);triggers.forEach(e=>e.setAttribute("aria-expanded","false"));if(restore&&(focus||card.dataset.focused==="true"))(trigger.isConnected?trigger:triggers[0])?.focus({preventScroll:true})};
+     const close=(restore=true)=>{if(closed)return;closed=true;clearTimeout(timer);listeners.abort();conceptCards.delete(c.id);card.remove();const triggers=[...root.querySelectorAll(".term-pill")].filter(e=>e.dataset.concept===c.id);triggers.forEach(e=>{e.setAttribute("aria-expanded","false");e.removeAttribute("aria-controls")});if(restore&&(focus||card.dataset.focused==="true"))(trigger.isConnected?trigger:triggers[0])?.focus({preventScroll:true})};
      const raise=()=>{card.style.setProperty("--concept-layer",String(++conceptLayer))};
      const esc=e=>{if(e.key!=="Escape"||e.defaultPrevented)return;const top=[...conceptCards.values()].sort((a,b)=>Number(b.card.style.getPropertyValue("--concept-layer"))-Number(a.card.style.getPropertyValue("--concept-layer")))[0];if(top?.card===card){e.preventDefault();close()}};
-     const outside=e=>{if(!pinned&&!card.contains(e.target)&&!trigger.contains(e.target))close()};
+     const outside=e=>{if(!pinned&&!card.contains(e.target)&&!trigger.contains(e.target))close(false)};
      const closeButton=h("button",{type:"button",class:"popover-icon popover-close","aria-label":t("closeTerm"),title:t("closeTerm"),onClick:()=>close()},icon("x"));
      const pinButton=h("button",{type:"button",class:"popover-icon popover-pin","aria-label":t("pinTerm"),"aria-pressed":"false",title:t("pinTerm"),onClick:togglePin},icon("pin"));
      const category=h("span",{class:"popover-title"},icon(termTypes[meta.category]),t("term_"+meta.category));
@@ -405,7 +407,7 @@ function bootstrap({demo,validate,score,moveBlock,initialState,normalizeState,sh
      const card=h("section",{id:"concept-popover-"+(++conceptSerial),class:"concept-popover stack compact term-"+meta.category,role:"dialog","aria-label":loc(c.title),"data-concept":c.id,"data-pinned":"false"},header,
        h("div",{class:"popover-body"},h("div",{class:"popover-content stack compact"},h("h3",{},meta.expanded?loc(meta.expanded):loc(c.title)),h("p",{},loc(c.text)),
        meta.fields.map(f=>h("div",{class:"concept-field"},h("strong",{},loc(f.label)),h("p",{},loc(f.value))))),footer));
-     document.body.append(card);conceptCards.set(c.id,{card,close,raise,pinned:()=>pinned});raise();createIcons(card);for(const el of root.querySelectorAll(".term-pill"))if(el.dataset.concept===c.id)el.setAttribute("aria-expanded","true");
+     document.body.append(card);conceptCards.set(c.id,{card,close,raise,pinned:()=>pinned});raise();createIcons(card);for(const el of root.querySelectorAll(".term-pill"))if(el.dataset.concept===c.id){el.setAttribute("aria-expanded","true");el.setAttribute("aria-controls",card.id)}
      function gap(){return parseFloat(getComputedStyle(card).getPropertyValue("--popover-inset"))||8}
      function clamp(x,y){const r=card.getBoundingClientRect(),g=gap(),top=g;return {x:Math.max(g,Math.min(x,innerWidth-r.width-g)),y:Math.max(top,Math.min(y,innerHeight-r.height-g))}}
      function place(x,y,fixed){const pos=clamp(x,y);card.style.left=(pos.x+(fixed?0:scrollX))+"px";card.style.top=(pos.y+(fixed?0:scrollY))+"px"}
@@ -417,6 +419,7 @@ function bootstrap({demo,validate,score,moveBlock,initialState,normalizeState,sh
      }
      anchor();
      listen(document,"keydown",esc);listen(document,"pointerdown",outside);
+      if(reference)listen(reference,"toggle",()=>{const r=card.getBoundingClientRect();if(r.top>=0&&r.top<innerHeight&&r.bottom>innerHeight-gap())place(r.left,r.top,pinned)});
      listen(window,"resize",()=>{if(pinned||released||!trigger.isConnected){const r=card.getBoundingClientRect();place(r.left,r.top,pinned)}else anchor()});
      listen(card,"pointerdown",e=>{
        raise();

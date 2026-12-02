@@ -281,10 +281,14 @@ export function comparableTests(sessions,reference){
  const signature=s=>JSON.stringify([s.config.mode,s.config.guidedProfile||'',s.config.min,s.config.max,s.config.options,s.config.seconds,s.config.totalSeconds,s.config.errorPercent,s.config.feedback,s.config.hints,s.config.skip,s.config.revisit,s.config.criticalGate,s.config.stopOnErrors,s.config.moduleId||'',s.config.lessonId||'',s.config.guidedFallback===true,!!s.config.strictOptions,[...(s.config.topics||[])].sort(),[...(s.config.types||[])].sort(),Object.entries(s.config.quotas||{}).sort(),s.items.length]);
  return learnerTests(sessions).filter(s=>s.reason==='completed'&&!summary(s).pending&&!resultDetails(s).skipped&&signature(s)===signature(reference)&&s.finishedAt<=reference.finishedAt);
 }
+export function recoveryCandidates(bank,reference){
+ if(reference?.status!=='finished')return [];
+ const topics=new Set(resultDetails(reference).topics.filter(g=>g.incorrect||g.skipped).map(g=>g.topic));
+ return bank.filter(q=>q.status==='published'&&!questionErrors(q).length&&topics.has(q.topic||q.objective)&&q.type!=='open');
+}
 export function generateRecovery(bank,reference,sessions=[],rng=Math.random,now=Date.now()){
- const details=resultDetails(reference),topics=details.topics.filter(g=>g.incorrect||g.skipped).map(g=>g.topic);
- if(!topics.length)throw Error('no-recovery-topics');
- const eligible=bank.filter(q=>q.status==='published'&&!questionErrors(q).length&&topics.includes(q.topic||q.objective)&&q.type!=='open');
+ if(reference?.status!=='finished'||!resultDetails(reference).topics.some(g=>g.incorrect||g.skipped))throw Error('no-recovery-topics');
+ const eligible=recoveryCandidates(bank,reference);
  if(!eligible.length)throw Error('empty-pool');
  return generate(eligible,{...PROFILES.easy,mode:'recovery',count:Math.min(10,eligible.length),min:1,max:5,
   feedback:'immediate',guided:true,guidedProfile:null,recoveryFrom:reference.id,types:TYPES.filter(t=>t!=='open')},sessions,rng,now);
