@@ -62,7 +62,11 @@ function measureCommand(slot){
  // The real label and glyph determine the natural width. Resolve the common
  // spacing tokens without changing styles or inserting a second button.
  const range=document.createRange();range.selectNodeContents(label);
- const width=Math.max(label.scrollWidth,range.getBoundingClientRect().width),iconWidth=glyph.getBoundingClientRect().width;
+ const naturalWidth=Math.max(label.scrollWidth,range.getBoundingClientRect().width),iconWidth=glyph.getBoundingClientRect().width;
+ // A mode-changing command must not shrink out from under the pointer when
+ // its new label is shorter. Reuse the expanded width until pointer exit.
+ const retained=btn.dataset.expandStable==='true'&&slot.matches(':hover')?parseFloat(slot.style.getPropertyValue('--expand-label-width'))||0:0;
+ const width=Math.max(naturalWidth,retained);
  const set=(key,value)=>{if(slot.style.getPropertyValue(key)!==value)slot.style.setProperty(key,value)};
  set('--expand-label-width',Math.ceil(width)+'px');set('--expand-icon-width',iconWidth+'px');
  // Resolve the expanded CSS width using a temporary measurement property on
@@ -92,6 +96,7 @@ document.addEventListener('pointerover',e=>{const slot=e.target.closest?.('.page
 document.addEventListener('focusin',e=>{const slot=e.target.closest?.('.page-back-slot');if(slot)measure(slot)});
 document.addEventListener('pointerover',e=>{const slot=e.target.closest?.('.command-expand-slot');if(slot&&!slot.contains(e.relatedTarget))measureCommand(slot)},true);
 document.addEventListener('focusin',e=>{const slot=e.target.closest?.('.command-expand-slot');if(slot)measureCommand(slot)});
+document.addEventListener('pointerout',e=>{const slot=e.target.closest?.('.command-expand-slot');if(slot&&slot.firstElementChild?.dataset.expandStable==='true'&&!slot.contains(e.relatedTarget))schedule()},true);
 document.fonts?.ready.then(schedule);
 refresh();
 })();

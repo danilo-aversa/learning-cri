@@ -15,7 +15,7 @@ export function createPersonalCourseView({h,btn,stack,actions,heading,sectionHea
  // One heading throughout loading, programme refresh and edition changes.
  const headingTitle=pageHead.querySelector('h1');
  let headingBack=null,headingBackText=null;
- let programmeSession=null,programmeClosing=false,programmeSwitch=null,programmeReadActions=null,programmeEdition=null,programmeOpenModules=[],requestedProgrammeEdit=initialProgrammeEdit;
+ let programmeSession=null,programmeClosing=false,programmeCommand=null,programmeReadActions=null,programmeEdition=null,programmeOpenModules=[],requestedProgrammeEdit=initialProgrammeEdit;
  if(teacherMode){
   headingBackText=h('span',{},tr('I miei corsi','My courses'));
   headingBack=ui.command(headingBackText,()=>{if(busy||!leaveProgramme())return;if(selectedEdition){selectedEdition=null;onCourseSelected?.(selected,'editions',null);managedRoster=null;report=null;render()}else{selected=null;onCourseSelected?.(null);onCatalogueBack?.()}},false,'arrow-left',{class:'btn teacher-command back-link'});
@@ -126,7 +126,24 @@ export function createPersonalCourseView({h,btn,stack,actions,heading,sectionHea
   return content;
  }
  function syncProgrammeMode(){
-  if(programmeSwitch){programmeSwitch.checked=!!programmeSession;programmeSwitch.disabled=busy||programmeClosing||creatingEdition||!programmeSession&&!programmeData?.course;programmeSwitch.setAttribute('aria-busy',String(programmeClosing))}
+  if(programmeCommand){
+   const editing=!!programmeSession,label=editing?tr('Salva','Save'):tr('Modifica','Edit'),glyph=editing?'save':'notebook-pen';
+   // Update the same button and label. Never detach its compact slot on a mode change.
+   if(programmeCommand.dataset.programmeMode!==(editing?'edit':'read')){
+    programmeCommand.dataset.programmeMode=editing?'edit':'read';
+    const text=programmeCommand.querySelector('.command-expand-label');
+    if(text)text.textContent=label;
+    else for(const child of programmeCommand.childNodes)if(child.nodeType===3){child.textContent=label;break}
+    const previous=programmeCommand.querySelector('.icon,svg,i[data-lucide]');
+    if(previous)previous.replaceWith(icon(glyph));else programmeCommand.prepend(icon(glyph));
+    programmeCommand.setAttribute('aria-label',label);programmeCommand.title=label;
+    refreshIcons(programmeCommand);
+   }
+   const unavailable=busy||programmeClosing||creatingEdition||!programmeSession&&!programmeData?.course;
+   // aria-disabled blocks repeated activation through the handler without collapsing a hovered pill during an async save.
+   programmeCommand.setAttribute('aria-disabled',String(unavailable));
+   programmeCommand.setAttribute('aria-busy',String(programmeClosing));
+  }
   if(programmeReadActions)programmeReadActions.hidden=!!programmeSession;
   if(programmeEdition)programmeEdition.hidden=!!programmeSession;
  }
@@ -169,10 +186,13 @@ export function createPersonalCourseView({h,btn,stack,actions,heading,sectionHea
    finally{programmeClosing=false;if(alive())syncProgrammeMode()}
   }else syncProgrammeMode();
  }
- function programmeToggle(c){
-  const label=tr('Modifica programma','Edit programme');
-  programmeSwitch=h('input',{type:'checkbox',role:'switch','aria-label':label,checked:!!programmeSession,disabled:busy||programmeClosing||creatingEdition||!programmeSession&&!programmeData?.course,onChange:e=>void switchProgramme(c,e.target.checked)});
-  return h('label',{class:'programme-edit-toggle',title:label},h('span',{class:'programme-edit-label'},tr('Modifica','Edit')),h('span',{class:'settings-switch'},programmeSwitch,h('span',{class:'settings-switch-track','aria-hidden':'true'},h('span',{class:'settings-switch-thumb'}))));
+ function programmeModeCommand(c){
+  const editing=!!programmeSession,label=editing?tr('Salva','Save'):tr('Modifica','Edit');
+  programmeCommand=ui.headerCommand(label,()=>{
+   if(programmeCommand.getAttribute('aria-disabled')==='true')return;
+   void switchProgramme(c,!programmeSession);
+  },editing?'save':'notebook-pen',{'data-programme-mode':editing?'edit':'read','data-expand-stable':'true','aria-disabled':String(busy||programmeClosing||creatingEdition||!programmeSession&&!programmeData?.course)});
+  return programmeCommand;
  }
  async function readProgramme(c){const ticket=++detailTicket,origin=snapshot,request={loading:true};programmeData=request;const current=()=>alive()&&ticket===detailTicket&&snapshot===origin&&programmeData===request&&selected===c.id&&courseTab==='program';paintProgramme(c);try{const course=await onProgramme(c,origin.user);if(current()){programmeData={course};paintProgramme(c);if(requestedProgrammeEdit&&course&&!c.archived){requestedProgrammeEdit=false;void switchProgramme(c,true)}}}catch{if(current()){programmeData={error:true};paintProgramme(c)}}}
  async function readQuestions(c){const ticket=++detailTicket,origin=snapshot,request={loading:true};questionData=request;const current=()=>alive()&&ticket===detailTicket&&snapshot===origin&&questionData===request&&selected===c.id;render();try{const rows=await onQuestions(c,origin.user);if(current()){questionData={rows};render()}}catch{if(current()){questionData={error:true};render()}}}
@@ -214,7 +234,7 @@ export function createPersonalCourseView({h,btn,stack,actions,heading,sectionHea
   }else if(courseTab==='versions'){
     body.push(c.versions.length?c.versions.map(v=>h('div',{class:'list-row'},h('strong',{},'v'+v.course_version),h('span',{class:'small muted'},v.status==='published'?tr('Pubblicato','Published'):tr('Bozza','Draft')))):h('p',{class:'muted'},tr('Nessuna versione pubblicata.','No published versions.')),onVersions?action(tr('Apri storico','Open history'),()=>onVersions(c,snapshot.user),true,'history'):null);
   }else if(courseTab==='settings'){body.push(settings,collaborators,onVersions?action(tr('Storico delle versioni','Version history'),()=>onVersions(c,snapshot.user),false,'history'):null)}
-  if(courseTab==='editions'&&selectedEdition){const ed=c.editions.find(e=>e.id===selectedEdition);if(ed){return h('section',{class:'stack teacher-course-detail'},h('p',{class:'small muted personal-edition-context'},label(c)+' · '+tr('Versione ','Version ')+ed.course_version),teacherSection(tr('Organizzazione didattica','Teaching operations'),body.slice(1)))}}const content=courseTab==='program'?readerDocument(readerHeader(tr(title[1],title[2]),null,!c.archived&&onProgrammeEditor?programmeToggle(c):null),body,{class:'teacher-reader-section teacher-programme-section'}):courseTab==='questions'?readerDocument(readerHeader(tr(title[1],title[2]),null,!c.archived&&onBank?ui.headerCommand(tr('Gestisci','Manage'),()=>onBank(c,snapshot.user),'database',{disabled:busy}):null),body,{class:'teacher-reader-section teacher-questions-section'}):teacherSection(tr(title[1],title[2]),body);return h('section',{class:'stack teacher-course-detail'},tabs,content);
+  if(courseTab==='editions'&&selectedEdition){const ed=c.editions.find(e=>e.id===selectedEdition);if(ed){return h('section',{class:'stack teacher-course-detail'},h('p',{class:'small muted personal-edition-context'},label(c)+' · '+tr('Versione ','Version ')+ed.course_version),teacherSection(tr('Organizzazione didattica','Teaching operations'),body.slice(1)))}}const content=courseTab==='program'?readerDocument(readerHeader(tr(title[1],title[2]),null,!c.archived&&onProgrammeEditor?programmeModeCommand(c):null),body,{class:'teacher-reader-section teacher-programme-section'}):courseTab==='questions'?readerDocument(readerHeader(tr(title[1],title[2]),null,!c.archived&&onBank?ui.headerCommand(tr('Gestisci','Manage'),()=>onBank(c,snapshot.user),'database',{disabled:busy}):null),body,{class:'teacher-reader-section teacher-questions-section'}):teacherSection(tr(title[1],title[2]),body);return h('section',{class:'stack teacher-course-detail'},tabs,content);
  }
  function render(){if(!alive()||!snapshot)return;body.replaceChildren(notice);notice.setAttribute('role','status');delete notice.dataset.loadScope;notice.textContent=busy?tr('Salvataggio…','Saving…'):'';
  const c=snapshot.courses.find(c=>c.id===selected&&c.staff);
