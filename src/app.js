@@ -22,17 +22,17 @@ import {createWikiCloudUI} from './wiki-cloud-ui.js?v=canonical-command1';
 import {wikiArticleRoute,boundedWikiQuery,WIKI_QUERY_LIMIT} from './wiki-core.js?v=wiki3';
 import {createClassroom,privateClassroomEnabled} from "./classroom-ui.js?v=management-fields1";
 import {createAssessment} from "./assessment-ui.js?v=qb5";
-import {renderComparison} from "./reader-comparison.js?v=0.5.66";
-import {renderSequence,mountSequences} from "./reader-sequence.js?v=0.5.69";
+import {renderComparison} from "./reader-comparison.js?v=0.7.4";
+import {renderSequence,mountSequences} from "./reader-sequence.js?v=0.7.4";
 import {visualTypes} from "./reader-visual-schema.js?v=0.5.87";
-import {renderVisual,renderReaderImage} from "./reader-visual.js?v=lesson-canvas5";
+import {renderVisual,renderReaderImage} from "./reader-visual.js?v=0.7.4";
 import {readerGalleryGroups,gallerySampleId} from "./reader-visual-demo.js?v=0.5.96";
 import {demo} from './demo.js?v=0.5.66';import {validate,score,moveBlock,initialState,normalizeState,shuffled,stableOrder} from './core.js?v=motion-bool1';import {translate,direction} from './i18n.js?v=0.5.81';
 import {parseCoursePackage,questionOrder} from './course-package.js?v=teacherflow4';
 import {createIcons} from './icons.js?v=teacherpolish1';
 import {createApplicationUI} from './application-ui.js?v=14';
 import {stepTypes,termTypes,newSession,sessionFor,canVisit,answer,advance,finalScore} from './reader.js?v=reader-session1';
-import {createStudio} from './studio.js?v=0.7.2';
+import {createStudio} from './studio.js?v=0.7.4';
 import {beginStudioDocument,createStudioDraftSession,previewStudioDocument,applyStudioDocument} from './teacher-studio-session.js?v=teacherflow4';
 import {pilotFor,compilePreview} from './studio-core.js?v=teacherflow4';
 import {writeSnapshot} from './storage.js?v=0.5.66';
@@ -372,9 +372,9 @@ function bootstrap({demo,validate,score,moveBlock,initialState,normalizeState,sh
      document.getElementById("step-title")?.focus({preventScroll:true});
    };
    const typeLabel=type=>t("step_"+type);
-   const strip=h("nav",{class:"step-strip screen-only","aria-label":t("lessonSteps")},h("div",{class:"step-track"},steps.flatMap((x,i)=>{
+   const strip=h("nav",{class:"step-strip screen-only",tabindex:"0","aria-label":t("lessonSteps")},h("div",{class:"step-track"},steps.flatMap((x,i)=>{
      const done=s.done.includes(i),current=i===s.index,review=s.review.includes(i);
-     return [h("div",{class:"step-slot"},h("button",{type:"button","data-step":i,class:"step-tile"+(current?" current":"")+(done?" completed":"")+(review?" review":""),"aria-current":current?"step":null,"aria-label":(i+1)+" "+typeLabel(x.type)+" — "+(current?t("currentStep"):review?t("needsReview"):done?t("lessonComplete"):t("futureStep")),title:loc(x.title),disabled:!canVisit(s,i),onClick:()=>{if(!transitioning&&s.index!==i){s.index=i;redraw(true)}}},icon(stepTypes[x.type]))),i<steps.length-1?h("span",{class:"step-link"+(done?" completed":""),"aria-hidden":"true","data-link":i},h("span",{class:"step-link-fill"})):null];
+     return [h("div",{class:"step-slot"},h("button",{type:"button","data-step":i,class:"step-tile"+(current?" current":"")+(done?" completed":"")+(review?" review":""),"aria-current":current?"step":null,"aria-label":(i+1)+" "+loc(x.title)+" · "+typeLabel(x.type)+" — "+(current?t("currentStep"):review?t("needsReview"):done?t("lessonComplete"):t("futureStep")),title:loc(x.title),disabled:!canVisit(s,i),onClick:()=>{if(!transitioning&&s.index!==i){s.index=i;redraw(true)}}},icon(stepTypes[x.type]))),i<steps.length-1?h("span",{class:"step-link"+(done?" completed":""),"aria-hidden":"true","data-link":i},h("span",{class:"step-link-fill"})):null];
    })));
    function inline(block,print=false){
      return h("p",{class:"reader-paragraph"},block.content[courseLang()].map(seg=>seg.text!==undefined?richSegment(seg,print):print?seg.label:term(seg)));
@@ -1151,7 +1151,7 @@ function bootstrap({demo,validate,score,moveBlock,initialState,normalizeState,sh
    const oldStep=root.querySelector(".reader-step")?.dataset.readerStep;
    const oldHeaderText=root.querySelector(".reader-step-header-content")?.textContent;
    const oldTrack=root.querySelector(".step-strip");
-   const oldScroll=oldTrack?.scrollLeft||0;
+   const oldScroll=oldTrack?.scrollLeft||0,oldSelectedStep=oldTrack?.querySelector(".step-tile.current")?.getAttribute("data-studio-step")??oldTrack?.querySelector(".step-tile.current")?.getAttribute("data-step");
    const stepGeometry=el=>{const s=getComputedStyle(el),i=getComputedStyle(el.querySelector(".icon"));return {tile:{backgroundColor:s.backgroundColor,color:s.color,borderColor:s.borderColor,inlineSize:s.inlineSize,minInlineSize:s.minInlineSize,blockSize:s.blockSize},icon:{inlineSize:i.inlineSize,blockSize:i.blockSize}}};
    const oldTiles=[...root.querySelectorAll(".step-tile")].map(e=>({current:e.classList.contains("current"),completed:e.classList.contains("completed"),review:e.classList.contains("review"),geometry:stepGeometry(e)}));
    const oldLinks=[...root.querySelectorAll(".step-link")].map(e=>e.classList.contains("completed"));
@@ -1237,7 +1237,7 @@ function bootstrap({demo,validate,score,moveBlock,initialState,normalizeState,sh
      });
      root.querySelectorAll(".step-link").forEach((el,i)=>{const done=el.classList.contains("completed");if(oldLinks[i]!==done)el.firstElementChild.animate([{transform:"scaleX("+(oldLinks[i]?1:0)+")"},{transform:"scaleX("+(done?1:0)+")"}],{duration,easing:"ease-out"})});
    }
-   const current=root.querySelector(".step-tile.current");if(current){const track=current.closest(".step-strip");if(sameRoute)track.scrollLeft=oldScroll;const r=current.parentElement.getBoundingClientRect(),tr=track.getBoundingClientRect();if(r.left<tr.left||r.right>tr.right)track.scrollBy({left:r.left+r.width/2-tr.left-tr.width/2,behavior:motion&&stepChanged?"smooth":"instant"})}
+   const current=root.querySelector(".step-tile.current");if(current){const track=current.closest(".step-strip");if(sameRoute)track.scrollLeft=oldScroll;const r=current.parentElement.getBoundingClientRect(),tr=track.getBoundingClientRect();const selectedStep=current.getAttribute("data-studio-step")??current.getAttribute("data-step");if((!sameRoute||oldSelectedStep!==selectedStep)&&(r.left<tr.left||r.right>tr.right))track.scrollBy({left:r.left+r.width/2-tr.left-tr.width/2,behavior:motion&&stepChanged?"smooth":"instant"})}
  }
  const errors=validate(demo);if(errors.length){root.textContent="Invalid demo content: "+errors.join(", ");return}
  window.addEventListener("hashchange",()=>{

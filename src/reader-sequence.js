@@ -71,7 +71,10 @@ export function mountSequences(root){
   // Use the same reserved gutter at every breakpoint so switching to one column cannot oscillate.
   const gutter=(parseFloat(css.getPropertyValue("--sequence-turn-gutter"))||1.5)*rem;
   const available=Math.max(0,width-2*gutter);
-  const columns=sequenceColumns(list.children.length,available,minimum),rtl=css.direction==="rtl";
+  const labels=[...list.querySelectorAll(".sequence-label")].map(el=>el.querySelector("textarea")?.value??el.textContent);
+  const longest=Math.max(0,...labels.map(text=>text.trim().length));
+  const cellMinimum=longest>72?Math.max(minimum,18*rem):longest>35?Math.max(minimum,12*rem):minimum;
+  const columns=sequenceColumns(list.children.length,available,cellMinimum),rtl=css.direction==="rtl";
   if(list.dataset.columns!==String(columns)||list.dataset.rtl!==String(rtl)){apply(list,columns,rtl);list.dataset.rtl=String(rtl)}
   drawTrack(list);
  };
@@ -80,7 +83,9 @@ export function mountSequences(root){
   const changed=new Set(entries.map(e=>e.target.closest(".reader-sequence")).filter(Boolean));changed.forEach(update)
  }):null;
  lists.forEach(list=>{observer?.observe(list);for(const piece of list.children)observer?.observe(piece)});
+ const edit=e=>{const list=e.target.closest?.(".reader-sequence");if(list&&lists.includes(list))update(list)};
+ root.addEventListener("input",edit);
  window.addEventListener("resize",refresh);window.addEventListener("beforeprint",refresh);window.addEventListener("afterprint",refresh);
  refresh();
- return ()=>{observer?.disconnect();window.removeEventListener("resize",refresh);window.removeEventListener("beforeprint",refresh);window.removeEventListener("afterprint",refresh)};
+ return ()=>{observer?.disconnect();root.removeEventListener("input",edit);window.removeEventListener("resize",refresh);window.removeEventListener("beforeprint",refresh);window.removeEventListener("afterprint",refresh)};
 }
