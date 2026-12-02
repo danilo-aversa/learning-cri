@@ -40,7 +40,7 @@ try{
  assert.equal(await button('Modifica serie').count(),0,'global schedule is read-only');
  await page.evaluate(()=>location.hash='courses');
  await page.locator('#teacher-workspace-link').waitFor();
- await button('Gestisci').waitFor();await button('Gestisci').click();
+ await page.locator('.personal-catalogue-open').first().waitFor();await page.locator('.personal-catalogue-open').first().click();
  await page.locator('.teacher-course-stepper').waitFor();
  assert.equal(await page.locator('.teacher-area-stepper').isVisible(),false,'parent navigation is intentionally hidden in course detail');
  await button('Anteprima').waitFor();await button('Anteprima').click();

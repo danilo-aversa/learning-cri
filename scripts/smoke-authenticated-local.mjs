@@ -126,14 +126,20 @@ try{
  await page.unroute(progressRoute);
  console.log('PASS Chromium real SDK progress retry and lost acknowledgement reconciliation');
  await page.goto(portal+'/account.html');await page.locator('#logout').click();await page.locator('#login-view').waitFor();
- await page.goto(portal+'/#courses');await page.getByText('Accesso non disponibile. Verifica account e connessione.',{exact:true}).waitFor();
+ await page.goto(portal+'/#courses');await page.getByText('Accedi per consultare i tuoi corsi.',{exact:true}).waitFor();
  assert.equal(await page.getByRole('button',{name:'Apri corso',exact:true}).count(),0);
  assert.deepEqual(errors,[]);
  console.log('PASS Chromium logout removes private course catalogue');
- await page.goto(portal+'/account.html');
- await page.locator('#email').fill(teacher.email);await page.locator('#password').fill(teacher.password);
- await page.getByRole('button',{name:'Accedi',exact:true}).click();
- await page.locator('#account-view').waitFor({state:'visible'});
+ const signIn=page.locator('[data-portal-login]');await signIn.click();
+ const login=page.getByRole('dialog',{name:'Accedi',exact:true});await login.waitFor();
+ const loginBounds=await login.boundingBox(),loginViewport=page.viewportSize();
+ assert.ok(Math.abs(loginBounds.x+loginBounds.width/2-loginViewport.width/2)<3&&Math.abs(loginBounds.y+loginBounds.height/2-loginViewport.height/2)<3,'login dialog is centered');
+ await login.getByRole('button',{name:'Annulla',exact:true}).click();assert.equal(new URL(page.url()).hash,'#courses');
+ await signIn.click();await login.waitFor();
+ await login.getByLabel('Email',{exact:true}).fill(teacher.email);await login.getByLabel('Password',{exact:true}).fill(teacher.password);
+ await Promise.all([page.waitForNavigation(),login.getByRole('button',{name:'Accedi',exact:true}).click()]);
+ assert.equal(new URL(page.url()).hash,'#courses');await page.locator('.personal-catalogue-open').first().waitFor();
+ console.log('PASS real same-route login dialog and catalogue refresh');
  await page.goto(portal+'/#home');
  await page.getByRole('button',{name:'Area docente',exact:true}).waitFor();
  await page.getByRole('button',{name:'Area docente',exact:true}).click();
@@ -178,7 +184,7 @@ try{
  await page.goto(portal+'/#teacher/courses');
  await page.getByRole('heading',{name:'Corso sintetico QA',exact:true}).waitFor();
  assert.equal(new URL(page.url()).hash,'#teacher/courses');await menu.waitFor();
- await page.locator('.personal-catalogue-row').filter({has:page.getByRole('heading',{name:'Corso sintetico QA',exact:true})}).getByRole('button',{name:'Gestisci',exact:true}).click();
+ await page.locator('.personal-catalogue-row').filter({has:page.getByRole('heading',{name:'Corso sintetico QA',exact:true})}).locator('.personal-catalogue-open').click();
  await page.getByRole('navigation',{name:'Gestione del corso',exact:true}).waitFor();
  await page.locator('.personal-course-detail-heading[data-page-band-heading] h1').waitFor();
  assert.match(new URL(page.url()).hash,/^#teacher\/course\//);
@@ -208,6 +214,7 @@ try{
  assert.equal(await page.getByRole('button',{name:'Revisioni',exact:true}).count(),0);
  await page.getByRole('link',{name:'Indietro',exact:true}).first().click();
  await tools.getByRole('button',{name:'Programma',exact:true}).click();
+ await page.locator('.personal-program-static').waitFor();await page.locator('.personal-program-static .teacher-module-recap').first().waitFor();assert.equal(await page.locator('.personal-program-static button').count(),0);
  await page.getByRole('button',{name:'Modifica programma',exact:true}).click();
  await page.locator('.teacher-editor-form').waitFor();
  // Open an actual teacher draft and exercise the cloud leave guard.
@@ -237,7 +244,7 @@ try{
  await lessonTitle.fill(originalTitle+' QA uscita');
  await page.locator('.editor-view .page-heading .back-link').click();
  const leave=page.getByRole('dialog',{name:'Salvare le modifiche?'});
- await leave.waitFor();await leave.getByRole('button',{name:'Annulla',exact:true}).click();
+ await leave.waitFor();const bounds=await leave.boundingBox(),viewport=page.viewportSize();assert.ok(Math.abs(bounds.x+bounds.width/2-viewport.width/2)<3&&Math.abs(bounds.y+bounds.height/2-viewport.height/2)<3,'leave dialog is centered');await leave.getByRole('button',{name:'Annulla',exact:true}).click();
  assert.equal(await lessonTitle.inputValue(),originalTitle+' QA uscita');
  await page.locator('.editor-view .page-heading .back-link').click();await leave.waitFor();
  await leave.getByRole('button',{name:'Non salvare',exact:true}).click();

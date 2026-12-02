@@ -14,7 +14,7 @@ export function createWikiCloudUI(ctx,{cloud=createWikiCloud()}={}){
  const ui=createApplicationUI({h,icon});
  const button=(label,fn,ico,primary=false)=>ui.btn(label,fn,primary,ico,{class:'btn'+(primary?' primary':'')});
  const frame=(title,body,back='library')=>h('section',{class:'wiki-index reading reader2 lesson-view stack'},heading(inTeacher()?tr('Enciclopedia','Encyclopaedia'):tr('Enciclopedia condivisa','Shared encyclopedia'),inTeacher()&&back==='library'?'teacher':back),readerStage(readerDocument(readerHeader(title),body,{class:'wiki-catalog-main'}),null,null,'wiki-frame'));
- const account=()=>h('a',{class:'btn primary',href:'./account.html'},icon('user-round'),tr('Accedi','Sign in'));
+ const account=()=>h('a',{class:'btn primary',href:'./account.html','data-portal-login':'true'},icon('user-round'),tr('Accedi','Sign in'));
  const statusText=(s)=>({draft:tr('Bozza','Draft'),submitted:tr('Bozza precedente','Legacy draft'),approved:tr('Bozza precedente','Legacy draft'),published:tr('Pubblicata','Published')})[s]||s;
  let generation=0,request=null,selection=null,snapshot=null,readers=null,error='',prefs={bookmarks:[],recent:[]};
  function leave(){generation++;request=null;selection=null;snapshot=null;readers?.pub.unmount();readers?.preview?.unmount();readers=null;error='';prefs={bookmarks:[],recent:[]}}
