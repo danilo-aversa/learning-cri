@@ -717,9 +717,28 @@ try{
  assert.equal(authoredUnits[0].reader.steps.at(-1).questions.length,3);
  assert.deepEqual(await query(peer,'cri_course_versions?select=id&id=eq.'+authoredVersion),[]);
  await t.getByRole('button',{name:'Torna al corso',exact:true}).click();
- await t.getByRole('navigation',{name:'Gestione del corso',exact:true}).getByRole('button',{name:'Programma',exact:true}).click();
- await t.getByRole('button',{name:'Crea un’edizione',exact:true}).click();
- await t.getByRole('textbox',{name:'Nome edizione',exact:true}).fill(newEditionTitle);
+ await t.locator('.personal-program-static').waitFor();
+ const nav=t.getByRole('navigation',{name:'Gestione del corso',exact:true});
+ await nav.getByRole('button',{name:'Edizioni',exact:true}).click();
+ // Delay only the detail read, not catalogue or publication operations.
+ const isProgrammeRead=url=>url.pathname==='/rest/v1/cri_course_units'||(url.pathname==='/rest/v1/cri_course_drafts'&&url.searchParams.has('id')&&url.searchParams.get('select')?.split(',').includes('payload'));
+ let releaseProgramme;const programmeGate=new Promise(resolve=>{releaseProgramme=resolve});
+ let markRead;const readHeld=new Promise(resolve=>{markRead=resolve});
+ await t.route(isProgrammeRead,async route=>{markRead();await programmeGate;await route.continue()});
+ try{
+  await nav.getByRole('button',{name:'Programma',exact:true}).click();
+  await t.getByText('Caricamento programma…',{exact:true}).waitFor();
+  await t.getByRole('button',{name:'Crea un’edizione',exact:true}).click();
+  const editionName=t.getByRole('textbox',{name:'Nome edizione',exact:true});
+  await editionName.fill(newEditionTitle);
+  await editionName.evaluate(el=>{el.dataset.qaSameInput='true'});
+  await Promise.race([readHeld,new Promise((_,reject)=>setTimeout(()=>reject(Error('Programme detail request not intercepted')),10000))]);
+  releaseProgramme();
+  await t.locator('.personal-program-static').waitFor();
+  assert.equal(await editionName.inputValue(),newEditionTitle,'async programme read must preserve edition name');
+  assert.equal(await editionName.getAttribute('data-qa-same-input'),'true','async programme read must preserve form node');
+  console.log('PASS edition input survives delayed programme detail read');
+ }finally{releaseProgramme();await t.unroute(isProgrammeRead)}
  await t.getByRole('button',{name:'Crea edizione',exact:true}).click();
  await t.getByRole('button',{name:'Invita studente',exact:true}).waitFor();
  await t.getByLabel('E-mail account',{exact:true}).fill(peer.email);
