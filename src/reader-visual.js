@@ -1,6 +1,6 @@
 import {renderEquation,formulaSymbols} from "./formula-expression.js?v=0.5.87";
 import {renderHotspotImage} from "./image-hotspots.js?v=0.5.87";
-import {renderChartGraphic} from "./reader-chart.js";
+import {renderChartGraphic} from "./reader-chart.js?v=readable-chart1";
 import {practiceOrder,practiceFeedback} from "./reader-practice.js?v=classroom2";
 import {renderPractice} from "./reader-practice.js?v=classroom2";
 import {renderDiagram} from "./diagram-view.js?v=0.5.83";
