@@ -2268,6 +2268,7 @@ ol.content-list{list-style-type:decimal}
 /* One pill geometry, whether the text is permanently visible or progressively revealed. */
 .btn:is(.back-link,.header-command){min-block-size:var(--page-back-size);block-size:var(--page-back-size);padding-block:0;padding-inline:var(--compact-command-icon-inset) var(--compact-command-tail);gap:var(--compact-command-icon-inset);font-size:var(--font-small);line-height:var(--leading-heading);white-space:nowrap;box-shadow:none}
 .btn:is(.back-link,.header-command)>.icon{flex:none}
+.btn:is(.back-link,.header-command):not(.page-back-slot>*){overflow:hidden;text-overflow:ellipsis}
 .page-back-slot{position:relative;display:block;flex:0 0 var(--page-back-size);inline-size:var(--page-back-size);block-size:var(--page-back-size);min-inline-size:var(--page-back-size);align-self:center;overflow:visible}
 .page-back-slot>.btn.back-link{position:absolute;inset-block-start:0;top:2px;inset-inline-end:0;inline-size:var(--page-back-size);min-inline-size:var(--page-back-size);max-inline-size:var(--page-back-available,none);block-size:var(--page-back-size);min-block-size:var(--page-back-size);padding:0;gap:0;justify-content:flex-end;align-items:center;white-space:nowrap;overflow:hidden;transition:inline-size var(--motion) var(--motion-ease),background var(--motion),border-color var(--motion),box-shadow var(--motion)}
 .page-back-slot>.back-link>.icon{flex:none;margin-inline:var(--compact-command-icon-inset)}
