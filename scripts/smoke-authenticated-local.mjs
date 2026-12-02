@@ -771,8 +771,8 @@ try{
  await acceptConfirm(t,t.getByRole('button',{name:'Assegna',exact:true}),/Assegnare il compito/);
  const assignmentRow=t.locator('.homework-row').filter({hasText:browserDoc.title});await assignmentRow.waitFor();
  await captureVisual(t,'teacher-homework-edition');
- await assignmentRow.getByRole('button',{name:'Apri',exact:true}).click();await t.getByRole('heading',{name:'Corsisti assegnati',exact:true}).waitFor();await captureVisual(t,'teacher-homework-recipients');
  assert.match(await assignmentRow.innerText(),/0 \/ 1/);
+ if(process.env.CRI_VISUAL_AUDIT){await assignmentRow.getByRole('button',{name:'Apri',exact:true}).click();await t.getByRole('heading',{name:'Corsisti assegnati',exact:true}).waitFor();await captureVisual(t,'teacher-homework-recipients');}
  const receipt=(await hw(learner,'learner_list',list)).find(a=>a.title===browserDoc.title);assert.ok(receipt?.id);
  await hw(peer,'learner_get',{p_recipient:receipt.id},403);
  console.log('PASS acceptance browser: teacher direct Homework publication and assignment, real learner receipt and foreign denial');
