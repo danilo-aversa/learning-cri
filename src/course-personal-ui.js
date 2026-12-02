@@ -1,8 +1,8 @@
 import {createApplicationUI} from './application-ui.js?v=0.7.8';
-import {createCourseQuestionsPanel} from './course-questions-ui.js?v=0.7.8';
+import {createCourseQuestionsPanel} from './course-questions-ui.js?v=0.7.11';
 import {createCourseTypePicker} from './course-type-picker.js?v=consolidation7';
 import {createCategoryStepper} from './category-stepper.js?v=1';
-import {renderProgrammeSummary} from './course-programme-ui.js?v=0.7.8';
+import {renderProgrammeSummary} from './course-programme-ui.js?v=0.7.11';
 
 /** Personal roster: invitations are not course access; the server decides every mutation. */
 export function createPersonalCourseView({h,btn,stack,actions,heading,sectionHead,readerHeader,readerDocument,icon,language,loc,service,onOpen,onEdit,onRefresh,canNavigate,refreshIcons,current,teacherMode=false,onVersions,onQuestions,onSaveQuestions,onQuestionImportCatalog,onCopyQuestion,onProgramme,onProgrammeEditor,onProgrammeMode,initialProgrammeEdit=false,onHomework,onCalendar,initialCourseId=null,initialTitle=null,initialTab=null,initialEdition=null,onCourseSelected,onGoTeacher,onCatalogueBack}){
@@ -16,6 +16,7 @@ export function createPersonalCourseView({h,btn,stack,actions,heading,sectionHea
  // One heading throughout loading, programme refresh and edition changes.
  const headingTitle=pageHead.querySelector('h1');
  let headingBack=null,headingBackText=null;
+ const questionViewState=new Map();
  let programmeSession=null,programmeClosing=false,programmeCommand=null,programmeReadActions=null,programmeEdition=null,programmeOpenModules=[],requestedProgrammeEdit=initialProgrammeEdit;
  if(teacherMode){
   headingBackText=h('span',{},tr('I miei corsi','My courses'));
@@ -218,7 +219,8 @@ export function createPersonalCourseView({h,btn,stack,actions,heading,sectionHea
     else if(questionData?.model){
       const model=questionData.model,user=snapshot.user;
       const active=()=>alive()&&selected===c.id&&courseTab==='questions'&&questionData?.model===model&&snapshot?.user===user;
-      body.push(createCourseQuestionsPanel({h,icon,ui,course:model.course,language,loc,editable:!c.archived&&!!onSaveQuestions,active,refreshIcons,
+      const questionState=questionViewState.get(c.id)||{openModules:new Set(),query:''};questionViewState.set(c.id,questionState);
+      body.push(createCourseQuestionsPanel({h,icon,ui,course:model.course,language,loc,openModules:questionState.openModules,initialQuery:questionState.query,onQueryChange:value=>questionState.query=value,editable:!c.archived&&!!onSaveQuestions,active,refreshIcons,
        save:payload=>{if(!active())throw Error('stale-request');return onSaveQuestions(c,user,model,payload)},
        search:(query,after,similar)=>{if(!active())throw Error('stale-request');return onQuestionImportCatalog(c,user,query,after,similar)},
        copy:(question,revision)=>{if(!active())throw Error('stale-request');return onCopyQuestion(c,user,question,revision)},

@@ -2877,8 +2877,6 @@ button.question-list-open:hover,button.question-list-open:focus-visible{backgrou
 .programme-extra-grid>div{min-inline-size:0;display:grid;gap:var(--space-1)}
 .programme-extra-grid dd{margin:0;white-space:pre-wrap;overflow-wrap:anywhere}
 .teacher-course-meta-grid{grid-template-columns:minmax(8rem,12rem) minmax(0,1fr);align-items:start;gap:var(--space-3)}
-.course-questions-panel>.question-list,.course-question-import-results .question-list{gap:var(--space-1)}
-.course-questions-panel .question-list>li,.course-question-import-results .question-list>li{border:0;min-inline-size:0}
 button.question-list-open.personal-catalogue-row{display:flex;align-items:center;gap:var(--space-3);border:var(--stroke) solid transparent;padding:var(--space-2);border-radius:var(--br-standard)}
 .question-list-open>.symbol{border-radius:50%;flex:none}
 .course-questions-panel>.teacher-questions-toolbar>.actions{margin-inline-start:auto}
@@ -2899,19 +2897,15 @@ button.question-list-open.personal-catalogue-row{display:flex;align-items:center
 .course-question-editor-section>h3{display:flex;align-items:center;gap:var(--space-2);margin:0;font-size:var(--font-body);font-weight:var(--weight-medium)}
 .course-question-editor-section>h3>.icon{color:var(--text-muted);inline-size:1.15em;block-size:1.15em}
 .course-question-editor-section :is(textarea,select){min-inline-size:0;width:100%;font-size:var(--font-body);font-weight:var(--weight-normal)}
-.course-question-editor-section textarea{resize:vertical;min-block-size:0}
 .course-question-answer-hint{margin:0}
 .course-question-options{display:grid;gap:var(--space-1)}
 .course-question-option{align-items:center;border:0;border-radius:var(--br-standard);padding:var(--space-2);gap:var(--space-2);background:var(--surface)}
 .course-question-option:has(input:checked){background:color-mix(in srgb,var(--success) 9%,var(--surface))}
-.course-question-option>.teacher-builder-field{min-inline-size:0}
-.course-question-option .teacher-builder-field>span{font-size:var(--font-small);color:var(--text-muted)}
 .course-question-correct-control{display:grid;place-items:center;position:relative;inline-size:var(--target);block-size:var(--target);cursor:pointer}
 .course-question-correct-control>input{appearance:none;inline-size:1.5rem;block-size:1.5rem;border:var(--stroke) solid var(--control-border);border-radius:50%;margin:0;cursor:pointer;background:var(--surface)}
 .course-question-correct-control>span{position:absolute;display:none;pointer-events:none;color:var(--success)}
 .course-question-correct-control>input:checked{border-color:var(--success)}
 .course-question-correct-control>input:checked+span{display:flex}
-.course-question-add-answer{justify-self:start}
 .course-question-mapping{gap:var(--space-3)}
 .course-question-editor-section>p:empty{display:none}
 @media(max-width:36rem){.course-question-dialog{padding:0}.course-question-dialog-head,.course-question-dialog-footer,.course-question-dialog-body{padding:var(--space-3)}.course-question-dialog-footer{flex-wrap:wrap}.course-question-dialog-footer>.actions{margin-inline-start:auto}.course-question-mapping,.programme-extra-grid{grid-template-columns:minmax(0,1fr)}.teacher-course-meta-grid{grid-template-columns:minmax(0,1fr)}.teacher-lesson-name{flex-wrap:wrap}.teacher-lesson-pending{margin-inline-start:auto}.teacher-questions-toolbar>.actions{justify-content:flex-end}}
@@ -2953,3 +2947,58 @@ button.question-list-open.personal-catalogue-row{display:flex;align-items:center
 .studio .studio-comparison-input[data-kind=text] :is(.studio-comparison-field,.studio-comparison-mirror),.studio .studio-card-text-wrap :is(.studio-card-text,.studio-card-text-mirror){line-height:var(--reader-paragraph-leading)}
 .studio .studio-comparison-input[data-kind=title] :is(.studio-comparison-field,.studio-comparison-mirror){line-height:var(--leading-heading)}
 .image-hotspot-marker:is([aria-pressed=true],:focus-visible){z-index:2}
+
+/* Course questions use the same disclosure and row components as Programme.
+   Keep the management list dense and the editor sized by its actual content. */
+.course-questions-panel{gap:var(--space-2)}
+.course-questions-panel .teacher-questions-toolbar{gap:var(--space-2)}
+.course-questions-panel .teacher-questions-toolbar>.small{margin-inline-start:0;white-space:nowrap}
+.course-questions-panel .teacher-question-groups{display:grid;gap:var(--space-2)}
+.teacher-question-groups .programme-module-disclosure>summary{display:flex;list-style:none;cursor:pointer;min-block-size:var(--target)}
+.teacher-question-groups .programme-module-disclosure>summary::-webkit-details-marker{display:none}
+.teacher-question-count{flex:none;white-space:nowrap;font-variant-numeric:tabular-nums}
+.teacher-question-groups .teacher-module-name>strong{overflow-wrap:anywhere}
+button.teacher-question-row{appearance:none;display:flex;inline-size:100%;border:0;border-block-start:var(--stroke) solid var(--border);background:transparent;color:var(--text);font:inherit;text-align:start;cursor:pointer;padding:var(--space-1) var(--space-2);gap:var(--space-2);min-inline-size:0}
+button.teacher-question-row:focus-within:not(:hover):not(:focus-visible){background:transparent}
+button.teacher-question-row:focus-visible{outline:var(--focus-width) solid var(--focus-ring);outline-offset:calc(-1 * var(--focus-width));border-radius:var(--br-standard)}
+.teacher-question-row>.teacher-lesson-name{min-inline-size:0}
+.teacher-question-row>.teacher-lesson-name>strong{font-weight:var(--weight-normal)}
+.teacher-question-row-action{display:grid;place-items:center;flex:none;inline-size:var(--icon-large);color:var(--accent)}
+.teacher-question-row-meta{flex:none;max-inline-size:35%;text-align:end}
+@media(hover:hover) and (pointer:fine){.teacher-question-row-action{opacity:0;transition:opacity var(--motion) var(--motion-ease)}.teacher-question-row:is(:hover,:focus-visible) .teacher-question-row-action{opacity:1}}
+.teacher-question-import-list{padding-block-end:0}
+.teacher-question-import-list>.teacher-question-row:first-child{border-block-start:0}
+.course-question-dialog--editor{inline-size:min(66rem,calc(100% - var(--space-4)))}
+.course-question-dialog>.course-question-dialog-head{background:linear-gradient(var(--gradient-angle),var(--header-start),var(--header-end));color:var(--header-text);border-radius:0;padding:var(--space-2) var(--space-3);border:0}
+.course-question-dialog-head>h2{font-size:var(--font-heading)}
+.course-question-header-actions,.course-question-header-tools,.course-question-language{gap:var(--space-1)}
+.course-question-dialog .course-question-header-close{background:var(--surface);color:var(--accent);border-color:transparent}
+.course-question-dialog .studio-language-option{min-inline-size:var(--target);padding:var(--space-1);border-color:transparent}
+.course-question-dialog .studio-language-option[aria-pressed=true]{background:var(--surface);border-color:var(--surface);box-shadow:0 0 0 2px var(--header-halo)}
+.course-question-dialog .studio-language-option[aria-pressed=false]{background:transparent;border-color:var(--header-halo)}
+.course-question-dialog .course-question-dialog-body{padding:var(--space-3)}
+.course-question-dialog .course-question-dialog-footer{padding:var(--space-2) var(--space-3)}
+.course-question-editor-fields{grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);align-items:start;gap:var(--space-3)}
+.course-question-editor-main,.course-question-editor-side{display:grid;gap:var(--space-2);min-inline-size:0}
+.course-question-editor-section,.course-question-editor-section+section{display:block;border:0;padding:0;min-inline-size:0}
+.course-question-editor-section>.teacher-builder-section-head{padding:var(--space-1) var(--space-2);min-block-size:var(--target);gap:var(--space-1);flex-wrap:nowrap}
+.course-question-editor-section>.teacher-builder-section-head h3{margin:0;min-inline-size:0}
+.course-question-editor-section>.teacher-builder-section-head .btn{background:var(--surface);color:var(--accent);border-color:transparent}
+.course-question-section-content{display:grid;gap:var(--space-1);padding:var(--space-2) var(--space-1);min-inline-size:0}
+.course-question-section-content>p{margin:0;overflow-wrap:anywhere}
+.course-question-section-content>p:empty{display:none}
+.course-question-editor-section .course-question-text{display:block;field-sizing:content;min-block-size:var(--target);max-block-size:16rem;inline-size:100%;resize:none;padding:var(--space-1) var(--space-2);line-height:var(--leading);overflow:auto;font-weight:var(--weight-normal)}
+.course-question-editor-section .course-question-text--prompt{font-weight:var(--weight-medium)}
+.course-question-options{gap:0}
+.course-question-option{grid-template-columns:auto minmax(0,1fr) auto;gap:var(--space-1);padding:0 var(--space-1);min-block-size:var(--target);border-radius:var(--br-standard)}
+.course-question-editor-section .course-question-option>.course-question-text{min-block-size:var(--target);padding:var(--space-1);align-self:center}
+.course-question-option .course-question-correct-control{inline-size:var(--target);block-size:var(--target)}
+.course-question-option .course-question-remove-answer{inline-size:var(--target);block-size:var(--target)}
+@media(hover:hover) and (pointer:fine){.course-question-remove-answer{opacity:0;pointer-events:none}.course-question-option:is(:hover,:focus-within) .course-question-remove-answer,.course-question-remove-answer:focus-visible{opacity:1;pointer-events:auto}}
+.course-question-editor-section .course-question-mapping{grid-template-columns:minmax(0,1fr);gap:var(--space-1)}
+.course-question-mapping .teacher-builder-field{gap:0}
+.course-question-mapping select{min-block-size:var(--target);padding:var(--space-1) var(--space-2);text-overflow:ellipsis}
+.course-question-dialog .course-question-feedback{padding-inline:var(--space-3)}
+@media(max-width:48rem){.course-question-editor-fields{grid-template-columns:minmax(0,1fr)}.course-question-dialog--editor{inline-size:calc(100% - var(--space-2))}.course-question-dialog .course-question-dialog-body{padding:var(--space-2)}.course-question-dialog-head>h2{font-size:var(--font-large)}.teacher-question-count{font-size:var(--font-small)}.teacher-question-row-meta{display:none}}
+@media(max-width:30rem){.teacher-question-groups .teacher-module-head{gap:var(--space-1)}.teacher-question-count{white-space:normal;text-align:end;max-inline-size:4.5rem}.course-questions-panel .teacher-questions-toolbar>.actions{inline-size:100%;justify-content:flex-end}}
+@media(forced-colors:active){.course-question-remove-answer,.teacher-question-row-action{opacity:1;pointer-events:auto}.course-question-option:has(input:checked){outline:1px solid Highlight}}

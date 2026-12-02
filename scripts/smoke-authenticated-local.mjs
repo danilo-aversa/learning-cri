@@ -275,12 +275,19 @@ try{
  await page.getByRole('button',{name:'Nuova domanda',exact:true}).waitFor();assert.equal(await page.getByRole('button',{name:'Gestisci',exact:true}).count(),0);
  assert.equal(await page.getByText('Domande del programma selezionato. Gestisci e condividi le domande nella banca del corso.',{exact:true}).count(),0);
  assert.equal(await page.getByRole('button',{name:'Modifica nel Teaching Studio',exact:true}).count(),0);
- assert.ok(await page.locator('.teacher-questions-section .question-list-prompt').evaluateAll(nodes=>nodes.length>0&&nodes.every(n=>getComputedStyle(n).fontWeight==='400')));
+ assert.ok(await page.locator('.teacher-questions-section .teacher-question-row strong').evaluateAll(nodes=>nodes.length>0&&nodes.every(n=>getComputedStyle(n).fontWeight==='400')));assert.ok(await page.locator('.teacher-question-groups .teacher-module-head').count()>0);
  console.log('PASS actual Programme/Questions equal fixed section heights and adaptive ellipsis at 1280/390/320');
  // Direct editing is part of the course tab, with no standalone bank route.
- await page.locator('.teacher-questions-section .question-list-open').first().click();
- const questionDialog=page.getByRole('dialog',{name:'Modifica domanda'});await questionDialog.waitFor();assert.ok(await page.locator('.question-list-open').first().evaluate(e=>parseFloat(getComputedStyle(e).borderTopLeftRadius)>0));await questionDialog.locator('.course-question-dialog-footer').waitFor({state:'visible'});assert.equal(await questionDialog.locator('.course-question-editor-section').count(),3);
+ const firstQuestionGroup=page.locator('.teacher-question-groups .programme-module-disclosure').first();await firstQuestionGroup.locator('summary').click();await firstQuestionGroup.locator('.teacher-question-row').first().click();
+ const questionDialog=page.getByRole('dialog',{name:'Modifica domanda'});await questionDialog.waitFor();assert.ok(await firstQuestionGroup.evaluate(e=>e.open));assert.ok(await firstQuestionGroup.locator('.teacher-question-row').first().evaluate(e=>e.classList.contains('teacher-lesson-row')));await questionDialog.locator('.course-question-dialog-footer').waitFor({state:'visible'});assert.equal(await questionDialog.locator('.course-question-editor-section').count(),4);assert.ok(await questionDialog.locator('.course-question-dialog-head').evaluate(e=>getComputedStyle(e).backgroundImage.includes('linear-gradient')));assert.ok(await questionDialog.locator('.course-question-dialog-body').evaluate(e=>e.scrollHeight<=e.clientHeight+2),'ordinary question fits desktop editor');assert.ok(await questionDialog.getByRole('combobox',{name:'Modulo',exact:true}).isVisible());
  assert.ok(await questionDialog.getByRole('textbox',{name:'Domanda',exact:true}).inputValue());
+ await page.setViewportSize({width:1366,height:768});
+ assert.ok(await questionDialog.locator('.course-question-dialog-body').evaluate(e=>e.scrollHeight<=e.clientHeight+2),'ordinary question fits 1366x768 without vertical scroll');
+ assert.ok(await questionDialog.locator('.course-question-dialog-body').evaluate(e=>e.scrollWidth<=e.clientWidth+2),'no desktop horizontal overflow');
+ const desktopColumns=await questionDialog.locator('.course-question-editor-fields').evaluate(e=>getComputedStyle(e).gridTemplateColumns.split(' ').length);assert.equal(desktopColumns,2);
+ await page.setViewportSize({width:390,height:844});assert.ok(await questionDialog.locator('.course-question-dialog-body').evaluate(e=>e.scrollWidth<=e.clientWidth+2),'no mobile horizontal overflow');assert.equal(await questionDialog.locator('.course-question-editor-fields').evaluate(e=>getComputedStyle(e).gridTemplateColumns.split(' ').length),1);
+ await page.setViewportSize({width:1280,height:900});
+ console.log('PASS grouped Programme rows and compact question editor: red headers, no desktop scrolling, responsive mobile layout');
  await questionDialog.getByRole('button',{name:'Annulla',exact:true}).click();
  await page.getByRole('button',{name:'Importa domanda',exact:true}).click();
  const importDialog=page.getByRole('dialog',{name:'Importa domanda'});await importDialog.waitFor();
