@@ -1,7 +1,7 @@
 // Catalogue of actual application UI contracts. "shared" means canonical construction;
 // "style" means a common CSS/native contract; "specialized" means not yet unified.
 const records=[
- ['commands','Comandi','Commands','shared','src/application-ui.js','styles/app.css',['secondary','primary','teacher','disabled','icon-only','forward','back']],
+ ['commands','Comandi','Commands','shared','src/application-ui.js','styles/app.css',['secondary','primary','teacher','disabled','icon-only','forward','back','header-expandable','submit','end-aligned-actions']],
  ['fields','Campi','Fields','shared','src/application-ui.js','styles/text-entry.css',['standard','wrapped','builder','builder-plain','homework','linked','invalid','disabled','multiline']],
  ['native-options','Scelte native','Native choices','style','src/application-ui.js','styles/text-entry.css',['select','checkbox','radio','multiple','settings-row','settings-switch']],
  ['search','Ricerca','Search','shared','src/application-ui.js','styles/app.css',['filter','submit']],

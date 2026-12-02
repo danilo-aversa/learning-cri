@@ -81,3 +81,13 @@ test('settings and Wiki editor use the same application constructors',()=>{
  assert.match(app,/const field=settingRow;/);assert.match(app,/settingToggle\(label,state\[key\]===true/);assert.doesNotMatch(app,/class:"settings-switch-track"/);assert.match(wiki,/ui\.settingRow\(label,el,\{filter:true,accessibleLabel:el\.getAttribute\('aria-label'\)\|\|label\}\)/);
  assert.match(editor,/ui\.field\(label,el,\{variant:'wrapped'\}\)/);assert.match(editor,/ui\.choice\(options,undefined/);assert.match(editor,/ui\.iconButton\(label,ico,fn,attrs\)/);assert.match(editor,/ui\.btn\(label,fn,primary,ico,attrs\)/);
 });
+
+test('Course commands share one constructor; only header contrast and alignment are contextual',()=>{
+ const fn=()=>{};const preview=ui.command('Anteprima',fn,false,'eye'),publish=ui.command('Pubblica',fn,false,'upload'),edit=ui.command('Modifica',fn,false,'pencil');
+ assert.equal(preview.attrs.class,publish.attrs.class);assert.equal(edit.attrs.class,publish.attrs.class);
+ const header=ui.headerCommand('Modifica',fn,'pencil');assert.match(header.attrs.class,/^btn teacher-command back-link header-command$/);assert.equal(header.attrs['data-expand-command'],'true');assert.equal(header.attrs['aria-label'],'Modifica');
+ const save=ui.submitCommand('Salva','save');assert.equal(save.attrs.type,'submit');assert.equal(save.attrs.onClick,null);assert.match(save.attrs.class,/primary/);
+ const row=ui.endActions(preview,publish,save);assert.match(row.attrs.class,/actions-end/);assert.deepEqual(row.children,[preview,publish,save]);
+ const css=read('styles/app.css');assert.doesNotMatch(css,/\.programme-edit-command|\.teacher-workspace \.teacher-command:not\(\.primary\):not\(\.back-link\)/);assert.match(css,/\.actions\.actions-end\{justify-content:flex-end/);
+ const personal=read('src/course-personal-ui.js'),editor=read('src/teacher-workspace-ui.js');assert.match(personal,/ui\.headerCommand\(tr\('Modifica'/);assert.match(personal,/ui\.endActions\(latest\?action\(tr\('Anteprima'/);assert.match(editor,/publicationCheck,modules,h\('footer',\{class:'teacher-builder-footer'\},state,ui\.endActions\(publishDraft,save\)\)/);
+});

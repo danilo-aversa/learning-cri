@@ -43,7 +43,7 @@ test('Full creation picker and compact header tag retain their existing behaviou
 });
 test('Editor actions do not depend on languages; publication opens the single checklist',()=>{
  const ui=readFileSync(new URL('../src/teacher-workspace-ui.js',import.meta.url),'utf8'),css=readFileSync(new URL('../styles/app.css',import.meta.url),'utf8');
- assert.match(ui,/class:'teacher-builder-controls'\},publishDraft,save/);
+ assert.match(ui,/class:'teacher-builder-footer'\},state,ui\.endActions\(publishDraft,save\)/);
  assert.doesNotMatch(ui,/function paintLessons\(|class:'teacher-builder-pending'/);
  assert.match(ui,/checkPublication\(true\)/);
  assert.match(ui,/details.open=expand\|\|wasOpen/);
@@ -55,7 +55,7 @@ test('Editor actions do not depend on languages; publication opens the single ch
  assert.match(ui,/languageChoices\),languageControl/);
  assert.match(ui,/class:'teacher-course-meta-grid'\},classification,field\('title'/);
  assert.match(css,/\.cri-type-short\[open\] \.cri-type-panel\{position:absolute/);
- assert.match(css,/\.teacher-builder-bar\{display:grid;grid-template-columns:minmax\(0,1fr\) auto/);
+ assert.match(css,/\.teacher-builder-bar\{display:grid;grid-template-columns:minmax\(0,1fr\)/);
 });
 
 test('Course languages are equal; only the available language limits display',()=>{

@@ -53,3 +53,9 @@ The settings rows, their native checkbox tracks and Wiki filters share the `sett
 ## Management CSS source consolidation (phase six)
 
 Repeated selector fragments are expanded verbatim by `scripts/sync-management-ui.mjs`. The checked-in `styles/text-entry.css` is byte-identical to the accepted v0.6.6 stylesheet; no cascade, specificity or geometry changes are intended. Native select affordances, borderless text fields, neutral hover/focus fills, strong keyboard focus, invalid states, touch and didactic exclusions are preserved. `npm run check` rejects unexpanded fragments and generated drift. Do not remove legacy declarations in a separate pass without computed-style and visual evidence.
+
+## Command ownership and course action placement
+
+Use `createApplicationUI().command` for standard management actions. Secondary actions (Preview, Edit, Publish) share the same control and visual rules; the header presentation uses `headerCommand`, which delegates to the same constructor and adds a shared contrast/expandable affordance, not a route-specific style. Primary actions use the same command with the primary variant; native submit actions use `submitCommand`. Use `endActions` for right-aligned action groups (logical inline-end, responsive wrapping), not per-button positioning. Course edit actions and save feedback belong after the programme content. Programme preview and edition creation share the same end-aligned group. Do not define new route-specific primary/secondary button geometry. Retain specialist didactic/gesture controls and standalone native forms where their semantics differ.
+
+The repository-wide inventory includes direct button markup, local factories and CSS button rules with source line numbers. Treat these as review candidates, not an automatic count of defects; native choices, gestures, content editors, static entry points and contextual layout rules are not equivalent to duplicated ordinary commands.
