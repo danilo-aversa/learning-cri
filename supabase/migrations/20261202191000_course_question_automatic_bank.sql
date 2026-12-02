@@ -462,7 +462,7 @@ begin
    ))
   order by random()
  loop
-  if rec.id=any(blocked) or exists(select 1 from cri_question_private.quiz_attempt_items i join cri_question_private.question_revisions prior on prior.id=i.revision_id where i.attempt_id=aid and cri_question_private.course_prompt_similar(prior.content->'prompt',rec.content->'prompt')) then continue;end if;
+  if rec.id=any(blocked) or exists(select 1 from cri_question_private.quiz_attempt_items i join cri_question_private.question_revisions previous_revision on previous_revision.id=i.revision_id where i.attempt_id=aid and cri_question_private.course_prompt_similar(previous_revision.content->'prompt',rec.content->'prompt')) then continue;end if;
   -- Serialize against revocation and group edits; a concurrent invalidated share
   -- is skipped rather than silently used in a newly created attempt.
   perform 1 from cri_question_private.questions q join cri_question_private.question_shares sh on sh.question_id=q.id and sh.revoked_at is null
