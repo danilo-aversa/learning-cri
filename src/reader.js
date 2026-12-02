@@ -6,10 +6,59 @@ import {visualTypes,parseVisual} from "./reader-visual-schema.js?v=teacherflow3"
 export const stepTypes={theory:"book-open",deepening:"search",example:"lightbulb",procedure:"workflow",checkpoint:"circle-help",recap:"list-checks",final:"clipboard-check"};
 export const termTypes={acronym:"hash",medical:"heart-pulse",legal:"scale",organization:"building-2",role:"user-round",concept:"lightbulb","procedure-term":"workflow"};
 export function newSession(){return {index:0,done:[],review:[],answers:{},recovery:{},finalIndex:0,finished:false}}
-export function sessionFor(raw,steps){if(!raw||!Number.isInteger(raw.index)||raw.index<0||raw.index>=steps.length||!Array.isArray(raw.done)||!raw.answers||!raw.recovery||!Array.isArray(raw.review))return newSession();return raw}
-export function canVisit(s,i){return Number.isInteger(i)&&i>=0&&(i===s.index||s.done.includes(i)||i===s.done.length)}
-export function answer(s,key,q,value){if(Object.hasOwn(s.answers,key)||!Number.isInteger(value)||value<0||value>=q.options.length)return false;s.answers[key]=value;return true}
-export function advance(s,steps){const step=steps[s.index];if(step.type==="checkpoint"){if(!Object.hasOwn(s.answers,step.id))return false;if(["pending","active"].includes(s.recovery[step.id]))return false}if(step.type==="final"&&step.questions.some((q,i)=>!Object.hasOwn(s.answers,step.id+"/"+i)))return false;if(!s.done.includes(s.index))s.done.push(s.index);if(s.index===steps.length-1){s.finished=true;return true}s.index++;return true}
+const record=value=>value!==null&&typeof value==='object'&&!Array.isArray(value);
+const permutation=(value,expected)=>Array.isArray(value)&&value.length===expected.length&&new Set(value).size===expected.length&&value.every(x=>expected.includes(x));
+// Stored Reader sessions are untrusted snapshots. Retain the completed prefix,
+// canonical answers and valid presentation permutations; do not unlock a future
+// step or reinterpret a positional final answer under a different question order.
+export function sessionFor(raw,steps,questionBy=null){
+ const s=newSession();if(!record(raw)||!Array.isArray(steps)||!steps.length)return s;
+ const answers=record(raw.answers)?raw.answers:{},recovery=record(raw.recovery)?raw.recovery:{},orders=record(raw.presentationOrder)?raw.presentationOrder:{};
+ const completed=new Set(Array.isArray(raw.done)?raw.done.filter(Number.isInteger):[]),review=new Set(Array.isArray(raw.review)?raw.review.filter(Number.isInteger):[]);
+ const presentationOrder={};
+ const resolve=id=>typeof questionBy==='function'?questionBy(id):null;
+ const copyAnswer=(key,id,accept=true)=>{
+  const q=resolve(id),count=q?.options?.length??(questionBy?0:8),value=answers[key];
+  const optionKey='options/'+key+'/'+id,expected=Array.from({length:count},(_,i)=>i);
+  if(count&&permutation(orders[optionKey],expected))presentationOrder[optionKey]=orders[optionKey].slice();
+  if(!accept||!Object.hasOwn(answers,key)||!Number.isInteger(value)||value<0||value>=count)return false;
+  s.answers[key]=value;return true;
+ };
+ for(let i=0;i<steps.length;i++){
+  const step=steps[i];let eligible=true;
+  if(step.type==='checkpoint'){
+   const answered=copyAnswer(step.id,step.question),q=resolve(step.question),wrong=answered&&(q?s.answers[step.id]!==q.correct:['pending','active','done'].includes(recovery[step.id]));
+   eligible=answered;
+   if(wrong&&step.recovery){
+    const recoveryAnswered=copyAnswer(step.id+'/recovery',step.recovery.question),rq=resolve(step.recovery.question);
+    s.recovery[step.id]=recoveryAnswered?'done':recovery[step.id]==='active'?'active':'pending';
+    eligible=recoveryAnswered;
+    if(recoveryAnswered&&(rq?s.answers[step.id+'/recovery']!==rq.correct:review.has(i)))s.review.push(i);
+   }else if(answered&&(q?wrong:review.has(i)))s.review.push(i);
+  }else if(step.type==='final'){
+   const orderKey='final/'+step.id,stored=orders[orderKey],valid=permutation(stored,step.questions);
+   if(valid)presentationOrder[orderKey]=stored.slice();
+   const order=valid?stored:step.questions;
+   const safe=valid||!Object.hasOwn(orders,orderKey);
+   const flags=order.map((id,j)=>copyAnswer(step.id+'/'+j,id,safe));
+   const first=flags.indexOf(false);
+   // Final answers are sequential. A corrupt gap cannot confirm later questions.
+   if(first>=0)for(let j=first+1;j<flags.length;j++)delete s.answers[step.id+'/'+j];
+   s.finalIndex=first<0?Math.max(0,order.length-1):first;eligible=first<0;
+   // Legacy snapshots with positional answers but no order remain authored-order.
+   if(!valid&&safe&&flags.some(Boolean))presentationOrder[orderKey]=order.slice();
+  }
+  if(completed.has(i)&&eligible)s.done.push(i);else break;
+ }
+ if(Object.keys(presentationOrder).length)s.presentationOrder=presentationOrder;
+ s.finished=s.done.length===steps.length;
+ const frontier=Math.min(s.done.length,steps.length-1);
+ s.index=Number.isInteger(raw.index)&&raw.index>=0?Math.min(raw.index,frontier):frontier;
+ return s;
+}
+export function canVisit(s,i){return Number.isInteger(i)&&i>=0&&(i===s.index||s.done.includes(i)||!s.finished&&i===s.done.length)}
+export function answer(s,key,q,value){if(!Array.isArray(q?.options)||Object.hasOwn(s.answers,key)||!Number.isInteger(value)||value<0||value>=q.options.length)return false;s.answers[key]=value;return true}
+export function advance(s,steps){const step=steps[s.index];if(!step)return false;if(step.type==="checkpoint"){if(!Object.hasOwn(s.answers,step.id))return false;if(["pending","active"].includes(s.recovery[step.id]))return false}if(step.type==="final"&&step.questions.some((q,i)=>!Object.hasOwn(s.answers,step.id+"/"+i)))return false;if(!s.done.includes(s.index))s.done.push(s.index);if(s.index===steps.length-1){s.finished=true;return true}s.index++;return true}
 export function finalScore(s,step,questionBy){return step.questions.reduce((n,id,i)=>n+(s.answers[step.id+"/"+i]===questionBy(id).correct?1:0),0)}
 // The v2 pilot is an optional overlay. The original v1 lesson is kept for compatibility.
 export function parsePilot(raw,concepts,questions,lessons,languages=supportedCourseLanguages){

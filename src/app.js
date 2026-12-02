@@ -31,7 +31,7 @@ import {demo} from './demo.js?v=0.5.66';import {validate,score,moveBlock,initial
 import {parseCoursePackage,questionOrder} from './course-package.js?v=teacherflow4';
 import {createIcons} from './icons.js?v=teacherpolish1';
 import {createApplicationUI} from './application-ui.js?v=11';
-import {stepTypes,termTypes,newSession,sessionFor,canVisit,answer,advance,finalScore} from './reader.js?v=teacherflow4';
+import {stepTypes,termTypes,newSession,sessionFor,canVisit,answer,advance,finalScore} from './reader.js?v=reader-session1';
 import {createStudio} from './studio.js?v=visual-canvas1';
 import {beginStudioDocument,createStudioDraftSession,previewStudioDocument,applyStudioDocument} from './teacher-studio-session.js?v=teacherflow4';
 import {pilotFor,compilePreview} from './studio-core.js?v=teacherflow4';
@@ -334,8 +334,8 @@ function bootstrap({demo,validate,score,moveBlock,initialState,normalizeState,sh
  }
  function pilotLesson(id){
    const l=lBy(id),p=pilotFor(demo,id),steps=p.steps;
-   state.last=id;state.readerSessions??={};const key=id+"/"+l.version+"/reader2";
-   const s=sessionFor(state.readerSessions[key],steps);state.readerSessions[key]=s;save();
+   state.last=id;if(!state.readerSessions||typeof state.readerSessions!=="object"||Array.isArray(state.readerSessions))state.readerSessions={};const key=id+"/"+l.version+"/reader2";
+   const s=sessionFor(state.readerSessions[key],steps,qBy);state.readerSessions[key]=s;save();
    let step=steps[s.index];
    if(step.type==="final"){
      // Legacy sessions stored positional keys in authored order. Never reinterpret them.
@@ -439,7 +439,7 @@ function bootstrap({demo,validate,score,moveBlock,initialState,normalizeState,sh
    }
    if(s.finished&&step.type==="final"){
      content=resultReview(step.questions.map(qBy),step.questions.map((_,i)=>s.answers[step.id+"/"+i]));
-     forward=navButton(studioSandbox?t("studioReturn"):t("courses"),()=>goto(studioSandbox?(studioSandbox.returnRoute||"editor/"+id):"course"),"next");extra=actions(btn(t("newLessonAttempt"),()=>{if(confirm(t("newLessonAttempt"))){state.readerArchive??={};(state.readerArchive[key]??=[]).push(copy(s));state.readerSessions[key]=newSession();redraw()}},false));
+     forward=navButton(studioSandbox?t("studioReturn"):t("courses"),()=>goto(studioSandbox?(studioSandbox.returnRoute||"editor/"+id):"course"),"next");extra=actions(btn(t("newLessonAttempt"),()=>{if(confirm(t("newLessonAttempt"))){if(!state.readerArchive||typeof state.readerArchive!=="object"||Array.isArray(state.readerArchive))state.readerArchive={};if(!Array.isArray(state.readerArchive[key]))state.readerArchive[key]=[];state.readerArchive[key].push(copy(s));state.readerSessions[key]=newSession();redraw()}},false));
    }else if(step.type==="checkpoint"){
      const q=qBy(step.question),committed=Object.hasOwn(s.answers,step.id);
      const recovery=s.recovery[step.id];
