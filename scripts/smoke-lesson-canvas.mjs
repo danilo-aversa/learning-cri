@@ -38,6 +38,8 @@ const ordinary=[
  { ...createBlock('recap'),id:'qa-recap',items:[bi('Sintesi','Summary'),multiline] }
 ];
 d.steps[0].blocks=[...blocks,...imageBlocks,...ordinary];
+// Exercise a genuinely long native scroll strip in both reading and editing.
+d.steps.splice(d.steps.length-1,0,...Array.from({length:20},(_,i)=>({id:'qa-step-'+i,type:'theory',title:bi('Passaggio '+(i+1),'Step '+(i+1)),blocks:[{...createBlock('rich'),content:{it:[{text:'Contenuto sintetico.'}],en:[{text:'Synthetic content.'}]}}]})));
 assert.deepEqual(diagnose(demo,d).filter(x=>x.severity==='error'),[]);
 for(const block of blocks)for(const lang of ['it','en'])assert.ok(visualPreviewBlock(block,lang,{...demo.sources,...d.sources}),block.type+' '+lang);
 const fixture=JSON.stringify(d);
@@ -88,6 +90,12 @@ try{
    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=document.documentElement.clientWidth+2),mode+' global overflow');
    return metrics;
   };
+  const strip=page.locator('.studio-step-strip');
+  assert.ok(await strip.evaluate(el=>el.scrollWidth>el.clientWidth),'long Editor stepper scrolls natively');
+  assert.equal(await strip.getAttribute('tabindex'),'0');
+  await strip.evaluate(el=>el.scrollLeft=el.scrollWidth);
+  assert.ok(await strip.evaluate(el=>el.scrollLeft>0),'end of stepper reachable');
+  await strip.evaluate(el=>el.scrollLeft=0);
   const editor=await measure(canvas,'editor');
   const plainSpecs=[
    ['qa-unordered','ul.reader-content-list','li'],
@@ -110,6 +118,8 @@ try{
    return result;
   };
   const editorPlain=await plainMeasure('editor');
+  const shortHeader=page.locator('[data-studio-block="qa-table"] th').first();
+  assert.ok(await shortHeader.evaluate(el=>{const m=el.querySelector('.studio-inline-mirror');return m.getBoundingClientRect().height<=parseFloat(getComputedStyle(m).lineHeight)+2}),'short header stays on one line');
   const noClip=()=>page.locator('.studio-document .studio-inline-item').evaluateAll(fields=>fields.every(e=>e.closest('[data-didactic-surface]')&&parseFloat(getComputedStyle(e).borderTopWidth)===0&&parseFloat(getComputedStyle(e).borderBottomWidth)===0&&e.scrollHeight<=e.clientHeight+2&&e.scrollWidth<=e.clientWidth+2));
   assert.ok(await noClip(),'inline controls do not clip authored text');
   if(!mobile){
@@ -221,6 +231,21 @@ try{
   await selects.nth(0).selectOption(same);await selects.nth(1).selectOption(same);
   await equivalent.getByRole('button',{name:'Submit',exact:true}).click();
   await equivalent.locator('.practice-feedback[data-outcome=success]').waitFor();
+  assert.equal(await equivalent.locator('[data-practice-result=correct]').count(),2);
+  await equivalent.getByRole('button',{name:'Reset',exact:true}).click();
+  assert.equal(await equivalent.locator('[data-practice-result]').count(),0);
+  const association=canvas.filter({has:page.getByRole('heading',{name:'Matching exercise',exact:true})});
+  const fields=association.locator('select');
+  const wrong=await fields.first().locator('option').filter({hasText:'Representation of a space'}).getAttribute('value');
+  for(const field of await fields.all())await field.selectOption(wrong);
+  await association.getByRole('button',{name:'Submit',exact:true}).click();
+  assert.equal(await association.locator('[data-practice-result=correct]').count(),1);
+  assert.equal(await association.locator('[data-practice-result=retry]').count(),2);
+  assert.equal(await association.locator('select[aria-invalid=true]').count(),2);
+  await association.getByRole('button',{name:'Reset',exact:true}).click();
+  assert.equal(await association.locator('[data-practice-result]').count(),0);
+  const line=canvas.filter({has:page.getByRole('heading',{name:'Line chart',exact:true})});
+  assert.ok((await line.locator('.chart-axis-label').allTextContents()).some(x=>x.includes('Day')),'short labels directly associated with chart axis');
   assert.equal(await page.evaluate(()=>localStorage.getItem('learning-cri-v01')),snapshot,'canvas trial must not write draft or progress');
   if(mobile){
    const timeline=page.locator('.studio-block-body[data-block-type=timeline]');
@@ -245,6 +270,12 @@ try{
   await page.locator('.studio-preview-banner').waitFor();
   const actual=page.locator('.screen-only .reader-step[data-reader-step] .reader-step-content > .reader-visual');
   assert.equal(await actual.count(),blocks.length);
+  const readerStrip=page.locator('.reader2 .step-strip');
+  assert.ok(await readerStrip.evaluate(el=>el.scrollWidth>el.clientWidth),'long Reader stepper scrolls natively');
+  assert.equal(await readerStrip.getAttribute('tabindex'),'0');
+  await readerStrip.evaluate(el=>el.scrollLeft=el.scrollWidth);
+  assert.ok(await readerStrip.evaluate(el=>el.scrollLeft>0),'last step can be inspected');
+  await readerStrip.evaluate(el=>el.scrollLeft=0);
   const learner=await measure(actual,'reader');
   const readerPlain=await plainMeasure('reader');
   for(let i=0;i<plainSpecs.length;i++){

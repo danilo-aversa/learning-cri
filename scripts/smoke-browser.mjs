@@ -582,7 +582,7 @@ try{
  await page.locator('.studio-picker').getByRole('button',{name:'Do not confuse',exact:true}).click();
  const comparison=page.locator('.studio-comparison-editor');
  assert.equal(await comparison.locator('.comparison-cell').count(),2);
- assert.equal(await comparison.locator('.comparison-not-equal').textContent(),'≠');
+ assert.equal(await comparison.locator('.comparison-divider-marker').textContent(),'↔');
  await comparison.getByLabel('Title 1',{exact:true}).fill('First');
  await comparison.getByLabel('Explanation 1',{exact:true}).fill('First definition');
  const comparisonTitle= comparison.getByLabel('Title 1',{exact:true}),comparisonText=comparison.getByLabel('Explanation 1',{exact:true});
@@ -935,7 +935,7 @@ await page.locator('.studio-language-trigger').click();await page.locator('.stud
  const split=gallery.locator('[data-sample="comparison"] .block-comparison');
  assert.equal(await split.locator('.comparison-intro').count(),0);
  assert.equal(await split.locator('.comparison-cell').count(),2);
- assert.equal(await split.locator('.comparison-not-equal').textContent(),'≠');
+ assert.equal(await split.locator('.comparison-divider-marker').textContent(),'↔');
  assert.equal(await split.locator('.comparison-concept-icon svg').count(),2);
  assert.ok(await split.evaluate(el=>{const symbol=el.querySelector('.block-symbol').getBoundingClientRect(),body=el.querySelector('.reader-comparison').getBoundingClientRect(),header=el.querySelector('.comparison-header').getBoundingClientRect();return Math.abs(body.left-symbol.left)<2&&body.top>=Math.max(symbol.bottom,header.bottom)}),'comparison spans both header columns');
  await chooseGallery('Structures and diagrams');
