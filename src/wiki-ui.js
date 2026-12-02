@@ -1,8 +1,8 @@
-import {createApplicationUI} from './application-ui.js?v=8';
+import {createApplicationUI} from './application-ui.js?v=10';
 import {commandLabel,updateCommandLabel} from './application-shell.js?v=1';
 import {buildWiki,wikiTopics,wikiTypes,wikiRelations,wikiArticleRoute,parseWikiRoute,normalizeWikiPreferences,boundedWikiQuery,WIKI_QUERY_LIMIT} from './wiki-core.js?v=wiki3';
 import {createWikiSearch,normalize,wikiExcerpt} from './wiki-search.js?v=wiki-intro1';
-import {renderWikiEditor} from './wiki-editor.js?v=application-ui8';
+import {renderWikiEditor} from './wiki-editor.js?v=canonical-command1';
 export function createWikiUI(ctx){
  const {h,icon,t,loc,heading,readerHeader,readerDocument,readerStage,searchBox,course,language,readPrefs,writePrefs,activeBlock,richSegment,source,createIcons,exportPackage,practice}=ctx;
  const ui=createApplicationUI({h,icon});
@@ -24,7 +24,7 @@ export function createWikiUI(ctx){
   // Old shared URLs may contain a letter filter: remove it rather than hide an active filter.
   p.delete('letter');
   for(const key of ['module','source']){const value=p.get(key);if(value&&!(key==='module'?(model.course.modules||[]).some(m=>m.id===value):Object.hasOwn(model.course.sources||{},value)))p.delete(key)}
-  const list=h('div',{class:'wiki-results settings-group-rows'}),count=h('span',{class:'wiki-count',role:'status','aria-live':'polite'}),more=h('button',{type:'button',class:'btn wiki-more'},tr('Mostra altre voci','Show more entries'));
+  const list=h('div',{class:'wiki-results settings-group-rows'}),count=h('span',{class:'wiki-count',role:'status','aria-live':'polite'}),more=ui.btn(tr('Mostra altre voci','Show more entries'),null,false,'chevron-right',{class:'btn wiki-more'});
   let limit=60,results=[],last='';
   const q=h('input',{type:'search',class:'search-input',maxlength:WIKI_QUERY_LIMIT,placeholder:t('search'),'aria-label':t('search'),value:p.get('q')||''});
   const form=ui.searchControl(q,{className:'search-box wiki-search',submitLabel:t('searchAction'),onSubmit:value=>update('q',value)});
@@ -98,7 +98,7 @@ export function createWikiUI(ctx){
   const summary=h('p',{class:'reader-paragraph wiki-summary'},formatted('summary',a.summary));
   const articleHeading=heading(a.intro?.title?.[language()]?h('span',{class:'wiki-formatted-title'},formatted('title',a.title)):loc(a.title),lastIndex);
   const content=readerDocument(null,[metadata,a.expanded&&loc(a.expanded)!==loc(a.title)?h('p',{class:'small muted wiki-expanded'},loc(a.expanded)):null,summary,info,body,related,citations,lessonLinks,
-   a.questions.size?h('div',{class:'actions wiki-study screen-only'},h('button',{type:'button',class:'btn primary',onClick:()=>practice(a.id)},icon('clipboard-check'),tr('Esercitati su questo argomento','Practice this topic'))):null],{class:'wiki-document'});
+   a.questions.size?h('div',{class:'actions wiki-study screen-only'},ui.command(tr('Esercitati su questo argomento','Practice this topic'),()=>practice(a.id),true,'clipboard-check')):null],{class:'wiki-document'});
   const jump=id=>{const el=document.getElementById(id);if(!el)return;const p=new URLSearchParams();p.set('section',id);history.replaceState(history.state,'','#'+articleRoute(a.id)+'?'+p);el.scrollIntoView({block:'start'});el.focus({preventScroll:true})};
   const tocNav=()=>h('nav',{'aria-label':tr('In questa pagina','On this page')},toc.map(([id,label])=>h('a',{href:'#'+articleRoute(a.id)+'?section='+encodeURIComponent(id),onClick:e=>{e.preventDefault();jump(id)}},label)));
   const tocBox=toc.length>1?h('details',{class:'wiki-toc wb-accordion wiki-toc-mobile screen-only'},h('summary',{},tr('In questa pagina','On this page'),icon('chevron-down')),h('div',{class:'accordion-content'},tocNav())):null;

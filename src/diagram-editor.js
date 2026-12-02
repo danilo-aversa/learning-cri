@@ -1,3 +1,4 @@
+import {createApplicationUI} from './application-ui.js?v=10';
 import {placePopup,menuGroup,menuItem} from './application-overlays.js?v=1';
 import {NODE_TYPES,NODE_COLORS,nodeShape,nodeColor,EDGE_TYPES,PORTS,LIMITS,newNode,parseDiagram} from "./diagram-model.js?v=0.5.59";
 import {geometryFor,createScene,translateKind} from "./diagram-view.js?v=0.5.59";
@@ -13,7 +14,8 @@ export function diagramEditor(block,{h,icon,tr,language,onChange}){
  const scene=createScene({h,icon,tr,editorControls:true}),props=h("div",{class:"diagram-editor-recovery"}),status=h("p",{class:"diagram-editor-status small muted",role:"status","aria-live":"polite"},tr("Clic destro: comandi · Alt + rotellina: zoom · Ctrl + rotellina: scorrimento orizzontale","Right-click: commands · Alt + wheel: zoom · Ctrl + wheel: horizontal scroll"));
  const local=v=>v?.[language]||"",nodeBy=id=>data.nodes.find(n=>n.id===id);
  const say=(it,en)=>{status.textContent=tr(it,en)};
- const button=(label,fn,attrs={},ico=null,only=false)=>h("button",{type:"button",class:only?"btn studio-icon-button":"btn studio-tool",onClick:fn,"aria-label":label,title:label,...attrs},ico?icon(ico):null,only?null:label);
+ const ui=createApplicationUI({h,icon});
+ const button=(label,fn,attrs={},ico=null,only=false)=>only&&ico?ui.iconButton(label,ico,fn,{class:'btn studio-icon-button',...attrs}):ui.btn(only?'':label,fn,false,ico,{class:only?'btn studio-icon-button':'btn studio-tool','aria-label':label,title:label,...attrs});
  function field(label,value,max,multi=false){const input=h(multi?"textarea":"input",{"aria-label":label,maxlength:max,...(multi?{rows:3}:{type:"text"}),value});return {input,el:h("label",{class:"field"},label,input)}}
  function select(label,values,value){const input=h("select",{"aria-label":label},values.map(([id,text])=>h("option",{value:id},text)));input.value=value;return {input,el:h("label",{class:"field"},label,input)}}
  const kindOptions=types=>types.map(k=>[k,translateKind(k,tr)]);

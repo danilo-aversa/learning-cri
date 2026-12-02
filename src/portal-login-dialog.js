@@ -10,7 +10,7 @@ export function createPortalLoginDialog({h,icon,tr,btn,stack,actions,refreshIcon
   const password=h('input',{id:'portal-login-password',type:'password',required:true,autocomplete:'current-password'});
   const status=h('p',{role:'status',class:'small muted'});
   const cancel=btn(tr('Annulla','Cancel'),()=>dialog.close(),false,'x');
-  const submit=h('button',{class:'btn primary',type:'submit'},icon('log-in'),tr('Accedi','Sign in'));
+  const submit=btn(tr('Accedi','Sign in'),null,true,'log-in',{type:'submit'});
   let busy=false;
   const form=h('form',{class:'stack compact',onSubmit:async e=>{
    e.preventDefault();if(busy)return;busy=true;cancel.disabled=submit.disabled=email.disabled=password.disabled=true;

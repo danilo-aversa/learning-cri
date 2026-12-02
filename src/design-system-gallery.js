@@ -3,7 +3,7 @@ import {createCommandPopover,bindModalDialog} from './application-overlays.js?v=
 import {createSectionSelection} from './application-selection.js?v=1';
 import {createReorderGrip} from './reorder-grip.js?v=1';
 // Technical gallery: no authentication, external calls, storage or real learner/course data.
-import {createApplicationUI} from './application-ui.js?v=8';
+import {createApplicationUI} from './application-ui.js?v=9';
 import {createReaderFrame} from './reader-frame.js?v=1';
 import {createCourseTypePicker} from './course-type-picker.js?v=consolidation7';
 import {createCategoryStepper} from './category-stepper.js?v=1';
@@ -14,7 +14,7 @@ const root=document.querySelector('#app'),html=document.documentElement;
 const state={language:'it',theme:'light',scale:'100',contrast:false,motion:false,category:'all'};
 const tr=(it,en)=>state.language==='en'?en:it;
 const ui=createApplicationUI({t:k=>k==='back'?tr('Indietro','Back'):k});
-const {h,icon,btn,command,iconButton,tag,progress,field,settingRow,settingToggle,choice,notice,actions,stack,searchControl,catalogueRow,catalogueSection,teacherRow,teacherSection}=ui;
+const {h,icon,btn,command,headerCommand,iconButton,tag,progress,field,settingRow,settingToggle,choice,notice,actions,endActions,stack,searchControl,catalogueRow,catalogueSection,teacherRow,teacherSection}=ui;
 const frame=createReaderFrame({h});
 const textInput=(label,value='',attrs={})=>h('input',{type:'text','aria-label':label,value,...attrs});
 const setStatus=(el,v)=>{el.textContent=v};
@@ -59,7 +59,7 @@ function specimens(){
  const phoneControl=h('button',{type:'button',class:'btn live-round-control',...commandLabel(tr('Connessione','Connection')),onClick:act('Connection')},icon('smartphone'));
  const standaloneHeader=createPortalHeader(h,{brandLabel:tr('Formazione','Learning'),brandHref:'#home',brandId:'qa-portal-link',brandLabelAttrs:{'data-qa-brand':'true'},nav:h('nav',{class:'header-actions','aria-label':tr('Account','Account')},h('span',{},tr('Account','Account')))});
  const content={
-  commands:()=>stack(actions(btn(tr('Salva','Save'),act('Save'),true,'save'),btn(tr('Modifica','Edit'),act('Edit'),false,'pencil'),btn(tr('Continua','Continue'),act('Continue'),true,'arrow-right'),command(tr('Pubblica','Publish'),act('Publish'),true,'upload',{disabled:true}),iconButton(tr('Impostazioni','Settings'),'settings',act('Settings')))),
+  commands:()=>stack(endActions(command(tr('Anteprima','Preview'),act('Preview'),false,'eye'),command(tr('Modifica','Edit'),act('Edit'),false,'pencil'),command(tr('Pubblica','Publish'),act('Publish'),false,'upload'),command(tr('Salva','Save'),act('Save'),true,'save')),actions(btn(tr('Continua','Continue'),act('Continue'),true,'arrow-right'),command(tr('Pubblica','Publish'),act('Publish'),false,'upload',{disabled:true}),iconButton(tr('Impostazioni','Settings'),'settings',act('Settings'))),h('div',{class:'reader-step-header'},h('div',{class:'reader-step-header-content'},h('strong',{},tr('Programma','Programme')),headerCommand(tr('Modifica','Edit'),act('Edit'),'pencil',{'aria-label':tr('Modifica programma','Edit programme')})))),
   fields:()=>stack(fields,h('div',{class:'ui-gallery-scope-probe','data-didactic-surface':'true'},h('p',{class:'small muted'},tr('Controllo didattico escluso','Excluded didactic control')),field(tr('Risposta','Answer'),h('textarea',{rows:1,id:'qa-didactic','aria-label':tr('Risposta','Answer')},'Test')))),
   'native-options':()=>native,
   search:()=>stack(searchControl(search,{submitLabel:tr('Cerca','Search'),onSubmit:v=>setStatus(result,v)}),searchControl(filter)),

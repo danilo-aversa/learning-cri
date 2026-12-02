@@ -1,3 +1,4 @@
+import {createApplicationUI} from './application-ui.js?v=10';
 import {renderEquation,formulaSymbols,formulaExpression} from "./formula-expression.js?v=0.5.87";
 import {renderChartGraphic} from "./reader-chart.js";
 import {calculateFormula} from "./reader-visual-schema.js?v=0.5.87";
@@ -11,7 +12,8 @@ import {bi,uid,validImage} from "./studio-core.js?v=wiki-intro1";
 export function visualEditor(b,{h,icon,tr,lang,mutate,capture,persist,sourceOpts,notify,sourceDisclosure=()=>null,sourcePicker=null}){
  const local=x=>x?.[lang]??"", txt=(it,en)=>tr(it,en);
  const title=txt("Titolo","Title"), description=txt("Descrizione","Description"), add=txt("Aggiungi","Add");
- const btn=(name,ico,fn,disabled=false)=>h("button",{type:"button",class:"btn studio-icon-button","aria-label":name,title:name,disabled,onClick:ico==="trash-2"?guardDelete(fn,tr):fn},icon(ico));
+ const ui=createApplicationUI({h,icon});
+ const btn=(name,ico,fn,disabled=false)=>ui.iconButton(name,ico,ico==="trash-2"?guardDelete(fn,tr):fn,{class:'btn studio-icon-button',disabled});
  const plus=(name,fn,disabled=false)=>btn(name,"plus",()=>mutate(fn),disabled);
  const remove=(name,fn,disabled=false)=>btn(name,"trash-2",()=>mutate(fn),disabled);
  const field=(obj,key,name,cls="",multi=false)=>{
