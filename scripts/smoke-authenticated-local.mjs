@@ -318,7 +318,7 @@ try{
  assert.equal(await page.getByRole('button',{name:'Revisioni',exact:true}).count(),0);
  await page.getByRole('link',{name:'Indietro',exact:true}).first().click();
  await tools.getByRole('button',{name:'Programma',exact:true}).click();
- await page.locator('.personal-program-static').waitFor();await page.locator('.personal-program-static .teacher-module-recap').first().waitFor();assert.equal(await page.locator('.personal-program-static button').count(),0);
+ await page.locator('.personal-program-static').waitFor();await page.locator('.personal-program-static .teacher-module-recap').first().waitFor({state:'attached'});assert.equal(await page.locator('.personal-program-static .teacher-module-recap:visible').count(),0);assert.equal(await page.locator('.personal-program-static button').count(),0);
  assert.equal(await page.locator('.personal-program-static details[open]').count(),0);
  const disclosure=page.locator('.programme-module-disclosure').first();await disclosure.locator('summary').click();await page.locator('.programme-module-disclosure[open]').first().waitFor();await disclosure.locator('.teacher-module-lessons').waitFor({state:'visible'});await disclosure.locator('.teacher-module-recap').waitFor({state:'visible'});await disclosure.locator('summary').click();await disclosure.locator('.teacher-module-lessons').waitFor({state:'hidden'});await disclosure.locator('.teacher-module-recap').waitFor({state:'hidden'});
  assert.equal(await page.getByText('Lingua principale',{exact:true}).count(),0);assert.equal(await page.getByText('Dati del corso',{exact:true}).count(),0);
