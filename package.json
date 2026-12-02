@@ -25,7 +25,8 @@
     "qa:local": "npm run check && npm test && npm run qa:browser:offline && npm run qa:browser:cloud",
     "ui:sync": "node scripts/sync-management-ui.mjs --write && node scripts/sync-account-header.mjs --write",
     "smoke:ui": "node scripts/smoke-design-system.mjs",
-    "ui:inventory": "node scripts/ui-inventory.mjs"
+    "ui:inventory": "node scripts/ui-inventory.mjs",
+    "qa:visual": "node scripts/visual-route-audit.mjs"
   },
   "devDependencies": {
     "@tailwindcss/cli": "4.1.11",

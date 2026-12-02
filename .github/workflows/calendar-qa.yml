@@ -24,6 +24,8 @@ jobs:
   calendar-cloud:
     runs-on: ubuntu-24.04
     timeout-minutes: 10
+    env:
+      CRI_VISUAL_AUDIT: '1'
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4

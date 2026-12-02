@@ -1,3 +1,4 @@
+import {captureVisual} from './visual-audit.mjs';
 // Real Auth, PostgREST, Edge Function and Chromium on a disposable LOCAL stack.
 import assert from 'node:assert/strict';
 import {randomUUID,randomBytes} from 'node:crypto';
@@ -239,6 +240,7 @@ try{
  await page.getByRole('navigation',{name:'Gestione del corso',exact:true}).waitFor();
  await page.locator('.page-heading[data-page-band-heading] h1').filter({hasText:'Corso sintetico QA'}).waitFor();
  await page.locator('.personal-program-static').waitFor();
+ await captureVisual(page,'teacher-programme-collapsed');
  const headerOrder=await page.locator('.topbar .header-actions').evaluate(e=>Array.from(e.children).map(c=>c.querySelector('#header-profile-label')?'account':c.id==='teacher-workspace-link'?'teacher':c.id==='header-settings'?'settings':c.id));assert.deepEqual(headerOrder,['account','teacher','settings']);
  const programmeFields=await page.locator('.personal-program-data').evaluate(e=>{const a=e.querySelector('.personal-program-classification'),b=e.querySelector('.personal-program-title');return [a.getBoundingClientRect().x,a.getBoundingClientRect().y,b.getBoundingClientRect().x,b.getBoundingClientRect().y]});assert.ok(programmeFields[0]<programmeFields[2]&&Math.abs(programmeFields[1]-programmeFields[3])<1,'classification precedes title on same row');
  const moduleRadius=await page.locator('.programme-module-disclosure>summary').first().evaluate(e=>{const s=getComputedStyle(e);return [s.borderBottomLeftRadius,s.borderBottomRightRadius]});assert.ok(moduleRadius.every(r=>parseFloat(r)>0),'closed module has rounded bottom corners');assert.equal(await page.locator('.programme-module-disclosure .teacher-module-recap:visible').count(),0,'closed module has no recap');
@@ -286,9 +288,11 @@ try{
  // Direct editing is part of the course tab, with no standalone bank route.
  const firstQuestionGroup=page.locator('.teacher-question-groups .programme-module-disclosure').first();await firstQuestionGroup.locator('summary').click();
  const assertQuestionCorners=async locator=>{const radii=await locator.evaluateAll(nodes=>{const probe=document.createElement('span');probe.style.borderRadius='var(--br-standard)';document.body.append(probe);const radius=getComputedStyle(probe).borderTopLeftRadius;probe.remove();return {radius,rows:nodes.map(n=>{const s=getComputedStyle(n);return [s.borderTopLeftRadius,s.borderTopRightRadius,s.borderBottomLeftRadius,s.borderBottomRightRadius]})}});assert.ok(parseFloat(radii.radius)>0&&radii.rows.length>0&&radii.rows.every(row=>row.every(r=>r===radii.radius)),'all question row corners match standard radius '+JSON.stringify(radii))};
+ await captureVisual(page,'teacher-questions-expanded');
  const firstQuestion=firstQuestionGroup.locator('.teacher-question-row').first();await assertQuestionCorners(firstQuestionGroup.locator('.teacher-question-row'));await firstQuestion.hover();await assertQuestionCorners(firstQuestion);await firstQuestion.click();
  const questionDialog=page.getByRole('dialog',{name:'Modifica domanda'});await questionDialog.waitFor();assert.ok(await firstQuestionGroup.evaluate(e=>e.open));assert.ok(await firstQuestionGroup.locator('.teacher-question-row').first().evaluate(e=>e.classList.contains('teacher-lesson-row')));await questionDialog.locator('.course-question-dialog-footer').waitFor({state:'visible'});assert.equal(await questionDialog.locator('.course-question-editor-section').count(),4);assert.ok(await questionDialog.locator('.course-question-dialog-head').evaluate(e=>getComputedStyle(e).backgroundImage.includes('linear-gradient')));assert.ok(await questionDialog.locator('.course-question-dialog-body').evaluate(e=>e.scrollHeight<=e.clientHeight+2),'ordinary question fits desktop editor');assert.ok(await questionDialog.getByRole('combobox',{name:'Modulo',exact:true}).isVisible());
  assert.ok(await questionDialog.getByRole('textbox',{name:'Domanda',exact:true}).inputValue());
+ await captureVisual(page,'teacher-question-edit');
  const equalHeaders=async()=>{const heights=await questionDialog.locator('.course-question-editor-section>.teacher-builder-section-head').evaluateAll(nodes=>nodes.map(e=>e.getBoundingClientRect().height));assert.equal(heights.length,4);assert.ok(Math.max(...heights)-Math.min(...heights)<.5,'same red header heights '+heights)};
  await equalHeaders();assert.equal(await questionDialog.getByRole('combobox',{name:'Concetto verificato',exact:true}).count(),0);
  assert.deepEqual(await questionDialog.locator('.course-question-editor-main h3').allTextContents(),['Domanda','Risposte','Spiegazione']);
@@ -312,10 +316,12 @@ try{
  const growing=questionDialog.locator('.course-question-text');const originalValues=await growing.evaluateAll(nodes=>nodes.map(e=>e.value));const initialHeights=await growing.evaluateAll(nodes=>nodes.map(e=>e.getBoundingClientRect().height));
  for(let i=0;i<originalValues.length;i++){await growing.nth(i).fill(('Riga di prova con testo esteso per il collaudo del campo.\n').repeat(5));assert.ok(await growing.nth(i).evaluate((e,h)=>e.getBoundingClientRect().height>h+3,initialHeights[i]),'field grows with multiline content');await growing.nth(i).fill(('Testo molto lungo.\n').repeat(100));assert.ok(await growing.nth(i).evaluate(e=>e.scrollHeight>e.clientHeight&&e.getBoundingClientRect().height<=parseFloat(getComputedStyle(e).maxBlockSize)+2),'long field scrolls within bounded height');}
  await equalHeaders();assert.ok(await questionDialog.getByRole('button',{name:'Salva',exact:true}).evaluate(e=>e.getBoundingClientRect().bottom<=innerHeight));
+ await captureVisual(page,'teacher-question-long-text');
  for(let i=0;i<originalValues.length;i++)await growing.nth(i).fill(originalValues[i]);
  await page.setViewportSize({width:390,height:844});assert.ok(await questionDialog.locator('.course-question-dialog-body').evaluate(e=>e.scrollWidth<=e.clientWidth+2),'no mobile horizontal overflow');assert.equal(await questionDialog.locator('.course-question-editor-fields').evaluate(e=>getComputedStyle(e).gridTemplateColumns.split(' ').length),1);
  await page.setViewportSize({width:1280,height:900});
  console.log('PASS grouped Programme rows and compact question editor: red headers, no desktop scrolling, responsive mobile layout');
+ await captureVisual(page,'teacher-question-mobile');
  await questionDialog.getByRole('button',{name:'Annulla',exact:true}).click();
  await page.getByRole('button',{name:'Importa domanda',exact:true}).click();
  const importDialog=page.getByRole('dialog',{name:'Importa domanda'});await importDialog.waitFor();
@@ -341,13 +347,17 @@ try{
  assert.equal(await page.getByRole('heading',{name:'Banca domande',exact:true}).count(),0);
  await tools.getByRole('button',{name:'Edizioni',exact:true}).click();
  await page.getByText('Edizione sintetica QA',{exact:true}).first().waitFor();
+ await captureVisual(page,'teacher-editions');
  await page.getByRole('button',{name:'Gestisci edizione',exact:true}).click();
  await page.getByRole('button',{name:'Risultati',exact:true}).click();
  await page.getByText(/0 \/ 2 lezioni/).waitFor();
+ await captureVisual(page,'teacher-edition-results');
  await page.getByRole('button',{name:'Torna alle edizioni',exact:true}).click();
  await tools.getByRole('button',{name:'Impostazioni',exact:true}).click();
+ await captureVisual(page,'teacher-course-settings');
  await page.getByRole('button',{name:'Storico delle versioni',exact:true}).click();
  await page.getByRole('heading',{name:'Versioni pubblicate',exact:true}).waitFor();
+ await captureVisual(page,'teacher-published-versions');
  await page.getByRole('heading',{name:'Corso sintetico QA',exact:true}).waitFor();
  assert.equal(await page.locator('#teacher-organization').count(),0);
  assert.equal(await page.getByRole('button',{name:'Revisioni',exact:true}).count(),0);
@@ -399,6 +409,7 @@ try{
  assert.equal(await page.locator('.teacher-builder-bar').count(),0,'no duplicate editor heading');
  assert.equal(await page.locator('.teacher-module-toggle').first().getAttribute('aria-expanded'),'true','open module stays open when enabling editing');
  assert.equal(await page.locator('.personal-program-static').count(),0,'only one programme content region');
+ await captureVisual(page,'teacher-programme-edit');
  // Save-and-lock persists edits without publishing and keeps the existing page chrome.
  const originalDescription=await page.locator('#teacher-description').inputValue();
  const changedDescription=originalDescription+' QA switch';
@@ -453,6 +464,7 @@ try{
   await row.waitFor();await row.hover();
   await row.getByRole('button',{name:'Modifica lezione',exact:true}).click();
   await page.locator('#studio-lesson-title').waitFor();
+ await captureVisual(page,'teacher-lesson-editor');
   assert.equal(new URL(page.url()).hash,'#teacher-studio/'+studioLesson.id);
  }
  await openFixtureLesson();
@@ -516,13 +528,16 @@ try{
  await page.locator('#teacher-workspace-link').click();await page.waitForURL(/#teacher\/courses$/);await menu.waitFor();
  await menu.getByRole('button',{name:'Compiti',exact:true}).click();
  await page.getByRole('heading',{name:'Documenti',exact:true}).waitFor();
+ await captureVisual(page,'teacher-homework');
  assert.equal(await page.locator('.teacher-reader-section .reader-step-header').count(),2);
  await assertIcons(page.locator('.teacher-reader-section .teacher-action-row .symbol'));
  await menu.getByRole('button',{name:'Calendario',exact:true}).click();
  await page.getByRole('heading',{name:'Programmazione',exact:true}).waitFor();
+ await captureVisual(page,'teacher-calendar');
  assert.equal(await page.locator('.teacher-calendar-document .reader-step-header').count(),1);
  await menu.getByRole('button',{name:'Enciclopedia',exact:true}).click();
  await page.getByRole('heading',{name:'Gestione delle voci',exact:true}).waitFor();
+ await captureVisual(page,'teacher-wiki-management');
  assert.equal(await page.locator('.wiki-catalog-main .reader-step-header').count(),1);
  assert.deepEqual(errors,[]);
  console.log('PASS Chromium authenticated Teacher Area navigation, results, version scope, contextual editor return, registered icons, uniform action widths and shared Reader sections');
@@ -729,6 +744,7 @@ const newActorPage=async(actor,viewport)=>{
  await p.locator('#email').fill(actor.email);await p.locator('#password').fill(actor.password);
  await p.getByRole('button',{name:'Accedi',exact:true}).click();
  await p.locator('#account-view').waitFor();assert.equal(await p.locator('#account-email').textContent(),actor.email);
+ await captureVisual(p,'account-authenticated',{variant:actor===teacher?'teacher':'learner'});
  return {ctx,p};
 };
 const acceptConfirm=async(p,button,expected)=>{
@@ -740,6 +756,7 @@ try{
  await t.goto(acceptancePortal+'/#homework-cloud-document/'+browserDocId);
  const publishBtn=t.getByRole('button',{name:'Pubblica',exact:true});
  await publishBtn.waitFor();
+ await captureVisual(t,'teacher-homework-document');
  const publishedResponse=t.waitForResponse(r=>r.url().startsWith(base+'/rest/v1/rpc/cri_homework_document_publish')&&r.request().method()==='POST');
  await acceptConfirm(t,publishBtn,/Pubblicare questa versione/);assert.ok((await publishedResponse).ok(),'publish RPC rejected');
  await publishBtn.waitFor({state:'detached'});
@@ -753,6 +770,7 @@ try{
  await selectVersion.waitFor();await selectVersion.selectOption({label:browserDoc.title+' · v1'});
  await acceptConfirm(t,t.getByRole('button',{name:'Assegna',exact:true}),/Assegnare il compito/);
  const assignmentRow=t.locator('.homework-row').filter({hasText:browserDoc.title});await assignmentRow.waitFor();
+ await captureVisual(t,'teacher-homework-edition');
  assert.match(await assignmentRow.innerText(),/0 \/ 1/);
  const receipt=(await hw(learner,'learner_list',list)).find(a=>a.title===browserDoc.title);assert.ok(receipt?.id);
  await hw(peer,'learner_get',{p_recipient:receipt.id},403);
@@ -762,6 +780,7 @@ try{
  await l.goto(acceptancePortal+'/#courses');
  await l.getByRole('button',{name:/^(Apri corso|Continua)$/}).first().click();
  await l.locator('.course-summary').waitFor();assert.match(await l.locator('.course-summary').innerText(),/1 \/ 2/);
+ await captureVisual(l,'learner-course');
  assert.equal(await l.locator('.lesson-row .lesson-index.is-complete').count(),1);
  await l.getByRole('button',{name:'Compiti',exact:true}).click();
  await l.locator('.homework-row').filter({hasText:browserDoc.title}).getByRole('button',{name:'Apri',exact:true}).click();
@@ -776,11 +795,13 @@ try{
  const {p:mobile}=await newActorPage(learner,{width:390,height:844});
  await mobile.goto(acceptancePortal+'/#homework-cloud-run/'+receipt.id);
  const restored=mobile.getByRole('radio',{name:'Risposta QA corretta',exact:true});await restored.waitFor();assert.ok(await restored.isChecked());
+ await captureVisual(mobile,'learner-homework-run');
  assert.ok(await mobile.evaluate(()=>document.documentElement.scrollWidth<=document.documentElement.clientWidth+2),'mobile Homework overflow');
  await mobile.getByRole('navigation',{name:'Sezioni'}).getByRole('button',{name:'Riepilogo',exact:true}).click();
  await mobile.getByText('0 obbligatori mancanti',{exact:true}).waitFor();
  await acceptConfirm(mobile,mobile.getByRole('button',{name:'Consegna',exact:true}),/Confermare la consegna/);
  await mobile.getByRole('heading',{name:'Consegnato',exact:true}).waitFor();
+ await captureVisual(mobile,'learner-homework-receipt');
  const submittedBrowser=await hw(learner,'learner_get',{p_recipient:receipt.id});
  assert.equal(submittedBrowser.state,'SUBMITTED');assert.ok(submittedBrowser.receipt.id);
  console.log('PASS acceptance browser: persisted course progress, saved Homework answer in separate mobile session, immutable submission receipt');
@@ -788,6 +809,7 @@ try{
  await t.goto(acceptancePortal+'/#homework-cloud-review/'+receipt.id);
  await t.getByRole('button',{name:'Avvia correzione',exact:true}).click();
  const general=t.getByLabel('Feedback generale',{exact:true});await general.waitFor();
+ await captureVisual(t,'teacher-homework-review');
  await general.fill('Restituzione browser QA');
  await t.getByRole('button',{name:'Salva valutazione',exact:true}).click();
  const releaseReview=t.getByRole('button',{name:'Rilascia valutazione',exact:true});
@@ -804,14 +826,17 @@ try{
  // Enter the registered shared exam route from an activated course, not a local fallback.
  await mobile.evaluate(()=>location.hash='practice-level/exam');
  await mobile.getByRole('heading',{name:'Esercitazioni condivise',exact:true}).waitFor();
+ await captureVisual(mobile,'learner-shared-practice');
  await mobile.getByRole('button',{name:'Personalizza',exact:true}).click();
  await mobile.getByLabel('Numero domande',{exact:true}).fill('1');await mobile.getByLabel('Numero domande',{exact:true}).press('Tab');
  await mobile.getByRole('checkbox',{name:/^Obiettivo QA · /}).check();
  await mobile.getByRole('button',{name:'Avvia test configurato',exact:true}).click();
  await mobile.getByText('Domanda sintetica per la banca?',{exact:true}).waitFor();
+ await captureVisual(mobile,'learner-shared-question');
  const answerRadio=mobile.getByRole('radio',{name:'Corretta',exact:true});await answerRadio.click();await mobile.waitForFunction(()=>[...document.querySelectorAll('input[type=radio]')].some(e=>e.checked&&!e.disabled));assert.ok(await answerRadio.isChecked());
  await mobile.getByRole('button',{name:'Concludi',exact:true}).click();
  await mobile.getByRole('heading',{name:'Risultato',exact:true}).waitFor();
+ await captureVisual(mobile,'learner-shared-result');
  const examBrowser=await qb(learner,'latest_practice',{p_edition:edition});
  assert.equal(examBrowser.mode,'exam');assert.equal(examBrowser.itemCount,1);assert.equal(examBrowser.correctCount,1);assert.equal(examBrowser.items[0].revisionId,newQuestion.revisionId);
  await qb(peer,'attempt',{p_attempt:examBrowser.id},403);
@@ -972,10 +997,12 @@ try{
  const position=presenter.locator('.live-desktop-position');
  await presenter.waitForFunction(()=>{const match=document.querySelector('.live-desktop-position')?.textContent?.match(/^1 \/ (\d+)$/);return match&&Number(match[1])>=2});
  assert.equal(presenterContext.pages().length,1,'no projector before explicit user command');
+ await captureVisual(presenter,'classroom-presenter');
  const popupPromise=presenter.waitForEvent('popup');
  await presenter.getByRole('button',{name:'Apri proiezione',exact:true}).click();
  const projector=await popupPromise;
  await projector.locator('.live-screen-content iframe').waitFor();
+ await captureVisual(projector,'classroom-projection');
  await presenter.getByRole('button',{name:'Collega smartphone',exact:true}).click();
  const pairLink=presenter.getByRole('link',{name:'Apri collegamento',exact:true});
  await pairLink.waitFor();
@@ -990,6 +1017,7 @@ try{
  await presenter.getByRole('button',{name:'Approva smartphone',exact:true}).click();
  await phone.locator('#controller').waitFor();
  await phone.locator('#current-preview iframe').waitFor();
+ await captureVisual(phone,'classroom-phone');
  assert.equal(await phone.locator('#position').textContent(),await position.textContent());
  // A second login by the same teacher must not take over a JWT-bound lease.
  await live(teacher,'state',realSession.id,{},403);

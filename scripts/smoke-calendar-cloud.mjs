@@ -1,3 +1,4 @@
+import {captureVisual} from './visual-audit.mjs';
 import assert from 'node:assert/strict';
 import {chromium} from 'playwright';
 import {spawn} from 'node:child_process';
@@ -35,6 +36,7 @@ try{
  await page.goto(base+'/#home');const button=n=>page.getByRole('button',{name:n,exact:true});
  await page.locator('.calendar-home .calendar-event-row').filter({hasText:'Evento ufficiale QA'}).waitFor();
  await page.locator('.calendar-home .calendar-event-row').filter({hasText:'Evento ufficiale QA'}).click();await page.locator('.calendar-detail').waitFor();
+ await captureVisual(page,'calendar-event-detail');
  assert.ok(await page.locator('.calendar-detail').getByText('Sede Ravenna',{exact:true}).isVisible());
  assert.ok(await page.locator('.calendar-detail').getByText('Scarpe antinfortunistiche',{exact:true}).isVisible());
  assert.equal(await button('Modifica serie').count(),0,'global schedule is read-only');

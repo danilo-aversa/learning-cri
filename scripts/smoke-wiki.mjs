@@ -1,3 +1,4 @@
+import {captureVisual} from './visual-audit.mjs';
 import assert from 'node:assert/strict';
 import {chromium} from 'playwright';
 import {spawn} from 'node:child_process';
@@ -109,6 +110,7 @@ try{
  assert.ok(await page.locator('.wiki-lessons a').count()>0);
  await page.locator('.wiki-toc summary').click();await page.locator('.wiki-toc a').first().click();assert.ok(page.url().includes('section=wiki-block-heading-one'));
  await page.screenshot({path:'qa/wiki-article-desktop.png',fullPage:true});
+ await captureVisual(page,'wiki-article-desktop');
  await page.locator('.wiki-document .reader-paragraph a').click();
  await page.getByRole('heading',{name:'Previsione',exact:true,level:1}).waitFor();assert.equal(await page.locator('.wiki-article>.page-heading>h1').textContent(),'Previsione');
  assert.ok((await page.locator('.wiki-links-section').textContent()).includes('Prevenzione'));
@@ -120,6 +122,7 @@ try{
  assert.equal(await page.locator('.wiki-article-nav').count(),0);
  const mobileArticleOverflow=await page.evaluate(()=>({scroll:document.documentElement.scrollWidth,client:document.documentElement.clientWidth,offenders:[...document.querySelectorAll('#app *')].filter(e=>e.getBoundingClientRect().right>document.documentElement.clientWidth+1&&getComputedStyle(e).position!=='fixed').slice(0,12).map(e=>[String(e.className),e.getBoundingClientRect().right])}));assert.ok(mobileArticleOverflow.scroll<=mobileArticleOverflow.client+1,'mobile article has no horizontal page overflow: '+JSON.stringify(mobileArticleOverflow));
  await page.screenshot({path:'qa/wiki-article-mobile.png',fullPage:true});
+ await captureVisual(page,'wiki-article-mobile');
  await page.goto(origin+'#library');await search().waitFor();
  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=document.documentElement.clientWidth+1),'mobile catalogue has no horizontal page overflow');
  await page.screenshot({path:'qa/wiki-catalogue-mobile.png',fullPage:true});

@@ -158,3 +158,7 @@ Integration note: the concurrent 0.7.15 question-tag release is preserved; local
 ### Question editor content-first layout (0.7.17)
 
 Question, answers and explanation form one ordered content column; module and tags form a narrower classification column. All four headers have the same size, with a compact add-answer command. The tag pills and input share one surface; editable text remains adaptive without manual resize handles. Authenticated Chromium checks verify geometry, semantic order and field affordances. No change to the question schema or database.
+
+### Rendered visual audit
+
+`npm run build && npm run qa:visual` opens offline route families in desktop, mobile and dark desktop views. Each checkpoint produces a screenshot and a JSON inventory of computed styles, geometry and review findings under `qa/visual-audit/`. Stateful authenticated screens are captured within existing real-auth smoke paths with disposable synthetic data. Reports are advisory: a route fallback, square command or overflow is a review finding, not a claim that the page is aesthetically wrong. Existing targeted functional and visual assertions remain hard gates. The screenshot corpus requires visual review; unvisited routes and additional state variants must not be reported as checked.

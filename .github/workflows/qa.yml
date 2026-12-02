@@ -9,7 +9,9 @@ permissions:
 jobs:
   build-and-smoke:
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    timeout-minutes: 25
+    env:
+      CRI_VISUAL_AUDIT: '1'
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -55,6 +57,15 @@ jobs:
       - name: Application UI gallery and responsive contract
         if: success() || failure()
         run: npm run smoke:ui
+      - name: Rendered route visual audit
+        if: always()
+        run: npm run qa:visual
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: visual-audit-offline
+          path: qa/visual-audit/
+          if-no-files-found: warn
       - name: Application UI inventory
         if: always()
         run: npm run ui:inventory
@@ -67,6 +78,8 @@ jobs:
   cloud-browser:
     runs-on: ubuntu-24.04
     timeout-minutes: 15
+    env:
+      CRI_VISUAL_AUDIT: '1'
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -101,6 +114,12 @@ jobs:
         env:
           CRI_PUBLIC_BASE: https://danilo-aversa.github.io/learning-cri
         run: node scripts/smoke-personal-courses.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: visual-audit-cloud-mock
+          path: qa/visual-audit/
+          if-no-files-found: warn
       - name: Public route transition recording
         if: always() && github.event_name == 'push'
         uses: actions/upload-artifact@v4
