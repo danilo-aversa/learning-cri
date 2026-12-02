@@ -616,7 +616,7 @@ await page.locator('.studio-language-trigger').click();await page.locator('.stud
  const symbols=await active.locator('.block-symbol').evaluateAll(els=>els.map(e=>{const s=getComputedStyle(e);return {color:s.color,bg:s.backgroundColor,radius:parseFloat(s.borderTopLeftRadius),width:e.offsetWidth,height:e.offsetHeight}}));assert.ok(symbols.every(s=>s.color==='rgb(255, 255, 255)'&&s.radius>=s.width/2&&s.width===s.height));assert.ok(new Set(symbols.map(s=>s.bg)).size>=4);
  await page.screenshot({path:'qa/reader-atelier.png',fullPage:true});
  const progressBeforePrint=await page.evaluate(()=>localStorage.getItem('learning-cri-course-state/local-test/1'));
- await gotoRendered('http://127.0.0.1:8765/#course');await button('Print lesson').first().click();await page.locator('.lesson-print-preview').waitFor();
+ await gotoRendered('http://127.0.0.1:8765/#course');assert.equal(await button('Print lesson').count(),0,'per-lesson print action is intentionally hidden');await gotoRendered('http://127.0.0.1:8765/#print-lesson/l1');await page.locator('.lesson-print-preview').waitFor();
  assert.equal(await page.locator('[data-print-step]').count(),4);assert.ok(await page.getByText('Review this concept',{exact:true}).isVisible());assert.equal(await page.locator('.step-strip').count(),0);assert.equal(await page.locator('.term-pill').first().count(),0);
  await page.pdf({path:'qa/lesson-complete-a4.pdf',format:'A4',preferCSSPageSize:true});
  assert.equal(await page.evaluate(()=>localStorage.getItem('learning-cri-course-state/local-test/1')),progressBeforePrint);
