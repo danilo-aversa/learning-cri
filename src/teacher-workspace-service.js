@@ -327,6 +327,25 @@ export function createTeacherWorkspace({clientFactory}){
       return true;
     });
   }
+  function courseQuestionImportCatalog(org,course,query='',after=null,includeSimilar=false){
+    if(!uuid(course)||typeof query!=='string'||query.length>200||after!==null&&!uuid(after)||typeof includeSimilar!=='boolean')fail('invalid-page');
+    return scoped(org,async(c,user,role)=>{
+      if(role==='reviewer')fail('forbidden');
+      const rows=pageRows(result(await c.rpc('cri_qb_course_import_catalog',{p_course:course,p_query:query,p_after:after,p_limit:30,p_include_similar:includeSimilar})),30);
+      if(rows.some(r=>!uuid(r.id)||!uuid(r.revisionId)||!validRev(r.revision)||typeof r.similar!=='boolean'||typeof r.courseType!=='string'||typeof r.prompt?.it!=='string'||typeof r.prompt?.en!=='string'))fail('request-failed');
+      return rows;
+    });
+  }
+  function copyCourseQuestion(org,course,question,revision){
+    if(!uuid(course)||!uuid(question)||!uuid(revision))fail('invalid-question');
+    return scoped(org,async(c,user,role)=>{
+      if(role==='reviewer')fail('forbidden');
+      const q=result(await c.rpc('cri_qb_copy_course_question',{p_course:course,p_question:question,p_revision:revision}));
+      const bi=v=>typeof v?.it==='string'&&typeof v?.en==='string';
+      if(!/^question-[0-9a-f-]{36}$/.test(q?.id||'')||!bi(q.prompt)||!bi(q.explanation)||!Array.isArray(q.options)||q.options.length<2||q.options.length>8||!q.options.every(bi)||!Number.isInteger(q.correct)||q.correct<0||q.correct>=q.options.length)fail('request-failed');
+      return q;
+    });
+  }
   function bankAdoptionCatalog(org,course,query='',after=null){
     if(!uuid(course)||typeof query!=='string'||query.length>200||after!==null&&!uuid(after))fail('invalid-page');
     return scoped(org,async(c,user,role)=>{
@@ -346,5 +365,5 @@ export function createTeacherWorkspace({clientFactory}){
       return receipt;
     });
   }
-  return Object.freeze({access,invalidate,listVersions,listDrafts,loadDraft,createDraft,saveDraft,listReviews,loadReview,submitReview,decideReview,publishReview,publishDraft,adoptVersion,restoreReview,listBankCourses,questionBank,questionShareQueue,requestQuestionShare,shareQuestionDirect,decideQuestionShare,revokeQuestionShare,bankMetadata,saveQuestion,setQuestionGroup,duplicateCandidates,equivalenceCandidates,setQuestionEquivalence,bankAdoptionCatalog,adoptQuestionRevision});
+  return Object.freeze({access,invalidate,listVersions,listDrafts,loadDraft,createDraft,saveDraft,listReviews,loadReview,submitReview,decideReview,publishReview,publishDraft,adoptVersion,restoreReview,listBankCourses,questionBank,questionShareQueue,requestQuestionShare,shareQuestionDirect,decideQuestionShare,revokeQuestionShare,bankMetadata,saveQuestion,setQuestionGroup,duplicateCandidates,equivalenceCandidates,setQuestionEquivalence,bankAdoptionCatalog,adoptQuestionRevision,courseQuestionImportCatalog,copyCourseQuestion});
 }
