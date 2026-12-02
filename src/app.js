@@ -32,8 +32,8 @@ import {parseCoursePackage,questionOrder} from './course-package.js?v=teacherflo
 import {createIcons} from './icons.js?v=teacherpolish1';
 import {createApplicationUI} from './application-ui.js?v=15';
 import {stepTypes,termTypes,newSession,sessionFor,canVisit,answer,advance,finalScore} from './reader.js?v=reader-session1';
-import {createStudio} from './studio.js?v=0.7.13';
-import {beginStudioDocument,createStudioDraftSession,previewStudioDocument,applyStudioDocument} from './teacher-studio-session.js?v=teacherflow4';
+import {createStudio} from './studio.js?v=0.7.14';
+import {beginStudioDocument,createStudioDraftSession,previewStudioDocument,applyStudioDocument} from './teacher-studio-session.js?v=0.7.14';
 import {pilotFor,compilePreview} from './studio-core.js?v=teacherflow4';
 import {writeSnapshot} from './storage.js?v=0.5.66';
 import {readPreferenceHandoff,clearPreferenceHandoff} from './supabase-preferences.js';
@@ -49,7 +49,7 @@ import {createTeacherWorkspace} from './teacher-workspace-service.js?v=course-qu
 import {createTeacherWorkspaceView} from './teacher-workspace-ui.js?v=0.7.11';
 import {createSharedPracticeService,createSharedPracticeView} from './shared-practice.js?v=0.7.13';
 import {verifyClassroomQuestions} from './classroom-question-bank.js?v=qb4';
-const RELEASE = '0.7.13';
+const RELEASE = '0.7.14';
 const cloudAccountEnabled=document.querySelector('meta[name=cloud-auth]')?.content==='enabled';
 const homeworkCloudEnabled=cloudAccountEnabled&&document.querySelector('meta[name=homework-cloud]')?.content==='enabled';
 function bootstrap({demo,validate,score,moveBlock,initialState,normalizeState,shuffled,translate,direction}){
@@ -963,7 +963,7 @@ function bootstrap({demo,validate,score,moveBlock,initialState,normalizeState,sh
   }
   function studioSaveStatus(a){
     const s=a.session.status();
-    const reason=s.error==='revision-conflict'?tr('La bozza è stata modificata altrove. Le tue modifiche restano in memoria.','The draft changed elsewhere. Your edits remain in memory.'):tr('Salvataggio non riuscito. Le modifiche restano in memoria.','Save failed. Changes remain in memory.');
+    const reason=s.error==='save-unconfirmed'?tr('Salvataggio non confermato. Riprova: le modifiche sono ancora in memoria.','Save not confirmed. Retry: your changes are still in memory.'):s.error==='revision-conflict'?tr('La bozza è stata modificata altrove. Le tue modifiche restano in memoria.','The draft changed elsewhere. Your edits remain in memory.'):tr('Salvataggio non riuscito. Le modifiche restano in memoria.','Save failed. Changes remain in memory.');
     const message=s.busy?tr('Salvataggio cloud…','Saving to cloud…'):s.error?reason:a.session.dirty()?tr('Modifiche da salvare','Unsaved changes'):tr('Salvato su cloud','Saved to cloud');
     return {error:!!s.error,reason:s.error,message};
   }
@@ -1020,7 +1020,7 @@ function bootstrap({demo,validate,score,moveBlock,initialState,normalizeState,sh
       };
       a.studio=createStudio({h,icon,btn,heading,stack,actions,loc,t,goto:editorGoto,sourceDisclosure,questionPreview,
         save:()=>active()&&a.session.change(a.state.studioDrafts[a.id]),render:()=>{if(active()&&location.hash==='#teacher-studio/'+a.id)render(false)},
-        getState:()=>a.state,getCourse:()=>active()?a.course:null,saveStatus:()=>studioSaveStatus(a),notify:status,cloudMode:true,cloudWikiEnabled:false,commit,
+        getState:()=>a.state,getCourse:()=>active()?a.course:null,saveStatus:()=>studioSaveStatus(a),notify:status,cloudMode:true,cloudWikiEnabled:false,canEdit:()=>active()&&!a.session.status().busy&&!a.session.status().applied,commit,
         bankCatalog:async(query,after)=>{const uid=await bankCourse();const rows=await service.courseQuestionImportCatalog(org,uid,query,after,false);if(!active()||location.hash!=='#teacher-studio/'+a.id)throw Error('stale-request');return rows},
         adoptBankQuestion:async(question,revision,concept,module)=>{const uid=await bankCourse();const payload=await service.copyCourseQuestion(org,uid,question,revision);const receipt={payload:{...payload,concept,moduleId:module}};if(!active()||location.hash!=='#teacher-studio/'+a.id)throw Error('stale-request');return receipt},
         preview:d=>{if(!active()||a.session.status().busy)return;const projection=previewStudioDocument(a.course,d);a.preview=projection;goto('teacher-studio-preview/'+a.id)}

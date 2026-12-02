@@ -449,9 +449,22 @@ try{
  // Explicit save stays in the editor and survives later discarded changes.
  await lessonTitle.fill(originalTitle+' QA saved');
  const editingRoute=new URL(page.url()).hash;
- await page.locator('#studio-save').click();
- await page.locator('#studio-save-state').filter({hasText:'Salvato su cloud'}).waitFor({state:'attached'});
+ // Commit the actual CAS write, but discard its HTTP response. The editor must
+ // reconcile the exact authoritative payload instead of issuing a second write.
+ let studioLostStatus=null,studioWrites=0;
+ await page.route(isSave,async route=>{
+  studioWrites++;
+  if(studioWrites===1){const response=await route.fetch();studioLostStatus=response.status();return route.abort('failed')}
+  return route.continue()
+ });
+ try{
+  await page.locator('#studio-save').click();
+  await page.locator('#studio-save-state').filter({hasText:'Salvato su cloud'}).waitFor({state:'attached'});
+  assert.ok(studioLostStatus>=200&&studioLostStatus<300,'real Studio write succeeded before loss of acknowledgement');
+  assert.equal(studioWrites,1,'confirmed write was not sent twice');
+ }finally{await page.unroute(isSave)}
  assert.equal(new URL(page.url()).hash,editingRoute);
+ console.log('PASS real authenticated Studio save reconciles a lost acknowledgement without a duplicate write');
  await lessonTitle.fill(originalTitle+' QA discarded');
  await page.locator('.editor-view .page-heading .back-link').click();await leave.waitFor();
  await leave.getByRole('button',{name:'Non salvare',exact:true}).click();
