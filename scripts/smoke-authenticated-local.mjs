@@ -226,8 +226,36 @@ try{
  for(const name of ['Programma','Domande','Edizioni','Impostazioni'])assert.equal(await tools.getByRole('button',{name,exact:true}).count(),1);
  assert.equal(await tools.locator('.step-tile.current').getAttribute('aria-label'),'Programma');
  await assertIcons(tools.locator('.step-tile'));
- await tools.getByRole('button',{name:'Domande',exact:true}).click();
- await page.getByRole('button',{name:'Gestisci banca domande',exact:true}).click();
+ // Compare the actual programme and questions section chrome, including loading and hover.
+ const sectionHeader=()=>page.locator('.teacher-course-detail>.teacher-reader-section>.reader-step-header>.reader-step-header-content');
+ const sectionHeight=()=>sectionHeader().evaluate(e=>e.getBoundingClientRect().height);
+ for(const width of [1280,390,320]){
+  await page.setViewportSize({width,height:900});
+  await tools.getByRole('button',{name:'Programma',exact:true}).click();
+  await page.locator('.personal-program-static').waitFor();
+  const programmeHeight=await sectionHeight();
+  await tools.getByRole('button',{name:'Domande',exact:true}).click();
+  await page.locator('.teacher-questions-section').waitFor();
+  assert.ok(Math.abs((await sectionHeight())-programmeHeight)<.5,'same section height while questions load at '+width);
+  await page.locator('.teacher-questions-section .question-list').waitFor();
+  assert.ok(Math.abs((await sectionHeight())-programmeHeight)<.5,'same section height after questions load at '+width);
+  const title=sectionHeader().locator('.reader-step-heading h2'),original=await title.textContent();
+  const long='Titolo estremamente lungo della sezione delle domande '.repeat(30).trim();
+  await title.evaluate((e,t)=>e.textContent=t,long);
+  await page.waitForFunction(()=>document.querySelector('.teacher-questions-section .reader-step-heading h2')?.dataset.pageTitleTruncated==='true');
+  const metrics=await title.evaluate(e=>{const s=getComputedStyle(e);return {font:parseFloat(s.fontSize),min:1.25*parseFloat(getComputedStyle(document.documentElement).fontSize),whiteSpace:s.whiteSpace,ellipsis:s.textOverflow,full:e.textContent,tooltip:e.title}});
+  assert.ok(Math.abs(metrics.font-metrics.min)<.2&&metrics.whiteSpace==='nowrap'&&metrics.ellipsis==='ellipsis'&&metrics.full===long&&metrics.tooltip===long,'long section title truncation '+JSON.stringify(metrics));
+  assert.ok(Math.abs((await sectionHeight())-programmeHeight)<.5,'long title does not enlarge section header');
+  await title.evaluate((e,t)=>e.textContent=t,original);
+  await page.waitForFunction(()=>document.querySelector('.teacher-questions-section .reader-step-heading h2')?.dataset.pageTitleTruncated!=='true');
+ }
+ await page.setViewportSize({width:1280,height:900});
+ await page.getByRole('button',{name:'Gestisci',exact:true}).waitFor();
+ assert.equal(await page.getByText('Domande del programma selezionato. Gestisci e condividi le domande nella banca del corso.',{exact:true}).count(),0);
+ assert.equal(await page.getByRole('button',{name:'Modifica nel Teaching Studio',exact:true}).count(),0);
+ assert.ok(await page.locator('.teacher-questions-section .question-list-prompt').evaluateAll(nodes=>nodes.length>0&&nodes.every(n=>getComputedStyle(n).fontWeight==='400')));
+ console.log('PASS actual Programme/Questions equal fixed section heights and adaptive ellipsis at 1280/390/320');
+ await page.locator('.teacher-questions-section .reader-step-header').getByRole('button',{name:'Gestisci',exact:true}).click();
  await page.getByRole('heading',{name:'Banca domande',exact:true}).waitFor();
  await page.getByRole('button',{name:'Nuova domanda',exact:true}).waitFor();
  assert.equal(await page.getByRole('searchbox',{name:'Cerca un corso'}).count(),0);
