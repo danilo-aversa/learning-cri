@@ -267,7 +267,7 @@ function bootstrap({demo,validate,score,moveBlock,initialState,normalizeState,sh
    if(b.type==="text")return h("p",{},loc(b.text));
    if(b.type==="concept"){const c=cBy(b.ref);return c?stack(h("h3",{},loc(c.title)),h("p",{},loc(c.text)),source(c.source,printing)):null}
    if(b.type==="sequence")return renderSequence((b.refs||[]).map(id=>loc(cBy(id)?.title)),{h,label:t("block_sequence")});
-   if(b.type==="question"){const q=qBy(b.ref);if(q&&printing)return stack(h("h3",{},loc(q.prompt)),h("ol",{class:"content-list list-decimal"},q.options.map(o=>h("li",{},"□ "+loc(o)))));}
+   if(b.type==="question"){const q=qBy(b.ref);if(q&&printing)return h("div",{class:"stack print-question"},h("h3",{},loc(q.prompt)),h("ol",{class:"content-list list-decimal"},q.options.map(o=>h("li",{},"□ "+loc(o)))));}
    return null;
  }
  function sourceDisclosure(id,sources=demo.sources){

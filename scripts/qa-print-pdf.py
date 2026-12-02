@@ -51,6 +51,10 @@ for name, markers in CASES.items():
     for marker in markers:
         if marker not in full_text:
             errors.append(name + ": missing expected content: " + marker)
+    if name == "lesson-complete-a4":
+        rendered_pages = [" ".join(page.split()) for page in run("pdftotext", str(path), "-").split("\f")]
+        if not any("Which activity concerns coordinating resources during an emergency?" in page for page in rendered_pages):
+            errors.append(name + ": assessment question fragmented across pages")
     if name == "manual-a4" and len(pages) > 1 and report["word_counts"][-1] < 20:
         errors.append(name + ": nearly empty trailing page")
     if name == "reader-components":

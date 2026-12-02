@@ -2629,3 +2629,9 @@ ol.content-list{list-style-type:decimal}
  .manual-print-preview .content-list,.lesson-print-preview .content-list{break-inside:avoid}
  .reader-gallery-page .gallery-specimen[data-sample=formula],.reader-visual[data-visual=formula],.visual-equation{break-inside:avoid!important;page-break-inside:avoid!important}
 }
+
+@media print{
+ .print-question{break-inside:avoid!important;page-break-inside:avoid!important;gap:var(--space-2)}
+ .print-question h3{break-inside:avoid;break-after:avoid;orphans:2;widows:2}
+ .print-question .content-list>li{break-inside:avoid}
+}

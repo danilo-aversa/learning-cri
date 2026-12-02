@@ -732,7 +732,8 @@ try{
  await student.goto(acceptancePortal+'/#courses');
  await student.locator('.personal-catalogue-row').filter({hasText:newEditionTitle}).getByRole('button',{name:'Apri corso',exact:true}).click();
  await student.locator('.lesson-row').filter({hasText:newLessonTitle}).locator('.lesson-open').click();
- await student.getByText('La verifica sintetica controlla che il testo sia pubblicato senza perdita.',{exact:true}).waitFor();
+ const visibleReaderParagraph=student.locator('.reader-step-content .reader-paragraph:visible').filter({hasText:'La verifica sintetica controlla che il testo sia pubblicato senza perdita.'});
+ await visibleReaderParagraph.waitFor();assert.equal(await visibleReaderParagraph.count(),1);assert.equal(await visibleReaderParagraph.innerText(),'La verifica sintetica controlla che il testo sia pubblicato senza perdita.');
  assert.equal((await query(peer,'cri_course_versions?select=id&id=eq.'+authoredVersion)).length,1);
  assert.ok(await student.evaluate(()=>document.documentElement.scrollWidth<=document.documentElement.clientWidth+2),'authored Reader mobile overflow');
  assert.deepEqual(errorsAcceptance,[]);
