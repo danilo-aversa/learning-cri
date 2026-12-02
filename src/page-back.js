@@ -7,6 +7,7 @@ const selectors=[
  '.personal-course-detail-heading>.back-link',
  '.personal-course-learner-heading>.back-link',
  '.teacher-builder-heading>.back-link',
+ '.teacher-programme-section .reader-step-header-content>.programme-edit-command',
  '.account-title>.back-link',
  '.studio-toolbar-title>.back-link',
  '.wiki-article .reader-step-heading>.back-link'

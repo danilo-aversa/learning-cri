@@ -2,9 +2,9 @@ import {createSectionSelection} from './application-selection.js?v=1';
 import {createReorderGrip} from './reorder-grip.js?v=1';
 import {createApplicationUI} from './application-ui.js?v=4';
 import {createCourseTypePicker} from './course-type-picker.js?v=consolidation7';
-import {courseLanguages,contentLanguage,parseCourseInfo} from './course-info.js?v=1';
+import {courseLanguages,contentLanguage,parseCourseInfo} from './course-info.js?v=2';
 import {diagnose,createDraft as lessonDraft} from './studio-core.js?v=teacherflow3';
-import {renderModuleRecap} from './course-programme-ui.js?v=1';
+import {renderModuleRecap} from './course-programme-ui.js?v=2';
 import {blankCourseDraft,appendCourseModule,renameCourseModule,moveCourseModule,moduleReferenced,removeCourseModule,validateCourseDraftMetadata,moveCourseLesson,renameCourseLesson,reorderCourseItem} from './teacher-course-draft.js?v=teacherflow3';
 import {createQuestionBankPanel} from './question-bank-view.js?v=application-ui3';
 import {discardStudioDocument,applyStudioDocument,splitStudioPayload,studioDocuments} from './teacher-studio-session.js?v=teacherflow3';
@@ -116,9 +116,8 @@ export function createTeacherWorkspaceView({h,btn,heading,stack,actions,icon,ser
       function paintMetadata(){
         const info=working.courseInfo||{languages:['it','en'],primaryLanguage:'it'};
         const updateInfo=next=>{working={...working,courseInfo:parseCourseInfo(next)};markDirty();locales=allLocales.filter(([key])=>next.languages.includes(key));contentLocale=contentLanguage(working,contentLocale);languageSelect.replaceChildren(...locales.map(([key,name])=>h('option',{value:key},name)));languageSelect.value=contentLocale;languageControl.hidden=locales.length===1;paintMetadata();paintModules();checkPublication()};
-        const primary=h('select',{'aria-label':tr('Lingua principale','Primary language'),onChange:e=>{const key=e.target.value;const current=working.courseInfo||info;updateInfo({...current,primaryLanguage:key,languages:current.languages.length===1?[key]:['it','en']})}},allLocales.map(([key,name])=>h('option',{value:key},name)));primary.value=info.primaryLanguage;
-        const multi=h('input',{type:'checkbox',onChange:e=>{const current=working.courseInfo||info;updateInfo({...current,languages:e.target.checked?['it','en']:[current.primaryLanguage]})}});multi.checked=info.languages.length>1;
-        const languageSettings=h('div',{class:'teacher-language-settings'},h('label',{class:'teacher-language-primary'},h('span',{},tr('Lingua principale','Primary language')),primary),h('label',{class:'teacher-language-toggle'},multi,tr('Multilingua','Multilingual')),languageControl);
+        const languageChoices=allLocales.map(([key,name])=>h('label',{class:'teacher-language-toggle'},h('input',{type:'checkbox',checked:info.languages.includes(key),disabled:info.languages.length===1&&info.languages.includes(key),onChange:e=>{const current=working.courseInfo||info;const languages=allLocales.map(([code])=>code).filter(code=>code===key?e.target.checked:current.languages.includes(code));if(!languages.length){e.target.checked=true;return}updateInfo({...current,languages,primaryLanguage:languages[0]})}}),name));
+        const languageSettings=h('div',{class:'teacher-language-settings'},h('span',{class:'small muted'},tr('Lingue del corso','Course languages')),h('div',{class:'teacher-course-language-choices',role:'group','aria-label':tr('Lingue del corso','Course languages')},languageChoices),languageControl);
         const infoField=(key,label)=>{const input=h('textarea',{rows:2,maxlength:12000,lang:contentLocale,'aria-label':label,onInput:e=>{const current=working.courseInfo||info;working={...working,courseInfo:{...current,[key]:{it:'',en:'',...current[key],[contentLocale]:e.target.value}}};markDirty()}});input.value=info[key]?.[contentLocale]||'';return ui.field(label,input,{variant:'builder-plain'})};
         const duration=h('input',{type:'number',min:0,max:60000,step:1,value:info.durationMinutes||'',onInput:e=>{const next={...(working.courseInfo||info)};if(e.target.value==='')delete next.durationMinutes;else if(Number.isSafeInteger(Number(e.target.value))&&Number(e.target.value)>=0&&Number(e.target.value)<=60000)next.durationMinutes=Number(e.target.value);else return;working={...working,courseInfo:next};markDirty()}});
         const wasOpen=metadata.querySelector('.teacher-extra-metadata')?.open||false;

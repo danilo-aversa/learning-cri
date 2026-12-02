@@ -2,6 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {createCourseTypePicker,matchingCourseTypes} from '../src/course-type-picker.js';
+import {contentLanguage,parseCourseInfo} from '../src/course-info.js';
+import {renderProgrammeSummary} from '../src/course-programme-ui.js';
 class Element{
  constructor(tag,attrs={},children=[]){this.tag=tag;this.attrs=attrs;this.children=children.flat(Infinity).filter(x=>x!=null&&x!==false);this.handlers={};this.value='';this.open=false;this.hidden=!!attrs.hidden;this.textContent=this.children.filter(x=>typeof x==='string').join('')}
  addEventListener(key,fn){this.handlers[key]=fn}
@@ -46,8 +48,31 @@ test('Editor actions do not depend on languages; publication opens the single ch
  assert.match(ui,/checkPublication\(true\)/);
  assert.match(ui,/details.open=expand\|\|wasOpen/);
  assert.match(ui,/isPending\?tool\(tr\('Elimina modifiche'/);
- assert.match(ui,/multi,tr\('Multilingua','Multilingual'\)\),languageControl/);
+ assert.match(ui,/const languageChoices=allLocales\.map/);
+ assert.match(ui,/checked:info\.languages\.includes\(key\)/);
+ assert.match(ui,/disabled:info\.languages\.length===1&&info\.languages\.includes\(key\)/);
+ assert.doesNotMatch(ui,/tr\('Lingua principale','Primary language'\)/);
+ assert.match(ui,/languageChoices\),languageControl/);
  assert.match(ui,/class:'teacher-course-meta-grid'\},classification,field\('title'/);
  assert.match(css,/\.cri-type-short\[open\] \.cri-type-panel\{position:absolute/);
  assert.match(css,/\.teacher-builder-bar\{display:grid;grid-template-columns:minmax\(0,1fr\) auto/);
+});
+
+test('Course languages are equal; only the available language limits display',()=>{
+ for(const legacy of ['it','en']){
+  const course={courseInfo:parseCourseInfo({languages:['it','en'],primaryLanguage:legacy})};
+  assert.equal(contentLanguage(course,'it'),'it');
+  assert.equal(contentLanguage(course,'en'),'en');
+ }
+ assert.equal(contentLanguage({courseInfo:{languages:['en'],primaryLanguage:'en'}},'it'),'en');
+});
+test('Programme keeps module statistics visible while lesson lists start closed',()=>{
+ const bi=s=>({it:s,en:s}),course={title:bi('Course'),description:bi('Description'),modules:[{id:'m1',title:bi('Module')}],lessons:[{id:'l1',moduleId:'m1',title:bi('Lesson'),blocks:[]}],courseInfo:{languages:['it','en'],primaryLanguage:'en'}};
+ const view=renderProgrammeSummary({h,icon,tr,course,language:'it',classification:'OPEM'});
+ const module=find(view,'teacher-module'),details=find(module,'programme-module-disclosure'),recap=find(module,'teacher-module-recap');
+ assert.ok(details&&recap);assert.equal(details.open,false);assert.equal(details.children[0].tag,'summary');
+ assert.equal(module.children[1],recap,'the recap is outside the disclosure');
+ assert.equal(find(view,'personal-course-tag').textContent,'OPEM');
+ assert.ok(find(details,'teacher-module-lessons'));
+ assert.equal(details.querySelector('button'),undefined);
 });

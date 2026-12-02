@@ -2536,3 +2536,19 @@ ol.content-list{list-style-type:decimal}
 
 .personal-catalogue-row:has(.personal-catalogue-open)>.personal-catalogue-action{display:none}
 .personal-catalogue-open:disabled{cursor:default}
+
+/* Compact course programme: visible module metrics, native disclosure and shared expandable edit command. */
+.personal-program-static .programme-module-disclosure>summary{list-style:none;cursor:pointer;min-block-size:var(--target)}
+.personal-program-static .programme-module-disclosure>summary::-webkit-details-marker{display:none}
+@media(hover:hover) and (pointer:fine){.personal-program-static .programme-module-disclosure>summary:hover{background:var(--tint)}}
+.programme-module-chevron{display:grid;place-items:center;flex:none;inline-size:var(--target);block-size:var(--target);color:var(--text-muted)}
+.programme-module-chevron>.icon{transform:rotate(-90deg);transition:transform var(--motion) var(--motion-ease)}
+.programme-module-disclosure[open] .programme-module-chevron>.icon{transform:rotate(0)}
+@media(prefers-reduced-motion:reduce){.programme-module-chevron>.icon{transition:none}}
+:root[data-motion=reduce] .programme-module-chevron>.icon{transition:none}
+.personal-program-data .personal-course-tag{justify-self:start}
+.teacher-programme-section>.reader-step-header>.reader-step-header-content{flex-wrap:nowrap}
+.teacher-programme-section .programme-edit-command{background:var(--white);color:var(--red-deep);border-color:transparent}
+.teacher-programme-section .programme-edit-command:hover:not(:disabled){background:var(--white);color:var(--red-deep);border-color:var(--red-deep)}
+.teacher-course-language-choices{display:flex;align-items:center;gap:var(--space-3);flex-wrap:wrap}
+.personal-edition-create{min-inline-size:0}

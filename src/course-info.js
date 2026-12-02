@@ -3,8 +3,10 @@
 // supported by the actual Reader, Studio and assessment formats before enabling.
 export const supportedCourseLanguages=Object.freeze(['it','en']);
 export const courseLanguages=course=>course?.courseInfo?.languages||supportedCourseLanguages;
-export const coursePrimaryLanguage=course=>course?.courseInfo?.primaryLanguage||'it';
-export function contentLanguage(course,preferred){const langs=courseLanguages(course);return langs.includes(preferred)?preferred:coursePrimaryLanguage(course)}
+// The persisted primaryLanguage field is retained for legacy database/package compatibility only.
+// Select the interface/editor language whenever available; otherwise use the sole available language.
+export const coursePrimaryLanguage=course=>courseLanguages(course)[0];
+export function contentLanguage(course,preferred){const langs=courseLanguages(course);return langs.includes(preferred)?preferred:langs[0]}
 const plain=x=>x&&typeof x==='object'&&!Array.isArray(x);
 const text=x=>typeof x==='string'&&x.length<=12000;
 export function parseCourseInfo(info){
