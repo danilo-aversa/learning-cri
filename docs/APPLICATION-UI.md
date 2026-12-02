@@ -144,3 +144,7 @@ Site-plan area index selects the same zone as the spatial grid and exposes every
 
 ### Editor hardening (0.7.14)
 Compatible step conversion preserves authored blocks, identifiers and projection visibility; a new final step is moved to the end and ordinary reordering cannot displace a valid final step. Shared field lengths match draft parser bounds. Editing callbacks check active document and save state; stale file reads cannot replace a newer selection. Cloud Studio reconciles uncertain writes only against an exact authoritative identity/revision/payload receipt, and retains edits on genuine conflicts. No schema or RPC change.
+
+
+### Reader hardening (0.7.15)
+A complete sequential final answer set with a completed prerequisite prefix restores lesson completion even when its navigation receipt is absent; the learner's saved viewing position and question order are preserved. Reader commands validate active route, session and connected controls; invalid legacy answer indices are not treated as confirmed. Confirmed checkpoint feedback receives focus without resetting the viewport, and completed recovery exposes the initial answer in a collapsed disclosure. Step transitions return to the beginning of the new content. No course schema or RPC change.

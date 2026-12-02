@@ -827,11 +827,13 @@ await page.locator('.studio-language-trigger').click();await page.locator('.stud
  // Force a wrong answer and then answer the alternate recovery question.
  const checkOrder=await page.locator('.reader-step .quiz-options input').evaluateAll(es=>es.map(e=>e.value));await page.reload();assert.deepEqual(await page.locator('.reader-step .quiz-options input').evaluateAll(es=>es.map(e=>e.value)),checkOrder);await page.locator('.reader-step input[type=radio][value="'+((sample.questions[0].correct+1)%sample.questions[0].options.length)+'"]').check();
  await button('Check').click();await page.locator('.answer-outcome.failure.is-new').waitFor();
+ assert.equal(await page.evaluate(()=>document.activeElement?.id),'reader-checkpoint-feedback','confirmed checkpoint focuses the visible feedback');
  assert.ok(await page.locator('.answer-outcome.failure .outcome-symbol').evaluate(e=>{const s=getComputedStyle(e),p=getComputedStyle(e,'::after');return s.backgroundColor==='rgb(185, 28, 60)'&&s.boxShadow!=='none'&&p.animationName==='reader-outcome-pulse'&&p.animationIterationCount==='2'}),'strong failure badge and finite glow pulse');
  assert.equal(await page.locator('.answer-outcome.failure .outcome-label').innerText(),'Incorrect!');assert.ok(await page.locator('.feedback').evaluate(e=>{const s=getComputedStyle(e);return s.borderTopWidth==='0px'&&s.backgroundColor==='rgba(0, 0, 0, 0)'&&s.paddingTop==='0px'}),'flat explanation');assert.ok(await page.locator('.feedback-footer .popover-source').count());assert.match(await page.locator('.feedback-correction').first().innerText(),/Your answer/);await page.screenshot({path:'qa/reader-answer-failure.png'});
  await page.reload();await page.locator('.answer-outcome.failure').waitFor();assert.equal(await page.locator('.answer-outcome.is-new').count(),0);await button('Continue').click();await page.locator('.reader-step').getByText('Review this concept',{exact:true}).waitFor();
  await page.reload();await page.locator('.reader-step').getByText('Review this concept',{exact:true}).waitFor();
  await page.locator('.reader-step input[type=radio][value="'+sample.questions[1].correct+'"]').check();await button('Check').click();await page.locator('.answer-outcome.success.is-new').waitFor();assert.equal(await page.locator('.answer-outcome.success .outcome-label').innerText(),'Correct!');assert.ok(await page.locator('.answer-outcome.success .outcome-symbol').evaluate(e=>getComputedStyle(e).backgroundColor==='rgb(22, 118, 68)'));await page.screenshot({path:'qa/reader-answer-success.png'});
+ await page.locator('.reader-recovery-history summary').click();assert.ok(await page.locator('.reader-recovery-history .feedback-correction').first().isVisible());assert.match(await page.locator('.reader-recovery-history .feedback-correction').first().innerText(),/Your answer/);await page.locator('.reader-recovery-history summary').click();
  await button('Continue').click();await page.getByRole('heading',{name:'Pilot recap'}).waitFor();
  await button('Continue').click();
  const seenFinal=[],givenFinal=[];
@@ -849,6 +851,11 @@ await page.locator('.studio-language-trigger').click();await page.locator('.stud
  return e.getBoundingClientRect().width>=88&&clearance>=8;
  }),'100% fits inside score ring with at least 8px side clearance');await page.screenshot({path:'qa/reader-result-compact.png',fullPage:true});
  await page.reload();await page.getByRole('heading',{name:'Lesson result'}).waitFor();assert.equal(await page.locator('.review-score-count').innerText(),'2 / 3');assert.equal(await page.locator('.review-card').count(),3);
+ // Model a saved final answer followed by an interrupted navigation/completion receipt.
+ await page.evaluate(()=>{const key='learning-cri-course-state/local-test/1',state=JSON.parse(localStorage.getItem(key)),id=Object.keys(state.readerSessions).find(k=>k.startsWith('l1/')&&k.endsWith('/reader2')),s=state.readerSessions[id];s.done=s.done.slice(0,-1);s.index=0;s.finished=false;state.completed=state.completed.filter(x=>x!=='l1');localStorage.setItem(key,JSON.stringify(state))});
+ await page.reload();await page.getByRole('heading',{name:'Pilot theory'}).waitFor();assert.equal(await page.locator('.step-tile').last().isDisabled(),false);assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem('learning-cri-course-state/local-test/1')).completed.includes('l1')),true);
+ await page.locator('.step-tile').last().click();await page.getByRole('heading',{name:'Lesson result'}).waitFor();assert.equal(await page.locator('.review-score-count').innerText(),'2 / 3');
+ console.log('PASS Reader restored final completion and preserved earlier review position');
  await gotoRendered('http://127.0.0.1:8765/#settings');
  await page.getByLabel('Show term backgrounds',{exact:true}).check();await page.getByLabel('Show term borders',{exact:true}).check();await page.reload();
  assert.ok(await page.getByLabel('Show term backgrounds',{exact:true}).isChecked());assert.ok(await page.getByLabel('Show term borders',{exact:true}).isChecked());
