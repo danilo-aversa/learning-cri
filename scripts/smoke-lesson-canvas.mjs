@@ -133,7 +133,12 @@ try{
    return result;
   };
   const editorPlain=await plainMeasure('editor');
-  const diagramScene=async(stage)=>stage.evaluate(el=>({width:el.style.width,height:el.style.height,viewBox:el.querySelector('.diagram-lines').getAttribute('viewBox'),nodes:[...el.querySelectorAll('.diagram-node-label')].map(n=>({id:n.dataset.diagramNode,x:n.style.left,y:n.style.top,w:n.style.width,h:n.style.height})),edges:[...el.querySelectorAll('.diagram-edge')].map(n=>n.getAttribute('d')),labels:[...el.querySelectorAll('.diagram-edge-label')].map(n=>n.textContent)}));
+  const diagramScene=async(stage)=>stage.evaluate(el=>{
+   // Studio reserves extra work area around the graph. Convert relative node
+   // offsets back to the authored logical coordinate system before comparing.
+   const [x,y]=el.querySelector('.diagram-lines').getAttribute('viewBox').split(/\s+/).map(Number);
+   return {nodes:[...el.querySelectorAll('.diagram-node-label')].map(n=>({id:n.dataset.diagramNode,x:x+parseFloat(n.style.left),y:y+parseFloat(n.style.top),w:n.style.width,h:n.style.height})),edges:[...el.querySelectorAll('.diagram-edge')].map(n=>n.getAttribute('d')),labels:[...el.querySelectorAll('.diagram-edge-label')].map(n=>({text:n.textContent,x:n.getAttribute('x'),y:n.getAttribute('y')}))};
+  });
   const editorDiagram=await diagramScene(page.locator('[data-studio-block="qa-diagram"] .diagram-stage'));
   assert.ok(editorDiagram.nodes.length>1&&editorDiagram.edges.length>1);
   await page.locator('[data-studio-block="qa-diagram"] .diagram-viewport').screenshot({path:directory+'/'+viewport.width+'-editor-diagram.png',animations:'disabled'});
