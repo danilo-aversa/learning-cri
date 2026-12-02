@@ -2886,3 +2886,14 @@ button.question-list-open:hover,button.question-list-open:focus-visible{backgrou
 .visual-org-tree[data-org-dense=true] ul.visual-org-children>.visual-org-branch{padding:0}
 .visual-org-tree[data-org-dense=true] ul.visual-org-children::before,.visual-org-tree[data-org-dense=true] ul.visual-org-children>.visual-org-branch::before,.visual-org-tree[data-org-dense=true] ul.visual-org-children>.visual-org-branch::after{content:none}
 @media print{.hotspot-choices,.hotspot-detail{display:none!important}.visual-variable-entry{display:block}}
+
+/* Reader/Studio direct comparison and callout fields use the same flow geometry. */
+.comparison-cell p{margin:0;line-height:var(--reader-paragraph-leading)}
+.comparison-concept-icon{inline-size:var(--target);min-block-size:var(--target)}
+.studio-comparison-icon{inline-size:var(--target);block-size:var(--target);padding:0;border:0}
+.studio .studio-comparison-input,.studio .studio-card-text-wrap{display:grid;min-inline-size:0}
+.studio .studio-comparison-mirror,.studio .studio-card-text-mirror{display:block;visibility:hidden;grid-area:1/1;pointer-events:none;padding:0;border:0;margin:0;min-block-size:1lh;inline-size:100%;white-space:pre-wrap;overflow-wrap:anywhere}
+.studio .studio-comparison-field,.studio .studio-card-text{position:absolute;inset:0;block-size:100%;min-block-size:0;padding:0;border:0;margin:0;inline-size:100%;background:transparent;overflow:hidden}
+.studio .studio-comparison-input[data-kind=text] :is(.studio-comparison-field,.studio-comparison-mirror),.studio .studio-card-text-wrap :is(.studio-card-text,.studio-card-text-mirror){line-height:var(--reader-paragraph-leading)}
+.studio .studio-comparison-input[data-kind=title] :is(.studio-comparison-field,.studio-comparison-mirror){line-height:var(--leading-heading)}
+.image-hotspot-marker:is([aria-pressed=true],:focus-visible){z-index:2}

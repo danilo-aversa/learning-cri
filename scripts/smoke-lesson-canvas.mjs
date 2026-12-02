@@ -31,7 +31,13 @@ const org=blocks.find(b=>b.type==='hierarchy');org.root.children.push(...Array.f
 // Ordinary, directly edited blocks must reflow like their Reader equivalents.
 const longText=bi('Descrizione più lunga, con parole che vanno a capo e un testo di esempio per la tabella.','A deliberately long description with enough words to wrap across several lines in the lesson.');
 const multiline=bi('Prima riga\nSeconda riga\nTerza riga','First line\nSecond line\nThird line');
+const richContent={it:[{text:'Un testo sintetico con '},{text:'enfasi',bold:true},{text:' e una spiegazione che va a capo.'}],en:[{text:'A synthetic paragraph with '},{text:'emphasis',bold:true},{text:' and a long explanation that wraps across multiple lines on smaller screens.'}]};
 const ordinary=[
+ { ...createBlock('rich'),id:'qa-rich',content:richContent },
+ { ...createBlock('heading'),id:'qa-heading',content:{it:[{text:'Titolo della sezione'}],en:[{text:'A synthetic section heading'}]} },
+ { ...createBlock('comparison'),id:'qa-comparison',items:[{icon:'target',title:bi('Obiettivo','Objective'),text:longText},{icon:'workflow',title:bi('Attività','Activity'),text:multiline}] },
+ { ...createBlock('example'),id:'qa-example',text:longText },
+ { ...createBlock('warning'),id:'qa-warning',text:multiline },
  { ...createBlock('list'),id:'qa-unordered',items:[bi('Breve','Short'),longText,multiline],ordered:false },
  { ...createBlock('list'),id:'qa-ordered',items:[longText,multiline],ordered:true },
  { ...createBlock('table'),id:'qa-table',columns:[bi('ID','ID'),bi('Descrizione','Description')],rows:[[bi('A','A'),longText],[bi('B','B'),multiline]] },
@@ -39,13 +45,14 @@ const ordinary=[
  { ...createBlock('key-points'),id:'qa-key-points',items:[longText,multiline] },
  { ...createBlock('recap'),id:'qa-recap',items:[bi('Sintesi','Summary'),multiline] }
 ];
-d.steps[0].blocks=[...blocks,...imageBlocks,...ordinary];
+const diagram={...visualSamples().find(b=>b.type==='diagram'),id:'qa-diagram'};
+d.steps[0].blocks=[...blocks,...imageBlocks,...ordinary,diagram];
 // Exercise a genuinely long native scroll strip in both reading and editing.
 d.steps.splice(d.steps.length-1,0,...Array.from({length:20},(_,i)=>({id:'qa-step-'+i,type:'theory',title:bi('Passaggio '+(i+1),'Step '+(i+1)),blocks:[{...createBlock('rich'),content:{it:[{text:'Contenuto sintetico.'}],en:[{text:'Synthetic content.'}]}}]})));
 assert.deepEqual(diagnose(demo,d).filter(x=>x.severity==='error'),[]);
 for(const block of blocks)for(const lang of ['it','en'])assert.ok(visualPreviewBlock(block,lang,{...demo.sources,...d.sources}),block.type+' '+lang);
 const fixture=JSON.stringify(d);
-assert.equal(parseDraft(fixture,demo).steps[0].blocks.length,blocks.length+imageBlocks.length+ordinary.length,'fixture accepted by draft importer');
+assert.equal(parseDraft(fixture,demo).steps[0].blocks.length,blocks.length+imageBlocks.length+ordinary.length+1,'fixture accepted by draft importer');
 const directory='qa/lesson-canvas';
 await mkdir(directory,{recursive:true});
 const server=spawn('python3',['-m','http.server','8766','--directory','dist'],{stdio:'ignore'});
@@ -101,6 +108,11 @@ try{
   const editor=await measure(canvas,'editor');
   assert.equal(await canvas.locator('.visual-org-tree[data-org-dense=true]').evaluate(el=>getComputedStyle(el).display),'grid');
   const plainSpecs=[
+   ['qa-rich','.studio-writing',null,':scope > .reader-paragraph'],
+   ['qa-heading','.studio-writing',null,':scope > .reader-content-heading'],
+   ['qa-comparison','.reader-comparison','.comparison-cell'],
+   ['qa-example','.block-example',null],
+   ['qa-warning','.block-warning',null],
    ['qa-unordered','ul.reader-content-list','li'],
    ['qa-ordered','ol.reader-content-list','li'],
    ['qa-table','.reader-table','th,td'],
@@ -110,10 +122,10 @@ try{
   ];
   const plainMeasure=async mode=>{
    const result=[];
-   for(const [id,selector,items] of plainSpecs){
+   for(const [id,selector,items,readerSelector] of plainSpecs){
     const scope=mode==='editor'?page.locator('[data-studio-block="'+id+'"] .studio-block-body'):page.locator('.screen-only .reader-step[data-reader-step] .reader-step-content');
-    const el=scope.locator(selector);await el.scrollIntoViewIfNeeded();
-    const geometry=await el.locator(items).evaluateAll(nodes=>nodes.map(n=>{const r=n.getBoundingClientRect();return {w:r.width,h:r.height}}));
+    const el=scope.locator(mode==='reader'?(readerSelector||selector):selector);await el.scrollIntoViewIfNeeded();
+    const geometry=await (items?el.locator(items):el).evaluateAll(nodes=>nodes.map(n=>{const r=n.getBoundingClientRect();return {w:r.width,h:r.height}}));
     assert.ok(geometry.length&&geometry.every(g=>g.w>0&&g.h>0),id+' readable geometry '+mode);
     result.push({id,geometry});
     await el.screenshot({path:directory+'/'+viewport.width+'-'+mode+'-'+id+'.png',animations:'disabled'});
@@ -121,6 +133,10 @@ try{
    return result;
   };
   const editorPlain=await plainMeasure('editor');
+  const diagramScene=async(stage)=>stage.evaluate(el=>({width:el.style.width,height:el.style.height,viewBox:el.querySelector('.diagram-lines').getAttribute('viewBox'),nodes:[...el.querySelectorAll('.diagram-node-label')].map(n=>({id:n.dataset.diagramNode,x:n.style.left,y:n.style.top,w:n.style.width,h:n.style.height})),edges:[...el.querySelectorAll('.diagram-edge')].map(n=>n.getAttribute('d')),labels:[...el.querySelectorAll('.diagram-edge-label')].map(n=>n.textContent)}));
+  const editorDiagram=await diagramScene(page.locator('[data-studio-block="qa-diagram"] .diagram-stage'));
+  assert.ok(editorDiagram.nodes.length>1&&editorDiagram.edges.length>1);
+  await page.locator('[data-studio-block="qa-diagram"] .diagram-viewport').screenshot({path:directory+'/'+viewport.width+'-editor-diagram.png',animations:'disabled'});
   const shortHeader=page.locator('[data-studio-block="qa-table"] th').first();
   assert.ok(await shortHeader.evaluate(el=>{const m=el.querySelector('.studio-inline-mirror');return m.getBoundingClientRect().height<=parseFloat(getComputedStyle(m).lineHeight)+2}),'short header stays on one line');
   const noClip=()=>page.locator('.studio-document .studio-inline-item').evaluateAll(fields=>fields.every(e=>e.closest('[data-didactic-surface]')&&parseFloat(getComputedStyle(e).borderTopWidth)===0&&parseFloat(getComputedStyle(e).borderBottomWidth)===0&&e.scrollHeight<=e.clientHeight+2&&e.scrollWidth<=e.clientWidth+2));
@@ -279,7 +295,7 @@ try{
   }
   await page.getByRole('button',{name:'Preview',exact:true}).click();
   await page.locator('.studio-preview-banner').waitFor();
-  const actual=page.locator('.screen-only .reader-step[data-reader-step] .reader-step-content > .reader-visual');
+  const actual=page.locator('.screen-only .reader-step[data-reader-step] .reader-step-content > .reader-visual:not([data-visual=diagram])');
   assert.equal(await actual.count(),blocks.length);
   const readerStrip=page.locator('.reader2 .step-strip');
   assert.ok(await readerStrip.evaluate(el=>el.scrollWidth>el.clientWidth),'long Reader stepper scrolls natively');
@@ -296,7 +312,10 @@ try{
     assert.ok(Math.abs(a.geometry[j].h-b.geometry[j].h)<3,a.id+' item height parity at '+viewport.width+'px');
    }
   }
-  console.log('PASS ordinary list/table/sequence/recap geometry at '+viewport.width+'px');
+  const readerDiagram=page.locator('.screen-only .reader-step[data-reader-step] .reader-step-content > .diagram-reader .diagram-stage');
+  assert.deepEqual(await diagramScene(readerDiagram),editorDiagram,'direct diagram workspace shares logical scene geometry, independent of toolbar and zoom');
+  await readerDiagram.locator('xpath=../..').screenshot({path:directory+'/'+viewport.width+'-reader-diagram.png',animations:'disabled'});
+  console.log('PASS all ordinary blocks and direct diagram scene parity at '+viewport.width+'px');
   const learnerMedia=await mediaSize(page.locator('.screen-only .reader-step[data-reader-step] .reader-step-content > figure'));
   for(let i=0;i<2;i++){
    assert.equal(learnerMedia[i].caption,editorMedia[i].caption);

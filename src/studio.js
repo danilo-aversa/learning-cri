@@ -144,11 +144,11 @@ export function createStudio(ctx){
     const placeholder=isTitle?tr('Titolo del concetto','Concept title'):tr('Scrivi la spiegazione…','Write the explanation…');
     let captured=false;
     // The invisible mirror provides intrinsic height in browsers without field-sizing.
-    const mirror=h('span',{class:'studio-comparison-mirror','aria-hidden':'true'});
+    const mirror=h(isTitle?'h4':'p',{class:'studio-comparison-mirror','aria-hidden':'true'});
     const fit=value=>{mirror.textContent=(value||placeholder)+'\u200b'};
     const input=h('textarea',{class:'studio-comparison-field '+(isTitle?'studio-comparison-title':'studio-comparison-text'),rows:1,maxlength:12000,'aria-label':name,placeholder,onFocus:()=>{captured=false},onInput:e=>{fit(e.target.value);if(getCourse()!==c||drafts()[id]!==d)return;if(!captured){hist.push(d);captured=true;setStatus()}item[key][lang]=e.target.value;persist(d)}});
     input.value=str(item[key]);fit(input.value);
-    return h('div',{class:'studio-comparison-input','data-kind':key},mirror,input);
+    return h('div',{class:'studio-comparison-input','data-kind':key,'data-didactic-surface':'true'},mirror,input);
    }
    function picker(item,k){
     const label=tr('Scegli icona','Choose icon')+' '+(k+1),current=item.icon||'book-open';
@@ -281,7 +281,7 @@ export function createStudio(ctx){
     const mirror=h('span',{class:'studio-card-text-mirror','aria-hidden':'true'});
     const fit=value=>{mirror.textContent=(value||placeholder)+'\u200b'};
     const input=h('textarea',{class:'studio-card-text',rows:1,maxlength:12000,'aria-label':label,placeholder,onFocus:()=>{captured=false},onInput:e=>{fit(e.target.value);if(getCourse()!==c||drafts()[id]!==d)return;if(!captured){hist.push(d);captured=true;setStatus()}b.text[lang]=e.target.value;persist(d)}});
-    input.value=str(b.text);fit(input.value);content=h('div',{class:'studio-card-text-wrap'},mirror,input);
+    input.value=str(b.text);fit(input.value);content=h('div',{class:'studio-card-text-wrap','data-didactic-surface':'true'},mirror,input);
    }else content=textBox(tr('Contenuto','Content'),b,'text');
    // Plain text remains plain; pedagogical cards keep the Reader's own visual heading.
    const pedagogical=['key-points','recap','example','warning'].includes(b.type);

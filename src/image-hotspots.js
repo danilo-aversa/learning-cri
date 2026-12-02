@@ -1,3 +1,5 @@
+import {createIcons} from './icons.js';
+let detailSerial=0;
 export function parseHotspots(raw,{bi,id,fail}){
  if(raw===undefined)return undefined;
  if(!Array.isArray(raw)||raw.length>20)fail();
@@ -18,10 +20,10 @@ export function renderHotspotImage(b,{h,loc,icon,language,sourceDisclosure,print
  const tr=(it,en)=>language==="en"?en:it,buttons=[],indexButtons=[];
  const data=p=>h("dl",{class:"hotspot-fields"},(p.fields||[]).map(f=>[h("dt",{},loc(f.label)),h("dd",{},loc(f.value))]));
  let active=-1,origin=null;
- const detail=h("section",{class:"hotspot-detail",hidden:true,"aria-live":"polite"});
+ const detailId="hotspot-detail-"+(++detailSerial),detail=h("section",{id:detailId,class:"hotspot-detail",hidden:true,"aria-live":"polite"});
  const markers=b.hotspots.map((p,i)=>{
   const attrs={class:"image-hotspot-marker","aria-label":(i+1)+". "+loc(p.title)};
-  const mark=printing?h("span",attrs,i+1):h("button",{...attrs,type:"button","aria-pressed":"false","aria-expanded":"false",onClick:e=>select(i,e.currentTarget)},i+1);
+  const mark=printing?h("span",attrs,i+1):h("button",{...attrs,type:"button","aria-pressed":"false","aria-expanded":"false","aria-controls":detailId,onClick:e=>select(i,e.currentTarget)},i+1);
   buttons.push(mark);return positionMarker(mark,p);
  });
  function sync(){for(const list of [buttons,indexButtons])list.forEach((v,i)=>{v.setAttribute("aria-expanded",String(i===active));v.setAttribute("aria-pressed",String(i===active))})}
@@ -32,13 +34,13 @@ export function renderHotspotImage(b,{h,loc,icon,language,sourceDisclosure,print
   const close=h("button",{type:"button",class:"btn studio-icon-button hotspot-close","aria-label":tr("Chiudi","Close"),onClick:()=>dismiss(true)},icon("x"));
   detail.replaceChildren(h("div",{class:"hotspot-detail-head"},h("span",{class:"hotspot-detail-number","aria-hidden":"true"},i+1),h("strong",{},loc(p.title)),close),
    loc(p.text)?h("p",{},loc(p.text)):null,p.fields?.length?data(p):null);
-  detail.hidden=false;
+  detail.hidden=false;createIcons(detail);
   // Do not move focus or scroll the map during exploration. Escape returns to the activating control.
  }
  const img=h("img",{src:b.src,alt:loc(b.alt),loading:printing?"eager":"lazy"});
  const map=h("div",{class:"image-hotspot-map"},img,markers);
  const list=printing?h("ol",{class:"content-list hotspot-index"},b.hotspots.map((p,i)=>h("li",{},h("strong",{},(i+1)+". "+loc(p.title)),h("p",{},loc(p.text)),p.fields?.length?data(p):null))):h("div",{class:"hotspot-choices",role:"group","aria-label":tr("Punti dell’immagine","Image points")},b.hotspots.map((p,i)=>{
-  const btn=h("button",{type:"button",class:"btn hotspot-choice","aria-pressed":"false","aria-expanded":"false","aria-label":(i+1)+". "+loc(p.title),onClick:e=>select(i,e.currentTarget)},h("span",{class:"hotspot-choice-number","aria-hidden":"true"},i+1),h("span",{},loc(p.title)));indexButtons.push(btn);return btn;
+  const btn=h("button",{type:"button",class:"btn hotspot-choice","aria-pressed":"false","aria-expanded":"false","aria-controls":detailId,"aria-label":(i+1)+". "+loc(p.title),onClick:e=>select(i,e.currentTarget)},h("span",{class:"hotspot-choice-number","aria-hidden":"true"},i+1),h("span",{},loc(p.title)));indexButtons.push(btn);return btn;
  }));
  return h("figure",{class:"reader-image visual-image stack compact",onKeydown:printing?null:e=>{if(e.key==="Escape"&&active>=0){e.stopPropagation();dismiss(true)}}},map,h("figcaption",{class:"small"},loc(b.caption)),list,printing?null:detail,sourceDisclosure?.(b.source));
 }
