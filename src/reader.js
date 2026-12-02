@@ -5,6 +5,7 @@ import {hasIcon} from "./icons.js?v=0.5.16";
 import {visualTypes,parseVisual} from "./reader-visual-schema.js?v=teacherflow3";
 export const stepTypes={theory:"book-open",deepening:"search",example:"lightbulb",procedure:"workflow",checkpoint:"circle-help",recap:"list-checks",final:"clipboard-check"};
 export const termTypes={acronym:"hash",medical:"heart-pulse",legal:"scale",organization:"building-2",role:"user-round",concept:"lightbulb","procedure-term":"workflow"};
+export function validAnswer(q,value){return Array.isArray(q?.options)&&Number.isInteger(value)&&value>=0&&value<q.options.length}
 export function newSession(){return {index:0,done:[],review:[],answers:{},recovery:{},finalIndex:0,finished:false}}
 const record=value=>value!==null&&typeof value==='object'&&!Array.isArray(value);
 const permutation=(value,expected)=>Array.isArray(value)&&value.length===expected.length&&new Set(value).size===expected.length&&value.every(x=>expected.includes(x));
@@ -48,7 +49,9 @@ export function sessionFor(raw,steps,questionBy=null){
    // Legacy snapshots with positional answers but no order remain authored-order.
    if(!valid&&safe&&flags.some(Boolean))presentationOrder[orderKey]=order.slice();
   }
-  if(completed.has(i)&&eligible)s.done.push(i);else break;
+  // The last confirmed final answer is itself sufficient evidence of completion.
+  // Preserve the saved viewing position even if the final navigation write was lost.
+  if(eligible&&(completed.has(i)||step.type==='final'&&i===steps.length-1&&step.questions.length>0))s.done.push(i);else break;
  }
  if(Object.keys(presentationOrder).length)s.presentationOrder=presentationOrder;
  s.finished=s.done.length===steps.length;
@@ -57,8 +60,8 @@ export function sessionFor(raw,steps,questionBy=null){
  return s;
 }
 export function canVisit(s,i){return Number.isInteger(i)&&i>=0&&(i===s.index||s.done.includes(i)||!s.finished&&i===s.done.length)}
-export function answer(s,key,q,value){if(!Array.isArray(q?.options)||Object.hasOwn(s.answers,key)||!Number.isInteger(value)||value<0||value>=q.options.length)return false;s.answers[key]=value;return true}
-export function advance(s,steps){const step=steps[s.index];if(!step)return false;if(step.type==="checkpoint"){if(!Object.hasOwn(s.answers,step.id))return false;if(["pending","active"].includes(s.recovery[step.id]))return false}if(step.type==="final"&&step.questions.some((q,i)=>!Object.hasOwn(s.answers,step.id+"/"+i)))return false;if(!s.done.includes(s.index))s.done.push(s.index);if(s.index===steps.length-1){s.finished=true;return true}s.index++;return true}
+export function answer(s,key,q,value){if(Object.hasOwn(s.answers,key)||!validAnswer(q,value))return false;s.answers[key]=value;return true}
+export function advance(s,steps){const step=steps[s.index];if(!step||!Number.isInteger(s.index)||s.index<0||s.index>s.done.length||s.done.some((v,i)=>v!==i))return false;if(step.type==="checkpoint"){if(!Object.hasOwn(s.answers,step.id))return false;if(["pending","active"].includes(s.recovery[step.id]))return false}if(step.type==="final"&&step.questions.some((q,i)=>!Object.hasOwn(s.answers,step.id+"/"+i)))return false;if(!s.done.includes(s.index))s.done.push(s.index);if(s.index===steps.length-1){s.finished=true;return true}s.index++;return true}
 export function finalScore(s,step,questionBy){return step.questions.reduce((n,id,i)=>n+(s.answers[step.id+"/"+i]===questionBy(id).correct?1:0),0)}
 // The v2 pilot is an optional overlay. The original v1 lesson is kept for compatibility.
 export function parsePilot(raw,concepts,questions,lessons,languages=supportedCourseLanguages){
