@@ -32,7 +32,7 @@ import {parseCoursePackage,questionOrder} from './course-package.js?v=teacherflo
 import {createIcons} from './icons.js?v=teacherpolish1';
 import {createApplicationUI} from './application-ui.js?v=15';
 import {stepTypes,termTypes,newSession,sessionFor,canVisit,answer,advance,finalScore} from './reader.js?v=reader-session1';
-import {createStudio} from './studio.js?v=0.7.8-3';
+import {createStudio} from './studio.js?v=0.7.11';
 import {beginStudioDocument,createStudioDraftSession,previewStudioDocument,applyStudioDocument} from './teacher-studio-session.js?v=teacherflow4';
 import {pilotFor,compilePreview} from './studio-core.js?v=teacherflow4';
 import {writeSnapshot} from './storage.js?v=0.5.66';
@@ -303,7 +303,7 @@ function bootstrap({demo,validate,score,moveBlock,initialState,normalizeState,sh
  }
  function explanation(q,answer,summary=false){
    const c=cBy(q.concept);
-   return feedbackPresentation({ok:answer===q.correct,correction:loc(q.options[q.correct]),explanation:loc(q.explanation||c?.text),sourceId:q.source||c?.source,summary,given:answer==null?(state.language==="en"?"No answer":"Nessuna risposta"):loc(q.options[answer])});
+   return feedbackPresentation({ok:answer===q.correct,correction:loc(q.options[q.correct]),explanation:loc(q.explanation||c?.text),sourceId:Object.hasOwn(demo.sources||{},q.source)?q.source:c?.source,summary,given:answer==null?(state.language==="en"?"No answer":"Nessuna risposta"):loc(q.options[answer])});
  }
  function reviewScore(count,total){
    return h("div",{class:"review-score"},ring(percent(count,total),t("score")),
