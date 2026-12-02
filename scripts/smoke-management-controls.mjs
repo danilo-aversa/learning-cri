@@ -96,4 +96,27 @@ try{
  }
  await modules.close();
  console.log('PASS module headers: hover clears after click and mouse leave in read and edit mode, light and dark, keyboard disclosure preserved');
+ const questionRows=await browser.newPage({viewport:{width:1280,height:800}});
+ await questionRows.setContent('<style>'+css+'</style><main><button id="outside">Outside</button><div id="radius-reference" style="border-radius:var(--br-standard)"></div><div class="teacher-question-groups"><section class="teacher-module"><details class="programme-module-disclosure" open><summary class="teacher-module-head">Module</summary><div class="teacher-module-lessons"><button class="teacher-lesson-row teacher-question-row">Course question</button></div></details></section></div><div class="teacher-question-import-list"><button class="teacher-lesson-row teacher-question-row">Imported question</button></div><div class="course-question-option"><input type="radio" checked><textarea>Answer</textarea></div></main>');
+ const corners=e=>{const s=getComputedStyle(e);return ['borderTopLeftRadius','borderTopRightRadius','borderBottomLeftRadius','borderBottomRightRadius'].map(k=>s[k])};
+ const expected=await questionRows.locator('#radius-reference').evaluate(corners);
+ assert.ok(expected.every(r=>parseFloat(r)>0),'design system radius must be positive');
+ for(const theme of ['light','dark']){
+  await questionRows.evaluate(theme=>document.documentElement.dataset.theme=theme,theme);
+  for(const width of [1280,390]){
+   await questionRows.setViewportSize({width,height:800});
+   for(const row of await questionRows.locator('button.teacher-question-row').all()){
+    await questionRows.locator('#outside').click();await questionRows.mouse.move(0,0);
+    assert.deepEqual(await row.evaluate(corners),expected,theme+' idle '+width);
+    await row.hover();assert.deepEqual(await row.evaluate(corners),expected,theme+' hover '+width);
+    await row.click();assert.deepEqual(await row.evaluate(corners),expected,theme+' click '+width);
+    await questionRows.mouse.move(0,0);assert.deepEqual(await row.evaluate(corners),expected,theme+' retained focus '+width);
+    await questionRows.keyboard.press('Shift+Tab');await questionRows.keyboard.press('Tab');assert.ok(await row.evaluate(e=>e.matches(':focus-visible')));
+    assert.deepEqual(await row.evaluate(corners),expected,theme+' keyboard '+width);
+   }
+   assert.deepEqual(await questionRows.locator('.course-question-option').evaluate(corners),expected,'correct answer surface is rounded');
+  }
+ }
+ await questionRows.close();
+ console.log('PASS question rows: all four computed radii match the standard design token in idle, hover, click and keyboard focus; desktop/mobile, light/dark, course/import and selected answer');
 }finally{await browser.close()}

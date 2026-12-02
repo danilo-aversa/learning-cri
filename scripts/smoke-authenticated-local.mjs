@@ -278,7 +278,9 @@ try{
  assert.ok(await page.locator('.teacher-questions-section .teacher-question-row strong').evaluateAll(nodes=>nodes.length>0&&nodes.every(n=>getComputedStyle(n).fontWeight==='400')));assert.ok(await page.locator('.teacher-question-groups .teacher-module-head').count()>0);
  console.log('PASS actual Programme/Questions equal fixed section heights and adaptive ellipsis at 1280/390/320');
  // Direct editing is part of the course tab, with no standalone bank route.
- const firstQuestionGroup=page.locator('.teacher-question-groups .programme-module-disclosure').first();await firstQuestionGroup.locator('summary').click();await firstQuestionGroup.locator('.teacher-question-row').first().click();
+ const firstQuestionGroup=page.locator('.teacher-question-groups .programme-module-disclosure').first();await firstQuestionGroup.locator('summary').click();
+ const assertQuestionCorners=async locator=>{const radii=await locator.evaluateAll(nodes=>{const probe=document.createElement('span');probe.style.borderRadius='var(--br-standard)';document.body.append(probe);const radius=getComputedStyle(probe).borderTopLeftRadius;probe.remove();return {radius,rows:nodes.map(n=>{const s=getComputedStyle(n);return [s.borderTopLeftRadius,s.borderTopRightRadius,s.borderBottomLeftRadius,s.borderBottomRightRadius]})}});assert.ok(parseFloat(radii.radius)>0&&radii.rows.length>0&&radii.rows.every(row=>row.every(r=>r===radii.radius)),'all question row corners match standard radius '+JSON.stringify(radii))};
+ const firstQuestion=firstQuestionGroup.locator('.teacher-question-row').first();await assertQuestionCorners(firstQuestionGroup.locator('.teacher-question-row'));await firstQuestion.hover();await assertQuestionCorners(firstQuestion);await firstQuestion.click();
  const questionDialog=page.getByRole('dialog',{name:'Modifica domanda'});await questionDialog.waitFor();assert.ok(await firstQuestionGroup.evaluate(e=>e.open));assert.ok(await firstQuestionGroup.locator('.teacher-question-row').first().evaluate(e=>e.classList.contains('teacher-lesson-row')));await questionDialog.locator('.course-question-dialog-footer').waitFor({state:'visible'});assert.equal(await questionDialog.locator('.course-question-editor-section').count(),4);assert.ok(await questionDialog.locator('.course-question-dialog-head').evaluate(e=>getComputedStyle(e).backgroundImage.includes('linear-gradient')));assert.ok(await questionDialog.locator('.course-question-dialog-body').evaluate(e=>e.scrollHeight<=e.clientHeight+2),'ordinary question fits desktop editor');assert.ok(await questionDialog.getByRole('combobox',{name:'Modulo',exact:true}).isVisible());
  assert.ok(await questionDialog.getByRole('textbox',{name:'Domanda',exact:true}).inputValue());
  await page.setViewportSize({width:1366,height:768});
@@ -292,7 +294,7 @@ try{
  await page.getByRole('button',{name:'Importa domanda',exact:true}).click();
  const importDialog=page.getByRole('dialog',{name:'Importa domanda'});await importDialog.waitFor();
  await importDialog.getByRole('checkbox',{name:'Mostra anche domande simili'}).waitFor();
- const candidate=importDialog.getByRole('button',{name:/Quale procedura di verifica si utilizza/});await candidate.click();
+ const candidate=importDialog.getByRole('button',{name:/Quale procedura di verifica si utilizza/});await candidate.waitFor();await assertQuestionCorners(importDialog.locator('.teacher-question-row'));await candidate.hover();await assertQuestionCorners(candidate);await candidate.click();
  const importedEditor=page.getByRole('dialog',{name:'Nuova domanda'});await importedEditor.waitFor();
  await importedEditor.getByRole('combobox',{name:'Modulo',exact:true}).selectOption('m1');
  await importedEditor.getByRole('combobox',{name:'Concetto verificato',exact:true}).selectOption('c1');
