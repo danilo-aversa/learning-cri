@@ -213,7 +213,7 @@ export function createTeacherWorkspaceView({h,btn,heading,stack,actions,icon,ser
             ),recap(m)
           );
         });
-        redraw(modules,h('div',{class:'teacher-builder-section-head reader-step-header reader-step-header-content'},h('h3',{},icon('list-checks'),tr('Moduli e lezioni','Modules and lessons')),ui.headerTextCommand(tr('Aggiungi modulo','Add module'),add,'plus',{disabled:working.modules.length>=100})),
+        redraw(modules,h('div',{class:'teacher-builder-section-head reader-step-header reader-step-header-content'},h('h3',{},icon('list-checks'),tr('Moduli e lezioni','Modules and lessons')),ui.headerCommand(tr('Aggiungi modulo','Add module'),add,'plus',{disabled:working.modules.length>=100})),
           cards.length?cards:h('p',{class:'teacher-module-empty small muted'},tr('Aggiungi il primo modulo per strutturare il corso.','Add the first module to structure the course.')),
           !row?h('p',{class:'small muted'},tr('Salva la bozza per iniziare a creare lezioni nello Studio.','Save the draft to start creating lessons in Studio.')):null);
         if(focusId)modules.querySelector('#module-'+focusId+'-'+contentLocale)?.focus();
