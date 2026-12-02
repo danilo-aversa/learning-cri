@@ -3,13 +3,14 @@ import {chromium} from 'playwright';
 import {spawn} from 'node:child_process';
 import {mkdir,writeFile} from 'node:fs/promises';
 import {demo} from '../src/demo.js';
-import {createDraft,createBlock,diagnose,bi,visualPreviewBlock} from '../src/studio-core.js';
+import {createDraft,createBlock,diagnose,bi,visualPreviewBlock,parseDraft} from '../src/studio-core.js';
 import {visualSamples} from '../src/reader-visual-demo.js';
 import {visualTypes} from '../src/reader-visual-schema.js';
 
 // Use the real imported draft, compiled Reader preview and application CSS.
 // All data is original synthetic material; nothing is written to cloud services.
-const d=createDraft(demo,demo.lessons[0]);
+const d=createDraft(demo,demo.lessons[0],'blank');
+d.wizard=null;
 d.steps.at(-1).questions=['q2','q3','q4'];
 d.sources.synthetic={title:bi('Fonte sintetica QA','Synthetic QA source'),file:'Synthetic fixture',pages:'1'};
 const flow=createBlock('flowchart');
@@ -24,6 +25,8 @@ assert.deepEqual(new Set(blocks.map(b=>b.type)),new Set([...visualTypes].filter(
 d.steps[0].blocks=blocks;
 assert.deepEqual(diagnose(demo,d).filter(x=>x.severity==='error'),[]);
 for(const block of blocks)for(const lang of ['it','en'])assert.ok(visualPreviewBlock(block,lang,{...demo.sources,...d.sources}),block.type+' '+lang);
+const fixture=JSON.stringify(d);
+assert.equal(parseDraft(fixture,demo).steps[0].blocks.length,blocks.length,'fixture accepted by draft importer');
 const directory='qa/lesson-canvas';
 await mkdir(directory,{recursive:true});
 const server=spawn('python3',['-m','http.server','8766','--directory','dist'],{stdio:'ignore'});
@@ -43,8 +46,16 @@ try{
   await page.getByLabel('Lingua',{exact:true}).selectOption('en');
   await page.locator('html[lang=en]').waitFor();
   await rendered('#studio');
-  await page.locator('input[accept*=".json"]').setInputFiles({name:'canvas-fixture.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(d))});
-  await page.locator('.studio-document').waitFor();
+  await page.locator('input[accept*=".json"]').setInputFiles({name:'canvas-fixture.json',mimeType:'application/json',buffer:Buffer.from(fixture)});
+  try{
+   await page.locator('.studio-step-row').first().waitFor();
+   await page.locator('.studio-step-row').first().click();
+   await page.locator('.studio-document').waitFor();
+  }catch(error){
+   await page.screenshot({path:directory+'/'+viewport.width+'-import-error.png',fullPage:true});
+   console.error('Draft opening failed',page.url(),await page.locator('main').innerText());
+   throw error;
+  }
   const canvas=page.locator('.studio-block-body > .reader-visual');
   assert.equal(await canvas.count(),blocks.length);
   assert.equal(await page.locator('.studio-block-body .studio-visual-editor').count(),0);
