@@ -1,8 +1,8 @@
 import {createApplicationUI} from './application-ui.js?v=10';
 import {placePopup,menuGroup,menuItem} from './application-overlays.js?v=1';
 import {NODE_TYPES,NODE_COLORS,nodeShape,nodeColor,EDGE_TYPES,PORTS,LIMITS,newNode,parseDiagram} from "./diagram-model.js?v=0.5.59";
-import {geometryFor,createScene,translateKind} from "./diagram-view.js?v=0.5.59";
-import {port,autoArrange,labelPoint} from "./diagram-engine.js?v=0.5.59";
+import {geometryFor,createScene,translateKind} from "./diagram-view.js?v=0.7.8";
+import {port,autoArrange,labelPoint} from "./diagram-engine.js?v=0.7.8";
 import {iconNames,createIcons} from "./icons.js";
 import {guardDelete} from "./studio-delete.js";
 const copy=x=>JSON.parse(JSON.stringify(x));
@@ -245,7 +245,7 @@ export function diagramEditor(block,{h,icon,tr,language,onChange}){
  function focusEdge(id){[...scene.stage.querySelectorAll(".diagram-edge-hit")].find(el=>el.dataset.diagramEdge===id)?.focus({preventScroll:true})}
  function positionEdgeTools(){
   const tools=scene.stage.querySelector(".diagram-edge-tools"),edge=geometry?.edges.find(x=>x.id===selectedEdge);if(!tools||!edge?.points)return;
-  const point=labelPoint(edge.points);if(!point)return;
+  const point=edge.labelLayout?.anchor||labelPoint(edge.points);if(!point)return;
   tools.style.left=(point.x-geometry.x)+"rem";tools.style.top=(point.y-geometry.y)+"rem";
   tools.dataset.horizontal=String(point.horizontal);
  }

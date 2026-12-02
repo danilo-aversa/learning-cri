@@ -1,4 +1,4 @@
-import {diagramGeometry,port,roundedPath,labelPoint,GRID} from "./diagram-engine.js?v=0.5.59";
+import {diagramGeometry,port,roundedPath,GRID} from "./diagram-engine.js?v=0.7.8";
 import {PORTS,nodeShape,nodeColor} from "./diagram-model.js?v=0.5.59";
 import {createIcons} from "./icons.js";
 let serial=0;
@@ -35,8 +35,9 @@ function makeSvg(g,{loc,selected,selectedEdge,printing=false,edgeClick=null}){
  for(const b of g.boxes){const color=nodeColor(b),id=gradients.get(color),group=svgEl("g",{"data-node-kind":nodeShape(b),"data-node-color":color,"data-selected":String(selected===b.id),"data-shape-id":b.id,...(id?{style:"--diagram-paint:url(#"+id+")"}:{})},shape(b));svg.append(group)}
  // Labels above the connector layer; the textual alternative also contains them.
  for(const e of g.edges){
-  const label=loc(e.label);if(!e.points||!label)continue;const p=labelPoint(e.points);if(!p)continue;
-  const text=svgEl("text",{x:p.x+(p.horizontal?0:.45),y:p.y-(p.horizontal?.45:0),class:"diagram-edge-label","text-anchor":p.horizontal?"middle":"start","data-diagram-edge-label":e.id,...(edgeClick?{"data-diagram-edge":e.id}:{})},label);
+  const p=e.labelLayout;if(!p)continue;
+  const x=p.x+p.w/2,y=p.y+.15+p.line*.78;
+  const text=svgEl("text",{x,y,class:"diagram-edge-label","text-anchor":"middle","data-diagram-edge-label":e.id,...(edgeClick?{"data-diagram-edge":e.id}:{})},p.lines.map((line,i)=>svgEl("tspan",{x,dy:i?p.line:0},line)));
   if(edgeClick)text.addEventListener("click",()=>edgeClick(e.id));svg.append(text);
  }
  if(printing){

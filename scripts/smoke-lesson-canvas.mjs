@@ -26,6 +26,8 @@ const blocks=[...visualSamples().filter(b=>visualTypes.has(b.type)&&b.type!=='di
 assert.deepEqual(new Set(blocks.map(b=>b.type)),new Set([...visualTypes].filter(t=>t!=='diagram')),'every structured type except direct diagram workspace');
 const imageBlocks=visualSamples().filter(b=>b.type==='image').map((b,i)=>({...b,id:'qa-image-'+i}));
 assert.equal(imageBlocks.length,2);
+const denseImage=imageBlocks.find(b=>b.hotspots?.length);denseImage.hotspots[1].x=denseImage.hotspots[0].x;denseImage.hotspots[1].y=denseImage.hotspots[0].y;
+const org=blocks.find(b=>b.type==='hierarchy');org.root.children.push(...Array.from({length:3},(_,i)=>({id:'extra-org-'+i,title:bi('Ruolo '+i,'Role '+i),text:bi('Descrizione sintetica','Synthetic description'),children:[]})));
 // Ordinary, directly edited blocks must reflow like their Reader equivalents.
 const longText=bi('Descrizione più lunga, con parole che vanno a capo e un testo di esempio per la tabella.','A deliberately long description with enough words to wrap across several lines in the lesson.');
 const multiline=bi('Prima riga\nSeconda riga\nTerza riga','First line\nSecond line\nThird line');
@@ -97,6 +99,7 @@ try{
   assert.ok(await strip.evaluate(el=>el.scrollLeft>0),'end of stepper reachable');
   await strip.evaluate(el=>el.scrollLeft=0);
   const editor=await measure(canvas,'editor');
+  assert.equal(await canvas.locator('.visual-org-tree[data-org-dense=true]').evaluate(el=>getComputedStyle(el).display),'grid');
   const plainSpecs=[
    ['qa-unordered','ul.reader-content-list','li'],
    ['qa-ordered','ol.reader-content-list','li'],
@@ -141,6 +144,10 @@ try{
    return rects;
   };
   const editorMedia=await mediaSize(media);
+  const hotspot=media.filter({has:page.locator('.hotspot-choices')});
+  await hotspot.locator('.hotspot-choice').first().click();assert.match(await hotspot.locator('.hotspot-detail').innerText(),/Area A/);
+  await hotspot.locator('.hotspot-choice').last().click();assert.match(await hotspot.locator('.hotspot-detail').innerText(),/Area B/);
+  await hotspot.locator('.hotspot-close').click();assert.equal(await hotspot.locator('.hotspot-detail').isVisible(),false);
   const initialSnapshot=await page.evaluate(()=>localStorage.getItem('learning-cri-v01'));
   const picture=page.locator('.studio-block-body[data-block-type=image]').last();
   await picture.locator('xpath=..').locator('.studio-block-command').click();
@@ -224,6 +231,10 @@ try{
   const result=formula.locator('.visual-formula-result'),before=await result.textContent();
   await formula.locator('input[type=number]').first().fill('5');
   assert.notEqual(await result.textContent(),before);
+  await formula.locator('input[type=number]').first().fill('99999');
+  assert.equal(await result.textContent(),'—');assert.equal(await formula.locator('input[aria-invalid=true]').count(),1);
+  await formula.getByRole('button',{name:'Reset values',exact:true}).click();
+  assert.equal(await result.textContent(),before);assert.equal(await formula.locator('input[aria-invalid=true]').count(),0);
   const equivalent=canvas.filter({has:page.getByRole('heading',{name:'Equivalent visible answers',exact:true})});
   const selects=equivalent.locator('select');assert.equal(await selects.count(),2);
   assert.equal(await selects.first().locator('option').count(),2,'equivalent answers have one visible choice plus placeholder');
@@ -292,7 +303,10 @@ try{
    assert.ok(Math.abs(learnerMedia[i].w-editorMedia[i].w)<2,'image width matches');
    assert.ok(Math.abs(learnerMedia[i].h-editorMedia[i].h)<3,'image height matches');
   }
-  console.log('PASS image/hotspot Reader geometry at '+viewport.width+'px');
+  const readerHotspot=page.locator('.screen-only .reader-step[data-reader-step] .reader-step-content > figure').filter({has:page.locator('.hotspot-choices')});
+  await readerHotspot.locator('.hotspot-choice').last().click();assert.match(await readerHotspot.locator('.hotspot-detail').innerText(),/Area B/);
+  await readerHotspot.locator('.hotspot-close').click();
+  console.log('PASS overlapping hotspot accessibility and image geometry at '+viewport.width+'px');
   for(let i=0;i<blocks.length;i++){
    const a=editor[i],b=learner[i];
    assert.equal(a.type,b.type);assert.equal(a.title,b.title);

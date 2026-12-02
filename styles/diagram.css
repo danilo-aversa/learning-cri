@@ -244,3 +244,6 @@ button.diagram-node-label:active{cursor:grabbing}
  .diagram-editor-status:not([data-notice=true]){position:absolute;inline-size:1px;block-size:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;min-block-size:0}
  .diagram-editor-status[data-notice=true]{position:absolute;inset-inline-start:var(--space-2);inset-block-end:var(--space-2);z-index:4;max-inline-size:calc(100% - 2 * var(--space-2));background:var(--surface);padding:var(--space-2);border-radius:var(--br-small);pointer-events:none}
 }
+
+/* Edge labels use the geometry engine’s measured multiline placement. */
+.diagram-edge-label{font-weight:var(--weight-bold)}
