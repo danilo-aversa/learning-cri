@@ -733,4 +733,59 @@ try{
  assert.deepEqual(errorsAcceptance,[]);
  console.log('PASS acceptance browser: complete new course, guided lesson, source, concept, four questions, publication, edition, invitation, independent mobile Reader');
 
-}catch(e){for(const context of acceptedBrowser.contexts())for(const p of context.pages()){const route=new URL(p.url()).hash;const visible=await p.locator('main').innerText({timeout:1500}).catch(()=>'(no main)');console.error('Acceptance diagnostic route '+route+': '+visible.slice(0,1200))}throw e}finally{await acceptedBrowser.close();await new Promise(r=>server.close(r))}
+ // Exercise the real session across independent presenter, projector and mobile
+ // browser contexts. Pairing capability URLs never appear in diagnostics.
+ const {p:presenter,ctx:presenterContext}=await newActorPage(teacher,{width:1280,height:800});
+ await presenter.goto(acceptancePortal+'/#teacher/courses');
+ await presenter.locator('.personal-catalogue-row').filter({has:presenter.getByRole('heading',{name:'Corso sintetico QA',exact:true})}).locator('.personal-catalogue-open').click();
+ await presenter.getByRole('navigation',{name:'Gestione del corso',exact:true}).getByRole('button',{name:'Edizioni',exact:true}).click();
+ await presenter.getByRole('button',{name:'Gestisci edizione',exact:true}).click();
+ await presenter.getByRole('button',{name:'Apri lezioni',exact:true}).click();
+ await presenter.locator('.lesson-row .lesson-open').first().click();
+ const started=presenter.waitForResponse(res=>res.url()===base+'/rest/v1/rpc/cri_live_teacher'&&res.request().method()==='POST'&&res.request().postDataJSON()?.p_action==='start');
+ await presenter.getByRole('button',{name:'Classroom',exact:true}).click();
+ const liveStart=await started;assert.ok(liveStart.ok(),'Classroom session start rejected');
+ const realSession=await liveStart.json();assert.ok(realSession.id);
+ const position=presenter.locator('.live-desktop-position');
+ await presenter.waitForFunction(()=>/^1 \/ [2-9][0-9]*$|^1 \/ 1[0-9]+$/.test(document.querySelector('.live-desktop-position')?.textContent||''));
+ assert.equal(presenterContext.pages().length,1,'no projector before explicit user command');
+ const popupPromise=presenter.waitForEvent('popup');
+ await presenter.getByRole('button',{name:'Apri proiezione',exact:true}).click();
+ const projector=await popupPromise;
+ await projector.locator('.live-screen-content iframe').waitFor();
+ await presenter.getByRole('button',{name:'Collega smartphone',exact:true}).click();
+ const pairLink=presenter.getByRole('link',{name:'Apri collegamento',exact:true});
+ await pairLink.waitFor();
+ const pairUrl=await pairLink.getAttribute('href');
+ assert.equal(new URL(pairUrl).origin,portalOrigin);
+ const phoneContext=await acceptedBrowser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true,locale:'it-IT',reducedMotion:'reduce'});
+ const phone=await phoneContext.newPage();phone.on('pageerror',()=>errorsAcceptance.push('classroom-phone-pageerror'));
+ await phone.route('https://prcsqoiewfxjglwwipbi.supabase.co/**',r=>r.abort());
+ await phone.goto(pairUrl);
+ await phone.getByText('In attesa di approvazione dal computer.',{exact:true}).first().waitFor();
+ assert.equal(await phone.locator('#controller').isVisible(),false);
+ await presenter.getByRole('button',{name:'Approva smartphone',exact:true}).click();
+ await phone.locator('#controller').waitFor();
+ await phone.locator('#current-preview iframe').waitFor();
+ assert.equal(await phone.locator('#position').textContent(),await position.textContent());
+ await phone.locator('[data-command="next"]').click();
+ await presenter.waitForFunction(()=>document.querySelector('.live-desktop-position')?.textContent?.startsWith('2 / '));
+ assert.equal((await live(teacher,'state',realSession.id,{})).index,1);
+ await phone.locator('#blank-switch').check();
+ await projector.locator('.live-screen-content iframe').waitFor({state:'detached'});
+ assert.equal((await live(teacher,'state',realSession.id,{})).blank,true);
+ await phone.locator('#blank-switch').uncheck();
+ await projector.locator('.live-screen-content iframe').waitFor();
+ assert.equal((await live(teacher,'state',realSession.id,{})).blank,false);
+ await presenter.getByRole('button',{name:'Revoca smartphone',exact:true}).click();
+ await phone.locator('#controller').waitFor({state:'hidden'});
+ assert.equal((await live(teacher,'state',realSession.id,{})).phone,'none');
+ const closed=projector.waitForEvent('close');
+ await acceptConfirm(presenter,presenter.getByRole('button',{name:'Termina sessione',exact:true}),/Terminare la sessione/);
+ await presenter.waitForURL(/#lesson\//);await closed;
+ await phoneContext.close();await presenterContext.close();
+ assert.deepEqual(errorsAcceptance,[]);
+ console.log('PASS real Classroom presenter, explicit projector, independent mobile pairing/approval, slide navigation, blackout, revocation and closure');
+
+
+}catch(e){for(const context of acceptedBrowser.contexts())for(const p of context.pages()){const url=new URL(p.url());const route=url.pathname.endsWith('live-phone.html')?'phone-redacted':url.hash;const visible=await p.locator('main').innerText({timeout:1500}).catch(()=>'(no main)');console.error('Acceptance diagnostic route '+route+': '+visible.slice(0,1200))}throw e}finally{await acceptedBrowser.close();await new Promise(r=>server.close(r))}
