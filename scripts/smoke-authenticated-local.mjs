@@ -291,9 +291,17 @@ try{
  assert.ok(await questionDialog.getByRole('textbox',{name:'Domanda',exact:true}).inputValue());
  const equalHeaders=async()=>{const heights=await questionDialog.locator('.course-question-editor-section>.teacher-builder-section-head').evaluateAll(nodes=>nodes.map(e=>e.getBoundingClientRect().height));assert.equal(heights.length,4);assert.ok(Math.max(...heights)-Math.min(...heights)<.5,'same red header heights '+heights)};
  await equalHeaders();assert.equal(await questionDialog.getByRole('combobox',{name:'Concetto verificato',exact:true}).count(),0);
+ assert.deepEqual(await questionDialog.locator('.course-question-editor-main h3').allTextContents(),['Domanda','Risposte','Spiegazione']);
+ assert.equal(await questionDialog.locator('.course-question-editor-side h3').textContent(),'Classificazione');
+ const geometry=await questionDialog.locator('.course-question-editor-fields').evaluate(e=>{const [main,side]=[...e.children].map(c=>c.getBoundingClientRect());return {main:main.width,side:side.width,offset:Math.abs(main.top-side.top)}});
+ assert.ok(geometry.main>geometry.side*1.5&&geometry.offset<1,'content-first desktop geometry');
+ assert.ok(await questionDialog.locator('.course-question-text').evaluateAll(nodes=>nodes.every(e=>getComputedStyle(e).resize==='none')),'no resize handles');
+ assert.ok(await questionDialog.locator('.course-question-add-answer').evaluate(e=>e.getBoundingClientRect().height<e.closest('.teacher-builder-section-head').getBoundingClientRect().height-5),'compact add control');
+ assert.ok(await questionDialog.locator('.course-question-tag-field').evaluate(e=>!!e.querySelector('.course-question-tag')&&!!e.querySelector('input')),'pills and input share one surface');
+ assert.ok(await questionDialog.locator('.course-question-text--prompt').evaluate(e=>getComputedStyle(e).backgroundColor!=='rgba(0, 0, 0, 0)'),'visible prompt editing surface');
  assert.equal(await questionDialog.getByText(/^Fonte:/).count(),0);
  const tagBox=questionDialog.getByRole('combobox',{name:'Tag',exact:true});await tagBox.fill('Tag condiviso');
- await questionDialog.getByRole('option',{name:'Tag condiviso QA',exact:true}).waitFor();await tagBox.press('ArrowDown');await tagBox.press('Enter');
+ await questionDialog.getByRole('option',{name:'Tag condiviso QA',exact:true}).waitFor();assert.ok(await questionDialog.locator('.course-question-tag-suggestions').evaluate(e=>getComputedStyle(e).position==='absolute'),'suggestions do not reflow the editor');await tagBox.press('ArrowDown');await tagBox.press('Enter');
  await questionDialog.getByRole('button',{name:'Rimuovi tag Tag condiviso QA',exact:true}).waitFor();
  await tagBox.fill('Tag appena creato QA');await tagBox.press('Enter');
  await questionDialog.getByRole('button',{name:'Rimuovi tag Tag appena creato QA',exact:true}).click();assert.equal(await questionDialog.getByRole('button',{name:'Rimuovi tag Tag appena creato QA',exact:true}).count(),0);
