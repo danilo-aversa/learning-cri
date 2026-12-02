@@ -727,7 +727,8 @@ try{
  assert.deepEqual(await query(teacher,'cri_course_versions?select=id&organization_id=eq.'+org+'&course_id=eq.'+authoredCourse.course_id),[]);
  await editor.getByRole('button',{name:'Pubblica',exact:true}).click();
  await editor.getByText('Aggiungi almeno una lezione completa.',{exact:true}).waitFor();
- await editor.locator('.teacher-module-toggle[aria-expanded=false]').click();
+ const authoredModule=editor.locator('.teacher-module-toggle').first();
+ if(await authoredModule.getAttribute('aria-expanded')==='false')await authoredModule.click();
  await editor.getByRole('button',{name:'Nuova lezione',exact:true}).click();
  await t.locator('#studio-lesson-title').waitFor();
  await t.locator('#studio-lesson-title').fill(newLessonTitle);
