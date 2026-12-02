@@ -170,3 +170,5 @@ Local timed assessments preserve confirmed answers at overall expiry and do not 
 ### Visual audit and empty personal library (0.7.19)
 
 The Playwright route audit captures rendered pages, computed UI metrics, full-page evidence where useful, and authenticated flows using synthetic data. Reports are CI artifacts; findings are advisory except for explicitly asserted regression tests. Empty bookmarks and recent views now use the same search options as their result lists and are tested from fresh browser contexts.
+
+The Studio file chooser is hidden until its explicit import command opens it; this avoids the management field width rules expanding a visually hidden input. Studio and its Reader Gallery alias are checked for horizontal overflow in all three audit configurations.

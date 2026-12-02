@@ -21,6 +21,7 @@ try{
     await page.waitForFunction(()=>!!document.querySelector('#app')?.dataset.renderedRoute&&!!document.querySelector('#main'),{},{timeout:8000});
     await page.evaluate(theme=>{document.documentElement.dataset.theme=theme},theme);
     await captureVisual(page,'offline-'+route,{variant:name,expectedRoute:route.split('/')[0]});
+    if(['studio','reader-gallery'].includes(route)&&!await page.evaluate(()=>document.documentElement.scrollWidth<=document.documentElement.clientWidth+2))throw Error('Studio hub horizontal overflow');
    }catch(e){missed.push({route,variant:name,error:String(e).slice(0,200)});console.log('VISUAL MISSED '+JSON.stringify(missed.at(-1)));}
 
   }

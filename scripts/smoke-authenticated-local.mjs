@@ -1004,7 +1004,7 @@ try{
  await presenter.getByRole('button',{name:'Apri proiezione',exact:true}).click();
  const projector=await popupPromise;
  await projector.locator('.live-screen-content iframe').waitFor();
- await projector.frameLocator('.live-screen-content iframe').locator('.live-slide').first().waitFor({state:'visible'});await captureVisual(projector,'classroom-projection');
+ 
  await presenter.getByRole('button',{name:'Collega smartphone',exact:true}).click();
  const pairLink=presenter.getByRole('link',{name:'Apri collegamento',exact:true});
  await pairLink.waitFor();
@@ -1019,7 +1019,7 @@ try{
  await presenter.getByRole('button',{name:'Approva smartphone',exact:true}).click();
  await phone.locator('#controller').waitFor();
  await phone.locator('#current-preview iframe').waitFor();
- await captureVisual(phone,'classroom-phone');
+ 
  assert.equal(await phone.locator('#position').textContent(),await position.textContent());
  // A second login by the same teacher must not take over a JWT-bound lease.
  await live(teacher,'state',realSession.id,{},403);
@@ -1045,6 +1045,10 @@ try{
  await restored;
  await projector.locator('.live-screen-content iframe').waitFor();
  assert.equal(await phone.locator('#blank-switch').isChecked(),false);
+  if(process.env.CRI_VISUAL_AUDIT){
+   await projector.frameLocator('.live-screen-content iframe').locator('.live-slide').first().waitFor({state:'visible'});
+   await captureVisual(projector,'classroom-projection');await captureVisual(phone,'classroom-phone');
+  }
  const revoked=observeSession(x=>x.phone==='none');
  await presenter.getByRole('button',{name:'Revoca smartphone',exact:true}).click();
  await revoked;
