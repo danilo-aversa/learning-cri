@@ -113,6 +113,25 @@ try{
   assert.equal(await config.locator('.studio-question-option input:checked').count(),3);
   assert.equal(await config.locator('.studio-final-question-row .studio-projection-toggle').count(),3,'one Classroom control per selected question; no duplicate question list');
   assert.equal(await config.locator('.studio-projection-question').count(),0);
+  // Search and Classroom toggles share a single row; changing selection must
+  // not clear the filter or require scrolling back through the question bank.
+  const selectedQuestion=config.locator('.studio-final-question-row[data-selected=true]').first();
+  const search=config.getByRole('searchbox',{name:'Search questions',exact:true});
+  const prompt=(await selectedQuestion.locator('.studio-question-option span').innerText()).trim();
+  const questionId=await selectedQuestion.locator('.studio-question-option input').getAttribute('value');
+  await search.fill(prompt);
+  const filtered=config.locator('.studio-final-question-row').filter({has:config.locator('.studio-question-option input[value="'+questionId+'"]')});
+  assert.equal(await filtered.isVisible(),true);
+  const classroom=filtered.getByRole('switch');
+  const initialVisibility=await classroom.isChecked();
+  await classroom.click();
+  assert.equal(await search.inputValue(),prompt);
+  assert.equal(await classroom.isChecked(),!initialVisibility);
+  await classroom.click();
+  assert.equal(await classroom.isChecked(),initialVisibility);
+  assert.equal(await search.inputValue(),prompt);
+  await search.fill('');
+  assert.equal(await config.locator('.studio-question-option input:checked').count(),3);
   await config.screenshot({path:directory+'/'+viewport.width+'-assessment-config.png',animations:'disabled'});
   await config.getByRole('button',{name:'Return to lesson',exact:true}).click();
   await page.locator('.studio-step-row').first().click();
