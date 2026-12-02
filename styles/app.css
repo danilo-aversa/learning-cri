@@ -2533,3 +2533,6 @@ ol.content-list{list-style-type:decimal}
  #app[data-heading-band] .teacher-builder-bar:has(>[data-page-band-heading]){position:static;grid-template-columns:minmax(0,1fr);background:transparent;padding-block-start:0;border-block-end:0;z-index:auto}
  #app[data-heading-band] .teacher-builder-bar>.teacher-builder-controls{justify-self:end}
 }
+
+.personal-catalogue-row:has(.personal-catalogue-open)>.personal-catalogue-action{display:none}
+.personal-catalogue-open:disabled{cursor:default}

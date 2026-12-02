@@ -68,9 +68,7 @@ export function createPersonalCourseView({h,btn,stack,actions,heading,sectionHea
  }
  function managedRow(c){
   const meta=c.archived?tr('Archiviato','Archived'):null;
-  const row=catalogueRow('graduation-cap',label(c),meta,null);
-  if(onGoTeacher){const title=row.querySelector('h3');title.replaceChildren(h('button',{type:'button',class:'personal-catalogue-open',disabled:busy,onClick:()=>onGoTeacher(c)},label(c)));row.querySelector('.personal-catalogue-action')?.remove()}
-  return row;
+  return catalogueRow('graduation-cap',onGoTeacher?h('button',{type:'button',class:'personal-catalogue-open',disabled:busy,onClick:()=>onGoTeacher(c)},label(c)):label(c),meta,null);
  }
  function createPanel(){const title=h('input',{type:'text',required:true,maxLength:160,value:newCourseForm.title,placeholder:tr('Nome del corso','Course name'),onInput:e=>newCourseForm.title=e.target.value});const org=choice(snapshot.staffOrgs.map(o=>[o.id,o.name]),snapshot.staffOrgs.some(o=>o.id===newCourseForm.organization)?newCourseForm.organization:snapshot.staffOrgs[0]?.id);org.addEventListener('change',()=>newCourseForm.organization=org.value);const type=typePicker(newCourseForm.type,{disabled:busy,onChange:code=>newCourseForm.type=code});
  const content=[formRow([field(tr('Nome','Name'),title),type.node,snapshot.staffOrgs.length>1?field(tr('Comitato','Committee'),org):null],tr('Crea corso','Create course'),()=>{const name=title.value.trim();if(name&&!type.value){type.focus();return}if(name&&snapshot.types.some(t=>t.code===type.value))mutate(u=>service.createDraft(u,org.value,name,type.value,null,language()),receipt=>{create=false;newCourseForm={title:'',type:'',organization:''};createdCourse=receipt?.course_id})}),actions(action(tr('Annulla','Cancel'),()=>{create=false;newCourseForm={title:'',type:'',organization:''};render()},false,'x'))];return teacherMode?teacherSection(tr('Nuovo corso personale','New personal course'),content):h('section',{class:'panel stack'},sectionHead(tr('Nuovo corso personale','New personal course'),'plus'),content)}
