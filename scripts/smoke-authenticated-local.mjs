@@ -507,10 +507,17 @@ try{
  const {p:t}=await newActorPage(teacher,{width:1280,height:800});
  await t.goto(acceptancePortal+'/#homework-cloud-document/'+browserDocId);
  const publishBtn=t.getByRole('button',{name:'Pubblica',exact:true});
- await publishBtn.waitFor();await acceptConfirm(t,publishBtn,/Pubblicare questa versione/);
+ await publishBtn.waitFor();
+ const publishedResponse=t.waitForResponse(r=>r.url().startsWith(base+'/rest/v1/rpc/cri_homework_document_publish')&&r.request().method()==='POST');
+ await acceptConfirm(t,publishBtn,/Pubblicare questa versione/);assert.ok((await publishedResponse).ok(),'publish RPC rejected');
  await publishBtn.waitFor({state:'detached'});
- await t.goto(acceptancePortal+'/#homework-cloud-edition/'+edition);
- const selectVersion=t.getByLabel('Versione pubblicata',{exact:true});
+ const publishedBrowser=await hw(teacher,'document_get',{p_document:browserDocId});assert.equal(publishedBrowser.state,'PUBLISHED');
+ // The studio list is the supported entry point for a scoped edition.
+ await t.getByRole('link',{name:'Indietro',exact:true}).first().click();
+ await t.waitForURL(/#homework-cloud-studio$/);
+ const editionRow=t.locator('.teacher-action-row').filter({hasText:'Edizione sintetica QA'});await editionRow.waitFor();await editionRow.getByRole('button',{name:'Apri',exact:true}).click();
+ await t.waitForURL(/#homework-cloud-edition\//);
+ const selectVersion=t.locator('label.homework-field').filter({has:t.getByText('Versione pubblicata',{exact:true})}).locator('select');
  await selectVersion.waitFor();await selectVersion.selectOption({label:browserDoc.title+' · v1'});
  await acceptConfirm(t,t.getByRole('button',{name:'Assegna',exact:true}),/Assegnare il compito/);
  const assignmentRow=t.locator('.homework-row').filter({hasText:browserDoc.title});await assignmentRow.waitFor();
@@ -570,7 +577,7 @@ try{
  await mobile.getByRole('checkbox',{name:/^Obiettivo QA · /}).check();
  await mobile.getByRole('button',{name:'Avvia test configurato',exact:true}).click();
  await mobile.getByText('Domanda sintetica per la banca?',{exact:true}).waitFor();
- await mobile.getByRole('radio',{name:'Corretta',exact:true}).check();
+ const answerRadio=mobile.getByRole('radio',{name:'Corretta',exact:true});await answerRadio.click();await mobile.waitForFunction(()=>[...document.querySelectorAll('input[type=radio]')].some(e=>e.checked&&!e.disabled));assert.ok(await answerRadio.isChecked());
  await mobile.getByRole('button',{name:'Concludi',exact:true}).click();
  await mobile.getByRole('heading',{name:'Risultato',exact:true}).waitFor();
  const examBrowser=await qb(learner,'latest_practice',{p_edition:edition});
@@ -578,4 +585,4 @@ try{
  await qb(peer,'attempt',{p_attempt:examBrowser.id},403);
  assert.deepEqual(errorsAcceptance,[]);
  console.log('PASS acceptance browser: filtered exam from shared pool, server grading, private immutable result');
-}finally{await acceptedBrowser.close();await new Promise(r=>server.close(r))}
+}catch(e){for(const context of acceptedBrowser.contexts())for(const p of context.pages()){const route=new URL(p.url()).hash;const visible=await p.locator('main').innerText({timeout:1500}).catch(()=>'(no main)');console.error('Acceptance diagnostic route '+route+': '+visible.slice(0,1200))}throw e}finally{await acceptedBrowser.close();await new Promise(r=>server.close(r))}
